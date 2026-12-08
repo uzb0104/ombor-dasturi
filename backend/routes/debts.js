@@ -10,11 +10,11 @@ import {
 } from "../lib/db.js";
 import { toFeDebtPayment, toDbDebtPayment } from "../lib/mappers.js";
 import { validate, debtPaymentSchema } from "../lib/validators.js";
-import { authenticateToken } from "../middleware/auth.js";
+import { authenticateToken, requirePermission } from "../middleware/auth.js";
 
 const router = express.Router();
 
-router.get("/", authenticateToken, async (req, res) => {
+router.get("/", authenticateToken, requirePermission("/debts"), async (req, res) => {
   const cacheKey = "cache:debt_payments";
   try {
     const cached = await getCached(cacheKey);
@@ -39,58 +39,69 @@ router.get("/", authenticateToken, async (req, res) => {
   }
 });
 
-router.post("/", authenticateToken, validate(debtPaymentSchema), async (req, res) => {
-  const p = req.body;
-  try {
-    if (isSupabaseConfigured) {
-      const dbObj = toDbDebtPayment(p);
-      const { data, error } = await supabaseClient
-        .from("debt_payments")
-        .insert([dbObj])
-        .select()
-        .single();
-      if (error) throw error;
+router.post(
+  "/",
+  authenticateToken,
+  requirePermission("/debts"),
+  validate(debtPaymentSchema),
+  async (req, res) => {
+    const p = req.body;
+    try {
+      if (isSupabaseConfigured) {
+        const dbObj = toDbDebtPayment(p);
+        const { data, error } = await supabaseClient
+          .from("debt_payments")
+          .insert([dbObj])
+          .select()
+          .single();
+        if (error) throw error;
 
-      if (p.type === "customer") {
-        // Mijoz qarzini atomik kamaytirish (xaridlar summasi o'zgarmaydi, shuning uchun delta_purchases = 0)
-        await supabaseClient.rpc("decrement_customer_debt", {
-          c_id: p.targetId,
-          delta_debt: p.amount,
-          delta_purchases: 0,
+        if (p.type === "customer") {
+          // Mijoz qarzini atomik kamaytirish (xaridlar summasi o'zgarmaydi, shuning uchun delta_purchases = 0)
+          await supabaseClient.rpc("decrement_customer_debt", {
+            c_id: p.targetId,
+            delta_debt: p.amount,
+            delta_purchases: 0,
+          });
+        } else if (p.type === "supplier") {
+          // Yetkazib beruvchi qarzini atomik kamaytirish (delta manfiy yuboriladi)
+          await supabaseClient.rpc("adjust_supplier_debt", { s_id: p.targetId, delta: -p.amount });
+        }
+
+        await Promise.all([
+          clearCached("cache:debt_payments"),
+          clearCached("cache:customers"),
+          clearCached("cache:suppliers"),
+        ]);
+
+        res.json(toFeDebtPayment(data));
+      } else {
+        const db = readLocalDb();
+        db.customers = db.customers.map((c) => {
+          if (p.type === "customer" && c.id === p.targetId) {
+            return { ...c, debt: Math.max(0, c.debt - p.amount) };
+          }
+          return c;
         });
-      } else if (p.type === "supplier") {
-        // Yetkazib beruvchi qarzini atomik kamaytirish (delta manfiy yuboriladi)
-        await supabaseClient.rpc("adjust_supplier_debt", { s_id: p.targetId, delta: -p.amount });
+        db.suppliers = db.suppliers.map((s) => {
+          if (p.type === "supplier" && s.id === p.targetId) {
+            return { ...s, debt: Math.max(0, s.debt - p.amount) };
+          }
+          return s;
+        });
+        db.debt_payments.unshift(p);
+        writeLocalDb(db);
+        await Promise.all([
+          clearCached("cache:debt_payments"),
+          clearCached("cache:customers"),
+          clearCached("cache:suppliers"),
+        ]);
+        res.json(p);
       }
-
-      await Promise.all([
-        clearCached("cache:debt_payments"),
-        clearCached("cache:customers"),
-        clearCached("cache:suppliers"),
-      ]);
-
-      res.json(toFeDebtPayment(data));
-    } else {
-      const db = readLocalDb();
-      db.customers = db.customers.map((c) => {
-        if (p.type === "customer" && c.id === p.targetId) {
-          return { ...c, debt: Math.max(0, c.debt - p.amount) };
-        }
-        return c;
-      });
-      db.suppliers = db.suppliers.map((s) => {
-        if (p.type === "supplier" && s.id === p.targetId) {
-          return { ...s, debt: Math.max(0, s.debt - p.amount) };
-        }
-        return s;
-      });
-      db.debt_payments.unshift(p);
-      writeLocalDb(db);
-      res.json(p);
+    } catch (error) {
+      res.status(500).json({ error: error.message });
     }
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
+  },
+);
 
 export default router;

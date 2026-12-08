@@ -186,6 +186,7 @@ router.post(
           if (p.sellPriceUsd > 0) ext.sellPriceUsd = p.sellPriceUsd;
           writeLocalDb(db);
           await recordPriceChanges(ext.id, ext.name, null, toDbProduct(ext), req.user);
+          await clearCached("cache:products");
           return res.json(ext);
         }
 
@@ -193,6 +194,7 @@ router.post(
         writeLocalDb(db);
         const dbObj = toDbProduct(p);
         await recordPriceChanges(p.id, p.name, null, dbObj, req.user);
+        await clearCached("cache:products");
         res.json(p);
       }
     } catch (error) {
@@ -243,6 +245,7 @@ router.put(
         const updated = db.products.find((x) => x.id === id);
         const dbObj = toDbProduct(updates);
         await recordPriceChanges(id, updated?.name || id, beforeDb, dbObj, req.user);
+        await clearCached("cache:products");
         res.json(updated);
       }
     } catch (error) {
@@ -265,6 +268,7 @@ router.delete("/:id", authenticateToken, requirePermission("/products"), async (
       const db = readLocalDb();
       db.products = db.products.filter((x) => x.id !== id);
       writeLocalDb(db);
+      await clearCached("cache:products");
       res.json({ success: true });
     }
   } catch (error) {

@@ -108,6 +108,8 @@ export function UsersManagement({ appUsers, add, update, remove }: UsersManageme
     }
     const data: UserForm = {
       ...form,
+      name: form.name.trim(),
+      email: cleanLogin,
       permissions: form.role === "Admin" ? ALL_PERMISSIONS : form.permissions,
     };
     if (editing) {

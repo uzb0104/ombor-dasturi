@@ -27,12 +27,8 @@ import { useStore } from "@/lib/store";
 import type { Product, ProductAttributes } from "@/lib/types";
 import { ProductVehiclesPicker } from "./ProductVehiclesPicker";
 import { ProductPriceSection } from "./ProductPriceSection";
-import {
-  ProductCategoryAttributes,
-  VOLTAGE_OPTIONS,
-  isBattery,
-  isTire,
-} from "./ProductCategoryAttributes";
+import { ProductCategoryAttributes } from "./ProductCategoryAttributes";
+import { VOLTAGE_OPTIONS, isBattery, isTire } from "./product-attributes";
 
 export type FormState = {
   name: string;
@@ -53,7 +49,7 @@ export type FormState = {
   tireSeason: string;
 };
 
-export const emptyForm = (firstCategory: string, firstBrand: string): FormState => ({
+const emptyForm = (firstCategory: string, firstBrand: string): FormState => ({
   name: "",
   vehicles: firstBrand ? [firstBrand] : [],
   vehicle: firstBrand || "",

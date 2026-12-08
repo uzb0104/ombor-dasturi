@@ -105,6 +105,7 @@ export const incomingSchema = z.object({
 
 export const saleItemSchema = z.object({
   productId: z.string().min(1, "Tovar ID kiritilishi shart"),
+  productName: z.string().nullable().optional(),
   qty: z.number().positive("Sotuv miqdori musbat bo'lishi shart"),
   price: z.number().nonnegative("Sotuv narxi 0 dan kam bo'lmasligi kerak"),
   buyPrice: z.number().nonnegative("Asl narxi 0 dan kam bo'lmasligi kerak"),
@@ -160,4 +161,28 @@ export const userSchema = z.object({
   role: z.enum(["Admin", "Sotuvchi", "Omborchi"]).default("Sotuvchi"),
   permissions: z.array(z.string()).optional().default([]),
   active: z.boolean().default(true),
+});
+
+export const settingsSchema = z.object({
+  usdRate: z.number().positive("Dollar kursi musbat bo'lishi shart").optional(),
+  usdRateMode: z.enum(["manual", "cbu"]).optional(),
+  cbuRate: z.number().positive().nullable().optional(),
+});
+
+export const usedBatterySchema = z.object({
+  id: z.string().optional(),
+  date: z
+    .string()
+    .optional()
+    .default(() => new Date().toISOString()),
+  type: z.enum(["kirim", "chiqim"]),
+  customerName: z.string().nullable().optional(),
+  factoryName: z.string().nullable().optional(),
+  batteryType: z.string().nullable().optional(),
+  weightKg: z.number().nonnegative("Og'irlik 0 dan kam bo'lmasligi kerak"),
+  pricePerKg: z.number().nonnegative().nullable().optional(),
+  totalAmount: z.number().nonnegative("Summa 0 dan kam bo'lmasligi kerak"),
+  paymentMethod: z.enum(["Naqd", "Karta", "O'tkazma", "Qarz"]).nullable().optional(),
+  status: z.enum(["To'langan", "Kutilmoqda"]).nullable().optional(),
+  note: z.string().nullable().optional(),
 });

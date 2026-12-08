@@ -322,3 +322,18 @@ export const auditApi = {
       method: "DELETE",
     }),
 };
+
+export type AppSettingsPayload = {
+  usdRate: number;
+  usdRateMode: "manual" | "cbu";
+  cbuRate: number | null;
+};
+
+export const settingsApi = {
+  get: () => request<AppSettingsPayload>("/api/settings"),
+  update: (updates: Partial<AppSettingsPayload>) =>
+    request<AppSettingsPayload>("/api/settings", {
+      method: "PUT",
+      body: JSON.stringify(updates),
+    }),
+};

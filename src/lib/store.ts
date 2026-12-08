@@ -36,6 +36,7 @@ import {
   branchesApi,
   auditApi,
   usedBatteriesApi,
+  settingsApi,
 } from "./api";
 import { DEFAULT_INCOMING_CATEGORIES } from "./constants";
 import { syncApi, formatApiError } from "./api-sync";
@@ -240,6 +241,7 @@ export const useStore = create<State>()(
               auditLog,
               appUsers,
               usedBatteries,
+              appSettings,
             ] = await Promise.all([
               productsApi
                 .getAll()
@@ -259,6 +261,7 @@ export const useStore = create<State>()(
               auditApi.getAll().catch(() => get().auditLog),
               usersApi.getAll().catch(() => get().appUsers),
               usedBatteriesApi.getAll().catch(() => get().usedBatteries),
+              settingsApi.get().catch(() => null),
             ]);
             set({
               products,
@@ -282,6 +285,13 @@ export const useStore = create<State>()(
               auditLog,
               appUsers,
               usedBatteries,
+              ...(appSettings
+                ? {
+                    usdRate: appSettings.usdRate > 0 ? appSettings.usdRate : get().usdRate,
+                    usdRateMode: appSettings.usdRateMode,
+                    cbuRate: appSettings.cbuRate ?? get().cbuRate,
+                  }
+                : {}),
               _loading: false,
               _initialized: true,
             });
@@ -375,28 +385,52 @@ export const useStore = create<State>()(
         usdRate: 12835,
         usdRateMode: "manual" as "manual" | "cbu",
         cbuRate: null as number | null,
-        setUsdRate: (rate: number) =>
-          set({ usdRate: rate > 0 ? rate : 12835, usdRateMode: "manual" }),
+        setUsdRate: (rate: number) => {
+          const validRate = rate > 0 ? rate : 12835;
+          set({ usdRate: validRate, usdRateMode: "manual" });
+          if (get().user?.role === "Admin") {
+            syncApi(settingsApi.update({ usdRate: validRate, usdRateMode: "manual" }));
+          }
+        },
         setUsdRateMode: (mode: "manual" | "cbu") => {
           if (mode === "cbu") {
             const cbu = get().cbuRate;
             if (cbu && cbu > 0) {
               set({ usdRateMode: "cbu", usdRate: cbu });
+              if (get().user?.role === "Admin") {
+                syncApi(settingsApi.update({ usdRateMode: "cbu", usdRate: cbu, cbuRate: cbu }));
+              }
             } else {
               set({ usdRateMode: "cbu" });
+              if (get().user?.role === "Admin") {
+                syncApi(settingsApi.update({ usdRateMode: "cbu" }));
+              }
               void get().fetchLiveUsdRate();
             }
           } else {
             set({ usdRateMode: "manual" });
+            if (get().user?.role === "Admin") {
+              syncApi(settingsApi.update({ usdRateMode: "manual", usdRate: get().usdRate }));
+            }
           }
         },
         fetchLiveUsdRate: async () => {
           const liveRate = await fetchCbuRate();
           if (liveRate && liveRate > 0) {
+            const isCbu = get().usdRateMode === "cbu";
             set((state) => ({
               cbuRate: liveRate,
               usdRate: state.usdRateMode === "cbu" ? liveRate : state.usdRate,
             }));
+            if (get().user?.role === "Admin") {
+              syncApi(
+                settingsApi.update({
+                  cbuRate: liveRate,
+                  ...(isCbu ? { usdRate: liveRate } : {}),
+                }),
+                { silent: true },
+              );
+            }
             return liveRate;
           }
           return null;
@@ -672,7 +706,10 @@ export const useStore = create<State>()(
           if (oldSale.customerId) {
             customers = customers.map((c) => {
               if (c.id !== oldSale.customerId) return c;
-              const oldDebtDelta = oldSale.paymentType === "Qarz" ? oldSale.total : 0;
+              const oldDebtDelta =
+                oldSale.paymentType === "Qarz"
+                  ? Math.max(0, oldSale.total - (oldSale.paid || 0))
+                  : 0;
               return {
                 ...c,
                 debt: Math.max(0, c.debt - oldDebtDelta),
@@ -684,7 +721,10 @@ export const useStore = create<State>()(
           if (newSale.customerId) {
             customers = customers.map((c) => {
               if (c.id !== newSale.customerId) return c;
-              const newDebtDelta = newSale.paymentType === "Qarz" ? newSale.total : 0;
+              const newDebtDelta =
+                newSale.paymentType === "Qarz"
+                  ? Math.max(0, newSale.total - (newSale.paid || 0))
+                  : 0;
               return {
                 ...c,
                 debt: c.debt + newDebtDelta,

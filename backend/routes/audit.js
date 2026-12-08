@@ -9,11 +9,11 @@ import {
   clearCached,
 } from "../lib/db.js";
 import { toFeAuditLog, toDbAuditLog } from "../lib/mappers.js";
-import { authenticateToken } from "../middleware/auth.js";
+import { authenticateToken, requireRole } from "../middleware/auth.js";
 
 const router = express.Router();
 
-router.get("/", authenticateToken, async (req, res) => {
+router.get("/", authenticateToken, requireRole("Admin"), async (req, res) => {
   const cacheKey = "cache:audit_logs";
   try {
     const cached = await getCached(cacheKey);
@@ -32,7 +32,7 @@ router.get("/", authenticateToken, async (req, res) => {
       res.json(mapped);
     } else {
       const db = readLocalDb();
-      res.json(db.audit_logs);
+      res.json(db.audit_logs || []);
     }
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -55,9 +55,11 @@ router.post("/", authenticateToken, async (req, res) => {
       res.json(toFeAuditLog(data));
     } else {
       const db = readLocalDb();
+      if (!db.audit_logs) db.audit_logs = [];
       db.audit_logs.unshift(log);
       if (db.audit_logs.length > 2000) db.audit_logs = db.audit_logs.slice(0, 2000);
       writeLocalDb(db);
+      await clearCached("cache:audit_logs");
       res.json(log);
     }
   } catch (error) {
@@ -65,7 +67,7 @@ router.post("/", authenticateToken, async (req, res) => {
   }
 });
 
-router.delete("/", authenticateToken, async (req, res) => {
+router.delete("/", authenticateToken, requireRole("Admin"), async (req, res) => {
   try {
     if (isSupabaseConfigured) {
       await supabaseClient.from("audit_logs").delete().neq("id", "");
@@ -75,6 +77,7 @@ router.delete("/", authenticateToken, async (req, res) => {
       const db = readLocalDb();
       db.audit_logs = [];
       writeLocalDb(db);
+      await clearCached("cache:audit_logs");
       res.json({ success: true });
     }
   } catch (error) {

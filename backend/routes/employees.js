@@ -40,7 +40,10 @@ router.get("/", authenticateToken, async (req, res) => {
 });
 
 router.post("/", authenticateToken, validate(employeeSchema), async (req, res) => {
-  const e = req.body;
+  const e = {
+    ...req.body,
+    id: req.body.id || `emp_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+  };
   try {
     if (isSupabaseConfigured) {
       const dbObj = toDbEmployee(e);
@@ -57,6 +60,7 @@ router.post("/", authenticateToken, validate(employeeSchema), async (req, res) =
       const db = readLocalDb();
       db.employees.unshift(e);
       writeLocalDb(db);
+      await clearCached("cache:employees");
       res.json(e);
     }
   } catch (error) {
@@ -84,6 +88,7 @@ router.put("/:id", authenticateToken, validate(employeeSchema.partial()), async 
       const db = readLocalDb();
       db.employees = db.employees.map((x) => (x.id === id ? { ...x, ...updates } : x));
       writeLocalDb(db);
+      await clearCached("cache:employees");
       res.json(db.employees.find((x) => x.id === id));
     }
   } catch (error) {
@@ -103,6 +108,7 @@ router.delete("/:id", authenticateToken, async (req, res) => {
       const db = readLocalDb();
       db.employees = db.employees.filter((x) => x.id !== id);
       writeLocalDb(db);
+      await clearCached("cache:employees");
       res.json({ success: true });
     }
   } catch (error) {

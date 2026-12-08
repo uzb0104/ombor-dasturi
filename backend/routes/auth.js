@@ -12,6 +12,7 @@ const JWT_SECRET = process.env.JWT_SECRET;
 // TIZIMGA KIRISH (LOGIN)
 router.post("/login", authLimiter, validate(loginSchema), async (req, res) => {
   const { email, password } = req.body;
+  const loginId = email.trim().toLowerCase();
 
   try {
     let user = null;
@@ -20,14 +21,14 @@ router.post("/login", authLimiter, validate(loginSchema), async (req, res) => {
       const { data, error } = await supabaseClient
         .from("app_users")
         .select("*")
-        .eq("email", email.toLowerCase())
+        .ilike("email", loginId)
         .eq("active", true)
         .maybeSingle(); // maybeSingle allows us to handle no rows gracefully
 
       if (data) user = data;
     } else {
       const db = readLocalDb();
-      user = db.app_users.find((u) => u.email.toLowerCase() === email.toLowerCase() && u.active);
+      user = db.app_users.find((u) => u.email.trim().toLowerCase() === loginId && u.active);
     }
 
     if (!user) {

@@ -8,6 +8,7 @@ import {
   setCached,
   clearCached,
 } from "../lib/db.js";
+import { validate, usedBatterySchema } from "../lib/validators.js";
 import { authenticateToken } from "../middleware/auth.js";
 
 const router = express.Router();
@@ -105,8 +106,11 @@ router.get("/", authenticateToken, async (_req, res) => {
 });
 
 // POST new used battery entry
-router.post("/", authenticateToken, async (req, res) => {
-  const body = req.body;
+router.post("/", authenticateToken, validate(usedBatterySchema), async (req, res) => {
+  const body = {
+    ...req.body,
+    id: req.body.id || `ub_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+  };
   try {
     if (isSupabaseConfigured) {
       const snakeData = toSnakeCase(body);
@@ -124,6 +128,7 @@ router.post("/", authenticateToken, async (req, res) => {
       if (!db.used_batteries) db.used_batteries = [];
       db.used_batteries.unshift(body);
       writeLocalDb(db);
+      await clearCached("cache:used_batteries");
       res.json(body);
     }
   } catch (error) {
@@ -132,7 +137,7 @@ router.post("/", authenticateToken, async (req, res) => {
 });
 
 // PUT update used battery entry
-router.put("/:id", authenticateToken, async (req, res) => {
+router.put("/:id", authenticateToken, validate(usedBatterySchema.partial()), async (req, res) => {
   const { id } = req.params;
   const updates = req.body;
   try {
@@ -153,6 +158,7 @@ router.put("/:id", authenticateToken, async (req, res) => {
       if (!db.used_batteries) db.used_batteries = [];
       db.used_batteries = db.used_batteries.map((x) => (x.id === id ? { ...x, ...updates } : x));
       writeLocalDb(db);
+      await clearCached("cache:used_batteries");
       res.json(db.used_batteries.find((x) => x.id === id));
     }
   } catch (error) {
@@ -174,6 +180,7 @@ router.delete("/:id", authenticateToken, async (req, res) => {
       if (!db.used_batteries) db.used_batteries = [];
       db.used_batteries = db.used_batteries.filter((x) => x.id !== id);
       writeLocalDb(db);
+      await clearCached("cache:used_batteries");
       res.json({ success: true });
     }
   } catch (error) {

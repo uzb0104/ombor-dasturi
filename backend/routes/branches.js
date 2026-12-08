@@ -8,7 +8,7 @@ import {
   setCached,
   clearCached,
 } from "../lib/db.js";
-import { authenticateToken } from "../middleware/auth.js";
+import { authenticateToken, requireRole } from "../middleware/auth.js";
 
 const router = express.Router();
 
@@ -35,7 +35,7 @@ router.get("/", authenticateToken, async (req, res) => {
 });
 
 // CREATE BRANCH
-router.post("/", authenticateToken, async (req, res) => {
+router.post("/", authenticateToken, requireRole("Admin"), async (req, res) => {
   const { name } = req.body;
   if (!name || !name.trim())
     return res.status(400).json({ error: "Filial nomi kiritilishi shart" });
@@ -58,6 +58,7 @@ router.post("/", authenticateToken, async (req, res) => {
       if (db.branches.includes(n)) return res.status(400).json({ error: "Bu filial mavjud" });
       db.branches.push(n);
       writeLocalDb(db);
+      await Promise.all([clearCached("cache:branches"), clearCached("cache:constants")]);
       res.json({ name: n });
     }
   } catch (error) {
@@ -66,7 +67,7 @@ router.post("/", authenticateToken, async (req, res) => {
 });
 
 // UPDATE BRANCH
-router.put("/:oldName", authenticateToken, async (req, res) => {
+router.put("/:oldName", authenticateToken, requireRole("Admin"), async (req, res) => {
   const oldName = decodeURIComponent(req.params.oldName);
   const { name: newName } = req.body;
   if (!newName || !newName.trim())
@@ -90,6 +91,7 @@ router.put("/:oldName", authenticateToken, async (req, res) => {
       if (!db.branches) db.branches = [];
       db.branches = db.branches.map((b) => (b === oldName ? n : b));
       writeLocalDb(db);
+      await Promise.all([clearCached("cache:branches"), clearCached("cache:constants")]);
       res.json({ name: n });
     }
   } catch (error) {
@@ -98,7 +100,7 @@ router.put("/:oldName", authenticateToken, async (req, res) => {
 });
 
 // DELETE BRANCH
-router.delete("/:name", authenticateToken, async (req, res) => {
+router.delete("/:name", authenticateToken, requireRole("Admin"), async (req, res) => {
   const name = decodeURIComponent(req.params.name);
   try {
     if (isSupabaseConfigured) {
@@ -114,6 +116,7 @@ router.delete("/:name", authenticateToken, async (req, res) => {
         db.branches = db.branches.filter((b) => b !== name);
       }
       writeLocalDb(db);
+      await Promise.all([clearCached("cache:branches"), clearCached("cache:constants")]);
       res.json({ success: true });
     }
   } catch (error) {

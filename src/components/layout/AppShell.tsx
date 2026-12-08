@@ -29,7 +29,7 @@ import {
   MapPin,
 } from "lucide-react";
 import { useT } from "@/lib/i18n";
-import { NAV } from "@/lib/constants";
+import { NAV, hasRoutePermission } from "@/lib/constants";
 import { useStore } from "@/lib/store";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -155,10 +155,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           const hasChildren =
             "children" in item &&
             Array.isArray((item as unknown as { children: unknown[] }).children);
-          const children = hasChildren
+          const allChildren = hasChildren
             ? (item as unknown as { children: { to: string; labelKey: string; icon: string }[] })
                 .children
             : [];
+          const children = allChildren.filter((c) => hasRoutePermission(user, c.to));
+          const parentAllowed = hasRoutePermission(user, item.to);
+          if (!parentAllowed && children.length === 0) return null;
 
           const isChildActive = children.some(
             (c) => path === c.to || (c.to !== "/dashboard" && path.startsWith(c.to)),
@@ -167,8 +170,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             path === item.to || (item.to !== "/dashboard" && path.startsWith(item.to));
           const active = isParentActive || isChildActive;
 
-          if (hasChildren) {
+          if (hasChildren && children.length > 0) {
             const isOpen = openGroups[item.to] !== undefined ? openGroups[item.to] : active;
+            const targetTo = parentAllowed ? item.to : children[0].to;
             return (
               <div key={item.to} className="my-0.5 space-y-1">
                 <div
@@ -179,7 +183,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   }`}
                 >
                   <Link
-                    to={item.to}
+                    to={targetTo}
                     onClick={() => {
                       setMobileOpen(false);
                       if (!isOpen) {
@@ -370,7 +374,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <CommandList>
           <CommandEmpty>{t("nav.searchEmpty")}</CommandEmpty>
           <CommandGroup heading={t("nav.pages")}>
-            {NAV.map((item) => {
+            {NAV.filter((item) => hasRoutePermission(user, item.to)).map((item) => {
               const Icon = ICONS[item.icon as keyof typeof ICONS];
               return (
                 <CommandItem
@@ -387,21 +391,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               );
             })}
           </CommandGroup>
-          <CommandGroup heading={t("nav.productsTop")}>
-            {products.slice(0, 10).map((p) => (
-              <CommandItem
-                key={p.id}
-                onSelect={() => {
-                  navigate({ to: "/products" });
-                  setSearchOpen(false);
-                }}
-                className="cursor-pointer"
-              >
-                <Package className="mr-2 h-4 w-4" />
-                {p.name} ({p.vehicle}) - {p.quantity} {t("nav.pcs")}
-              </CommandItem>
-            ))}
-          </CommandGroup>
+          {hasRoutePermission(user, "/products") && (
+            <CommandGroup heading={t("nav.productsTop")}>
+              {products.slice(0, 10).map((p) => (
+                <CommandItem
+                  key={p.id}
+                  onSelect={() => {
+                    navigate({ to: "/products" });
+                    setSearchOpen(false);
+                  }}
+                  className="cursor-pointer"
+                >
+                  <Package className="mr-2 h-4 w-4" />
+                  {p.name} ({p.vehicle}) - {p.quantity} {t("nav.pcs")}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          )}
           {/* Kelajakda ochish uchun komentga olindi:
           <CommandGroup heading={t("nav.customersTop")}>
             {customers.slice(0, 5).map((c) => (

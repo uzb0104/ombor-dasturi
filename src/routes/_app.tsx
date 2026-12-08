@@ -1,9 +1,19 @@
-import { createFileRoute, Outlet, redirect, isRedirect, useNavigate } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  Outlet,
+  redirect,
+  isRedirect,
+  useNavigate,
+  useRouterState,
+} from "@tanstack/react-router";
 import { AppShell } from "@/components/layout/AppShell";
 import { useStore } from "@/lib/store";
 import { getToken } from "@/lib/api";
+import { hasRoutePermission } from "@/lib/constants";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2, ShieldAlert } from "lucide-react";
 import { useT } from "@/lib/i18n";
 
 export const Route = createFileRoute("/_app")({
@@ -33,6 +43,7 @@ function AppLayout() {
   const user = useStore((s) => s.user);
   const restoreSession = useStore((s) => s.restoreSession);
   const navigate = useNavigate();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [hydrated, setHydrated] = useState(false);
   const [restoring, setRestoring] = useState(true);
 
@@ -76,9 +87,27 @@ function AppLayout() {
     );
   }
 
+  const allowed = hasRoutePermission(user, pathname);
+  const fallbackRoute = user.permissions?.[0] || "/settings";
+
   return (
     <AppShell>
-      <Outlet />
+      {allowed ? (
+        <Outlet />
+      ) : (
+        <Card className="p-8 max-w-md mx-auto mt-10 rounded-2xl text-center space-y-4">
+          <ShieldAlert className="h-10 w-10 text-destructive mx-auto" />
+          <div className="space-y-1">
+            <h2 className="text-lg font-bold">Kirish taqiqlangan</h2>
+            <p className="text-sm text-muted-foreground">
+              Sizda ushbu bo&apos;limga kirish ruxsati mavjud emas.
+            </p>
+          </div>
+          <Button onClick={() => navigate({ to: fallbackRoute })}>
+            Ruxsat etilgan sahifaga o&apos;tish
+          </Button>
+        </Card>
+      )}
     </AppShell>
   );
 }

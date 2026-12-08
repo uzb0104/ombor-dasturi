@@ -74,6 +74,25 @@ export const PERMISSION_MODULES = flatNavItems
   }));
 export const ALL_PERMISSIONS = PERMISSION_MODULES.map((m) => m.path);
 
+export function hasRoutePermission(
+  user: { role?: string; permissions?: string[] } | null | undefined,
+  routePath: string,
+): boolean {
+  if (!user) return false;
+  if (user.role === "Admin") return true;
+  if (routePath === "/" || routePath === "/settings" || routePath.startsWith("/settings/")) {
+    return true;
+  }
+  const perms = user.permissions || [];
+  if (routePath.startsWith("/report-day")) {
+    return perms.includes("/reports");
+  }
+  if (routePath.startsWith("/barcode")) {
+    return perms.includes("/products");
+  }
+  return perms.some((p) => routePath === p || routePath.startsWith(`${p}/`));
+}
+
 export const formatSom = (n: number) =>
   new Intl.NumberFormat("uz-UZ").format(Math.round(n)) + " so'm";
 

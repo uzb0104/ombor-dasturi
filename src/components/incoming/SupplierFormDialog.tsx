@@ -18,7 +18,7 @@ export type SupForm = {
   address: string;
 };
 
-export const emptySupForm = (): SupForm => ({
+const emptySupForm = (): SupForm => ({
   name: "",
   phone: "",
   address: "",

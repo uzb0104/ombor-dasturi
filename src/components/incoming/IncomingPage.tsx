@@ -76,24 +76,24 @@ export function IncomingPage({ initialRegion, initialTab }: IncomingPageProps) {
     return incoming.filter((i) => i.status === "pending");
   }, [incoming]);
 
-  const matchesDate = (dateIso: string) => {
-    if (dateFilterMode === "ALL") return true;
-    const dStr = new Date(dateIso).toISOString().slice(0, 10);
-    const today = new Date().toISOString().slice(0, 10);
-    if (dateFilterMode === "TODAY") return dStr === today;
-    if (dateFilterMode === "YESTERDAY") {
-      const y = new Date();
-      y.setDate(y.getDate() - 1);
-      return dStr === y.toISOString().slice(0, 10);
-    }
-    if (dateFilterMode === "CUSTOM") {
-      return dStr === customDate;
-    }
-    return true;
-  };
-
   // Filtered & sorted incoming
   const filteredIncoming = useMemo(() => {
+    const matchesDate = (dateIso: string) => {
+      if (dateFilterMode === "ALL") return true;
+      const dStr = new Date(dateIso).toISOString().slice(0, 10);
+      const today = new Date().toISOString().slice(0, 10);
+      if (dateFilterMode === "TODAY") return dStr === today;
+      if (dateFilterMode === "YESTERDAY") {
+        const y = new Date();
+        y.setDate(y.getDate() - 1);
+        return dStr === y.toISOString().slice(0, 10);
+      }
+      if (dateFilterMode === "CUSTOM") {
+        return dStr === customDate;
+      }
+      return true;
+    };
+
     return incoming.filter((item) => {
       if (regionFilter !== "all" && item.region !== regionFilter) return false;
       if (statusFilter !== "all" && (item.status || "applied") !== statusFilter) return false;

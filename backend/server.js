@@ -27,6 +27,7 @@ import constantsRouter from "./routes/constants.js";
 import incomingRouter from "./routes/incoming.js";
 import salesRouter from "./routes/sales.js";
 import usedBatteriesRouter from "./routes/usedBatteries.js";
+import settingsRouter from "./routes/settings.js";
 
 dotenv.config();
 
@@ -45,7 +46,12 @@ const allowedOrigins = [
 function isOriginAllowed(origin) {
   if (!origin) return true;
   if (allowedOrigins.includes(origin)) return true;
-  if (origin.endsWith(".vercel.app") || origin.includes("vercel.app")) return true;
+  try {
+    const hostname = new URL(origin).hostname;
+    if (hostname === "vercel.app" || hostname.endsWith(".vercel.app")) return true;
+  } catch {
+    return false;
+  }
   if (process.env.ALLOWED_ORIGINS) {
     const extraOrigins = process.env.ALLOWED_ORIGINS.split(",").map((s) => s.trim());
     if (extraOrigins.includes(origin)) return true;
@@ -170,6 +176,7 @@ app.use("/api", constantsRouter); // mount constant endpoints under root /api
 app.use("/api/incoming", incomingRouter);
 app.use("/api/sales", salesRouter);
 app.use("/api/used-batteries", usedBatteriesRouter);
+app.use("/api/settings", settingsRouter);
 
 // Global xatoliklarni ushlab, JSON va CORS bilan qaytarish
 app.use((err, _req, res, _next) => {

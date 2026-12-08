@@ -38,7 +38,10 @@ router.get("/", authenticateToken, async (req, res) => {
 });
 
 router.post("/", authenticateToken, validate(expenseSchema), async (req, res) => {
-  const e = req.body;
+  const e = {
+    ...req.body,
+    id: req.body.id || `exp_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+  };
   try {
     if (isSupabaseConfigured) {
       const { data, error } = await supabaseClient.from("expenses").insert([e]).select().single();
@@ -49,6 +52,7 @@ router.post("/", authenticateToken, validate(expenseSchema), async (req, res) =>
       const db = readLocalDb();
       db.expenses.unshift(e);
       writeLocalDb(db);
+      await clearCached("cache:expenses");
       res.json(e);
     }
   } catch (error) {
@@ -74,6 +78,7 @@ router.put("/:id", authenticateToken, validate(expenseSchema.partial()), async (
       const db = readLocalDb();
       db.expenses = db.expenses.map((x) => (x.id === id ? { ...x, ...updates } : x));
       writeLocalDb(db);
+      await clearCached("cache:expenses");
       res.json(db.expenses.find((x) => x.id === id));
     }
   } catch (error) {
@@ -93,6 +98,7 @@ router.delete("/:id", authenticateToken, async (req, res) => {
       const db = readLocalDb();
       db.expenses = db.expenses.filter((x) => x.id !== id);
       writeLocalDb(db);
+      await clearCached("cache:expenses");
       res.json({ success: true });
     }
   } catch (error) {

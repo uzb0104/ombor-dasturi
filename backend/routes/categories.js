@@ -65,6 +65,7 @@ router.post("/", authenticateToken, async (req, res) => {
       if (db.categories.includes(n)) return res.status(400).json({ error: "Bu kategoriya mavjud" });
       db.categories.push(n);
       writeLocalDb(db);
+      await Promise.all([clearCached("cache:categories"), clearCached("cache:constants")]);
       res.json({ name: n });
     }
   } catch (error) {
@@ -109,6 +110,11 @@ router.put("/:oldName", authenticateToken, async (req, res) => {
         db.products = db.products.map((p) => (p.category === oldName ? { ...p, category: n } : p));
       }
       writeLocalDb(db);
+      await Promise.all([
+        clearCached("cache:categories"),
+        clearCached("cache:constants"),
+        clearCached("cache:products"),
+      ]);
       res.json({ name: n });
     }
   } catch (error) {
@@ -133,6 +139,7 @@ router.delete("/:name", authenticateToken, async (req, res) => {
         db.categories = db.categories.filter((c) => c !== name);
       }
       writeLocalDb(db);
+      await Promise.all([clearCached("cache:categories"), clearCached("cache:constants")]);
       res.json({ success: true });
     }
   } catch (error) {

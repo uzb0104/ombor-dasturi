@@ -141,6 +141,11 @@ router.post(
         if (!db.sales) db.sales = [];
         db.sales.unshift(sale);
         writeLocalDb(db);
+        await Promise.all([
+          clearCached("cache:sales"),
+          clearCached("cache:products"),
+          clearCached("cache:customers"),
+        ]);
         res.json(sale);
       }
     } catch (error) {
@@ -150,152 +155,163 @@ router.post(
 );
 
 // PUT EDIT SALE
-router.put("/:id", authenticateToken, validate(saleSchema.partial()), async (req, res) => {
-  const { id } = req.params;
-  const updates = req.body;
-  const { items: newItems, ...newMeta } = updates;
+router.put(
+  "/:id",
+  authenticateToken,
+  requirePermission("/sales"),
+  validate(saleSchema.partial()),
+  async (req, res) => {
+    const { id } = req.params;
+    const updates = req.body;
+    const { items: newItems, ...newMeta } = updates;
 
-  try {
-    if (isSupabaseConfigured) {
-      const { data: oldSale, error: errOldSale } = await supabaseClient
-        .from("sales")
-        .select("*")
-        .eq("id", id)
-        .single();
-      if (errOldSale || !oldSale) return res.status(404).json({ error: "Sotuv topilmadi" });
+    try {
+      if (isSupabaseConfigured) {
+        const { data: oldSale, error: errOldSale } = await supabaseClient
+          .from("sales")
+          .select("*")
+          .eq("id", id)
+          .single();
+        if (errOldSale || !oldSale) return res.status(404).json({ error: "Sotuv topilmadi" });
 
-      const { data: oldItems, error: errOldItems } = await supabaseClient
-        .from("sale_items")
-        .select("*")
-        .eq("sale_id", id);
-      if (errOldItems) throw errOldItems;
-
-      // 1. Eski tovar zaxiralarini va mijoz qarzini qayta tiklash
-      await revertSaleInventoryAndDebt(oldSale, oldItems);
-
-      // 2. Sotuv metama'lumotlarini yangilash
-      const dbSaleMeta = toDbSale(newMeta);
-      delete dbSaleMeta.id;
-      const { data: updatedSale, error: errUpdate } = await supabaseClient
-        .from("sales")
-        .update(dbSaleMeta)
-        .eq("id", id)
-        .select()
-        .single();
-      if (errUpdate) throw errUpdate;
-
-      // 3. Eski sale_items ni o'chirib, yangilarini yozish (agar yangilari yuborilgan bo'lsa)
-      let finalItems = oldItems;
-      if (newItems && newItems.length > 0) {
-        await supabaseClient.from("sale_items").delete().eq("sale_id", id);
-
-        const itemsToInsert = newItems.map((i) => ({
-          sale_id: id,
-          product_id: i.productId,
-          qty: i.qty,
-          price: i.price,
-          buy_price: i.buyPrice,
-        }));
-        const { error: errInsertItems } = await supabaseClient
+        const { data: oldItems, error: errOldItems } = await supabaseClient
           .from("sale_items")
-          .insert(itemsToInsert);
-        if (errInsertItems) throw errInsertItems;
-        finalItems = itemsToInsert;
-      }
+          .select("*")
+          .eq("sale_id", id);
+        if (errOldItems) throw errOldItems;
 
-      // 4. Yangi tovar zaxiralarini atomik chegirish
-      const activeItems =
-        newItems && newItems.length > 0
-          ? newItems
-          : oldItems.map((oi) => ({ productId: oi.product_id, qty: oi.qty }));
-      for (const ni of activeItems) {
-        await supabaseClient.rpc("decrement_product_qty", { p_id: ni.productId, p_qty: ni.qty });
-      }
+        // 1. Eski tovar zaxiralarini va mijoz qarzini qayta tiklash
+        await revertSaleInventoryAndDebt(oldSale, oldItems);
 
-      // 5. Yangi mijoz hisob-kitoblarini atomik qo'llash
-      const activeCustomerId =
-        newMeta.customerId !== undefined ? newMeta.customerId : oldSale.customer_id;
-      const activePaymentType =
-        newMeta.paymentType !== undefined ? newMeta.paymentType : oldSale.payment_type;
-      const activeTotal = newMeta.total !== undefined ? newMeta.total : oldSale.total;
-      const activePaid = newMeta.paid !== undefined ? newMeta.paid : oldSale.paid || 0;
+        // 2. Sotuv metama'lumotlarini yangilash
+        const dbSaleMeta = toDbSale(newMeta);
+        delete dbSaleMeta.id;
+        const { data: updatedSale, error: errUpdate } = await supabaseClient
+          .from("sales")
+          .update(dbSaleMeta)
+          .eq("id", id)
+          .select()
+          .single();
+        if (errUpdate) throw errUpdate;
 
-      if (activeCustomerId) {
-        const newDebtDelta =
-          activePaymentType === "Qarz" ? Math.max(0, activeTotal - activePaid) : 0;
-        await supabaseClient.rpc("increment_customer_debt", {
-          c_id: activeCustomerId,
-          delta_debt: newDebtDelta,
-          delta_purchases: activeTotal,
-        });
-      }
+        // 3. Eski sale_items ni o'chirib, yangilarini yozish (agar yangilari yuborilgan bo'lsa)
+        let finalItems = oldItems;
+        if (newItems && newItems.length > 0) {
+          await supabaseClient.from("sale_items").delete().eq("sale_id", id);
 
-      await Promise.all([
-        clearCached("cache:sales"),
-        clearCached("cache:products"),
-        clearCached("cache:customers"),
-      ]);
+          const itemsToInsert = newItems.map((i) => ({
+            sale_id: id,
+            product_id: i.productId,
+            qty: i.qty,
+            price: i.price,
+            buy_price: i.buyPrice,
+          }));
+          const { error: errInsertItems } = await supabaseClient
+            .from("sale_items")
+            .insert(itemsToInsert);
+          if (errInsertItems) throw errInsertItems;
+          finalItems = itemsToInsert;
+        }
 
-      res.json(toFeSale(updatedSale, finalItems));
-    } else {
-      const db = readLocalDb();
-      const oldIdx = db.sales.findIndex((x) => x.id === id);
-      if (oldIdx === -1) return res.status(404).json({ error: "Sotuv topilmadi" });
+        // 4. Yangi tovar zaxiralarini atomik chegirish
+        const activeItems =
+          newItems && newItems.length > 0
+            ? newItems
+            : oldItems.map((oi) => ({ productId: oi.product_id, qty: oi.qty }));
+        for (const ni of activeItems) {
+          await supabaseClient.rpc("decrement_product_qty", { p_id: ni.productId, p_qty: ni.qty });
+        }
 
-      const oldSale = db.sales[oldIdx];
-      const newSale = { ...oldSale, ...updates };
+        // 5. Yangi mijoz hisob-kitoblarini atomik qo'llash
+        const activeCustomerId =
+          newMeta.customerId !== undefined ? newMeta.customerId : oldSale.customer_id;
+        const activePaymentType =
+          newMeta.paymentType !== undefined ? newMeta.paymentType : oldSale.payment_type;
+        const activeTotal = newMeta.total !== undefined ? newMeta.total : oldSale.total;
+        const activePaid = newMeta.paid !== undefined ? newMeta.paid : oldSale.paid || 0;
 
-      // 1. Eski tovar zaxiralarini qayta tiklash
-      db.products = db.products.map((p) => {
-        const oldItem = oldSale.items.find((oi) => oi.productId === p.id);
-        return oldItem ? { ...p, quantity: (p.quantity || 0) + oldItem.qty } : p;
-      });
-
-      // 2. Eski mijoz hisob-kitoblarini ayirish
-      if (oldSale.customerId) {
-        db.customers = db.customers.map((c) => {
-          if (c.id !== oldSale.customerId) return c;
-          const oldDebtDelta =
-            oldSale.paymentType === "Qarz" ? Math.max(0, oldSale.total - (oldSale.paid || 0)) : 0;
-          return {
-            ...c,
-            debt: Math.max(0, (c.debt || 0) - oldDebtDelta),
-            totalPurchases: Math.max(0, (c.totalPurchases || 0) - oldSale.total),
-          };
-        });
-      }
-
-      // 3. Yangi tovar zaxiralarini chegirish
-      db.products = db.products.map((p) => {
-        const newItem = newSale.items.find((ni) => ni.productId === p.id);
-        return newItem ? { ...p, quantity: Math.max(0, (p.quantity || 0) - newItem.qty) } : p;
-      });
-
-      // 4. Yangi mijoz hisob-kitoblarini qo'shish
-      if (newSale.customerId) {
-        db.customers = db.customers.map((c) => {
-          if (c.id !== newSale.customerId) return c;
+        if (activeCustomerId) {
           const newDebtDelta =
-            newSale.paymentType === "Qarz" ? Math.max(0, newSale.total - (newSale.paid || 0)) : 0;
-          return {
-            ...c,
-            debt: (c.debt || 0) + newDebtDelta,
-            totalPurchases: (c.totalPurchases || 0) + newSale.total,
-          };
-        });
-      }
+            activePaymentType === "Qarz" ? Math.max(0, activeTotal - activePaid) : 0;
+          await supabaseClient.rpc("increment_customer_debt", {
+            c_id: activeCustomerId,
+            delta_debt: newDebtDelta,
+            delta_purchases: activeTotal,
+          });
+        }
 
-      db.sales[oldIdx] = newSale;
-      writeLocalDb(db);
-      res.json(newSale);
+        await Promise.all([
+          clearCached("cache:sales"),
+          clearCached("cache:products"),
+          clearCached("cache:customers"),
+        ]);
+
+        res.json(toFeSale(updatedSale, finalItems));
+      } else {
+        const db = readLocalDb();
+        const oldIdx = db.sales.findIndex((x) => x.id === id);
+        if (oldIdx === -1) return res.status(404).json({ error: "Sotuv topilmadi" });
+
+        const oldSale = db.sales[oldIdx];
+        const newSale = { ...oldSale, ...updates };
+
+        // 1. Eski tovar zaxiralarini qayta tiklash
+        db.products = db.products.map((p) => {
+          const oldItem = oldSale.items.find((oi) => oi.productId === p.id);
+          return oldItem ? { ...p, quantity: (p.quantity || 0) + oldItem.qty } : p;
+        });
+
+        // 2. Eski mijoz hisob-kitoblarini ayirish
+        if (oldSale.customerId) {
+          db.customers = db.customers.map((c) => {
+            if (c.id !== oldSale.customerId) return c;
+            const oldDebtDelta =
+              oldSale.paymentType === "Qarz" ? Math.max(0, oldSale.total - (oldSale.paid || 0)) : 0;
+            return {
+              ...c,
+              debt: Math.max(0, (c.debt || 0) - oldDebtDelta),
+              totalPurchases: Math.max(0, (c.totalPurchases || 0) - oldSale.total),
+            };
+          });
+        }
+
+        // 3. Yangi tovar zaxiralarini chegirish
+        db.products = db.products.map((p) => {
+          const newItem = newSale.items.find((ni) => ni.productId === p.id);
+          return newItem ? { ...p, quantity: Math.max(0, (p.quantity || 0) - newItem.qty) } : p;
+        });
+
+        // 4. Yangi mijoz hisob-kitoblarini qo'shish
+        if (newSale.customerId) {
+          db.customers = db.customers.map((c) => {
+            if (c.id !== newSale.customerId) return c;
+            const newDebtDelta =
+              newSale.paymentType === "Qarz" ? Math.max(0, newSale.total - (newSale.paid || 0)) : 0;
+            return {
+              ...c,
+              debt: (c.debt || 0) + newDebtDelta,
+              totalPurchases: (c.totalPurchases || 0) + newSale.total,
+            };
+          });
+        }
+
+        db.sales[oldIdx] = newSale;
+        writeLocalDb(db);
+        await Promise.all([
+          clearCached("cache:sales"),
+          clearCached("cache:products"),
+          clearCached("cache:customers"),
+        ]);
+        res.json(newSale);
+      }
+    } catch (error) {
+      res.status(500).json({ error: error.message });
     }
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
+  },
+);
 
 // DELETE SALE
-router.delete("/:id", authenticateToken, async (req, res) => {
+router.delete("/:id", authenticateToken, requirePermission("/sales"), async (req, res) => {
   const { id } = req.params;
   try {
     if (isSupabaseConfigured) {
@@ -337,6 +353,11 @@ router.delete("/:id", authenticateToken, async (req, res) => {
 
       db.sales = db.sales.filter((x) => x.id !== id);
       writeLocalDb(db);
+      await Promise.all([
+        clearCached("cache:sales"),
+        clearCached("cache:products"),
+        clearCached("cache:customers"),
+      ]);
       res.json({ success: true });
     }
   } catch (error) {

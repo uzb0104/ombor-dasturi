@@ -5,6 +5,8 @@ import {
   writeLocalDb,
   clearCached,
 } from "../lib/db.js";
+import { toDbProduct } from "../lib/mappers.js";
+import { recordPriceChanges } from "./priceHistoryService.js";
 
 export async function adjustSupplierDebtSafe(supplierId, delta) {
   if (!supplierId || !delta) return;
@@ -33,10 +35,11 @@ export async function adjustSupplierDebtSafe(supplierId, delta) {
       s.id === supplierId ? { ...s, debt: Math.max(0, (s.debt || 0) + delta) } : s,
     );
     writeLocalDb(db);
+    await clearCached("cache:suppliers");
   }
 }
 
-export async function applyIncomingBatch(ids) {
+export async function applyIncomingBatch(ids, user) {
   const idSet = new Set(ids);
   let appliedCount = 0;
 
@@ -55,13 +58,29 @@ export async function applyIncomingBatch(ids) {
         p_qty: Number(item.qty || 0),
       });
 
-      // Tovar narxini yangilash
+      // Tovar narxini yangilash va narx tarixini yozish
       if (item.buy_price) {
         try {
+          const { data: beforeProd } = await supabaseClient
+            .from("products")
+            .select("*")
+            .eq("id", item.product_id)
+            .maybeSingle();
+
           const prodUpdates = { buy_price: Number(item.buy_price) };
           if (item.buy_price_usd) prodUpdates.buy_price_usd = Number(item.buy_price_usd);
           if (item.currency) prodUpdates.currency = item.currency;
           await supabaseClient.from("products").update(prodUpdates).eq("id", item.product_id);
+
+          if (beforeProd) {
+            await recordPriceChanges(
+              item.product_id,
+              beforeProd.name || item.product_id,
+              beforeProd,
+              prodUpdates,
+              user,
+            );
+          }
         } catch (err) {
           console.error("Failed to update product buy price on incoming apply:", err);
         }
@@ -79,19 +98,29 @@ export async function applyIncomingBatch(ids) {
     return appliedCount;
   } else {
     const db = readLocalDb();
+    const priceLogs = [];
 
     for (const inc of db.incoming || []) {
       if (idSet.has(inc.id) && inc.status !== "applied") {
         inc.status = "applied";
         db.products = (db.products || []).map((p) => {
           if (p.id === inc.productId) {
+            const beforeDb = toDbProduct(p);
             const updated = {
               ...p,
               quantity: (p.quantity || 0) + inc.qty,
-              buyPrice: inc.buyPrice,
+              buyPrice: inc.buyPrice > 0 ? inc.buyPrice : p.buyPrice,
             };
             if (inc.buyPriceUsd !== undefined) updated.buyPriceUsd = inc.buyPriceUsd;
             if (inc.currency) updated.currency = inc.currency;
+            if (inc.buyPrice > 0) {
+              priceLogs.push({
+                id: p.id,
+                name: p.name,
+                beforeDb,
+                afterDb: toDbProduct(updated),
+              });
+            }
             return updated;
           }
           return p;
@@ -101,6 +130,10 @@ export async function applyIncomingBatch(ids) {
     }
 
     writeLocalDb(db);
+    for (const log of priceLogs) {
+      await recordPriceChanges(log.id, log.name, log.beforeDb, log.afterDb, user);
+    }
+    await Promise.all([clearCached("cache:incoming"), clearCached("cache:products")]);
     return appliedCount;
   }
 }

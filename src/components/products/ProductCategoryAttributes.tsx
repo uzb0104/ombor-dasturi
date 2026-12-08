@@ -9,10 +9,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useT } from "@/lib/i18n";
-
-export const VOLTAGE_OPTIONS = ["6V", "12V", "24V", "36V", "48V", "60V", "72V"];
-export const isBattery = (cat: string) => /akkumulyator/i.test(cat);
-export const isTire = (cat: string) => /shina|balon/i.test(cat);
+import { VOLTAGE_OPTIONS, isBattery, isTire } from "./product-attributes";
 
 interface ProductCategoryAttributesProps {
   category: string;

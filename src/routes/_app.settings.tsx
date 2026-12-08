@@ -319,8 +319,11 @@ function SettingsPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button
                 type="button"
+                disabled={!isAdmin}
                 onClick={() => setUsdRateMode("manual")}
                 className={`p-3.5 rounded-xl border text-left transition-all ${
+                  !isAdmin ? "opacity-70 cursor-not-allowed" : ""
+                } ${
                   usdRateMode === "manual"
                     ? "border-amber-500 bg-amber-500/5 ring-1 ring-amber-500 shadow-sm"
                     : "border-border hover:bg-muted/40"
@@ -338,11 +341,14 @@ function SettingsPage() {
 
               <button
                 type="button"
+                disabled={!isAdmin}
                 onClick={() => {
                   setUsdRateMode("cbu");
                   toast.success("Markaziy Bank kursi faollashtirildi");
                 }}
                 className={`p-3.5 rounded-xl border text-left transition-all ${
+                  !isAdmin ? "opacity-70 cursor-not-allowed" : ""
+                } ${
                   usdRateMode === "cbu"
                     ? "border-emerald-500 bg-emerald-500/5 ring-1 ring-emerald-500 shadow-sm"
                     : "border-border hover:bg-muted/40"
@@ -376,18 +382,20 @@ function SettingsPage() {
                 </span>
                 <Input
                   type="number"
+                  disabled={!isAdmin}
                   value={manualInputRate}
                   onChange={(e) => {
-                    const val = Math.max(1, Number(e.target.value));
+                    const val = Math.max(0, Number(e.target.value));
                     setManualInputRate(val);
-                    setUsdRate(val);
                   }}
                   className="font-mono text-base font-bold text-foreground h-10"
                 />
                 <span className="text-sm font-semibold text-muted-foreground">so'm</span>
-                <Button size="sm" onClick={handleManualRateSave} className="shrink-0 h-10">
-                  Saqlash
-                </Button>
+                {isAdmin && (
+                  <Button size="sm" onClick={handleManualRateSave} className="shrink-0 h-10">
+                    Saqlash
+                  </Button>
+                )}
               </div>
             </div>
 
@@ -423,7 +431,7 @@ function SettingsPage() {
                   <RefreshCw className={`h-3.5 w-3.5 ${fetchingRate ? "animate-spin" : ""}`} />
                   MB kursini yangilash
                 </Button>
-                {usdRateMode !== "cbu" && cbuRate && (
+                {isAdmin && usdRateMode !== "cbu" && cbuRate && (
                   <Button
                     size="sm"
                     variant="secondary"

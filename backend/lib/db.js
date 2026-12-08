@@ -77,6 +77,12 @@ const initialJsonDb = {
   audit_logs: [],
   price_history: [],
   incoming_categories: [],
+  used_batteries: [],
+  settings: {
+    usdRate: 12835,
+    usdRateMode: "cbu",
+    cbuRate: null,
+  },
 };
 
 export function readLocalDb() {
@@ -93,7 +99,19 @@ export function readLocalDb() {
 }
 
 export function writeLocalDb(db) {
-  fs.writeFileSync(DB_JSON_PATH, JSON.stringify(db, null, 2));
+  const payload = JSON.stringify(db, null, 2);
+  const tmpPath = `${DB_JSON_PATH}.${process.pid}.tmp`;
+  try {
+    fs.writeFileSync(tmpPath, payload, "utf-8");
+    fs.renameSync(tmpPath, DB_JSON_PATH);
+  } catch {
+    try {
+      if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
+    } catch {
+      // ignore cleanup failure
+    }
+    fs.writeFileSync(DB_JSON_PATH, payload, "utf-8");
+  }
 }
 
 // ─────────────── REDIS INTEGRATSIYASI UCHUN IN-MEMORY FALLBACK KESH TIZIMI ───────────────

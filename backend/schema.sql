@@ -195,6 +195,15 @@ CREATE TABLE IF NOT EXISTS used_batteries (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
+-- 13. UMUMIY TIZIM SOZLAMALARI (DOLLAR KURSI VA H.K.)
+CREATE TABLE IF NOT EXISTS app_settings (
+    id VARCHAR(50) PRIMARY KEY DEFAULT 'global',
+    usd_rate NUMERIC(20, 2) NOT NULL DEFAULT 12835.00,
+    usd_rate_mode VARCHAR(20) NOT NULL DEFAULT 'cbu' CHECK (usd_rate_mode IN ('manual', 'cbu')),
+    cbu_rate NUMERIC(20, 2),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
 -- INDEKSLAR (TEZKOR QIDIRUV VA FILTRLASH UCHUN)
 CREATE INDEX IF NOT EXISTS idx_products_barcode ON products(barcode);
 CREATE INDEX IF NOT EXISTS idx_products_sku ON products(sku);

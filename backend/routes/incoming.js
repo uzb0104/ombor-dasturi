@@ -104,6 +104,7 @@ router.post(
 
         db.incoming.unshift(i);
         writeLocalDb(db);
+        await Promise.all([clearCached("cache:incoming"), clearCached("cache:products")]);
         res.json(i);
       }
     } catch (error) {
@@ -120,7 +121,7 @@ router.post("/apply-batch", authenticateToken, requirePermission("/incoming"), a
   }
 
   try {
-    const count = await applyIncomingBatch(ids);
+    const count = await applyIncomingBatch(ids, req.user);
     res.json({ success: true, count });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -128,114 +129,122 @@ router.post("/apply-batch", authenticateToken, requirePermission("/incoming"), a
 });
 
 // PUT EDIT INCOMING
-router.put("/:id", authenticateToken, validate(incomingSchema.partial()), async (req, res) => {
-  const { id } = req.params;
-  const updates = req.body;
+router.put(
+  "/:id",
+  authenticateToken,
+  requirePermission("/incoming"),
+  validate(incomingSchema.partial()),
+  async (req, res) => {
+    const { id } = req.params;
+    const updates = req.body;
 
-  try {
-    if (isSupabaseConfigured) {
-      const { data: oldInc, error: selectErr } = await supabaseClient
-        .from("incoming")
-        .select("*")
-        .eq("id", id)
-        .single();
-      if (selectErr || !oldInc) return res.status(404).json({ error: "Kirim topilmadi" });
+    try {
+      if (isSupabaseConfigured) {
+        const { data: oldInc, error: selectErr } = await supabaseClient
+          .from("incoming")
+          .select("*")
+          .eq("id", id)
+          .single();
+        if (selectErr || !oldInc) return res.status(404).json({ error: "Kirim topilmadi" });
 
-      const oldFe = toFeIncoming(oldInc);
+        const oldFe = toFeIncoming(oldInc);
 
-      const dbObj = toDbIncoming(updates);
-      delete dbObj.id;
-      let { data: updatedInc, error: updateErr } = await supabaseClient
-        .from("incoming")
-        .update(dbObj)
-        .eq("id", id)
-        .select()
-        .single();
-      if (updateErr && (updateErr.code === "42703" || updateErr.code === "PGRST204")) {
-        delete dbObj.status;
-        delete dbObj.buy_price_usd;
-        delete dbObj.currency;
-        const retry = await supabaseClient
+        const dbObj = toDbIncoming(updates);
+        delete dbObj.id;
+        let { data: updatedInc, error: updateErr } = await supabaseClient
           .from("incoming")
           .update(dbObj)
           .eq("id", id)
           .select()
           .single();
-        if (retry.error) throw retry.error;
-        updatedInc = retry.data;
-      } else if (updateErr) {
-        throw updateErr;
-      }
+        if (updateErr && (updateErr.code === "42703" || updateErr.code === "PGRST204")) {
+          delete dbObj.status;
+          delete dbObj.buy_price_usd;
+          delete dbObj.currency;
+          const retry = await supabaseClient
+            .from("incoming")
+            .update(dbObj)
+            .eq("id", id)
+            .select()
+            .single();
+          if (retry.error) throw retry.error;
+          updatedInc = retry.data;
+        } else if (updateErr) {
+          throw updateErr;
+        }
 
-      const newFe = toFeIncoming(updatedInc);
+        const newFe = toFeIncoming(updatedInc);
 
-      // Tovar zaxirasini atomik to'g'rilash (faqat oldin bazaga qo'shilgan bo'lsa)
-      if (oldFe.status === "applied") {
-        if (oldFe.productId === newFe.productId) {
-          const qtyDiff = newFe.qty - oldFe.qty;
-          if (qtyDiff > 0) {
+        // Tovar zaxirasini atomik to'g'rilash (faqat oldin bazaga qo'shilgan bo'lsa)
+        if (oldFe.status === "applied") {
+          if (oldFe.productId === newFe.productId) {
+            const qtyDiff = newFe.qty - oldFe.qty;
+            if (qtyDiff > 0) {
+              await supabaseClient.rpc("increment_product_qty", {
+                p_id: newFe.productId,
+                p_qty: qtyDiff,
+              });
+            } else if (qtyDiff < 0) {
+              await supabaseClient.rpc("decrement_product_qty", {
+                p_id: newFe.productId,
+                p_qty: Math.abs(qtyDiff),
+              });
+            }
+          } else {
+            await supabaseClient.rpc("decrement_product_qty", {
+              p_id: oldFe.productId,
+              p_qty: oldFe.qty,
+            });
             await supabaseClient.rpc("increment_product_qty", {
               p_id: newFe.productId,
-              p_qty: qtyDiff,
-            });
-          } else if (qtyDiff < 0) {
-            await supabaseClient.rpc("decrement_product_qty", {
-              p_id: newFe.productId,
-              p_qty: Math.abs(qtyDiff),
+              p_qty: newFe.qty,
             });
           }
-        } else {
-          await supabaseClient.rpc("decrement_product_qty", {
-            p_id: oldFe.productId,
-            p_qty: oldFe.qty,
-          });
-          await supabaseClient.rpc("increment_product_qty", {
-            p_id: newFe.productId,
-            p_qty: newFe.qty,
-          });
         }
-      }
 
-      await Promise.all([clearCached("cache:incoming"), clearCached("cache:products")]);
+        await Promise.all([clearCached("cache:incoming"), clearCached("cache:products")]);
 
-      res.json(newFe);
-    } else {
-      const db = readLocalDb();
-      const oldIdx = db.incoming.findIndex((x) => x.id === id);
-      if (oldIdx === -1) return res.status(404).json({ error: "Kirim topilmadi" });
+        res.json(newFe);
+      } else {
+        const db = readLocalDb();
+        const oldIdx = db.incoming.findIndex((x) => x.id === id);
+        if (oldIdx === -1) return res.status(404).json({ error: "Kirim topilmadi" });
 
-      const oldFe = db.incoming[oldIdx];
-      const newFe = { ...oldFe, ...updates };
+        const oldFe = db.incoming[oldIdx];
+        const newFe = { ...oldFe, ...updates };
 
-      if (oldFe.status === "applied") {
-        if (oldFe.productId === newFe.productId) {
-          const qtyDiff = newFe.qty - oldFe.qty;
-          db.products = db.products.map((p) =>
-            p.id === newFe.productId
-              ? { ...p, quantity: Math.max(0, (p.quantity || 0) + qtyDiff) }
-              : p,
-          );
-        } else {
-          db.products = db.products.map((p) => {
-            if (p.id === oldFe.productId)
-              return { ...p, quantity: Math.max(0, (p.quantity || 0) - oldFe.qty) };
-            if (p.id === newFe.productId) return { ...p, quantity: (p.quantity || 0) + newFe.qty };
-            return p;
-          });
+        if (oldFe.status === "applied") {
+          if (oldFe.productId === newFe.productId) {
+            const qtyDiff = newFe.qty - oldFe.qty;
+            db.products = db.products.map((p) =>
+              p.id === newFe.productId
+                ? { ...p, quantity: Math.max(0, (p.quantity || 0) + qtyDiff) }
+                : p,
+            );
+          } else {
+            db.products = db.products.map((p) => {
+              if (p.id === oldFe.productId)
+                return { ...p, quantity: Math.max(0, (p.quantity || 0) - oldFe.qty) };
+              if (p.id === newFe.productId)
+                return { ...p, quantity: (p.quantity || 0) + newFe.qty };
+              return p;
+            });
+          }
         }
-      }
 
-      db.incoming[oldIdx] = newFe;
-      writeLocalDb(db);
-      res.json(newFe);
+        db.incoming[oldIdx] = newFe;
+        writeLocalDb(db);
+        await Promise.all([clearCached("cache:incoming"), clearCached("cache:products")]);
+        res.json(newFe);
+      }
+    } catch (error) {
+      res.status(500).json({ error: error.message });
     }
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
+  },
+);
 
 // DELETE INCOMING
-router.delete("/:id", authenticateToken, async (req, res) => {
+router.delete("/:id", authenticateToken, requirePermission("/incoming"), async (req, res) => {
   const { id } = req.params;
   try {
     if (isSupabaseConfigured) {
@@ -270,6 +279,7 @@ router.delete("/:id", authenticateToken, async (req, res) => {
 
       db.incoming = db.incoming.filter((x) => x.id !== id);
       writeLocalDb(db);
+      await Promise.all([clearCached("cache:incoming"), clearCached("cache:products")]);
       res.json({ success: true });
     }
   } catch (error) {
