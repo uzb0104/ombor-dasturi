@@ -27,6 +27,7 @@ import {
   Smartphone,
   BatteryCharging,
   MapPin,
+  Store,
 } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { NAV, hasRoutePermission } from "@/lib/constants";
@@ -82,6 +83,7 @@ const ICONS = {
   Smartphone,
   BatteryCharging,
   MapPin,
+  Store,
 } as const;
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -97,6 +99,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     branches,
     products,
     customers,
+    stores,
+    activeStoreId,
+    switchActiveStore,
   } = useStore();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -136,10 +141,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="grid h-9 w-9 place-items-center rounded-xl bg-primary text-primary-foreground">
           <Car className="h-5 w-5" />
         </div>
-        <div>
+        <div className="min-w-0">
           <div className="text-base font-bold tracking-tight">AutoERP Pro</div>
-          <div className="text-[10px] uppercase tracking-wider opacity-60">
-            Avto ehtiyot qismlar
+          <div className="text-[10px] uppercase tracking-wider opacity-70 truncate max-w-[155px]">
+            {user?.role === "SuperAdmin"
+              ? stores.find((s) => s.id === activeStoreId)?.name || "SaaS Super Admin"
+              : user?.storeName || "Avto ehtiyot qismlar"}
           </div>
         </div>
         <button className="ml-auto md:hidden" onClick={() => setMobileOpen(false)}>
@@ -309,6 +316,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 ))}
               </SelectContent>
             </Select> */}
+
+            {user?.role === "SuperAdmin" && stores.length > 0 && (
+              <Select
+                value={activeStoreId || "store_default"}
+                onValueChange={(v) => {
+                  void switchActiveStore(v);
+                }}
+              >
+                <SelectTrigger className="hidden sm:flex h-9 w-[175px] text-xs">
+                  <Store className="h-3.5 w-3.5 mr-1.5 text-primary shrink-0" />
+                  <SelectValue placeholder="Do'kon tanlang" />
+                </SelectTrigger>
+                <SelectContent>
+                  {stores.map((st) => (
+                    <SelectItem key={st.id} value={st.id}>
+                      {st.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
 
             <LangSwitcher />
 

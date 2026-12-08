@@ -16,9 +16,20 @@ import type {
   PriceHistoryEntry,
   AuditEntry,
   UsedBatteryEntry,
+  StoreTenant,
 } from "./types";
 
 const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:5001";
+
+let activeStoreIdOverride: string | null = null;
+
+export function getActiveStoreId(): string | null {
+  return activeStoreIdOverride;
+}
+
+export function setActiveStoreId(storeId: string | null): void {
+  activeStoreIdOverride = storeId;
+}
 
 // ─── Token boshqaruvi ───
 export function getToken(): string | null {
@@ -45,6 +56,9 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
   if (token) {
     headers["Authorization"] = `Bearer ${token}`;
+  }
+  if (activeStoreIdOverride) {
+    headers["X-Store-Id"] = activeStoreIdOverride;
   }
 
   const cleanBase = API_BASE.replace(/\/$/, "");
@@ -335,5 +349,38 @@ export const settingsApi = {
     request<AppSettingsPayload>("/api/settings", {
       method: "PUT",
       body: JSON.stringify(updates),
+    }),
+};
+
+export type CreateStorePayload = {
+  name: string;
+  ownerName?: string;
+  phone?: string;
+  address?: string;
+  active?: boolean;
+  maxUsers?: number;
+  expiresAt?: string | null;
+  plan?: string;
+  note?: string;
+  adminName: string;
+  adminEmail: string;
+  adminPassword: string;
+};
+
+export const storesApi = {
+  getAll: () => request<StoreTenant[]>("/api/stores"),
+  create: (payload: CreateStorePayload) =>
+    request<StoreTenant>("/api/stores", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  update: (id: string, updates: Partial<StoreTenant>) =>
+    request<StoreTenant>(`/api/stores/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(updates),
+    }),
+  delete: (id: string) =>
+    request<{ success: boolean }>(`/api/stores/${id}`, {
+      method: "DELETE",
     }),
 };

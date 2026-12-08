@@ -1,10 +1,12 @@
 import { isSupabaseConfigured, supabaseClient, readLocalDb, writeLocalDb } from "../lib/db.js";
 import { toFePriceHistory } from "../lib/mappers.js";
+import { belongsToStore, DEFAULT_STORE_ID } from "../lib/tenant.js";
 
-export async function insertPriceHistoryEntries(entries) {
+export async function insertPriceHistoryEntries(entries, storeId = DEFAULT_STORE_ID) {
   if (!entries.length) return;
   if (isSupabaseConfigured) {
-    const { error } = await supabaseClient.from("price_history").insert(entries);
+    const withStore = entries.map((e) => ({ ...e, store_id: e.store_id || storeId }));
+    const { error } = await supabaseClient.from("price_history").insert(withStore);
     if (error) console.error("❌ price_history insert:", error.message);
   } else {
     const db = readLocalDb();
@@ -12,6 +14,7 @@ export async function insertPriceHistoryEntries(entries) {
     for (const e of entries) {
       db.price_history.unshift({
         id: `ph_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        storeId,
         ...e,
         created_at: new Date().toISOString(),
       });
@@ -21,7 +24,14 @@ export async function insertPriceHistoryEntries(entries) {
   }
 }
 
-export async function recordPriceChanges(productId, productName, before, afterDbObj, user) {
+export async function recordPriceChanges(
+  productId,
+  productName,
+  before,
+  afterDbObj,
+  user,
+  storeId = DEFAULT_STORE_ID,
+) {
   const uid = user?.id || "system";
   const uname = user?.name || "Tizim";
   const entries = [];
@@ -43,17 +53,19 @@ export async function recordPriceChanges(productId, productName, before, afterDb
       new_value: newNum,
       changed_by_id: uid,
       changed_by_name: uname,
+      store_id: storeId,
     });
   }
-  await insertPriceHistoryEntries(entries);
+  await insertPriceHistoryEntries(entries, storeId);
 }
 
-export async function fetchPriceHistory(productId, limit = 100) {
+export async function fetchPriceHistory(productId, limit = 100, storeId = DEFAULT_STORE_ID) {
   const safeLimit = Math.min(Number(limit) || 100, 500);
   if (isSupabaseConfigured) {
     let q = supabaseClient
       .from("price_history")
       .select("*")
+      .eq("store_id", storeId)
       .order("created_at", { ascending: false })
       .limit(safeLimit);
     if (productId) q = q.eq("product_id", productId);
@@ -62,7 +74,7 @@ export async function fetchPriceHistory(productId, limit = 100) {
     return (data || []).map(toFePriceHistory);
   } else {
     const db = readLocalDb();
-    let rows = db.price_history || [];
+    let rows = (db.price_history || []).filter((r) => belongsToStore(r, storeId));
     if (productId) rows = rows.filter((r) => r.product_id === productId);
     return rows.slice(0, safeLimit).map(toFePriceHistory);
   }

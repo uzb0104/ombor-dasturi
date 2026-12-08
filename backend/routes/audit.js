@@ -9,12 +9,14 @@ import {
   clearCached,
 } from "../lib/db.js";
 import { toFeAuditLog, toDbAuditLog } from "../lib/mappers.js";
+import { getStoreId, belongsToStore, withStoreId, storeCacheKey } from "../lib/tenant.js";
 import { authenticateToken, requireRole } from "../middleware/auth.js";
 
 const router = express.Router();
 
 router.get("/", authenticateToken, requireRole("Admin"), async (req, res) => {
-  const cacheKey = "cache:audit_logs";
+  const storeId = getStoreId(req);
+  const cacheKey = storeCacheKey(storeId, "audit_logs");
   try {
     const cached = await getCached(cacheKey);
     if (cached) return res.json(cached);
@@ -23,6 +25,7 @@ router.get("/", authenticateToken, requireRole("Admin"), async (req, res) => {
       const { data, error } = await supabaseClient
         .from("audit_logs")
         .select("*")
+        .eq("store_id", storeId)
         .order("ts", { ascending: false })
         .limit(2000);
       if (error) throw error;
@@ -32,7 +35,9 @@ router.get("/", authenticateToken, requireRole("Admin"), async (req, res) => {
       res.json(mapped);
     } else {
       const db = readLocalDb();
-      res.json(db.audit_logs || []);
+      const filtered = (db.audit_logs || []).filter((x) => belongsToStore(x, storeId));
+      await setCached(cacheKey, filtered);
+      res.json(filtered);
     }
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -40,10 +45,11 @@ router.get("/", authenticateToken, requireRole("Admin"), async (req, res) => {
 });
 
 router.post("/", authenticateToken, async (req, res) => {
-  const log = req.body;
+  const storeId = getStoreId(req);
+  const log = withStoreId(req.body, storeId);
   try {
     if (isSupabaseConfigured) {
-      const dbObj = toDbAuditLog(log);
+      const dbObj = { ...toDbAuditLog(log), store_id: storeId };
       const { data, error } = await supabaseClient
         .from("audit_logs")
         .insert([dbObj])
@@ -51,7 +57,7 @@ router.post("/", authenticateToken, async (req, res) => {
         .single();
       if (error) throw error;
 
-      await clearCached("cache:audit_logs");
+      await clearCached(storeCacheKey(storeId, "audit_logs"));
       res.json(toFeAuditLog(data));
     } else {
       const db = readLocalDb();
@@ -59,7 +65,7 @@ router.post("/", authenticateToken, async (req, res) => {
       db.audit_logs.unshift(log);
       if (db.audit_logs.length > 2000) db.audit_logs = db.audit_logs.slice(0, 2000);
       writeLocalDb(db);
-      await clearCached("cache:audit_logs");
+      await clearCached(storeCacheKey(storeId, "audit_logs"));
       res.json(log);
     }
   } catch (error) {
@@ -68,16 +74,17 @@ router.post("/", authenticateToken, async (req, res) => {
 });
 
 router.delete("/", authenticateToken, requireRole("Admin"), async (req, res) => {
+  const storeId = getStoreId(req);
   try {
     if (isSupabaseConfigured) {
-      await supabaseClient.from("audit_logs").delete().neq("id", "");
-      await clearCached("cache:audit_logs");
+      await supabaseClient.from("audit_logs").delete().eq("store_id", storeId);
+      await clearCached(storeCacheKey(storeId, "audit_logs"));
       res.json({ success: true });
     } else {
       const db = readLocalDb();
-      db.audit_logs = [];
+      db.audit_logs = (db.audit_logs || []).filter((x) => !belongsToStore(x, storeId));
       writeLocalDb(db);
-      await clearCached("cache:audit_logs");
+      await clearCached(storeCacheKey(storeId, "audit_logs"));
       res.json({ success: true });
     }
   } catch (error) {

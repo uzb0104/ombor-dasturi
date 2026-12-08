@@ -64,7 +64,7 @@ function AuditPage() {
 
   const [userF, setUserF] = useState("all");
 
-  const isAdmin = user?.role === "Admin";
+  const isAdmin = user?.role === "Admin" || user?.role === "SuperAdmin";
 
   const filtered = useMemo(
     () =>

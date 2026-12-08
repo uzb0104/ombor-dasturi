@@ -38,12 +38,13 @@ BEGIN
     END IF;
   END LOOP;
 
-  INSERT INTO sales (id, date, customer_id, seller_id, discount, payment_type, total, profit, paid)
+  INSERT INTO sales (id, date, customer_id, seller_id, discount, payment_type, total, profit, paid, store_id)
   VALUES (
     p_sale->>'id', p_sale->>'date', NULLIF(p_sale->>'customer_id', ''),
     NULLIF(p_sale->>'seller_id', ''), COALESCE((p_sale->>'discount')::NUMERIC, 0),
     p_sale->>'payment_type', COALESCE((p_sale->>'total')::NUMERIC, 0),
-    COALESCE((p_sale->>'profit')::NUMERIC, 0), COALESCE((p_sale->>'paid')::NUMERIC, 0)
+    COALESCE((p_sale->>'profit')::NUMERIC, 0), COALESCE((p_sale->>'paid')::NUMERIC, 0),
+    COALESCE(NULLIF(p_sale->>'store_id', ''), 'store_default')
   );
 
   INSERT INTO sale_items (sale_id, product_id, product_name, qty, price, buy_price)
@@ -67,11 +68,12 @@ $$ LANGUAGE plpgsql;
 CREATE OR REPLACE FUNCTION create_incoming_atomic(p_incoming JSONB)
 RETURNS VOID AS $$
 BEGIN
-  INSERT INTO incoming (id, date, supplier_id, product_id, qty, buy_price, invoice, region)
+  INSERT INTO incoming (id, date, supplier_id, product_id, qty, buy_price, invoice, region, store_id)
   VALUES (p_incoming->>'id', p_incoming->>'date', NULLIF(p_incoming->>'supplier_id', ''),
           p_incoming->>'product_id', (p_incoming->>'qty')::NUMERIC,
           (p_incoming->>'buy_price')::NUMERIC, COALESCE(p_incoming->>'invoice', ''),
-          NULLIF(p_incoming->>'region', ''));
+          NULLIF(p_incoming->>'region', ''),
+          COALESCE(NULLIF(p_incoming->>'store_id', ''), 'store_default'));
   UPDATE products SET quantity = quantity + (p_incoming->>'qty')::NUMERIC
   WHERE id = p_incoming->>'product_id';
   IF p_incoming->>'supplier_id' IS NOT NULL AND p_incoming->>'supplier_id' <> '' THEN

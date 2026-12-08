@@ -9,6 +9,7 @@ import {
   clearCached,
 } from "../lib/db.js";
 import { toFeProduct, toDbProduct } from "../lib/mappers.js";
+import { getStoreId, belongsToStore, withStoreId, storeCacheKey } from "../lib/tenant.js";
 import { validate, productSchema } from "../lib/validators.js";
 import { authenticateToken, requirePermission } from "../middleware/auth.js";
 import { recordPriceChanges, fetchPriceHistory } from "../services/priceHistoryService.js";
@@ -22,6 +23,7 @@ const router = express.Router();
 
 // ─────────────── GET PRODUCTS (with pagination & filters) ───────────────
 router.get("/", authenticateToken, requirePermission("/products"), async (req, res) => {
+  const storeId = getStoreId(req);
   const page = Math.max(Number(req.query.page) || 1, 1);
   const limit = Math.min(Math.max(Number(req.query.limit) || 50, 1), 200);
   const search = String(req.query.search || "").trim();
@@ -30,7 +32,7 @@ router.get("/", authenticateToken, requirePermission("/products"), async (req, r
   const pagedRequest = ["page", "limit", "search", "category", "vehicle"].some(
     (key) => key in req.query,
   );
-  const cacheKey = pagedRequest ? null : "cache:products";
+  const cacheKey = pagedRequest ? null : storeCacheKey(storeId, "products");
   try {
     if (cacheKey) {
       const cached = await getCached(cacheKey);
@@ -41,6 +43,7 @@ router.get("/", authenticateToken, requirePermission("/products"), async (req, r
       let query = supabaseClient
         .from("products")
         .select("*", { count: "exact" })
+        .eq("store_id", storeId)
         .order("created_at", { ascending: false });
       if (pagedRequest) {
         const from = (page - 1) * limit;
@@ -67,7 +70,10 @@ router.get("/", authenticateToken, requirePermission("/products"), async (req, r
       res.json(pagedRequest ? result : mapped);
     } else {
       const db = readLocalDb();
-      const filtered = (Array.isArray(db.products) ? db.products : []).filter(
+      const storeProducts = (Array.isArray(db.products) ? db.products : []).filter((p) =>
+        belongsToStore(p, storeId),
+      );
+      const filtered = storeProducts.filter(
         (p) =>
           (!search ||
             [
@@ -104,6 +110,7 @@ router.get("/", authenticateToken, requirePermission("/products"), async (req, r
         total: filtered.length,
         pages: Math.ceil(filtered.length / limit),
       };
+      if (cacheKey) await setCached(cacheKey, filtered);
       res.json(pagedRequest ? result : filtered);
     }
   } catch (error) {
@@ -118,11 +125,15 @@ router.post(
   requirePermission("/products"),
   validate(productSchema),
   async (req, res) => {
-    const p = req.body;
+    const storeId = getStoreId(req);
+    const p = {
+      ...req.body,
+      id: req.body.id || `prd_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    };
     try {
       if (isSupabaseConfigured) {
-        let dbObj = toDbProduct(p);
-        const existing = await findExistingProduct(dbObj.name, dbObj.vehicle);
+        let dbObj = { ...toDbProduct(p), store_id: storeId };
+        const existing = await findExistingProduct(dbObj.name, dbObj.vehicle, storeId);
 
         if (existing) {
           const oldQty = Number(existing.quantity) || 0;
@@ -146,8 +157,15 @@ router.post(
           );
           if (uErr) throw uErr;
 
-          await recordPriceChanges(existing.id, existing.name, existing, updateObj, req.user);
-          await clearCached("cache:products");
+          await recordPriceChanges(
+            existing.id,
+            existing.name,
+            existing,
+            updateObj,
+            req.user,
+            storeId,
+          );
+          await clearCached(storeCacheKey(storeId, "products"));
           return res.json(toFeProduct(updated));
         }
 
@@ -162,15 +180,17 @@ router.post(
           );
           throw error;
         }
-        await recordPriceChanges(data.id, data.name, null, dbObj, req.user);
-        await clearCached("cache:products");
+        await recordPriceChanges(data.id, data.name, null, dbObj, req.user, storeId);
+        await clearCached(storeCacheKey(storeId, "products"));
         res.json(toFeProduct(data));
       } else {
         const db = readLocalDb();
+        if (!db.products) db.products = [];
         const pName = (p.name || "").trim().toLowerCase();
         const pVeh = (p.vehicle || "").trim().toLowerCase();
         const existingIdx = db.products.findIndex(
           (item) =>
+            belongsToStore(item, storeId) &&
             (item.name || "").trim().toLowerCase() === pName &&
             (item.vehicle || "").trim().toLowerCase() === pVeh,
         );
@@ -185,17 +205,25 @@ router.post(
           if (p.sellPrice > 0) ext.sellPrice = p.sellPrice;
           if (p.sellPriceUsd > 0) ext.sellPriceUsd = p.sellPriceUsd;
           writeLocalDb(db);
-          await recordPriceChanges(ext.id, ext.name, null, toDbProduct(ext), req.user);
-          await clearCached("cache:products");
+          await recordPriceChanges(ext.id, ext.name, null, toDbProduct(ext), req.user, storeId);
+          await clearCached(storeCacheKey(storeId, "products"));
           return res.json(ext);
         }
 
-        db.products.unshift(p);
+        const storedProduct = withStoreId(p, storeId);
+        db.products.unshift(storedProduct);
         writeLocalDb(db);
-        const dbObj = toDbProduct(p);
-        await recordPriceChanges(p.id, p.name, null, dbObj, req.user);
-        await clearCached("cache:products");
-        res.json(p);
+        const dbObj = toDbProduct(storedProduct);
+        await recordPriceChanges(
+          storedProduct.id,
+          storedProduct.name,
+          null,
+          dbObj,
+          req.user,
+          storeId,
+        );
+        await clearCached(storeCacheKey(storeId, "products"));
+        res.json(storedProduct);
       }
     } catch (error) {
       console.error("❌ [Products POST] Xatolik:", error.message);
@@ -212,6 +240,7 @@ router.put(
   validate(productSchema.partial()),
   async (req, res) => {
     const { id } = req.params;
+    const storeId = getStoreId(req);
     const updates = req.body;
     try {
       if (isSupabaseConfigured) {
@@ -219,7 +248,10 @@ router.put(
           .from("products")
           .select("*")
           .eq("id", id)
-          .single();
+          .eq("store_id", storeId)
+          .maybeSingle();
+        if (!before) return res.status(404).json({ error: "Tovar topilmadi" });
+
         let dbObj = toDbProduct(updates);
         delete dbObj.id;
         const { data, error } = await safeSupabaseProductUpsert("update", id, dbObj);
@@ -233,19 +265,22 @@ router.put(
           );
           throw error;
         }
-        await recordPriceChanges(id, data.name, before, dbObj, req.user);
-        await clearCached("cache:products");
+        await recordPriceChanges(id, data.name, before, dbObj, req.user, storeId);
+        await clearCached(storeCacheKey(storeId, "products"));
         res.json(toFeProduct(data));
       } else {
         const db = readLocalDb();
-        const before = db.products.find((x) => x.id === id);
-        const beforeDb = before ? toDbProduct(before) : null;
-        db.products = db.products.map((x) => (x.id === id ? { ...x, ...updates } : x));
+        const before = (db.products || []).find((x) => x.id === id && belongsToStore(x, storeId));
+        if (!before) return res.status(404).json({ error: "Tovar topilmadi" });
+        const beforeDb = toDbProduct(before);
+        db.products = db.products.map((x) =>
+          x.id === id && belongsToStore(x, storeId) ? { ...x, ...updates, storeId } : x,
+        );
         writeLocalDb(db);
-        const updated = db.products.find((x) => x.id === id);
+        const updated = db.products.find((x) => x.id === id && belongsToStore(x, storeId));
         const dbObj = toDbProduct(updates);
-        await recordPriceChanges(id, updated?.name || id, beforeDb, dbObj, req.user);
-        await clearCached("cache:products");
+        await recordPriceChanges(id, updated?.name || id, beforeDb, dbObj, req.user, storeId);
+        await clearCached(storeCacheKey(storeId, "products"));
         res.json(updated);
       }
     } catch (error) {
@@ -258,17 +293,22 @@ router.put(
 // ─────────────── DELETE PRODUCT ───────────────
 router.delete("/:id", authenticateToken, requirePermission("/products"), async (req, res) => {
   const { id } = req.params;
+  const storeId = getStoreId(req);
   try {
     if (isSupabaseConfigured) {
-      const { error } = await supabaseClient.from("products").delete().eq("id", id);
+      const { error } = await supabaseClient
+        .from("products")
+        .delete()
+        .eq("id", id)
+        .eq("store_id", storeId);
       if (error) throw error;
-      await clearCached("cache:products");
+      await clearCached(storeCacheKey(storeId, "products"));
       res.json({ success: true });
     } else {
       const db = readLocalDb();
-      db.products = db.products.filter((x) => x.id !== id);
+      db.products = (db.products || []).filter((x) => !(x.id === id && belongsToStore(x, storeId)));
       writeLocalDb(db);
-      await clearCached("cache:products");
+      await clearCached(storeCacheKey(storeId, "products"));
       res.json({ success: true });
     }
   } catch (error) {
@@ -278,8 +318,9 @@ router.delete("/:id", authenticateToken, requirePermission("/products"), async (
 
 // ─────────────── PRICE HISTORY ROUTES ───────────────
 router.get("/price-history", authenticateToken, async (req, res) => {
+  const storeId = getStoreId(req);
   try {
-    const list = await fetchPriceHistory(req.query.productId, req.query.limit);
+    const list = await fetchPriceHistory(req.query.productId, req.query.limit, storeId);
     res.json(list);
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -287,8 +328,9 @@ router.get("/price-history", authenticateToken, async (req, res) => {
 });
 
 router.get("/:id/price-history", authenticateToken, async (req, res) => {
+  const storeId = getStoreId(req);
   try {
-    const list = await fetchPriceHistory(req.params.id, req.query.limit);
+    const list = await fetchPriceHistory(req.params.id, req.query.limit, storeId);
     res.json(list);
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -297,6 +339,7 @@ router.get("/:id/price-history", authenticateToken, async (req, res) => {
 
 // ─────────────── BULK IMPORT ───────────────
 router.post("/import", authenticateToken, requirePermission("/products"), async (req, res) => {
+  const storeId = getStoreId(req);
   const items = Array.isArray(req.body.items) ? req.body.items : [];
   if (!items.length) return res.status(400).json({ error: "Import ro'yxati bo'sh" });
   if (items.length > 20000) {
@@ -305,7 +348,7 @@ router.post("/import", authenticateToken, requirePermission("/products"), async 
       .json({ error: "Bir importda ko'pi bilan 20000 ta mahsulot yuborish mumkin" });
   }
 
-  const result = await bulkImportProducts(items, req.user);
+  const result = await bulkImportProducts(items, req.user, storeId);
   res.json(result);
 });
 

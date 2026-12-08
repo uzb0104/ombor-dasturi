@@ -1,10 +1,18 @@
 import { isSupabaseConfigured, supabaseClient } from "../lib/db.js";
+import { DEFAULT_STORE_ID } from "../lib/tenant.js";
 
-export async function createSaleDirectFallback(sale, items, dbSaleMeta) {
+export async function createSaleDirectFallback(
+  sale,
+  items,
+  dbSaleMeta,
+  storeId = DEFAULT_STORE_ID,
+) {
   if (!isSupabaseConfigured) return;
 
   // 1. To'g'ridan-to'g'ri sales jadvaliga yozish
-  const { error: saleInsertError } = await supabaseClient.from("sales").insert(dbSaleMeta);
+  const { error: saleInsertError } = await supabaseClient
+    .from("sales")
+    .insert({ ...dbSaleMeta, store_id: storeId });
   if (saleInsertError) throw saleInsertError;
 
   // 2. To'g'ridan-to'g'ri sale_items jadvaliga yozish
@@ -26,12 +34,14 @@ export async function createSaleDirectFallback(sale, items, dbSaleMeta) {
         .from("products")
         .select("quantity")
         .eq("id", item.productId)
+        .eq("store_id", storeId)
         .single();
       if (prod) {
         await supabaseClient
           .from("products")
           .update({ quantity: Math.max(0, (prod.quantity || 0) - item.qty) })
-          .eq("id", item.productId);
+          .eq("id", item.productId)
+          .eq("store_id", storeId);
       }
     }
   }
@@ -42,6 +52,7 @@ export async function createSaleDirectFallback(sale, items, dbSaleMeta) {
       .from("customers")
       .select("debt, total_purchases")
       .eq("id", sale.customerId)
+      .eq("store_id", storeId)
       .single();
     if (c) {
       const debtDelta =
@@ -52,7 +63,8 @@ export async function createSaleDirectFallback(sale, items, dbSaleMeta) {
           debt: (c.debt || 0) + debtDelta,
           total_purchases: (c.total_purchases || 0) + sale.total,
         })
-        .eq("id", sale.customerId);
+        .eq("id", sale.customerId)
+        .eq("store_id", storeId);
     }
   }
 }

@@ -8,6 +8,7 @@ import {
   setCached,
   clearCached,
 } from "../lib/db.js";
+import { getStoreId, belongsToStore, withStoreId, storeCacheKey } from "../lib/tenant.js";
 import { validate, usedBatterySchema } from "../lib/validators.js";
 import { authenticateToken } from "../middleware/auth.js";
 
@@ -16,6 +17,7 @@ const router = express.Router();
 function toSnakeCase(item) {
   if (!item) return item;
   const res = { ...item };
+  delete res.storeId;
   if (item.customerName !== undefined) {
     res.customer_name = item.customerName;
     delete res.customerName;
@@ -72,8 +74,9 @@ function toCamelCase(item) {
 }
 
 // GET all used batteries
-router.get("/", authenticateToken, async (_req, res) => {
-  const cacheKey = "cache:used_batteries";
+router.get("/", authenticateToken, async (req, res) => {
+  const storeId = getStoreId(req);
+  const cacheKey = storeCacheKey(storeId, "used_batteries");
   try {
     const cached = await getCached(cacheKey);
     if (cached) return res.json(cached);
@@ -82,10 +85,10 @@ router.get("/", authenticateToken, async (_req, res) => {
       const { data, error } = await supabaseClient
         .from("used_batteries")
         .select("*")
+        .eq("store_id", storeId)
         .order("created_at", { ascending: false });
 
       if (error) {
-        // Fallback to empty list or throw
         console.warn(
           "⚠️ Supabase used_batteries o'qishda xatolik (jadval yaratilganini tekshiring):",
           error.message,
@@ -98,7 +101,9 @@ router.get("/", authenticateToken, async (_req, res) => {
       res.json(formatted);
     } else {
       const db = readLocalDb();
-      res.json(db.used_batteries || []);
+      const filtered = (db.used_batteries || []).filter((x) => belongsToStore(x, storeId));
+      await setCached(cacheKey, filtered);
+      res.json(filtered);
     }
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -107,13 +112,17 @@ router.get("/", authenticateToken, async (_req, res) => {
 
 // POST new used battery entry
 router.post("/", authenticateToken, validate(usedBatterySchema), async (req, res) => {
-  const body = {
-    ...req.body,
-    id: req.body.id || `ub_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-  };
+  const storeId = getStoreId(req);
+  const body = withStoreId(
+    {
+      ...req.body,
+      id: req.body.id || `ub_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+    },
+    storeId,
+  );
   try {
     if (isSupabaseConfigured) {
-      const snakeData = toSnakeCase(body);
+      const snakeData = { ...toSnakeCase(body), store_id: storeId };
       const { data, error } = await supabaseClient
         .from("used_batteries")
         .insert([snakeData])
@@ -121,14 +130,14 @@ router.post("/", authenticateToken, validate(usedBatterySchema), async (req, res
         .single();
 
       if (error) throw error;
-      await clearCached("cache:used_batteries");
+      await clearCached(storeCacheKey(storeId, "used_batteries"));
       res.json(toCamelCase(data));
     } else {
       const db = readLocalDb();
       if (!db.used_batteries) db.used_batteries = [];
       db.used_batteries.unshift(body);
       writeLocalDb(db);
-      await clearCached("cache:used_batteries");
+      await clearCached(storeCacheKey(storeId, "used_batteries"));
       res.json(body);
     }
   } catch (error) {
@@ -139,6 +148,7 @@ router.post("/", authenticateToken, validate(usedBatterySchema), async (req, res
 // PUT update used battery entry
 router.put("/:id", authenticateToken, validate(usedBatterySchema.partial()), async (req, res) => {
   const { id } = req.params;
+  const storeId = getStoreId(req);
   const updates = req.body;
   try {
     if (isSupabaseConfigured) {
@@ -147,19 +157,22 @@ router.put("/:id", authenticateToken, validate(usedBatterySchema.partial()), asy
         .from("used_batteries")
         .update(snakeData)
         .eq("id", id)
+        .eq("store_id", storeId)
         .select()
         .single();
 
       if (error) throw error;
-      await clearCached("cache:used_batteries");
+      await clearCached(storeCacheKey(storeId, "used_batteries"));
       res.json(toCamelCase(data));
     } else {
       const db = readLocalDb();
       if (!db.used_batteries) db.used_batteries = [];
-      db.used_batteries = db.used_batteries.map((x) => (x.id === id ? { ...x, ...updates } : x));
+      db.used_batteries = db.used_batteries.map((x) =>
+        x.id === id && belongsToStore(x, storeId) ? { ...x, ...updates, storeId } : x,
+      );
       writeLocalDb(db);
-      await clearCached("cache:used_batteries");
-      res.json(db.used_batteries.find((x) => x.id === id));
+      await clearCached(storeCacheKey(storeId, "used_batteries"));
+      res.json(db.used_batteries.find((x) => x.id === id && belongsToStore(x, storeId)));
     }
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -169,18 +182,25 @@ router.put("/:id", authenticateToken, validate(usedBatterySchema.partial()), asy
 // DELETE used battery entry
 router.delete("/:id", authenticateToken, async (req, res) => {
   const { id } = req.params;
+  const storeId = getStoreId(req);
   try {
     if (isSupabaseConfigured) {
-      const { error } = await supabaseClient.from("used_batteries").delete().eq("id", id);
+      const { error } = await supabaseClient
+        .from("used_batteries")
+        .delete()
+        .eq("id", id)
+        .eq("store_id", storeId);
       if (error) throw error;
-      await clearCached("cache:used_batteries");
+      await clearCached(storeCacheKey(storeId, "used_batteries"));
       res.json({ success: true });
     } else {
       const db = readLocalDb();
       if (!db.used_batteries) db.used_batteries = [];
-      db.used_batteries = db.used_batteries.filter((x) => x.id !== id);
+      db.used_batteries = db.used_batteries.filter(
+        (x) => !(x.id === id && belongsToStore(x, storeId)),
+      );
       writeLocalDb(db);
-      await clearCached("cache:used_batteries");
+      await clearCached(storeCacheKey(storeId, "used_batteries"));
       res.json({ success: true });
     }
   } catch (error) {

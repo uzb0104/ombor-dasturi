@@ -13,6 +13,7 @@ import type {
   SessionUser,
   DebtPayment,
   UsedBatteryEntry,
+  StoreTenant,
 } from "./types";
 import type { Warehouse, Role } from "./constants";
 import { DEFAULT_CATEGORIES, DEFAULT_BRANCHES, ALL_PERMISSIONS, fetchCbuRate } from "./constants";
@@ -21,6 +22,7 @@ import {
   apiLogout,
   apiGetMe,
   getToken,
+  setActiveStoreId,
   productsApi,
   customersApi,
   suppliersApi,
@@ -37,6 +39,8 @@ import {
   auditApi,
   usedBatteriesApi,
   settingsApi,
+  storesApi,
+  type CreateStorePayload,
 } from "./api";
 import { DEFAULT_INCOMING_CATEGORIES } from "./constants";
 import { syncApi, formatApiError } from "./api-sync";
@@ -47,6 +51,13 @@ let sessionRestorePromise: Promise<void> | null = null;
 type State = {
   user: SessionUser | null;
   appUsers: AppUser[];
+  stores: StoreTenant[];
+  activeStoreId: string | null;
+  loadStores: () => Promise<void>;
+  switchActiveStore: (storeId: string | null) => Promise<void>;
+  createStore: (payload: CreateStorePayload) => Promise<StoreTenant>;
+  updateStore: (id: string, updates: Partial<StoreTenant>) => Promise<StoreTenant>;
+  deleteStore: (id: string) => Promise<void>;
   login: (email: string, password: string, remember?: boolean) => Promise<boolean>;
   logout: () => void;
   addAppUser: (u: Omit<AppUser, "id">) => void;
@@ -157,25 +168,72 @@ export const useStore = create<State>()(
       return {
         user: null,
         appUsers: [],
+        stores: [],
+        activeStoreId: null,
         _loading: false,
         _initialized: false,
+
+        loadStores: async () => {
+          if (get().user?.role !== "SuperAdmin") return;
+          try {
+            const stores = await storesApi.getAll();
+            set({ stores });
+          } catch (err) {
+            toast.error(formatApiError(err));
+          }
+        },
+        switchActiveStore: async (storeId) => {
+          setActiveStoreId(storeId);
+          set({ activeStoreId: storeId });
+          await get().loadFromBackend();
+        },
+        createStore: async (payload) => {
+          const created = await storesApi.create(payload);
+          set({ stores: [created, ...get().stores] });
+          return created;
+        },
+        updateStore: async (id, updates) => {
+          const updated = await storesApi.update(id, updates);
+          set({
+            stores: get().stores.map((s) => (s.id === id ? { ...s, ...updated } : s)),
+          });
+          return updated;
+        },
+        deleteStore: async (id) => {
+          await storesApi.delete(id);
+          set({ stores: get().stores.filter((s) => s.id !== id) });
+          if (get().activeStoreId === id) {
+            setActiveStoreId(null);
+            set({ activeStoreId: null });
+          }
+        },
 
         // ─── AUTH: Backend JWT bilan ───
         login: async (email, password) => {
           try {
+            setActiveStoreId(null);
             const data = await apiLogin(email, password);
-            const perms =
-              data.user.role === "Admin" ? ALL_PERMISSIONS : data.user.permissions || [];
-            set({ user: { ...data.user, permissions: perms } });
+            const isPrivileged = data.user.role === "Admin" || data.user.role === "SuperAdmin";
+            const perms = isPrivileged ? ALL_PERMISSIONS : data.user.permissions || [];
+            set({ user: { ...data.user, permissions: perms }, activeStoreId: null });
             get().logAudit({
               action: "login",
               entity: "session",
               summary: `${data.user.name} tizimga kirdi`,
             });
-            // Login muvaffaqiyatli bo'lgandan so'ng barcha ma'lumotlarni yuklash
             await get().loadFromBackend();
+            if (data.user.role === "SuperAdmin") {
+              await get().loadStores();
+            }
             return true;
-          } catch {
+          } catch (err: unknown) {
+            const status =
+              typeof err === "object" && err !== null && "status" in err
+                ? Number((err as { status?: number }).status)
+                : undefined;
+            if (status === 403 || !status || status >= 500) {
+              throw err;
+            }
             return false;
           }
         },
@@ -186,7 +244,8 @@ export const useStore = create<State>()(
             summary: `${get().user?.name || ""} tizimdan chiqdi`,
           });
           apiLogout();
-          set({ user: null });
+          setActiveStoreId(null);
+          set({ user: null, activeStoreId: null, stores: [] });
         },
 
         // Sahifa yangilanganda sessiyani tiklash
@@ -196,11 +255,20 @@ export const useStore = create<State>()(
           if (!sessionRestorePromise) {
             sessionRestorePromise = (async () => {
               try {
+                const currentActiveStore = get().activeStoreId;
+                setActiveStoreId(currentActiveStore);
                 const data = await apiGetMe();
-                const perms =
-                  data.user.role === "Admin" ? ALL_PERMISSIONS : data.user.permissions || [];
+                const isPrivileged = data.user.role === "Admin" || data.user.role === "SuperAdmin";
+                const perms = isPrivileged ? ALL_PERMISSIONS : data.user.permissions || [];
                 set({ user: { ...data.user, permissions: perms } });
+                if (data.user.role !== "SuperAdmin") {
+                  setActiveStoreId(null);
+                  set({ activeStoreId: null });
+                }
                 await get().loadFromBackend();
+                if (data.user.role === "SuperAdmin") {
+                  await get().loadStores();
+                }
               } catch (err: unknown) {
                 const status =
                   typeof err === "object" && err !== null && "status" in err
@@ -208,7 +276,8 @@ export const useStore = create<State>()(
                     : undefined;
                 if (status === 401 || status === 403) {
                   apiLogout();
-                  set({ user: null });
+                  setActiveStoreId(null);
+                  set({ user: null, activeStoreId: null });
                 }
               }
             })();
@@ -388,28 +457,31 @@ export const useStore = create<State>()(
         setUsdRate: (rate: number) => {
           const validRate = rate > 0 ? rate : 12835;
           set({ usdRate: validRate, usdRateMode: "manual" });
-          if (get().user?.role === "Admin") {
+          const role = get().user?.role;
+          if (role === "Admin" || role === "SuperAdmin") {
             syncApi(settingsApi.update({ usdRate: validRate, usdRateMode: "manual" }));
           }
         },
         setUsdRateMode: (mode: "manual" | "cbu") => {
+          const role = get().user?.role;
+          const canSync = role === "Admin" || role === "SuperAdmin";
           if (mode === "cbu") {
             const cbu = get().cbuRate;
             if (cbu && cbu > 0) {
               set({ usdRateMode: "cbu", usdRate: cbu });
-              if (get().user?.role === "Admin") {
+              if (canSync) {
                 syncApi(settingsApi.update({ usdRateMode: "cbu", usdRate: cbu, cbuRate: cbu }));
               }
             } else {
               set({ usdRateMode: "cbu" });
-              if (get().user?.role === "Admin") {
+              if (canSync) {
                 syncApi(settingsApi.update({ usdRateMode: "cbu" }));
               }
               void get().fetchLiveUsdRate();
             }
           } else {
             set({ usdRateMode: "manual" });
-            if (get().user?.role === "Admin") {
+            if (canSync) {
               syncApi(settingsApi.update({ usdRateMode: "manual", usdRate: get().usdRate }));
             }
           }
@@ -422,7 +494,8 @@ export const useStore = create<State>()(
               cbuRate: liveRate,
               usdRate: state.usdRateMode === "cbu" ? liveRate : state.usdRate,
             }));
-            if (get().user?.role === "Admin") {
+            const role = get().user?.role;
+            if (role === "Admin" || role === "SuperAdmin") {
               syncApi(
                 settingsApi.update({
                   cbuRate: liveRate,
@@ -1190,6 +1263,7 @@ export const useStore = create<State>()(
       partialize: (s) => ({
         // Faqat UI sozlamalari va autentifikatsiya sessiyasi
         user: s.user,
+        activeStoreId: s.activeStoreId,
         theme: s.theme,
         warehouse: s.warehouse,
         vehicleFilter: s.vehicleFilter,
@@ -1205,7 +1279,7 @@ export const useStore = create<State>()(
           if (!persisted.user.permissions || persisted.user.permissions.length === 0) {
             persisted.user.permissions = ALL_PERMISSIONS;
           }
-          if (persisted.user.role === "Admin") {
+          if (persisted.user.role === "Admin" || persisted.user.role === "SuperAdmin") {
             persisted.user.permissions = ALL_PERMISSIONS;
           }
         }

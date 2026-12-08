@@ -6,9 +6,10 @@ import {
   clearCached,
 } from "../lib/db.js";
 import { toDbProduct } from "../lib/mappers.js";
+import { belongsToStore, storeCacheKey, DEFAULT_STORE_ID } from "../lib/tenant.js";
 import { recordPriceChanges } from "./priceHistoryService.js";
 
-export async function adjustSupplierDebtSafe(supplierId, delta) {
+export async function adjustSupplierDebtSafe(supplierId, delta, storeId = DEFAULT_STORE_ID) {
   if (!supplierId || !delta) return;
   if (isSupabaseConfigured) {
     try {
@@ -21,25 +22,29 @@ export async function adjustSupplierDebtSafe(supplierId, delta) {
         .from("suppliers")
         .select("debt")
         .eq("id", supplierId)
+        .eq("store_id", storeId)
         .single();
       if (s) {
         await supabaseClient
           .from("suppliers")
           .update({ debt: Math.max(0, (s.debt || 0) + delta) })
-          .eq("id", supplierId);
+          .eq("id", supplierId)
+          .eq("store_id", storeId);
       }
     }
   } else {
     const db = readLocalDb();
     db.suppliers = (db.suppliers || []).map((s) =>
-      s.id === supplierId ? { ...s, debt: Math.max(0, (s.debt || 0) + delta) } : s,
+      s.id === supplierId && belongsToStore(s, storeId)
+        ? { ...s, debt: Math.max(0, (s.debt || 0) + delta) }
+        : s,
     );
     writeLocalDb(db);
-    await clearCached("cache:suppliers");
+    await clearCached(storeCacheKey(storeId, "suppliers"));
   }
 }
 
-export async function applyIncomingBatch(ids, user) {
+export async function applyIncomingBatch(ids, user, storeId = DEFAULT_STORE_ID) {
   const idSet = new Set(ids);
   let appliedCount = 0;
 
@@ -47,6 +52,7 @@ export async function applyIncomingBatch(ids, user) {
     const { data: items, error: fetchErr } = await supabaseClient
       .from("incoming")
       .select("*")
+      .eq("store_id", storeId)
       .in("id", ids);
     if (fetchErr) throw fetchErr;
 
@@ -65,12 +71,17 @@ export async function applyIncomingBatch(ids, user) {
             .from("products")
             .select("*")
             .eq("id", item.product_id)
+            .eq("store_id", storeId)
             .maybeSingle();
 
           const prodUpdates = { buy_price: Number(item.buy_price) };
           if (item.buy_price_usd) prodUpdates.buy_price_usd = Number(item.buy_price_usd);
           if (item.currency) prodUpdates.currency = item.currency;
-          await supabaseClient.from("products").update(prodUpdates).eq("id", item.product_id);
+          await supabaseClient
+            .from("products")
+            .update(prodUpdates)
+            .eq("id", item.product_id)
+            .eq("store_id", storeId);
 
           if (beforeProd) {
             await recordPriceChanges(
@@ -79,6 +90,7 @@ export async function applyIncomingBatch(ids, user) {
               beforeProd,
               prodUpdates,
               user,
+              storeId,
             );
           }
         } catch (err) {
@@ -87,24 +99,31 @@ export async function applyIncomingBatch(ids, user) {
       }
 
       try {
-        await supabaseClient.from("incoming").update({ status: "applied" }).eq("id", item.id);
+        await supabaseClient
+          .from("incoming")
+          .update({ status: "applied" })
+          .eq("id", item.id)
+          .eq("store_id", storeId);
       } catch {
         // column might not exist yet
       }
       appliedCount++;
     }
 
-    await Promise.all([clearCached("cache:incoming"), clearCached("cache:products")]);
+    await Promise.all([
+      clearCached(storeCacheKey(storeId, "incoming")),
+      clearCached(storeCacheKey(storeId, "products")),
+    ]);
     return appliedCount;
   } else {
     const db = readLocalDb();
     const priceLogs = [];
 
     for (const inc of db.incoming || []) {
-      if (idSet.has(inc.id) && inc.status !== "applied") {
+      if (belongsToStore(inc, storeId) && idSet.has(inc.id) && inc.status !== "applied") {
         inc.status = "applied";
         db.products = (db.products || []).map((p) => {
-          if (p.id === inc.productId) {
+          if (p.id === inc.productId && belongsToStore(p, storeId)) {
             const beforeDb = toDbProduct(p);
             const updated = {
               ...p,
@@ -131,9 +150,12 @@ export async function applyIncomingBatch(ids, user) {
 
     writeLocalDb(db);
     for (const log of priceLogs) {
-      await recordPriceChanges(log.id, log.name, log.beforeDb, log.afterDb, user);
+      await recordPriceChanges(log.id, log.name, log.beforeDb, log.afterDb, user, storeId);
     }
-    await Promise.all([clearCached("cache:incoming"), clearCached("cache:products")]);
+    await Promise.all([
+      clearCached(storeCacheKey(storeId, "incoming")),
+      clearCached(storeCacheKey(storeId, "products")),
+    ]);
     return appliedCount;
   }
 }

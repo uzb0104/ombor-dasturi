@@ -11,6 +11,7 @@ export function paymentLabel(t: (key: string) => string, type: string): string {
 /** Lavozim */
 export function roleLabel(t: (key: string) => string, role: string): string {
   const map: Record<string, string> = {
+    SuperAdmin: t("role.superadmin"),
     Admin: t("role.admin"),
     Sotuvchi: t("role.seller"),
     Omborchi: t("role.warehouse"),

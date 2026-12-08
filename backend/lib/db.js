@@ -40,6 +40,21 @@ if (!isSupabaseConfigured) {
 }
 
 const initialJsonDb = {
+  stores: [
+    {
+      id: "store_default",
+      name: "Asosiy do'kon",
+      ownerName: "Bosh admin",
+      phone: "",
+      address: "",
+      active: true,
+      maxUsers: 50,
+      expiresAt: null,
+      plan: "Pro",
+      note: "",
+      createdAt: "2026-01-01T00:00:00.000Z",
+    },
+  ],
   app_users: [],
   products: [],
   customers: [],
@@ -78,6 +93,8 @@ const initialJsonDb = {
   price_history: [],
   incoming_categories: [],
   used_batteries: [],
+  store_constants: {},
+  store_settings: {},
   settings: {
     usdRate: 12835,
     usdRateMode: "cbu",

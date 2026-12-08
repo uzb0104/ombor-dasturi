@@ -17,6 +17,7 @@ export type Role = (typeof ROLES)[number];
 export const DEFAULT_INCOMING_CATEGORIES: readonly string[] = [] as const;
 
 export const NAV = [
+  { to: "/stores", labelKey: "nav.stores", icon: "Store" },
   { to: "/dashboard", labelKey: "nav.dashboard", icon: "LayoutDashboard" },
   {
     to: "/inventory",
@@ -67,7 +68,7 @@ const flatNavItems: { to: string; labelKey: string }[] = [];
 });
 
 export const PERMISSION_MODULES = flatNavItems
-  .filter((n) => n.to !== "/settings")
+  .filter((n) => n.to !== "/settings" && n.to !== "/stores")
   .map((n) => ({
     path: n.to,
     labelKey: n.labelKey,
@@ -79,7 +80,10 @@ export function hasRoutePermission(
   routePath: string,
 ): boolean {
   if (!user) return false;
-  if (user.role === "Admin") return true;
+  if (routePath === "/stores" || routePath.startsWith("/stores/")) {
+    return user.role === "SuperAdmin";
+  }
+  if (user.role === "SuperAdmin" || user.role === "Admin") return true;
   if (routePath === "/" || routePath === "/settings" || routePath.startsWith("/settings/")) {
     return true;
   }

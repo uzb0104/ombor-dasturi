@@ -79,9 +79,9 @@ describe("sales & incoming lifecycle in local DB mode", () => {
     expect(mockDb.products[0].quantity).toBe(8);
     expect(mockDb.customers[0].debt).toBe(100000);
     expect(mockDb.customers[0].totalPurchases).toBe(160000);
-    expect(clearedKeys).toContain("cache:sales");
-    expect(clearedKeys).toContain("cache:products");
-    expect(clearedKeys).toContain("cache:customers");
+    expect(clearedKeys).toContain("cache:store_default:sales");
+    expect(clearedKeys).toContain("cache:store_default:products");
+    expect(clearedKeys).toContain("cache:store_default:customers");
 
     // 2. Edit sale (paid increased to 100000 => debt 60000, qty 3 => stock 7)
     const updateRes = await request(app)
@@ -138,7 +138,7 @@ describe("sales & incoming lifecycle in local DB mode", () => {
     expect(mockDb.incoming[0].status).toBe("applied");
     expect(mockDb.price_history.length).toBe(1);
     expect(mockDb.price_history[0].new_value).toBe(55000);
-    expect(clearedKeys).toContain("cache:incoming");
-    expect(clearedKeys).toContain("cache:products");
+    expect(clearedKeys).toContain("cache:store_default:incoming");
+    expect(clearedKeys).toContain("cache:store_default:products");
   });
 });

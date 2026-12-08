@@ -9,13 +9,15 @@ import {
   clearCached,
 } from "../lib/db.js";
 import { toFeEmployee, toDbEmployee } from "../lib/mappers.js";
+import { getStoreId, belongsToStore, withStoreId, storeCacheKey } from "../lib/tenant.js";
 import { validate, employeeSchema } from "../lib/validators.js";
 import { authenticateToken } from "../middleware/auth.js";
 
 const router = express.Router();
 
 router.get("/", authenticateToken, async (req, res) => {
-  const cacheKey = "cache:employees";
+  const storeId = getStoreId(req);
+  const cacheKey = storeCacheKey(storeId, "employees");
   try {
     const cached = await getCached(cacheKey);
     if (cached) return res.json(cached);
@@ -24,6 +26,7 @@ router.get("/", authenticateToken, async (req, res) => {
       const { data, error } = await supabaseClient
         .from("employees")
         .select("*")
+        .eq("store_id", storeId)
         .order("created_at", { ascending: false });
       if (error) throw error;
 
@@ -32,7 +35,9 @@ router.get("/", authenticateToken, async (req, res) => {
       res.json(mapped);
     } else {
       const db = readLocalDb();
-      res.json(db.employees);
+      const filtered = (db.employees || []).filter((x) => belongsToStore(x, storeId));
+      await setCached(cacheKey, filtered);
+      res.json(filtered);
     }
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -40,13 +45,17 @@ router.get("/", authenticateToken, async (req, res) => {
 });
 
 router.post("/", authenticateToken, validate(employeeSchema), async (req, res) => {
-  const e = {
-    ...req.body,
-    id: req.body.id || `emp_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-  };
+  const storeId = getStoreId(req);
+  const e = withStoreId(
+    {
+      ...req.body,
+      id: req.body.id || `emp_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    },
+    storeId,
+  );
   try {
     if (isSupabaseConfigured) {
-      const dbObj = toDbEmployee(e);
+      const dbObj = { ...toDbEmployee(e), store_id: storeId };
       const { data, error } = await supabaseClient
         .from("employees")
         .insert([dbObj])
@@ -54,13 +63,14 @@ router.post("/", authenticateToken, validate(employeeSchema), async (req, res) =
         .single();
       if (error) throw error;
 
-      await clearCached("cache:employees");
+      await clearCached(storeCacheKey(storeId, "employees"));
       res.json(toFeEmployee(data));
     } else {
       const db = readLocalDb();
+      if (!db.employees) db.employees = [];
       db.employees.unshift(e);
       writeLocalDb(db);
-      await clearCached("cache:employees");
+      await clearCached(storeCacheKey(storeId, "employees"));
       res.json(e);
     }
   } catch (error) {
@@ -70,6 +80,7 @@ router.post("/", authenticateToken, validate(employeeSchema), async (req, res) =
 
 router.put("/:id", authenticateToken, validate(employeeSchema.partial()), async (req, res) => {
   const { id } = req.params;
+  const storeId = getStoreId(req);
   const updates = req.body;
   try {
     if (isSupabaseConfigured) {
@@ -78,18 +89,21 @@ router.put("/:id", authenticateToken, validate(employeeSchema.partial()), async 
         .from("employees")
         .update(dbObj)
         .eq("id", id)
+        .eq("store_id", storeId)
         .select()
         .single();
       if (error) throw error;
 
-      await clearCached("cache:employees");
+      await clearCached(storeCacheKey(storeId, "employees"));
       res.json(toFeEmployee(data));
     } else {
       const db = readLocalDb();
-      db.employees = db.employees.map((x) => (x.id === id ? { ...x, ...updates } : x));
+      db.employees = (db.employees || []).map((x) =>
+        x.id === id && belongsToStore(x, storeId) ? { ...x, ...updates, storeId } : x,
+      );
       writeLocalDb(db);
-      await clearCached("cache:employees");
-      res.json(db.employees.find((x) => x.id === id));
+      await clearCached(storeCacheKey(storeId, "employees"));
+      res.json(db.employees.find((x) => x.id === id && belongsToStore(x, storeId)));
     }
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -98,17 +112,24 @@ router.put("/:id", authenticateToken, validate(employeeSchema.partial()), async 
 
 router.delete("/:id", authenticateToken, async (req, res) => {
   const { id } = req.params;
+  const storeId = getStoreId(req);
   try {
     if (isSupabaseConfigured) {
-      const { error } = await supabaseClient.from("employees").delete().eq("id", id);
+      const { error } = await supabaseClient
+        .from("employees")
+        .delete()
+        .eq("id", id)
+        .eq("store_id", storeId);
       if (error) throw error;
-      await clearCached("cache:employees");
+      await clearCached(storeCacheKey(storeId, "employees"));
       res.json({ success: true });
     } else {
       const db = readLocalDb();
-      db.employees = db.employees.filter((x) => x.id !== id);
+      db.employees = (db.employees || []).filter(
+        (x) => !(x.id === id && belongsToStore(x, storeId)),
+      );
       writeLocalDb(db);
-      await clearCached("cache:employees");
+      await clearCached(storeCacheKey(storeId, "employees"));
       res.json({ success: true });
     }
   } catch (error) {

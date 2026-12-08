@@ -7,6 +7,7 @@ type Dict = Record<string, string>;
 
 const uz: Dict = {
   "nav.menu": "Menyu",
+  "nav.stores": "Do'konlar (SaaS)",
   "nav.dashboard": "Dashboard",
   "nav.inventory": "Omborxona",
   "nav.products": "Tovarlar",
@@ -416,6 +417,7 @@ const uz: Dict = {
 const ruCore: Dict = {
   ...ruBase,
   "nav.menu": "Меню",
+  "nav.stores": "Магазины (SaaS)",
   "nav.dashboard": "Dashboard",
   "nav.inventory": "Склад",
   "nav.products": "Товары",

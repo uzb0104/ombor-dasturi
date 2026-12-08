@@ -6,6 +6,7 @@ import {
   clearCached,
 } from "../lib/db.js";
 import { toDbProduct } from "../lib/mappers.js";
+import { belongsToStore, storeCacheKey, DEFAULT_STORE_ID } from "../lib/tenant.js";
 import { recordPriceChanges } from "./priceHistoryService.js";
 
 export async function safeSupabaseProductUpsert(operation, id, dbObj) {
@@ -68,10 +69,14 @@ export async function safeSupabaseProductUpsert(operation, id, dbObj) {
   return res;
 }
 
-export async function findExistingProduct(name, vehicle) {
+export async function findExistingProduct(name, vehicle, storeId = DEFAULT_STORE_ID) {
   if (!name) return null;
   if (isSupabaseConfigured) {
-    let query = supabaseClient.from("products").select("*").ilike("name", name.trim());
+    let query = supabaseClient
+      .from("products")
+      .select("*")
+      .eq("store_id", storeId)
+      .ilike("name", name.trim());
     if (vehicle) {
       query = query.eq("vehicle", vehicle);
     }
@@ -84,6 +89,7 @@ export async function findExistingProduct(name, vehicle) {
     return (
       (db.products || []).find(
         (item) =>
+          belongsToStore(item, storeId) &&
           (item.name || "").trim().toLowerCase() === pName &&
           (item.vehicle || "").trim().toLowerCase() === pVeh,
       ) || null
@@ -91,7 +97,7 @@ export async function findExistingProduct(name, vehicle) {
   }
 }
 
-export async function bulkImportProducts(items, user) {
+export async function bulkImportProducts(items, user, storeId = DEFAULT_STORE_ID) {
   const result = { created: 0, failed: 0, errors: [] };
 
   if (isSupabaseConfigured) {
@@ -99,7 +105,7 @@ export async function bulkImportProducts(items, user) {
       const rows = items.map((raw) => {
         const product = { ...raw, id: raw.id || `prd_${Math.random().toString(36).slice(2, 9)}` };
         if (!product.name) throw new Error("Nomi majburiy");
-        return toDbProduct(product);
+        return { ...toDbProduct(product), store_id: storeId };
       });
       for (let index = 0; index < rows.length; index += 500) {
         let chunk = rows.slice(index, index + 500);
@@ -119,7 +125,7 @@ export async function bulkImportProducts(items, user) {
         }
         if (error) throw error;
       }
-      await clearCached("cache:products");
+      await clearCached(storeCacheKey(storeId, "products"));
       return { created: rows.length, failed: 0, errors: [] };
     } catch (error) {
       return { created: 0, failed: items.length, errors: [{ error: error.message }] };
@@ -128,19 +134,19 @@ export async function bulkImportProducts(items, user) {
 
   for (const raw of items) {
     try {
-      const p = { ...raw };
+      const p = { ...raw, storeId };
       if (!p.id) p.id = `prd_${Math.random().toString(36).slice(2, 9)}`;
       if (!p.name) throw new Error("Nomi majburiy");
 
       const db = readLocalDb();
-      const idx = db.products.findIndex((x) => x.id === p.id);
+      const idx = (db.products || []).findIndex((x) => x.id === p.id && belongsToStore(x, storeId));
       if (idx >= 0) {
         const beforeDb = toDbProduct(db.products[idx]);
-        db.products[idx] = { ...db.products[idx], ...p };
-        await recordPriceChanges(p.id, p.name, beforeDb, toDbProduct(p), user);
+        db.products[idx] = { ...db.products[idx], ...p, storeId };
+        await recordPriceChanges(p.id, p.name, beforeDb, toDbProduct(p), user, storeId);
       } else {
         db.products.unshift(p);
-        await recordPriceChanges(p.id, p.name, null, toDbProduct(p), user);
+        await recordPriceChanges(p.id, p.name, null, toDbProduct(p), user, storeId);
       }
       writeLocalDb(db);
       result.created++;
@@ -150,6 +156,6 @@ export async function bulkImportProducts(items, user) {
     }
   }
 
-  await clearCached("cache:products");
+  await clearCached(storeCacheKey(storeId, "products"));
   return result;
 }

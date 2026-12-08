@@ -55,7 +55,7 @@ function SettingsPage() {
     setManualInputRate(usdRate || 12835);
   }, [usdRate]);
 
-  const isAdmin = user?.role === "Admin";
+  const isAdmin = user?.role === "Admin" || user?.role === "SuperAdmin";
   const { confirm } = useConfirm();
 
   const [profileName, setProfileName] = useState(user?.name || "");

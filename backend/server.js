@@ -28,6 +28,7 @@ import incomingRouter from "./routes/incoming.js";
 import salesRouter from "./routes/sales.js";
 import usedBatteriesRouter from "./routes/usedBatteries.js";
 import settingsRouter from "./routes/settings.js";
+import storesRouter from "./routes/stores.js";
 
 dotenv.config();
 
@@ -69,7 +70,7 @@ const corsOptions = {
   },
   credentials: true,
   methods: ["GET", "HEAD", "PUT", "PATCH", "POST", "DELETE", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With", "Accept"],
+  allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With", "Accept", "X-Store-Id"],
 };
 
 app.use(cors(corsOptions));
@@ -80,7 +81,7 @@ app.use(express.json());
 // Umumiy rate limiting (Faza 1: Xavfsizlik)
 app.use("/api", apiLimiter);
 
-// ─────────────── SEEDING DEFAULT ADMIN ───────────────
+// ─────────────── SEEDING DEFAULT STORE, ADMIN & SUPERADMIN ───────────────
 async function ensureDefaultAdmin() {
   if (process.env.SEED_DEFAULT_ADMIN !== "true") return;
   const defaultEmail = "admin@autoerp.uz";
@@ -88,21 +89,100 @@ async function ensureDefaultAdmin() {
   if (!defaultPassword) throw new Error("DEFAULT_ADMIN_PASSWORD .env faylda majburiy");
   const defaultPasswordHash = bcrypt.hashSync(defaultPassword, 10);
 
+  const superEmail = (process.env.SUPERADMIN_EMAIL || "superadmin@autoerp.uz").trim().toLowerCase();
+  const superPassword = process.env.SUPERADMIN_PASSWORD || defaultPassword;
+  const superPasswordHash = bcrypt.hashSync(superPassword, 10);
+
   if (isSupabaseConfigured) {
     try {
+      // 1. Default Store
+      const { data: existingStore } = await supabaseClient
+        .from("stores")
+        .select("id")
+        .eq("id", "store_default")
+        .maybeSingle();
+      if (!existingStore) {
+        await supabaseClient.from("stores").insert([
+          {
+            id: "store_default",
+            name: "Asosiy do'kon",
+            owner_name: "Bosh admin",
+            active: true,
+            max_users: 50,
+            plan: "Pro",
+          },
+        ]);
+      }
+
+      // 2. Default Store Admin
       const { data: existing } = await supabaseClient
         .from("app_users")
         .select("id")
         .eq("email", defaultEmail)
         .maybeSingle();
 
-      if (existing) {
-        console.log("✅ Admin foydalanuvchi Supabase da mavjud");
-        return;
+      if (!existing) {
+        await supabaseClient.from("app_users").insert([
+          {
+            id: "u_admin",
+            name: "Bosh admin",
+            email: defaultEmail,
+            password: defaultPasswordHash,
+            role: "Admin",
+            permissions: [],
+            active: true,
+            store_id: "store_default",
+          },
+        ]);
       }
 
-      const { error } = await supabaseClient.from("app_users").insert([
-        {
+      // 3. Default SuperAdmin
+      const { data: existingSuper } = await supabaseClient
+        .from("app_users")
+        .select("id")
+        .ilike("email", superEmail)
+        .maybeSingle();
+      if (!existingSuper) {
+        await supabaseClient.from("app_users").insert([
+          {
+            id: "u_superadmin",
+            name: "Super Admin",
+            email: superEmail,
+            password: superPasswordHash,
+            role: "SuperAdmin",
+            permissions: [],
+            active: true,
+            store_id: null,
+          },
+        ]);
+      }
+    } catch (err) {
+      console.error("❌ Admin seed:", err.message);
+    }
+  } else {
+    try {
+      const db = readLocalDb();
+      if (!db.stores) db.stores = [];
+      if (!db.app_users) db.app_users = [];
+
+      if (!db.stores.some((s) => s.id === "store_default")) {
+        db.stores.push({
+          id: "store_default",
+          name: "Asosiy do'kon",
+          ownerName: "Bosh admin",
+          phone: "",
+          address: "",
+          active: true,
+          maxUsers: 50,
+          expiresAt: null,
+          plan: "Pro",
+          note: "",
+          createdAt: "2026-01-01T00:00:00.000Z",
+        });
+      }
+
+      if (!db.app_users.some((u) => u.email.toLowerCase() === defaultEmail.toLowerCase())) {
+        db.app_users.push({
           id: "u_admin",
           name: "Bosh admin",
           email: defaultEmail,
@@ -110,41 +190,24 @@ async function ensureDefaultAdmin() {
           role: "Admin",
           permissions: [],
           active: true,
-        },
-      ]);
-
-      if (error) {
-        console.error("❌ Admin seed xatosi:", error.message);
-        return;
-      }
-      console.log("✅ Bosh admin Supabase ga qo'shildi (admin@autoerp.uz / admin123)");
-    } catch (err) {
-      console.error("❌ Admin seed:", err.message);
-    }
-  } else {
-    try {
-      const db = readLocalDb();
-      if (!db.app_users) db.app_users = [];
-
-      const existing = db.app_users.find(
-        (u) => u.email.toLowerCase() === defaultEmail.toLowerCase(),
-      );
-      if (existing) {
-        console.log("✅ Admin foydalanuvchi Mahalliy DB da mavjud");
-        return;
+          storeId: "store_default",
+        });
       }
 
-      db.app_users.push({
-        id: "u_admin",
-        name: "Bosh admin",
-        email: defaultEmail,
-        password: defaultPasswordHash,
-        role: "Admin",
-        permissions: [],
-        active: true,
-      });
+      if (!db.app_users.some((u) => u.email.toLowerCase() === superEmail)) {
+        db.app_users.push({
+          id: "u_superadmin",
+          name: "Super Admin",
+          email: superEmail,
+          password: superPasswordHash,
+          role: "SuperAdmin",
+          permissions: [],
+          active: true,
+          storeId: null,
+        });
+      }
+
       writeLocalDb(db);
-      console.log("✅ Bosh admin Mahalliy DB ga qo'shildi (admin@autoerp.uz / admin123)");
     } catch (err) {
       console.error("❌ Mahalliy Admin seed xatosi:", err.message);
     }
@@ -177,6 +240,7 @@ app.use("/api/incoming", incomingRouter);
 app.use("/api/sales", salesRouter);
 app.use("/api/used-batteries", usedBatteriesRouter);
 app.use("/api/settings", settingsRouter);
+app.use("/api/stores", storesRouter);
 
 // Global xatoliklarni ushlab, JSON va CORS bilan qaytarish
 app.use((err, _req, res, _next) => {

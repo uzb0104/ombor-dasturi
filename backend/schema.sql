@@ -1,21 +1,44 @@
 -- AutoERP Pro — Supabase PostgreSQL Ma'lumotlar Bazasi Tuzilmasi (Schema)
 
--- 1. BAZAVIY KONSTANTALAR UCHUN JADVALLAR
+-- 0. DO'KONLAR (SAAS TENANTS) JADVALI
+CREATE TABLE IF NOT EXISTS stores (
+    id VARCHAR(100) PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    owner_name VARCHAR(255) DEFAULT '',
+    phone VARCHAR(50) DEFAULT '',
+    address TEXT DEFAULT '',
+    active BOOLEAN NOT NULL DEFAULT TRUE,
+    max_users INTEGER NOT NULL DEFAULT 10,
+    expires_at VARCHAR(50),
+    plan VARCHAR(50) DEFAULT 'Start',
+    note TEXT DEFAULT '',
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 1. BAZAVIY KONSTANTALAR UCHUN JADVALLAR (DO'KON KESIMIDA)
 CREATE TABLE IF NOT EXISTS categories (
-    name VARCHAR(100) PRIMARY KEY
+    store_id VARCHAR(100) NOT NULL DEFAULT 'store_default',
+    name VARCHAR(100) NOT NULL,
+    PRIMARY KEY (store_id, name)
 );
 
 CREATE TABLE IF NOT EXISTS vehicle_brands (
-    name VARCHAR(100) PRIMARY KEY
+    store_id VARCHAR(100) NOT NULL DEFAULT 'store_default',
+    name VARCHAR(100) NOT NULL,
+    PRIMARY KEY (store_id, name)
 );
 
 CREATE TABLE IF NOT EXISTS branches (
-    name VARCHAR(100) PRIMARY KEY
+    store_id VARCHAR(100) NOT NULL DEFAULT 'store_default',
+    name VARCHAR(100) NOT NULL,
+    PRIMARY KEY (store_id, name)
 );
 
 CREATE TABLE IF NOT EXISTS incoming_categories (
-    name VARCHAR(100) PRIMARY KEY,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+    store_id VARCHAR(100) NOT NULL DEFAULT 'store_default',
+    name VARCHAR(100) NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (store_id, name)
 );
 
 -- 2. FOYDALANUVCHILAR (RBAC) JADVALI
@@ -24,9 +47,10 @@ CREATE TABLE IF NOT EXISTS app_users (
     name VARCHAR(255) NOT NULL,
     email VARCHAR(255) UNIQUE NOT NULL,
     password VARCHAR(255) NOT NULL,
-    role VARCHAR(50) NOT NULL CHECK (role IN ('Admin', 'Sotuvchi', 'Omborchi')),
+    role VARCHAR(50) NOT NULL CHECK (role IN ('SuperAdmin', 'Admin', 'Sotuvchi', 'Omborchi')),
     permissions TEXT[] DEFAULT '{}',
     active BOOLEAN DEFAULT TRUE,
+    store_id VARCHAR(100) DEFAULT 'store_default',
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -197,7 +221,8 @@ CREATE TABLE IF NOT EXISTS used_batteries (
 
 -- 13. UMUMIY TIZIM SOZLAMALARI (DOLLAR KURSI VA H.K.)
 CREATE TABLE IF NOT EXISTS app_settings (
-    id VARCHAR(50) PRIMARY KEY DEFAULT 'global',
+    id VARCHAR(100) PRIMARY KEY DEFAULT 'store_default',
+    store_id VARCHAR(100) NOT NULL DEFAULT 'store_default',
     usd_rate NUMERIC(20, 2) NOT NULL DEFAULT 12835.00,
     usd_rate_mode VARCHAR(20) NOT NULL DEFAULT 'cbu' CHECK (usd_rate_mode IN ('manual', 'cbu')),
     cbu_rate NUMERIC(20, 2),

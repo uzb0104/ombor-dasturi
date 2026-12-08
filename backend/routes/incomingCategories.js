@@ -8,13 +8,20 @@ import {
   setCached,
   clearCached,
 } from "../lib/db.js";
+import {
+  getLocalStoreConstants,
+  getStoreId,
+  setLocalStoreConstants,
+  storeCacheKey,
+} from "../lib/tenant.js";
 import { authenticateToken } from "../middleware/auth.js";
 
 const router = express.Router();
 
 // GET ALL INCOMING CATEGORIES
 router.get("/", authenticateToken, async (req, res) => {
-  const cacheKey = "cache:incoming_categories";
+  const storeId = getStoreId(req);
+  const cacheKey = storeCacheKey(storeId, "incoming_categories");
   try {
     const cached = await getCached(cacheKey);
     if (cached) return res.json(cached);
@@ -23,6 +30,7 @@ router.get("/", authenticateToken, async (req, res) => {
       const { data, error } = await supabaseClient
         .from("incoming_categories")
         .select("name")
+        .eq("store_id", storeId)
         .order("name", { ascending: true });
       if (!error && data) {
         const resData = data
@@ -33,15 +41,15 @@ router.get("/", authenticateToken, async (req, res) => {
       }
     }
     const db = readLocalDb();
-    const resData = (db.incoming_categories || [])
+    const resData = getLocalStoreConstants(db, "incoming_categories", storeId, [])
       .slice()
       .sort((a, b) => a.localeCompare(b, "uz", { sensitivity: "base" }));
     await setCached(cacheKey, resData);
     res.json(resData);
-  } catch (error) {
+  } catch {
     const db = readLocalDb();
     res.json(
-      (db.incoming_categories || [])
+      getLocalStoreConstants(db, "incoming_categories", storeId, [])
         .slice()
         .sort((a, b) => a.localeCompare(b, "uz", { sensitivity: "base" })),
     );
@@ -50,6 +58,7 @@ router.get("/", authenticateToken, async (req, res) => {
 
 // CREATE INCOMING CATEGORY
 router.post("/", authenticateToken, async (req, res) => {
+  const storeId = getStoreId(req);
   const { name } = req.body;
   if (!name || !name.trim())
     return res.status(400).json({ error: "Kategoriya nomi kiritilishi shart" });
@@ -57,16 +66,16 @@ router.post("/", authenticateToken, async (req, res) => {
     const n = name.trim();
     if (isSupabaseConfigured) {
       try {
-        await supabaseClient.from("incoming_categories").insert([{ name: n }]);
+        await supabaseClient.from("incoming_categories").insert([{ store_id: storeId, name: n }]);
       } catch (_) {}
     }
     const db = readLocalDb();
-    if (!db.incoming_categories) db.incoming_categories = [];
-    if (!db.incoming_categories.includes(n)) {
-      db.incoming_categories.push(n);
+    const list = getLocalStoreConstants(db, "incoming_categories", storeId, []);
+    if (!list.includes(n)) {
+      setLocalStoreConstants(db, "incoming_categories", storeId, [...list, n]);
       writeLocalDb(db);
     }
-    await clearCached("cache:incoming_categories");
+    await clearCached(storeCacheKey(storeId, "incoming_categories"));
     res.json({ name: n });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -75,6 +84,7 @@ router.post("/", authenticateToken, async (req, res) => {
 
 // UPDATE INCOMING CATEGORY
 router.put("/:oldName", authenticateToken, async (req, res) => {
+  const storeId = getStoreId(req);
   const oldName = decodeURIComponent(req.params.oldName);
   const { name: newName } = req.body;
   if (!newName || !newName.trim())
@@ -83,14 +93,23 @@ router.put("/:oldName", authenticateToken, async (req, res) => {
     const n = newName.trim();
     if (isSupabaseConfigured) {
       try {
-        await supabaseClient.from("incoming_categories").update({ name: n }).eq("name", oldName);
+        await supabaseClient
+          .from("incoming_categories")
+          .update({ name: n })
+          .eq("store_id", storeId)
+          .eq("name", oldName);
       } catch (_) {}
     }
     const db = readLocalDb();
-    if (!db.incoming_categories) db.incoming_categories = [];
-    db.incoming_categories = db.incoming_categories.map((c) => (c === oldName ? n : c));
+    const list = getLocalStoreConstants(db, "incoming_categories", storeId, []);
+    setLocalStoreConstants(
+      db,
+      "incoming_categories",
+      storeId,
+      list.map((c) => (c === oldName ? n : c)),
+    );
     writeLocalDb(db);
-    await clearCached("cache:incoming_categories");
+    await clearCached(storeCacheKey(storeId, "incoming_categories"));
     res.json({ name: n });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -99,19 +118,28 @@ router.put("/:oldName", authenticateToken, async (req, res) => {
 
 // DELETE INCOMING CATEGORY
 router.delete("/:name", authenticateToken, async (req, res) => {
+  const storeId = getStoreId(req);
   const name = decodeURIComponent(req.params.name);
   try {
     if (isSupabaseConfigured) {
       try {
-        await supabaseClient.from("incoming_categories").delete().eq("name", name);
+        await supabaseClient
+          .from("incoming_categories")
+          .delete()
+          .eq("store_id", storeId)
+          .eq("name", name);
       } catch (_) {}
     }
     const db = readLocalDb();
-    if (db.incoming_categories) {
-      db.incoming_categories = db.incoming_categories.filter((c) => c !== name);
-      writeLocalDb(db);
-    }
-    await clearCached("cache:incoming_categories");
+    const list = getLocalStoreConstants(db, "incoming_categories", storeId, []);
+    setLocalStoreConstants(
+      db,
+      "incoming_categories",
+      storeId,
+      list.filter((c) => c !== name),
+    );
+    writeLocalDb(db);
+    await clearCached(storeCacheKey(storeId, "incoming_categories"));
     res.json({ success: true });
   } catch (error) {
     res.status(500).json({ error: error.message });

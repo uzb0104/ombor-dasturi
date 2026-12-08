@@ -158,9 +158,10 @@ export const userSchema = z.object({
   email: z.string().min(3, "Login / Email kamida 3 belgidan iborat bo'lishi kerak"),
   password: z.string().min(4, "Parol kamida 4 belgidan iborat bo'lishi kerak").optional(),
   oldPassword: z.string().optional(),
-  role: z.enum(["Admin", "Sotuvchi", "Omborchi"]).default("Sotuvchi"),
+  role: z.enum(["SuperAdmin", "Admin", "Sotuvchi", "Omborchi"]).default("Sotuvchi"),
   permissions: z.array(z.string()).optional().default([]),
   active: z.boolean().default(true),
+  storeId: z.string().nullable().optional(),
 });
 
 export const settingsSchema = z.object({
@@ -185,4 +186,32 @@ export const usedBatterySchema = z.object({
   paymentMethod: z.enum(["Naqd", "Karta", "O'tkazma", "Qarz"]).nullable().optional(),
   status: z.enum(["To'langan", "Kutilmoqda"]).nullable().optional(),
   note: z.string().nullable().optional(),
+});
+
+export const createStoreSchema = z.object({
+  id: z.string().optional(),
+  name: z.string().min(2, "Do'kon nomi kamida 2 ta belgidan iborat bo'lishi kerak"),
+  ownerName: z.string().optional().default(""),
+  phone: z.string().optional().default(""),
+  address: z.string().optional().default(""),
+  active: z.boolean().optional().default(true),
+  maxUsers: z.number().int().min(0).max(1000).optional().default(10),
+  expiresAt: z.string().nullable().optional(),
+  plan: z.string().optional().default("Start"),
+  note: z.string().optional().default(""),
+  adminName: z.string().min(1, "Do'kon admini ismi kiritilishi shart"),
+  adminEmail: z.string().min(3, "Admin logini kamida 3 ta belgidan iborat bo'lishi kerak"),
+  adminPassword: z.string().min(4, "Admin paroli kamida 4 ta belgidan iborat bo'lishi kerak"),
+});
+
+export const updateStoreSchema = z.object({
+  name: z.string().min(2).optional(),
+  ownerName: z.string().optional(),
+  phone: z.string().optional(),
+  address: z.string().optional(),
+  active: z.boolean().optional(),
+  maxUsers: z.number().int().min(0).max(1000).optional(),
+  expiresAt: z.string().nullable().optional(),
+  plan: z.string().optional(),
+  note: z.string().optional(),
 });

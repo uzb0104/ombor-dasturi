@@ -2,11 +2,16 @@ import { describe, expect, it } from "vitest";
 import { hasRoutePermission, getEffectiveSellPrice, getEffectiveBuyPrice } from "./constants";
 
 describe("route permissions & USD pricing", () => {
-  it("allows Admin to access all routes", () => {
+  it("allows Admin to access all routes except SuperAdmin /stores", () => {
     const admin = { role: "Admin", permissions: [] };
     expect(hasRoutePermission(admin, "/dashboard")).toBe(true);
     expect(hasRoutePermission(admin, "/audit")).toBe(true);
     expect(hasRoutePermission(admin, "/settings")).toBe(true);
+    expect(hasRoutePermission(admin, "/stores")).toBe(false);
+
+    const superAdmin = { role: "SuperAdmin", permissions: [] };
+    expect(hasRoutePermission(superAdmin, "/stores")).toBe(true);
+    expect(hasRoutePermission(superAdmin, "/dashboard")).toBe(true);
   });
 
   it("restricts non-Admin users strictly to assigned permissions plus settings", () => {

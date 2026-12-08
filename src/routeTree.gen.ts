@@ -27,6 +27,7 @@ import { Route as AppProductsRouteImport } from './routes/_app.products'
 import { Route as AppReportsRouteImport } from './routes/_app.reports'
 import { Route as AppSalesRouteImport } from './routes/_app.sales'
 import { Route as AppSettingsRouteImport } from './routes/_app.settings'
+import { Route as AppStoresRouteImport } from './routes/_app.stores'
 import { Route as AppSuppliersRouteImport } from './routes/_app.suppliers'
 import { Route as AppUsedBatteriesRouteImport } from './routes/_app.used-batteries'
 import { Route as AppEmployeesIdRouteImport } from './routes/_app.employees_.$id'
@@ -121,6 +122,11 @@ const AppSettingsRoute = AppSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AppRoute,
 } as any)
+const AppStoresRoute = AppStoresRouteImport.update({
+  id: '/stores',
+  path: '/stores',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSuppliersRoute = AppSuppliersRouteImport.update({
   id: '/suppliers',
   path: '/suppliers',
@@ -160,6 +166,7 @@ export interface FileRoutesByFullPath {
   '/reports': typeof AppReportsRoute
   '/sales': typeof AppSalesRoute
   '/settings': typeof AppSettingsRoute
+  '/stores': typeof AppStoresRoute
   '/suppliers': typeof AppSuppliersRoute
   '/used-batteries': typeof AppUsedBatteriesRoute
   '/employees/$id': typeof AppEmployeesIdRoute
@@ -183,6 +190,7 @@ export interface FileRoutesByTo {
   '/reports': typeof AppReportsRoute
   '/sales': typeof AppSalesRoute
   '/settings': typeof AppSettingsRoute
+  '/stores': typeof AppStoresRoute
   '/suppliers': typeof AppSuppliersRoute
   '/used-batteries': typeof AppUsedBatteriesRoute
   '/employees/$id': typeof AppEmployeesIdRoute
@@ -208,6 +216,7 @@ export interface FileRoutesById {
   '/_app/reports': typeof AppReportsRoute
   '/_app/sales': typeof AppSalesRoute
   '/_app/settings': typeof AppSettingsRoute
+  '/_app/stores': typeof AppStoresRoute
   '/_app/suppliers': typeof AppSuppliersRoute
   '/_app/used-batteries': typeof AppUsedBatteriesRoute
   '/_app/employees_/$id': typeof AppEmployeesIdRoute
@@ -233,6 +242,7 @@ export interface FileRouteTypes {
     | '/reports'
     | '/sales'
     | '/settings'
+    | '/stores'
     | '/suppliers'
     | '/used-batteries'
     | '/employees/$id'
@@ -256,6 +266,7 @@ export interface FileRouteTypes {
     | '/reports'
     | '/sales'
     | '/settings'
+    | '/stores'
     | '/suppliers'
     | '/used-batteries'
     | '/employees/$id'
@@ -280,6 +291,7 @@ export interface FileRouteTypes {
     | '/_app/reports'
     | '/_app/sales'
     | '/_app/settings'
+    | '/_app/stores'
     | '/_app/suppliers'
     | '/_app/used-batteries'
     | '/_app/employees_/$id'
@@ -420,6 +432,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/stores': {
+      id: '/_app/stores'
+      path: '/stores'
+      fullPath: '/stores'
+      preLoaderRoute: typeof AppStoresRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/suppliers': {
       id: '/_app/suppliers'
       path: '/suppliers'
@@ -467,6 +486,7 @@ interface AppRouteChildren {
   AppReportsRoute: typeof AppReportsRoute
   AppSalesRoute: typeof AppSalesRoute
   AppSettingsRoute: typeof AppSettingsRoute
+  AppStoresRoute: typeof AppStoresRoute
   AppSuppliersRoute: typeof AppSuppliersRoute
   AppUsedBatteriesRoute: typeof AppUsedBatteriesRoute
   AppEmployeesIdRoute: typeof AppEmployeesIdRoute
@@ -489,6 +509,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppReportsRoute: AppReportsRoute,
   AppSalesRoute: AppSalesRoute,
   AppSettingsRoute: AppSettingsRoute,
+  AppStoresRoute: AppStoresRoute,
   AppSuppliersRoute: AppSuppliersRoute,
   AppUsedBatteriesRoute: AppUsedBatteriesRoute,
   AppEmployeesIdRoute: AppEmployeesIdRoute,

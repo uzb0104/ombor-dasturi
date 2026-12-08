@@ -47,7 +47,17 @@ function LoginPage() {
       const ok = await login(email, password, remember);
       if (ok) {
         toast.success(t("login.success"));
-        navigate({ to: "/dashboard" });
+        const loggedUser = useStore.getState().user;
+        if (loggedUser?.role === "SuperAdmin") {
+          navigate({ to: "/stores" });
+        } else if (
+          loggedUser?.role === "Admin" ||
+          loggedUser?.permissions?.includes("/dashboard")
+        ) {
+          navigate({ to: "/dashboard" });
+        } else {
+          navigate({ to: loggedUser?.permissions?.[0] || "/settings" });
+        }
       } else toast.error(t("login.fail"));
     } catch (err: unknown) {
       const status =
@@ -59,7 +69,9 @@ function LoginPage() {
           ? String((err as { message?: string }).message)
           : "";
 
-      if (!status || message.includes("fetch")) {
+      if (status === 403 && message) {
+        toast.error(message, { duration: 6000 });
+      } else if (!status || message.includes("fetch")) {
         toast.error("Server yuklanmoqda. Iltimos, 10-15 soniya kutib qayta urinib ko'ring.", {
           duration: 6000,
         });

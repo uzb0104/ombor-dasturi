@@ -124,23 +124,45 @@ export type AuditEntry = {
   summary: string;
 };
 
+export type StoreTenant = {
+  id: string;
+  name: string;
+  ownerName: string;
+  phone: string;
+  address: string;
+  active: boolean;
+  maxUsers: number;
+  expiresAt: string | null;
+  plan: string;
+  note: string;
+  createdAt: string;
+  usersCount?: number;
+  productsCount?: number;
+  salesCount?: number;
+  totalSalesAmount?: number;
+};
+
 export type AppUser = {
   id: string;
   name: string;
   email: string;
   password?: string;
   oldPassword?: string;
-  role: "Admin" | "Sotuvchi" | "Omborchi";
+  role: "SuperAdmin" | "Admin" | "Sotuvchi" | "Omborchi";
   permissions: string[];
   active: boolean;
+  storeId?: string | null;
 };
 
 export type SessionUser = {
   id: string;
   name: string;
   email: string;
-  role: "Admin" | "Sotuvchi" | "Omborchi";
+  role: "SuperAdmin" | "Admin" | "Sotuvchi" | "Omborchi";
   permissions: string[];
+  storeId?: string | null;
+  storeName?: string;
+  storeExpiresAt?: string | null;
 };
 
 export type DebtPayment = {

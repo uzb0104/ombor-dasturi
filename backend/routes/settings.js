@@ -8,6 +8,7 @@ import {
   setCached,
   clearCached,
 } from "../lib/db.js";
+import { DEFAULT_STORE_ID, getStoreId, storeCacheKey } from "../lib/tenant.js";
 import { validate, settingsSchema } from "../lib/validators.js";
 import { authenticateToken, requireRole } from "../middleware/auth.js";
 
@@ -33,8 +34,9 @@ function normalizeSettings(raw) {
   };
 }
 
-router.get("/", authenticateToken, async (_req, res) => {
-  const cacheKey = "cache:settings";
+router.get("/", authenticateToken, async (req, res) => {
+  const storeId = getStoreId(req);
+  const cacheKey = storeCacheKey(storeId, "settings");
   try {
     const cached = await getCached(cacheKey);
     if (cached) return res.json(cached);
@@ -44,7 +46,7 @@ router.get("/", authenticateToken, async (_req, res) => {
         const { data, error } = await supabaseClient
           .from("app_settings")
           .select("usd_rate, usd_rate_mode, cbu_rate")
-          .eq("id", "global")
+          .eq("id", storeId)
           .maybeSingle();
 
         if (!error && data) {
@@ -58,7 +60,9 @@ router.get("/", authenticateToken, async (_req, res) => {
     }
 
     const db = readLocalDb();
-    const result = normalizeSettings(db.settings);
+    const rawSettings =
+      db.store_settings?.[storeId] || (storeId === DEFAULT_STORE_ID ? db.settings : null);
+    const result = normalizeSettings(rawSettings);
     await setCached(cacheKey, result);
     return res.json(result);
   } catch (error) {
@@ -72,9 +76,12 @@ router.put(
   requireRole("Admin"),
   validate(settingsSchema),
   async (req, res) => {
+    const storeId = getStoreId(req);
     try {
       const db = readLocalDb();
-      const current = normalizeSettings(db.settings);
+      const rawCurrent =
+        db.store_settings?.[storeId] || (storeId === DEFAULT_STORE_ID ? db.settings : null);
+      const current = normalizeSettings(rawCurrent);
       const next = normalizeSettings({
         ...current,
         ...req.body,
@@ -87,7 +94,8 @@ router.put(
             .upsert(
               [
                 {
-                  id: "global",
+                  id: storeId,
+                  store_id: storeId,
                   usd_rate: next.usdRate,
                   usd_rate_mode: next.usdRateMode,
                   cbu_rate: next.cbuRate,
@@ -101,7 +109,7 @@ router.put(
 
           if (!error && data) {
             const mapped = normalizeSettings(data);
-            await clearCached("cache:settings");
+            await clearCached(storeCacheKey(storeId, "settings"));
             return res.json(mapped);
           }
         } catch {
@@ -109,9 +117,13 @@ router.put(
         }
       }
 
-      db.settings = next;
+      if (!db.store_settings) db.store_settings = {};
+      db.store_settings[storeId] = next;
+      if (storeId === DEFAULT_STORE_ID) {
+        db.settings = next;
+      }
       writeLocalDb(db);
-      await clearCached("cache:settings");
+      await clearCached(storeCacheKey(storeId, "settings"));
       return res.json(next);
     } catch (error) {
       res.status(500).json({ error: error.message });

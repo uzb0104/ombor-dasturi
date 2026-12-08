@@ -50,6 +50,7 @@ export const extraUz: Record<string, string> = {
   "payment.cashFull": "Naqd pul",
   "payment.cardFull": "Plastik karta",
 
+  "role.superadmin": "Super Admin",
   "role.admin": "Admin",
   "role.seller": "Sotuvchi",
   "role.warehouse": "Omborchi",
@@ -435,6 +436,7 @@ export const extraRu: Record<string, string> = {
   "payment.cashFull": "Наличные",
   "payment.cardFull": "Банковская карта",
 
+  "role.superadmin": "Супер Админ",
   "role.admin": "Админ",
   "role.seller": "Продавец",
   "role.warehouse": "Кладовщик",
