@@ -2,7 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { Card } from "@/components/ui/card";
 
-import { PageHeader, usePagination, PaginationBar } from "@/components/ui-kit";
+import { PageHeader, PaginationBar } from "@/components/ui-kit";
+import { usePagination } from "@/lib/ui-hooks";
 
 import { useStore } from "@/lib/store";
 

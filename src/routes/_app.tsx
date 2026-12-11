@@ -41,6 +41,7 @@ export const Route = createFileRoute("/_app")({
 function AppLayout() {
   const t = useT();
   const user = useStore((s) => s.user);
+  const activeStoreId = useStore((s) => s.activeStoreId);
   const restoreSession = useStore((s) => s.restoreSession);
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -87,8 +88,10 @@ function AppLayout() {
     );
   }
 
-  const allowed = hasRoutePermission(user, pathname);
-  const fallbackRoute = user.permissions?.[0] || "/settings";
+  const allowed = hasRoutePermission(user, pathname, activeStoreId);
+  const isPureSuperBlocked = user.role === "SuperAdmin" && !activeStoreId;
+  const fallbackRoute =
+    user.role === "SuperAdmin" ? "/stores" : user.permissions?.[0] || "/settings";
 
   return (
     <AppShell>
@@ -98,13 +101,17 @@ function AppLayout() {
         <Card className="p-8 max-w-md mx-auto mt-10 rounded-2xl text-center space-y-4">
           <ShieldAlert className="h-10 w-10 text-destructive mx-auto" />
           <div className="space-y-1">
-            <h2 className="text-lg font-bold">Kirish taqiqlangan</h2>
+            <h2 className="text-lg font-bold">
+              {isPureSuperBlocked ? "Tekshirish rejimi faol emas" : "Kirish taqiqlangan"}
+            </h2>
             <p className="text-sm text-muted-foreground">
-              Sizda ushbu bo&apos;limga kirish ruxsati mavjud emas.
+              {isPureSuperBlocked
+                ? "Do'kon ichki bo'limlarini ko'rish uchun avval Do'konlar ro'yxatidan biror do'konda 'Kirish' tugmasini bosing."
+                : "Sizda ushbu bo'limga kirish ruxsati mavjud emas."}
             </p>
           </div>
           <Button onClick={() => navigate({ to: fallbackRoute })}>
-            Ruxsat etilgan sahifaga o&apos;tish
+            {isPureSuperBlocked ? "Do'konlar paneliga o'tish" : "Ruxsat etilgan sahifaga o'tish"}
           </Button>
         </Card>
       )}

@@ -1,14 +1,9 @@
 import React, { useEffect, useState, useMemo } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import {
-  PageHeader,
-  useConfirm,
-  useSelection,
-  useSortableData,
-  exportToCSV,
-  exportToExcel,
-} from "@/components/ui-kit";
+import { PageHeader } from "@/components/ui-kit";
+import { useConfirm, useSelection, useSortableData } from "@/lib/ui-hooks";
+import { exportToCSV, exportToExcel } from "@/lib/export";
 import { useStore } from "@/lib/store";
 import { productsApi } from "@/lib/api";
 import { formatSom } from "@/lib/constants";

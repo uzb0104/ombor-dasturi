@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
-import { PageHeader, useConfirm } from "@/components/ui-kit";
+import { PageHeader } from "@/components/ui-kit";
+import { useConfirm } from "@/lib/ui-hooks";
 import { useStore } from "@/lib/store";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

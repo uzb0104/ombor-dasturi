@@ -1,7 +1,7 @@
 import express from "express";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
-import { isSupabaseConfigured, supabaseClient, readLocalDb } from "../lib/db.js";
+import { isSupabaseConfigured, supabaseClient, readLocalDb, writeLocalDb } from "../lib/db.js";
 import {
   DEFAULT_STORE_ID,
   getStoreById,
@@ -9,9 +9,11 @@ import {
   belongsToStore,
   getLocalStoreConstants,
 } from "../lib/tenant.js";
-import { validate, loginSchema } from "../lib/validators.js";
-import { authenticateToken } from "../middleware/auth.js";
+import { validate, loginSchema, createTicketSchema } from "../lib/validators.js";
+import { authenticateToken, requireRole } from "../middleware/auth.js";
 import { authLimiter } from "../middleware/rateLimiter.js";
+import { recordSaasAudit } from "../lib/saasAudit.js";
+import { getSaasPlans, toFeTicket } from "../lib/saasPlans.js";
 
 const router = express.Router();
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -50,6 +52,7 @@ router.post("/login", authLimiter, validate(loginSchema), async (req, res) => {
     let storeId = null;
     let storeName = "SaaS Boshqaruvi";
     let storeExpiresAt = null;
+    let storeAllowedModules = null;
 
     if (user.role !== "SuperAdmin") {
       storeId = user.store_id || user.storeId || DEFAULT_STORE_ID;
@@ -69,6 +72,14 @@ router.post("/login", authLimiter, validate(loginSchema), async (req, res) => {
       }
       storeName = store.name;
       storeExpiresAt = store.expiresAt || null;
+      storeAllowedModules = store.allowedModules ?? null;
+    } else {
+      await recordSaasAudit({
+        actorId: user.id,
+        actorName: user.name,
+        action: "login",
+        summary: `${user.name} Super Admin paneliga kirdi`,
+      });
     }
 
     const payload = {
@@ -80,6 +91,7 @@ router.post("/login", authLimiter, validate(loginSchema), async (req, res) => {
       storeId,
       storeName,
       storeExpiresAt,
+      storeAllowedModules,
     };
 
     const token = jwt.sign(payload, JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN || "8h" });
@@ -103,9 +115,166 @@ router.get("/me", authenticateToken, async (req, res) => {
       storeId,
       storeName: store?.name || req.user.storeName || "Do'kon",
       storeExpiresAt: store?.expiresAt ?? req.user.storeExpiresAt ?? null,
+      storeAllowedModules: store?.allowedModules ?? req.user.storeAllowedModules ?? null,
     },
   });
 });
+
+// DO'KON FOYDALANUVCHILARI UCHUN FAOL E'LONLAR
+router.get("/announcements", authenticateToken, async (req, res) => {
+  if (req.user.role === "SuperAdmin") {
+    return res.json([]);
+  }
+  const storeId = req.user.storeId || DEFAULT_STORE_ID;
+  try {
+    let rows = [];
+    if (isSupabaseConfigured) {
+      const { data, error } = await supabaseClient
+        .from("saas_announcements")
+        .select("*")
+        .eq("active", true)
+        .order("created_at", { ascending: false });
+      if (error) {
+        return res.json([]);
+      }
+      rows = (data || []).map((a) => ({
+        id: a.id,
+        title: a.title,
+        message: a.message,
+        severity: a.severity || "info",
+        targetStoreId: a.target_store_id ?? null,
+        targetStoreName: a.target_store_name ?? "Barcha do'konlar",
+        active: a.active !== false,
+        expiresAt: a.expires_at ?? null,
+        createdBy: a.created_by ?? "",
+        createdAt: a.created_at ?? new Date().toISOString(),
+      }));
+    } else {
+      const db = readLocalDb();
+      rows = (db.saas_announcements || []).filter((a) => a.active !== false);
+    }
+
+    const activeList = rows.filter((a) => {
+      if (a.targetStoreId && a.targetStoreId !== storeId) return false;
+      if (a.expiresAt && isStoreExpired({ expiresAt: a.expiresAt })) return false;
+      return true;
+    });
+    return res.json(activeList);
+  } catch {
+    return res.json([]);
+  }
+});
+
+// DO'KON ADMINI UCHUN MAVJUD TARIFLAR (YORDAM / TARIF OSHIRISH OYNASI UCHUN)
+router.get("/plans", authenticateToken, async (_req, res) => {
+  try {
+    const { plans } = await getSaasPlans();
+    return res.json(plans);
+  } catch {
+    return res.json([]);
+  }
+});
+
+// DO'KON ADMININING O'Z MUROJAATLARI RO'YXATI (FAQAT SHU DO'KON UCHUN)
+router.get("/tickets", authenticateToken, requireRole("Admin"), async (req, res) => {
+  if (req.user.role === "SuperAdmin") {
+    return res.json([]);
+  }
+  const storeId = req.user.storeId || DEFAULT_STORE_ID;
+  try {
+    if (isSupabaseConfigured) {
+      const { data, error } = await supabaseClient
+        .from("saas_tickets")
+        .select("*")
+        .eq("store_id", storeId)
+        .order("created_at", { ascending: false });
+      if (error) {
+        if (
+          error.code === "42P01" ||
+          error.code === "PGRST205" ||
+          String(error.message || "").includes("saas_tickets")
+        ) {
+          return res.json([]);
+        }
+        throw error;
+      }
+      return res.json((data || []).map(toFeTicket));
+    } else {
+      const db = readLocalDb();
+      const rows = (db.saas_tickets || [])
+        .filter((x) => (x.storeId || x.store_id) === storeId)
+        .map(toFeTicket)
+        .sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+      return res.json(rows);
+    }
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// DO'KON ADMINI TOMONIDAN SUPER ADMINGA YANGI MUROJAAT YUBORISH
+router.post(
+  "/tickets",
+  authenticateToken,
+  requireRole("Admin"),
+  validate(createTicketSchema),
+  async (req, res) => {
+    if (req.user.role === "SuperAdmin") {
+      return res.status(400).json({ error: "SuperAdmin bu yerdan murojaat yubora olmaydi" });
+    }
+    const storeId = req.user.storeId || DEFAULT_STORE_ID;
+    const { category, subject, message } = req.body;
+    const ticketId = `tkt_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    try {
+      const store = await getStoreById(storeId).catch(() => null);
+      const storeName = store?.name || req.user.storeName || "Do'kon";
+      if (isSupabaseConfigured) {
+        const { data, error } = await supabaseClient
+          .from("saas_tickets")
+          .insert([
+            {
+              id: ticketId,
+              store_id: storeId,
+              store_name: storeName,
+              user_id: req.user.id,
+              user_name: req.user.name,
+              category: category || "Savol",
+              subject: subject.trim(),
+              message: message.trim(),
+              status: "Kutilmoqda",
+            },
+          ])
+          .select()
+          .single();
+        if (error) throw error;
+        return res.json(toFeTicket(data));
+      } else {
+        const db = readLocalDb();
+        if (!db.saas_tickets) db.saas_tickets = [];
+        const ticket = {
+          id: ticketId,
+          storeId,
+          storeName,
+          userId: req.user.id,
+          userName: req.user.name,
+          category: category || "Savol",
+          subject: subject.trim(),
+          message: message.trim(),
+          status: "Kutilmoqda",
+          adminReply: "",
+          repliedBy: "",
+          repliedAt: null,
+          createdAt: new Date().toISOString(),
+        };
+        db.saas_tickets.unshift(ticket);
+        writeLocalDb(db);
+        return res.json(toFeTicket(ticket));
+      }
+    } catch (error) {
+      res.status(500).json({ error: error.message });
+    }
+  },
+);
 
 // JAMOATCHILIK (PUBLIC) STATISTIKALARI
 router.get("/public-stats", async (_req, res) => {

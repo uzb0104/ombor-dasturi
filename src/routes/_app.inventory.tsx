@@ -12,13 +12,11 @@ import {
   PageHeader,
   StatCard,
   StatusBadge,
-  useConfirm,
-  usePagination,
   PaginationBar,
-  useSelection,
   BulkBar,
   SelectCell,
 } from "@/components/ui-kit";
+import { useConfirm, usePagination, useSelection } from "@/lib/ui-hooks";
 import { useStore } from "@/lib/store";
 import { formatSom, formatNumber } from "@/lib/constants";
 import {

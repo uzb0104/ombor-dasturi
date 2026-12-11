@@ -47,6 +47,7 @@ export function isStoreExpired(store) {
 
 export function toFeStore(s) {
   if (!s) return null;
+  const rawModules = s.allowed_modules ?? s.allowedModules;
   return {
     id: s.id,
     name: s.name,
@@ -57,6 +58,7 @@ export function toFeStore(s) {
     maxUsers: Number(s.max_users ?? s.maxUsers ?? 10),
     expiresAt: s.expires_at ?? s.expiresAt ?? null,
     plan: s.plan ?? "Start",
+    allowedModules: Array.isArray(rawModules) ? rawModules : null,
     note: s.note ?? "",
     createdAt: s.created_at ?? s.createdAt ?? new Date().toISOString(),
   };
@@ -74,6 +76,7 @@ export function toDbStore(s) {
   if (s.maxUsers !== undefined) obj.max_users = s.maxUsers;
   if (s.expiresAt !== undefined) obj.expires_at = s.expiresAt;
   if (s.plan !== undefined) obj.plan = s.plan;
+  if (s.allowedModules !== undefined) obj.allowed_modules = s.allowedModules;
   if (s.note !== undefined) obj.note = s.note;
   if (s.createdAt !== undefined) obj.created_at = s.createdAt;
   return obj;
@@ -117,6 +120,7 @@ export async function getStoreById(storeId) {
         maxUsers: 50,
         expiresAt: null,
         plan: "Pro",
+        allowedModules: null,
         note: "",
         createdAt: "2026-01-01T00:00:00.000Z",
       };

@@ -1,20 +1,18 @@
 import { Card, CardContent } from "@/components/ui/card";
 import type { LucideIcon } from "lucide-react";
-import { useState, useMemo, useCallback, useRef } from "react";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ArrowLeft, ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowUp,
+  ArrowDown,
+  ArrowUpDown,
+  ChevronLeft,
+  ChevronRight,
+  Trash2,
+} from "lucide-react";
 import { useT } from "@/lib/i18n";
+import type { SortConfig } from "@/lib/ui-hooks";
 
 export function StatCard({
   label,
@@ -35,11 +33,11 @@ export function StatCard({
 }) {
   const t = useT();
   const accentBg = {
-    primary: "bg-primary/10 text-primary",
-    success: "bg-success/15 text-success",
-    warning: "bg-warning/20 text-warning-foreground",
-    destructive: "bg-destructive/10 text-destructive",
-    info: "bg-info/15 text-info",
+    primary: "bg-primary/15 text-primary",
+    success: "bg-success/15 text-emerald-600 dark:text-emerald-400",
+    warning: "bg-warning/20 text-amber-700 dark:text-amber-300",
+    destructive: "bg-destructive/15 text-red-600 dark:text-red-400",
+    info: "bg-info/15 text-sky-600 dark:text-sky-400",
   }[accent];
   const displayHint = subValue || hint;
   return (
@@ -136,16 +134,16 @@ export function PageHeader({
 export function StatusBadge({ qty, min }: { qty: number; min: number }) {
   const t = useT();
   let label = t("status.ok"),
-    cls = "bg-success/15 text-success border-success/30";
+    cls = "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30";
   if (qty === 0) {
     label = t("status.out");
     cls = "bg-muted text-muted-foreground border-border";
   } else if (qty <= min) {
     label = t("status.low");
-    cls = "bg-destructive/10 text-destructive border-destructive/30";
+    cls = "bg-destructive/15 text-red-600 dark:text-red-300 border-destructive/30";
   } else if (qty <= min * 2) {
     label = t("status.medium");
-    cls = "bg-warning/20 text-warning-foreground border-warning/40";
+    cls = "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30";
   }
   return (
     <span
@@ -154,83 +152,6 @@ export function StatusBadge({ qty, min }: { qty: number; min: number }) {
       {label}
     </span>
   );
-}
-
-// ─────────────── Confirm dialog hook ───────────────
-type ConfirmOpts = {
-  title?: string;
-  description?: string;
-  confirmText?: string;
-  cancelText?: string;
-  destructive?: boolean;
-};
-
-export function useConfirm() {
-  const t = useT();
-  const [state, setState] = useState<(ConfirmOpts & { open: boolean }) | null>(null);
-  const resolver = useRef<((v: boolean) => void) | null>(null);
-
-  const confirm = useCallback((opts: ConfirmOpts = {}) => {
-    setState({ ...opts, open: true });
-    return new Promise<boolean>((res) => {
-      resolver.current = res;
-    });
-  }, []);
-
-  const close = (v: boolean) => {
-    resolver.current?.(v);
-    resolver.current = null;
-    setState((s) => (s ? { ...s, open: false } : s));
-  };
-
-  const node = (
-    <AlertDialog
-      open={!!state?.open}
-      onOpenChange={(o) => {
-        if (!o) close(false);
-      }}
-    >
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{state?.title || t("common.confirmTitle")}</AlertDialogTitle>
-          {state?.description && (
-            <AlertDialogDescription>{state.description}</AlertDialogDescription>
-          )}
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel onClick={() => close(false)}>
-            {state?.cancelText || t("common.cancel")}
-          </AlertDialogCancel>
-          <AlertDialogAction
-            onClick={() => close(true)}
-            className={
-              state?.destructive
-                ? "bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                : ""
-            }
-          >
-            {state?.confirmText || t("common.confirm")}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  );
-
-  return { confirm, confirmNode: node };
-}
-
-// ─────────────── Pagination hook ───────────────
-export function usePagination<T>(items: T[], pageSize = 50) {
-  const [page, setPage] = useState(1);
-  const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
-  const safePage = Math.min(page, totalPages);
-  const paged = useMemo(
-    () => items.slice((safePage - 1) * pageSize, safePage * pageSize),
-    [items, safePage, pageSize],
-  );
-  // reset to 1 if filter changes shrink list
-  if (page !== safePage) setTimeout(() => setPage(safePage), 0);
-  return { paged, page: safePage, setPage, totalPages, totalItems: items.length, pageSize };
 }
 
 export function PaginationBar({
@@ -281,31 +202,6 @@ export function PaginationBar({
   );
 }
 
-// ─────────────── Selection hook ───────────────
-export function useSelection() {
-  const [selected, setSelected] = useState<Set<string>>(new Set());
-  const toggle = (id: string) =>
-    setSelected((s) => {
-      const n = new Set(s);
-      if (n.has(id)) {
-        n.delete(id);
-      } else {
-        n.add(id);
-      }
-      return n;
-    });
-  const toggleAll = (ids: string[], checked: boolean) =>
-    setSelected((s) => {
-      const n = new Set(s);
-      if (checked) ids.forEach((i) => n.add(i));
-      else ids.forEach((i) => n.delete(i));
-      return n;
-    });
-  const clear = () => setSelected(new Set());
-  const has = (id: string) => selected.has(id);
-  return { selected, toggle, toggleAll, clear, has, count: selected.size };
-}
-
 export function BulkBar({
   count,
   onDelete,
@@ -354,68 +250,6 @@ export function SelectCell({
   );
 }
 
-// ─────────────── Sorting Hook & Button ───────────────
-export type SortConfig<T> = {
-  key: keyof T | string;
-  direction: "ascending" | "descending";
-} | null;
-
-export function useSortableData<T>(items: T[], config: SortConfig<T> = null) {
-  const [sortConfig, setSortConfig] = useState<SortConfig<T>>(config);
-
-  const sortedItems = useMemo(() => {
-    const sortableItems = [...items];
-    if (sortConfig !== null) {
-      sortableItems.sort((a, b) => {
-        let aVal: unknown = a[sortConfig.key as keyof T];
-        let bVal: unknown = b[sortConfig.key as keyof T];
-
-        if (typeof sortConfig.key === "string" && sortConfig.key.includes(".")) {
-          const parts = sortConfig.key.split(".");
-          aVal = parts.reduce(
-            (acc, part) => (acc as Record<string, unknown>)?.[part],
-            a as unknown,
-          );
-          bVal = parts.reduce(
-            (acc, part) => (acc as Record<string, unknown>)?.[part],
-            b as unknown,
-          );
-        }
-
-        if (aVal === undefined || aVal === null) aVal = "";
-        if (bVal === undefined || bVal === null) bVal = "";
-
-        if (typeof aVal === "number" && typeof bVal === "number") {
-          return sortConfig.direction === "ascending" ? aVal - bVal : bVal - aVal;
-        }
-
-        const aString = String(aVal).toLowerCase();
-        const bString = String(bVal).toLowerCase();
-
-        return sortConfig.direction === "ascending"
-          ? aString.localeCompare(bString)
-          : bString.localeCompare(aString);
-      });
-    }
-    return sortableItems;
-  }, [items, sortConfig]);
-
-  const requestSort = (key: keyof T | string) => {
-    let direction: "ascending" | "descending" = "ascending";
-    if (sortConfig && sortConfig.key === key && sortConfig.direction === "ascending") {
-      direction = "descending";
-    } else if (sortConfig && sortConfig.key === key && sortConfig.direction === "descending") {
-      setSortConfig(null);
-      return;
-    }
-    setSortConfig({ key, direction });
-  };
-
-  return { items: sortedItems, sortConfig, requestSort };
-}
-
-import { ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
-
 export function SortButton({
   label,
   sortKey,
@@ -448,6 +282,3 @@ export function SortButton({
     </button>
   );
 }
-
-// ─────────────── Universal Export Helpers ───────────────
-export { exportToCSV, exportToExcel } from "@/lib/export";

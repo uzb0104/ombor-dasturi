@@ -17,6 +17,19 @@ import type {
   AuditEntry,
   UsedBatteryEntry,
   StoreTenant,
+  StoreDetails,
+  StoreEmployeeSummary,
+  SaasPayment,
+  SaasPaymentsResponse,
+  SaasAnnouncement,
+  SaasAnnouncementsResponse,
+  SaasAuditLogsResponse,
+  SaasPlanConfig,
+  SaasPlansResponse,
+  SaasTicket,
+  SaasTicketsResponse,
+  SaasTicketCategory,
+  SaasTicketStatus,
 } from "./types";
 
 const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:5001";
@@ -115,6 +128,29 @@ export async function apiGetPublicStats() {
   return request<{ products: number; customers: number; vehicleBrands: number }>(
     "/api/auth/public-stats",
   );
+}
+
+export async function apiGetActiveAnnouncements() {
+  return request<SaasAnnouncement[]>("/api/auth/announcements");
+}
+
+export async function apiGetAuthPlans() {
+  return request<SaasPlanConfig[]>("/api/auth/plans");
+}
+
+export async function apiGetStoreTickets() {
+  return request<SaasTicket[]>("/api/auth/tickets");
+}
+
+export async function apiCreateStoreTicket(payload: {
+  category: SaasTicketCategory;
+  subject: string;
+  message: string;
+}) {
+  return request<SaasTicket>("/api/auth/tickets", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
 }
 
 export function apiLogout() {
@@ -361,14 +397,95 @@ export type CreateStorePayload = {
   maxUsers?: number;
   expiresAt?: string | null;
   plan?: string;
+  allowedModules?: string[] | null;
   note?: string;
   adminName: string;
   adminEmail: string;
   adminPassword: string;
 };
 
+export type CreateSaasPaymentPayload = {
+  amount: number;
+  months?: number;
+  plan?: string;
+  paymentMethod?: "Naqd" | "Karta" | "O'tkazma";
+  paidAt?: string;
+  note?: string;
+  extendSubscription?: boolean;
+};
+
+export type CreateSaasAnnouncementPayload = {
+  title: string;
+  message: string;
+  severity?: "info" | "warning" | "urgent";
+  targetStoreId?: string | null;
+  expiresAt?: string | null;
+  active?: boolean;
+};
+
 export const storesApi = {
   getAll: () => request<StoreTenant[]>("/api/stores"),
+  getDetails: (id: string) => request<StoreDetails>(`/api/stores/${id}/details`),
+  getPayments: (storeId?: string) =>
+    request<SaasPaymentsResponse>(
+      storeId
+        ? `/api/stores/payments?storeId=${encodeURIComponent(storeId)}`
+        : "/api/stores/payments",
+    ),
+  createPayment: (storeId: string, payload: CreateSaasPaymentPayload) =>
+    request<{ payment: SaasPayment; store: StoreTenant }>(`/api/stores/${storeId}/payments`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  deletePayment: (paymentId: string) =>
+    request<{ success: boolean }>(`/api/stores/payments/${paymentId}`, {
+      method: "DELETE",
+    }),
+  getAnnouncements: () => request<SaasAnnouncementsResponse>("/api/stores/announcements"),
+  createAnnouncement: (payload: CreateSaasAnnouncementPayload) =>
+    request<SaasAnnouncement>("/api/stores/announcements", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  updateAnnouncement: (annId: string, updates: Partial<CreateSaasAnnouncementPayload>) =>
+    request<SaasAnnouncement>(`/api/stores/announcements/${annId}`, {
+      method: "PUT",
+      body: JSON.stringify(updates),
+    }),
+  deleteAnnouncement: (annId: string) =>
+    request<{ success: boolean }>(`/api/stores/announcements/${annId}`, {
+      method: "DELETE",
+    }),
+  getAuditLogs: () => request<SaasAuditLogsResponse>("/api/stores/audit-logs"),
+  clearAuditLogs: () =>
+    request<{ success: boolean }>("/api/stores/audit-logs", {
+      method: "DELETE",
+    }),
+  getPlans: () => request<SaasPlansResponse>("/api/stores/plans"),
+  updatePlan: (
+    planId: string,
+    payload: {
+      label?: string;
+      monthlyPrice: number;
+      maxUsers: number;
+      description?: string;
+      modules: string[];
+    },
+  ) =>
+    request<SaasPlanConfig>(`/api/stores/plans/${planId}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+  getTickets: () => request<SaasTicketsResponse>("/api/stores/tickets"),
+  updateTicket: (ticketId: string, payload: { status?: SaasTicketStatus; adminReply?: string }) =>
+    request<SaasTicket>(`/api/stores/tickets/${ticketId}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+  deleteTicket: (ticketId: string) =>
+    request<{ success: boolean }>(`/api/stores/tickets/${ticketId}`, {
+      method: "DELETE",
+    }),
   create: (payload: CreateStorePayload) =>
     request<StoreTenant>("/api/stores", {
       method: "POST",
@@ -378,6 +495,11 @@ export const storesApi = {
     request<StoreTenant>(`/api/stores/${id}`, {
       method: "PUT",
       body: JSON.stringify(updates),
+    }),
+  updateUser: (storeId: string, userId: string, payload: { password?: string; active?: boolean }) =>
+    request<StoreEmployeeSummary>(`/api/stores/${storeId}/users/${userId}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
     }),
   delete: (id: string) =>
     request<{ success: boolean }>(`/api/stores/${id}`, {

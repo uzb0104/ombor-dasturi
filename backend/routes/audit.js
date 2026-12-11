@@ -9,13 +9,28 @@ import {
   clearCached,
 } from "../lib/db.js";
 import { toFeAuditLog, toDbAuditLog } from "../lib/mappers.js";
-import { getStoreId, belongsToStore, withStoreId, storeCacheKey } from "../lib/tenant.js";
+import {
+  getStoreId,
+  getStoreById,
+  belongsToStore,
+  withStoreId,
+  storeCacheKey,
+} from "../lib/tenant.js";
 import { authenticateToken, requireRole } from "../middleware/auth.js";
 
 const router = express.Router();
 
 router.get("/", authenticateToken, requireRole("Admin"), async (req, res) => {
+  if (req.user.role === "SuperAdmin" && !req.headers["x-store-id"]) {
+    return res.json([]);
+  }
   const storeId = getStoreId(req);
+  if (req.user.role !== "SuperAdmin") {
+    const store = await getStoreById(storeId).catch(() => null);
+    if (Array.isArray(store?.allowedModules) && !store.allowedModules.includes("/audit")) {
+      return res.status(403).json({ error: "Audit jurnali joriy tarifda yoqilmagan" });
+    }
+  }
   const cacheKey = storeCacheKey(storeId, "audit_logs");
   try {
     const cached = await getCached(cacheKey);
@@ -45,6 +60,9 @@ router.get("/", authenticateToken, requireRole("Admin"), async (req, res) => {
 });
 
 router.post("/", authenticateToken, async (req, res) => {
+  if (req.user.role === "SuperAdmin" && !req.headers["x-store-id"]) {
+    return res.status(400).json({ error: "Tekshirish rejimi faol emas" });
+  }
   const storeId = getStoreId(req);
   const log = withStoreId(req.body, storeId);
   try {
@@ -74,6 +92,9 @@ router.post("/", authenticateToken, async (req, res) => {
 });
 
 router.delete("/", authenticateToken, requireRole("Admin"), async (req, res) => {
+  if (req.user.role === "SuperAdmin" && !req.headers["x-store-id"]) {
+    return res.status(400).json({ error: "Tekshirish rejimi faol emas" });
+  }
   const storeId = getStoreId(req);
   try {
     if (isSupabaseConfigured) {

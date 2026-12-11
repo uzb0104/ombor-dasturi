@@ -8,7 +8,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { usePagination, PaginationBar } from "@/components/ui-kit";
+import { PaginationBar } from "@/components/ui-kit";
+import { usePagination } from "@/lib/ui-hooks";
 import { formatSom, formatDate } from "@/lib/constants";
 import { useT } from "@/lib/i18n";
 import type { Sale, Customer, Product } from "@/lib/types";

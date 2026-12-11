@@ -198,6 +198,7 @@ export const createStoreSchema = z.object({
   maxUsers: z.number().int().min(0).max(1000).optional().default(10),
   expiresAt: z.string().nullable().optional(),
   plan: z.string().optional().default("Start"),
+  allowedModules: z.array(z.string()).nullable().optional().default(null),
   note: z.string().optional().default(""),
   adminName: z.string().min(1, "Do'kon admini ismi kiritilishi shart"),
   adminEmail: z.string().min(3, "Admin logini kamida 3 ta belgidan iborat bo'lishi kerak"),
@@ -213,5 +214,62 @@ export const updateStoreSchema = z.object({
   maxUsers: z.number().int().min(0).max(1000).optional(),
   expiresAt: z.string().nullable().optional(),
   plan: z.string().optional(),
+  allowedModules: z.array(z.string()).nullable().optional(),
   note: z.string().optional(),
+});
+
+export const updateStoreUserSchema = z
+  .object({
+    password: z.string().min(4, "Parol kamida 4 ta belgidan iborat bo'lishi kerak").optional(),
+    active: z.boolean().optional(),
+  })
+  .refine((v) => v.password !== undefined || v.active !== undefined, {
+    message: "Parol yoki faollik holati yuborilishi shart",
+  });
+
+export const createSaasPaymentSchema = z.object({
+  amount: z.number().positive("To'lov summasi musbat bo'lishi kerak"),
+  months: z.number().int().min(0).max(120).optional().default(1),
+  plan: z.string().optional(),
+  paymentMethod: z.enum(["Naqd", "Karta", "O'tkazma"]).optional().default("Naqd"),
+  paidAt: z.string().optional(),
+  note: z.string().optional().default(""),
+  extendSubscription: z.boolean().optional().default(true),
+});
+
+export const createAnnouncementSchema = z.object({
+  title: z.string().min(2, "Sarlavha kamida 2 ta belgidan iborat bo'lishi kerak"),
+  message: z.string().min(2, "Xabar matni kiritilishi shart"),
+  severity: z.enum(["info", "warning", "urgent"]).optional().default("info"),
+  targetStoreId: z.string().nullable().optional().default(null),
+  expiresAt: z.string().nullable().optional().default(null),
+  active: z.boolean().optional().default(true),
+});
+
+export const updateAnnouncementSchema = z.object({
+  title: z.string().min(2).optional(),
+  message: z.string().min(2).optional(),
+  severity: z.enum(["info", "warning", "urgent"]).optional(),
+  targetStoreId: z.string().nullable().optional(),
+  expiresAt: z.string().nullable().optional(),
+  active: z.boolean().optional(),
+});
+
+export const updateSaasPlanSchema = z.object({
+  label: z.string().min(1).optional(),
+  monthlyPrice: z.number().nonnegative("Narx 0 dan kam bo'lmasligi kerak"),
+  maxUsers: z.number().int().min(0).max(1000),
+  description: z.string().optional().default(""),
+  modules: z.array(z.string()).default([]),
+});
+
+export const createTicketSchema = z.object({
+  category: z.enum(["Savol", "Xatolik", "Tarifni oshirish", "Taklif"]).optional().default("Savol"),
+  subject: z.string().min(2, "Mavzu kamida 2 ta belgidan iborat bo'lishi kerak"),
+  message: z.string().min(3, "Murojaat matni kiritilishi shart"),
+});
+
+export const updateTicketSchema = z.object({
+  status: z.enum(["Kutilmoqda", "Jarayonda", "Hal qilindi"]).optional(),
+  adminReply: z.string().optional(),
 });

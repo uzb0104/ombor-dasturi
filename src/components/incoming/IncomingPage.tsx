@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { Link } from "@tanstack/react-router";
-import { PageHeader, useConfirm, usePagination, useSelection } from "@/components/ui-kit";
+import { PageHeader } from "@/components/ui-kit";
+import { useConfirm, usePagination, useSelection } from "@/lib/ui-hooks";
 import { useStore } from "@/lib/store";
 import type { IncomingStock, Product } from "@/lib/types";
 import { Button } from "@/components/ui/button";

@@ -67,7 +67,7 @@ export function SalesPosDebtDialog({
       <DialogContent className="max-w-md bg-card border border-border/80 rounded-2xl shadow-2xl p-6">
         <DialogHeader>
           <DialogTitle className="text-lg font-bold flex items-center gap-2 text-foreground">
-            <div className="h-8 w-8 rounded-lg bg-amber-500/15 text-amber-600 flex items-center justify-center">
+            <div className="h-8 w-8 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center">
               <HandCoins className="h-4 w-4" />
             </div>
             {lang === "ru" ? "Оформление продажи в долг" : "Qarzga sotuv rasmiylashtirish"}

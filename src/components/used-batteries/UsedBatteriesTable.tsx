@@ -13,7 +13,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { PaginationBar, usePagination } from "@/components/ui-kit";
+import { PaginationBar } from "@/components/ui-kit";
+import { usePagination } from "@/lib/ui-hooks";
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -94,7 +95,7 @@ export function UsedBatteriesTable({
             }`}
             onClick={() => setActiveTab("kirim")}
           >
-            <ArrowDownLeft className="h-3.5 w-3.5 text-emerald-600" />
+            <ArrowDownLeft className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
             Qabul qilinganlar
           </button>
           <button

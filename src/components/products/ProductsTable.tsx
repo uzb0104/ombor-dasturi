@@ -18,14 +18,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  BulkBar,
-  PaginationBar,
-  SelectCell,
-  SortButton,
-  StatusBadge,
-  useSelection,
-} from "@/components/ui-kit";
+import { BulkBar, PaginationBar, SelectCell, SortButton, StatusBadge } from "@/components/ui-kit";
+import type { useSelection } from "@/lib/ui-hooks";
 import { Search, Edit, Trash2, Package } from "lucide-react";
 import { formatPriceBoth } from "@/lib/constants";
 import type { Product } from "@/lib/types";

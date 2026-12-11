@@ -44,7 +44,7 @@ export function TransferToProductsDialog({
       <DialogContent className="max-w-3xl bg-card border rounded-2xl shadow-elevated p-6 max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-xl font-bold flex items-center gap-2">
-            <ArrowDownToLine className="h-5 w-5 text-emerald-600" />
+            <ArrowDownToLine className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
             {isRu ? "Добавление поступлений в базу товаров" : "Kirim tovarlarini bazaga qo'shish"}
           </DialogTitle>
         </DialogHeader>
@@ -56,7 +56,7 @@ export function TransferToProductsDialog({
 
         {pendingIncomings.length === 0 ? (
           <div className="p-8 text-center space-y-2 border rounded-xl bg-muted/20 my-3">
-            <CheckCircle2 className="h-9 w-9 text-emerald-600 mx-auto" />
+            <CheckCircle2 className="h-9 w-9 text-emerald-600 dark:text-emerald-400 mx-auto" />
             <div className="font-semibold text-foreground text-sm">
               {isRu ? "Нет ожидающих поступлений" : "Kutilayotgan kirimlar yo'q"}
             </div>

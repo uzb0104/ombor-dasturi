@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { PageHeader, StatCard, useConfirm, useSelection } from "@/components/ui-kit";
+import { PageHeader, StatCard } from "@/components/ui-kit";
+import { useConfirm, useSelection } from "@/lib/ui-hooks";
 import { useStore } from "@/lib/store";
 import { formatSom } from "@/lib/constants";
 import { Plus, Receipt } from "lucide-react";

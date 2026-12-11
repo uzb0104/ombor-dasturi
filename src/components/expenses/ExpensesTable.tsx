@@ -8,13 +8,8 @@ import {
 } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
-import {
-  usePagination,
-  PaginationBar,
-  BulkBar,
-  SelectCell,
-  type useSelection,
-} from "@/components/ui-kit";
+import { PaginationBar, BulkBar, SelectCell } from "@/components/ui-kit";
+import { usePagination, type useSelection } from "@/lib/ui-hooks";
 import { formatSom, formatDate } from "@/lib/constants";
 import { useT } from "@/lib/i18n";
 import { expenseCategoryLabel } from "@/lib/i18n/expense-cats";

@@ -14,6 +14,70 @@ export type Warehouse = string;
 export const ROLES = ["Admin", "Sotuvchi", "Omborchi"] as const;
 export type Role = (typeof ROLES)[number];
 
+export type SaasPlanName = "Start" | "Pro" | "Business";
+
+export const SAAS_PLANS: Record<
+  SaasPlanName,
+  {
+    label: string;
+    maxUsers: number;
+    monthlyPrice: number;
+    description: string;
+    modules: string[];
+  }
+> = {
+  Start: {
+    label: "Start",
+    maxUsers: 5,
+    monthlyPrice: 200000,
+    description: "5 tagacha xodim · Ombor, Kirim va Sotuv",
+    modules: [
+      "/dashboard",
+      "/inventory",
+      "/products",
+      "/categories",
+      "/incoming",
+      "/incoming-categories",
+      "/sales",
+    ],
+  },
+  Pro: {
+    label: "Pro",
+    maxUsers: 15,
+    monthlyPrice: 350000,
+    description: "15 tagacha xodim · + Qarzdorlik va Hisobotlar",
+    modules: [
+      "/dashboard",
+      "/inventory",
+      "/products",
+      "/categories",
+      "/incoming",
+      "/incoming-categories",
+      "/sales",
+      "/debts",
+      "/reports",
+    ],
+  },
+  Business: {
+    label: "Business",
+    maxUsers: 50,
+    monthlyPrice: 600000,
+    description: "50 tagacha xodim · Barcha modullar + Audit jurnali",
+    modules: [
+      "/dashboard",
+      "/inventory",
+      "/products",
+      "/categories",
+      "/incoming",
+      "/incoming-categories",
+      "/sales",
+      "/debts",
+      "/reports",
+      "/audit",
+    ],
+  },
+};
+
 export const DEFAULT_INCOMING_CATEGORIES: readonly string[] = [] as const;
 
 export const NAV = [
@@ -75,26 +139,42 @@ export const PERMISSION_MODULES = flatNavItems
   }));
 export const ALL_PERMISSIONS = PERMISSION_MODULES.map((m) => m.path);
 
+function matchRouteList(list: string[], routePath: string): boolean {
+  if (routePath.startsWith("/report-day")) {
+    return list.includes("/reports");
+  }
+  if (routePath.startsWith("/barcode")) {
+    return list.includes("/products");
+  }
+  return list.some((p) => routePath === p || routePath.startsWith(`${p}/`));
+}
+
 export function hasRoutePermission(
-  user: { role?: string; permissions?: string[] } | null | undefined,
+  user:
+    | { role?: string; permissions?: string[]; storeAllowedModules?: string[] | null }
+    | null
+    | undefined,
   routePath: string,
+  activeStoreId?: string | null,
 ): boolean {
   if (!user) return false;
   if (routePath === "/stores" || routePath.startsWith("/stores/")) {
     return user.role === "SuperAdmin";
   }
-  if (user.role === "SuperAdmin" || user.role === "Admin") return true;
   if (routePath === "/" || routePath === "/settings" || routePath.startsWith("/settings/")) {
     return true;
   }
+  if (user.role === "SuperAdmin") {
+    return Boolean(activeStoreId);
+  }
+  if (Array.isArray(user.storeAllowedModules)) {
+    if (!matchRouteList(user.storeAllowedModules, routePath)) {
+      return false;
+    }
+  }
+  if (user.role === "Admin") return true;
   const perms = user.permissions || [];
-  if (routePath.startsWith("/report-day")) {
-    return perms.includes("/reports");
-  }
-  if (routePath.startsWith("/barcode")) {
-    return perms.includes("/products");
-  }
-  return perms.some((p) => routePath === p || routePath.startsWith(`${p}/`));
+  return matchRouteList(perms, routePath);
 }
 
 export const formatSom = (n: number) =>
@@ -118,6 +198,16 @@ export const formatDate = (val: string | Date | number | undefined | null): stri
   const yyyy = d.getFullYear();
   return `${dd}/${mm}/${yyyy}`;
 };
+
+export function daysUntilExpiry(expiresAt: string | null | undefined): number | null {
+  if (!expiresAt) return null;
+  const d = new Date(expiresAt);
+  if (Number.isNaN(d.getTime())) return null;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const target = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  return Math.round((target.getTime() - today.getTime()) / 86400000);
+}
 
 export const formatDateTime = (val: string | Date | number | undefined | null): string => {
   if (!val) return "—";

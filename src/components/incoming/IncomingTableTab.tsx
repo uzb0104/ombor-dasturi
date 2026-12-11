@@ -19,7 +19,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { BulkBar, PaginationBar, usePagination, useSelection } from "@/components/ui-kit";
+import { BulkBar, PaginationBar } from "@/components/ui-kit";
+import { usePagination, useSelection } from "@/lib/ui-hooks";
 import {
   Search,
   MapPin,

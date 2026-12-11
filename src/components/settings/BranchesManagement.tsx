@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useConfirm } from "@/components/ui-kit";
+import { useConfirm } from "@/lib/ui-hooks";
 import { useT } from "@/lib/i18n";
 import { Plus, Edit, Trash2 } from "lucide-react";
 import { toast } from "sonner";

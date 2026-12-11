@@ -134,12 +134,125 @@ export type StoreTenant = {
   maxUsers: number;
   expiresAt: string | null;
   plan: string;
+  allowedModules?: string[] | null;
   note: string;
   createdAt: string;
   usersCount?: number;
   productsCount?: number;
   salesCount?: number;
   totalSalesAmount?: number;
+  lastSaleDate?: string | null;
+  paidThisMonth?: boolean;
+  lastPaymentDate?: string | null;
+  lastPaymentAmount?: number | null;
+};
+
+export type StoreEmployeeSummary = {
+  id: string;
+  name: string;
+  email: string;
+  role: "Admin" | "Sotuvchi" | "Omborchi";
+  active: boolean;
+};
+
+export type StoreDetails = StoreTenant & {
+  users: StoreEmployeeSummary[];
+};
+
+export type SaasPayment = {
+  id: string;
+  storeId: string;
+  storeName: string;
+  amount: number;
+  months: number;
+  plan: string;
+  paymentMethod: "Naqd" | "Karta" | "O'tkazma";
+  paidAt: string;
+  note: string;
+  createdBy: string;
+  createdAt: string;
+};
+
+export type SaasPaymentsResponse = {
+  payments: SaasPayment[];
+  summary: {
+    totalAmount: number;
+    thisMonthAmount: number;
+    count: number;
+  };
+  tableMissing?: boolean;
+};
+
+export type SaasAnnouncement = {
+  id: string;
+  title: string;
+  message: string;
+  severity: "info" | "warning" | "urgent";
+  targetStoreId: string | null;
+  targetStoreName: string;
+  active: boolean;
+  expiresAt: string | null;
+  createdBy: string;
+  createdAt: string;
+};
+
+export type SaasAnnouncementsResponse = {
+  announcements: SaasAnnouncement[];
+  tableMissing?: boolean;
+};
+
+export type SaasAuditLog = {
+  id: string;
+  ts: string;
+  actorId: string;
+  actorName: string;
+  action: string;
+  targetStoreId: string | null;
+  targetStoreName: string;
+  summary: string;
+};
+
+export type SaasAuditLogsResponse = {
+  logs: SaasAuditLog[];
+  tableMissing?: boolean;
+};
+
+export type SaasPlanConfig = {
+  id: string;
+  label: string;
+  monthlyPrice: number;
+  maxUsers: number;
+  description: string;
+  modules: string[];
+};
+
+export type SaasPlansResponse = {
+  plans: SaasPlanConfig[];
+  tableMissing?: boolean;
+};
+
+export type SaasTicketStatus = "Kutilmoqda" | "Jarayonda" | "Hal qilindi";
+export type SaasTicketCategory = "Savol" | "Xatolik" | "Tarifni oshirish" | "Taklif";
+
+export type SaasTicket = {
+  id: string;
+  storeId: string;
+  storeName: string;
+  userId: string;
+  userName: string;
+  category: SaasTicketCategory;
+  subject: string;
+  message: string;
+  status: SaasTicketStatus;
+  adminReply: string;
+  repliedBy: string;
+  repliedAt: string | null;
+  createdAt: string;
+};
+
+export type SaasTicketsResponse = {
+  tickets: SaasTicket[];
+  tableMissing?: boolean;
 };
 
 export type AppUser = {
@@ -163,6 +276,7 @@ export type SessionUser = {
   storeId?: string | null;
   storeName?: string;
   storeExpiresAt?: string | null;
+  storeAllowedModules?: string[] | null;
 };
 
 export type DebtPayment = {

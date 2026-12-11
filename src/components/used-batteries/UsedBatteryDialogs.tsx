@@ -71,7 +71,7 @@ export function UsedBatteryDialogs({
         <DialogContent>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <ArrowDownLeft className="h-5 w-5 text-emerald-600" />
+              <ArrowDownLeft className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
               Mijozdan eski akkumulyator qabul qilish (Kirim)
             </DialogTitle>
           </DialogHeader>

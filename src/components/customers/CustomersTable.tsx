@@ -11,15 +11,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import {
-  usePagination,
-  PaginationBar,
-  BulkBar,
-  SelectCell,
-  SortButton,
-  type useSelection,
-  type useSortableData,
-} from "@/components/ui-kit";
+import { PaginationBar, BulkBar, SelectCell, SortButton } from "@/components/ui-kit";
+import { usePagination, type useSelection, type useSortableData } from "@/lib/ui-hooks";
 import { formatSom } from "@/lib/constants";
 import { useT } from "@/lib/i18n";
 import { Phone, MapPin, Edit, Trash2, Search, DollarSign } from "lucide-react";

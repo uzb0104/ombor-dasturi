@@ -21,7 +21,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { exportToExcel, PageHeader, StatCard } from "@/components/ui-kit";
+import { PageHeader, StatCard } from "@/components/ui-kit";
+import { exportToExcel } from "@/lib/export";
 import { formatSom, formatUsd, formatDate, formatDateTime } from "@/lib/constants";
 import { paymentLabel } from "@/lib/i18n/helpers";
 import { useT } from "@/lib/i18n";

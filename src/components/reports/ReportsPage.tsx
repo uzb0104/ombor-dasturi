@@ -12,13 +12,9 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  PageHeader,
-  StatCard,
-  exportToExcel,
-  PaginationBar,
-  usePagination,
-} from "@/components/ui-kit";
+import { PageHeader, StatCard, PaginationBar } from "@/components/ui-kit";
+import { usePagination } from "@/lib/ui-hooks";
+import { exportToExcel } from "@/lib/export";
 import { formatSom, formatUsd, formatDate, formatDateTime } from "@/lib/constants";
 import { useT } from "@/lib/i18n";
 import { paymentLabel } from "@/lib/i18n/helpers";

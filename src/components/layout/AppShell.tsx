@@ -28,9 +28,16 @@ import {
   BatteryCharging,
   MapPin,
   Store,
+  ArrowLeft,
+  Eye,
+  AlertTriangle,
+  Megaphone,
+  LifeBuoy,
 } from "lucide-react";
 import { useT } from "@/lib/i18n";
-import { NAV, hasRoutePermission } from "@/lib/constants";
+import { NAV, hasRoutePermission, daysUntilExpiry, formatDate } from "@/lib/constants";
+import { apiGetActiveAnnouncements } from "@/lib/api";
+import type { SaasAnnouncement } from "@/lib/types";
 import { useStore } from "@/lib/store";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -63,6 +70,7 @@ import { useEffect, useState } from "react";
 import { useLang, LANG_LABELS, UI_LANGS, type Lang } from "@/lib/i18n";
 import { Languages } from "lucide-react";
 import { NotificationModal } from "@/components/notifications/NotificationModal";
+import { StoreSupportDialog } from "@/components/stores/StoreSupportDialog";
 
 const ICONS = {
   LayoutDashboard,
@@ -107,13 +115,32 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [notifModalOpen, setNotifModalOpen] = useState(false);
+  const [supportModalOpen, setSupportModalOpen] = useState(false);
   const [now, setNow] = useState(new Date());
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+  const [dismissedExpiryWarning, setDismissedExpiryWarning] = useState(false);
+  const [announcements, setAnnouncements] = useState<SaasAnnouncement[]>([]);
+  const [dismissedAnnIds, setDismissedAnnIds] = useState<string[]>(() => {
+    try {
+      const raw = window.localStorage.getItem("autoerp-dismissed-announcements");
+      return raw ? (JSON.parse(raw) as string[]) : [];
+    } catch {
+      return [];
+    }
+  });
 
   const productList = Array.isArray(products) ? products : [];
   const lowStock = productList.filter((p) => p.quantity > 0 && p.quantity <= p.minQty);
   const outStock = productList.filter((p) => p.quantity === 0);
   const totalNotifications = lowStock.length + outStock.length;
+
+  const isSuperAdmin = user?.role === "SuperAdmin";
+  const isInspectingStore = isSuperAdmin && Boolean(activeStoreId);
+  const activeStoreObj = activeStoreId ? stores.find((s) => s.id === activeStoreId) : undefined;
+  const storeDaysLeft =
+    !isSuperAdmin && user?.storeExpiresAt ? daysUntilExpiry(user.storeExpiresAt) : null;
+  const showStoreExpiryWarning =
+    !dismissedExpiryWarning && storeDaysLeft !== null && storeDaysLeft >= 0 && storeDaysLeft <= 5;
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -135,6 +162,38 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     document.documentElement.classList.toggle("dark", theme === "dark");
   }, [theme]);
 
+  useEffect(() => {
+    if (!user || user.role === "SuperAdmin") {
+      setAnnouncements([]);
+      return;
+    }
+    let cancelled = false;
+    apiGetActiveAnnouncements()
+      .then((list) => {
+        if (!cancelled && Array.isArray(list)) {
+          setAnnouncements(list);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+
+  const dismissAnnouncement = (id: string) => {
+    setDismissedAnnIds((prev) => {
+      const next = prev.includes(id) ? prev : [...prev, id];
+      try {
+        window.localStorage.setItem("autoerp-dismissed-announcements", JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
+
+  const visibleAnnouncements = announcements.filter((a) => !dismissedAnnIds.includes(a.id));
+
   const sidebar = (
     <aside className="flex h-full w-64 flex-col bg-sidebar text-sidebar-foreground">
       <div className="flex items-center gap-2 px-5 py-4 border-b border-sidebar-border">
@@ -144,8 +203,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="min-w-0">
           <div className="text-base font-bold tracking-tight">AutoERP Pro</div>
           <div className="text-[10px] uppercase tracking-wider opacity-70 truncate max-w-[155px]">
-            {user?.role === "SuperAdmin"
-              ? stores.find((s) => s.id === activeStoreId)?.name || "SaaS Super Admin"
+            {isSuperAdmin
+              ? activeStoreObj?.name || "SaaS Super Admin"
               : user?.storeName || "Avto ehtiyot qismlar"}
           </div>
         </div>
@@ -166,8 +225,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             ? (item as unknown as { children: { to: string; labelKey: string; icon: string }[] })
                 .children
             : [];
-          const children = allChildren.filter((c) => hasRoutePermission(user, c.to));
-          const parentAllowed = hasRoutePermission(user, item.to);
+          const children = allChildren.filter((c) => hasRoutePermission(user, c.to, activeStoreId));
+          const parentAllowed = hasRoutePermission(user, item.to, activeStoreId);
           if (!parentAllowed && children.length === 0) return null;
 
           const isChildActive = children.some(
@@ -317,9 +376,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </SelectContent>
             </Select> */}
 
-            {user?.role === "SuperAdmin" && stores.length > 0 && (
+            {isSuperAdmin && !isInspectingStore && (
+              <Badge
+                variant="outline"
+                className="hidden sm:inline-flex h-8 gap-1.5 px-2.5 text-xs border-primary/30 text-primary bg-primary/5"
+              >
+                <Store className="h-3.5 w-3.5 shrink-0" />
+                SaaS Super Admin
+              </Badge>
+            )}
+
+            {isInspectingStore && stores.length > 0 && (
               <Select
-                value={activeStoreId || "store_default"}
+                value={activeStoreId || undefined}
                 onValueChange={(v) => {
                   void switchActiveStore(v);
                 }}
@@ -338,26 +407,41 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </Select>
             )}
 
+            {user?.role === "Admin" && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 gap-1.5 text-xs px-2.5"
+                onClick={() => setSupportModalOpen(true)}
+                title="Super Adminga murojaat yuborish / Yordam"
+              >
+                <LifeBuoy className="h-3.5 w-3.5 text-primary" />
+                <span className="hidden sm:inline">Yordam</span>
+              </Button>
+            )}
+
             <LangSwitcher />
 
             <Button variant="ghost" size="icon" onClick={toggleTheme}>
               {theme === "light" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
             </Button>
 
-            <Button
-              variant="ghost"
-              size="icon"
-              className="relative"
-              onClick={() => setNotifModalOpen(true)}
-              title={t("nav.notifications")}
-            >
-              <Bell className="h-4 w-4" />
-              {totalNotifications > 0 && (
-                <Badge className="absolute -top-1 -right-1 h-4 min-w-4 px-1 text-[10px] bg-destructive text-destructive-foreground animate-pulse">
-                  {totalNotifications}
-                </Badge>
-              )}
-            </Button>
+            {(!isSuperAdmin || isInspectingStore) && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="relative"
+                onClick={() => setNotifModalOpen(true)}
+                title={t("nav.notifications")}
+              >
+                <Bell className="h-4 w-4" />
+                {totalNotifications > 0 && (
+                  <Badge className="absolute -top-1 -right-1 h-4 min-w-4 px-1 text-[10px] bg-destructive text-destructive-foreground animate-pulse">
+                    {totalNotifications}
+                  </Badge>
+                )}
+              </Button>
+            )}
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -393,6 +477,94 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
+        {isInspectingStore && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs text-amber-900 dark:text-amber-200">
+            <div className="flex items-center gap-2 min-w-0">
+              <Eye className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+              <span className="truncate">
+                Tekshirish rejimi: Siz hozir{" "}
+                <strong className="font-semibold">{activeStoreObj?.name || activeStoreId}</strong>{" "}
+                do&apos;konini ko&apos;ryapsiz
+              </span>
+            </div>
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-7 gap-1.5 text-xs border-amber-500/40 bg-background/80 hover:bg-background shrink-0"
+              onClick={async () => {
+                await switchActiveStore(null);
+                navigate({ to: "/stores" });
+              }}
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Orqaga qaytish
+            </Button>
+          </div>
+        )}
+
+        {showStoreExpiryWarning && user?.storeExpiresAt && (
+          <div className="flex items-center justify-between gap-2 border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs text-amber-900 dark:text-amber-200">
+            <div className="flex items-center gap-2 min-w-0">
+              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+              <span>
+                {storeDaysLeft === 0 ? (
+                  <>
+                    Diqqat! Do&apos;kon obuna muddati <strong>bugun</strong> (
+                    {formatDate(user.storeExpiresAt)}) tugaydi. Tizim uzilib qolmasligi uchun
+                    administratorga murojaat qiling.
+                  </>
+                ) : (
+                  <>
+                    Diqqat! Do&apos;kon obuna muddati <strong>{storeDaysLeft} kunda</strong> (
+                    {formatDate(user.storeExpiresAt)}) tugaydi. Uzaytirish uchun administratorga
+                    murojaat qiling.
+                  </>
+                )}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setDismissedExpiryWarning(true)}
+              className="p-1 rounded hover:bg-amber-500/20 shrink-0"
+              aria-label="Ogohlantirishni yopish"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
+
+        {visibleAnnouncements.map((ann) => {
+          const styleClass =
+            ann.severity === "urgent"
+              ? "border-destructive/30 bg-destructive/10 text-destructive"
+              : ann.severity === "warning"
+                ? "border-amber-500/30 bg-amber-500/10 text-amber-900 dark:text-amber-200"
+                : "border-blue-500/30 bg-blue-500/10 text-blue-900 dark:text-blue-200";
+          const IconComp = ann.severity === "warning" ? AlertTriangle : Megaphone;
+          return (
+            <div
+              key={ann.id}
+              className={`flex items-center justify-between gap-2 border-b px-4 py-2 text-xs ${styleClass}`}
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <IconComp className="h-4 w-4 shrink-0" />
+                <div className="min-w-0">
+                  <strong className="font-semibold mr-1.5">{ann.title}:</strong>
+                  <span>{ann.message}</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => dismissAnnouncement(ann.id)}
+                className="p-1 rounded hover:bg-black/10 dark:hover:bg-white/10 shrink-0"
+                aria-label="Xabarni yopish"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          );
+        })}
+
         <main className="flex-1 overflow-y-auto scrollbar-thin">
           <div className="mx-auto max-w-300 p-4 md:p-6 animate-fade-in">{children}</div>
         </main>
@@ -402,7 +574,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <CommandList>
           <CommandEmpty>{t("nav.searchEmpty")}</CommandEmpty>
           <CommandGroup heading={t("nav.pages")}>
-            {NAV.filter((item) => hasRoutePermission(user, item.to)).map((item) => {
+            {NAV.filter((item) => hasRoutePermission(user, item.to, activeStoreId)).map((item) => {
               const Icon = ICONS[item.icon as keyof typeof ICONS];
               return (
                 <CommandItem
@@ -419,7 +591,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               );
             })}
           </CommandGroup>
-          {hasRoutePermission(user, "/products") && (
+          {hasRoutePermission(user, "/products", activeStoreId) && (
             <CommandGroup heading={t("nav.productsTop")}>
               {products.slice(0, 10).map((p) => (
                 <CommandItem
@@ -462,6 +634,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         products={productList}
         onNavigate={(p) => navigate({ to: p })}
       />
+
+      {user?.role === "Admin" && (
+        <StoreSupportDialog open={supportModalOpen} onOpenChange={setSupportModalOpen} />
+      )}
     </div>
   );
 }

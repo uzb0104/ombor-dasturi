@@ -184,6 +184,28 @@ export const useStore = create<State>()(
         },
         switchActiveStore: async (storeId) => {
           setActiveStoreId(storeId);
+          if (!storeId) {
+            set({
+              activeStoreId: null,
+              products: [],
+              customers: [],
+              suppliers: [],
+              employees: [],
+              sales: [],
+              expenses: [],
+              incoming: [],
+              debtPayments: [],
+              categories: [],
+              incomingCategories: [],
+              vehicleBrands: [],
+              branches: [],
+              auditLog: [],
+              appUsers: [],
+              usedBatteries: [],
+              _loading: false,
+            });
+            return;
+          }
           set({ activeStoreId: storeId });
           await get().loadFromBackend();
         },
@@ -216,14 +238,16 @@ export const useStore = create<State>()(
             const isPrivileged = data.user.role === "Admin" || data.user.role === "SuperAdmin";
             const perms = isPrivileged ? ALL_PERMISSIONS : data.user.permissions || [];
             set({ user: { ...data.user, permissions: perms }, activeStoreId: null });
-            get().logAudit({
-              action: "login",
-              entity: "session",
-              summary: `${data.user.name} tizimga kirdi`,
-            });
-            await get().loadFromBackend();
             if (data.user.role === "SuperAdmin") {
+              set({ _initialized: true });
               await get().loadStores();
+            } else {
+              get().logAudit({
+                action: "login",
+                entity: "session",
+                summary: `${data.user.name} tizimga kirdi`,
+              });
+              await get().loadFromBackend();
             }
             return true;
           } catch (err: unknown) {
@@ -264,10 +288,14 @@ export const useStore = create<State>()(
                 if (data.user.role !== "SuperAdmin") {
                   setActiveStoreId(null);
                   set({ activeStoreId: null });
-                }
-                await get().loadFromBackend();
-                if (data.user.role === "SuperAdmin") {
+                  await get().loadFromBackend();
+                } else {
                   await get().loadStores();
+                  if (get().activeStoreId) {
+                    await get().loadFromBackend();
+                  } else {
+                    set({ _initialized: true });
+                  }
                 }
               } catch (err: unknown) {
                 const status =
@@ -292,6 +320,10 @@ export const useStore = create<State>()(
         // ─── BACKENDDAN MA'LUMOTLARNI YUKLASH ───
         loadFromBackend: async () => {
           if (get()._loading) return;
+          if (get().user?.role === "SuperAdmin" && !get().activeStoreId) {
+            set({ _loading: false, _initialized: true });
+            return;
+          }
           set({ _loading: true });
           try {
             const [
@@ -1219,6 +1251,9 @@ export const useStore = create<State>()(
         auditLog: [],
         logAudit: (e) => {
           const u = get().user;
+          if (u?.role === "SuperAdmin" && !get().activeStoreId) {
+            return;
+          }
           const entry: AuditEntry = {
             id: `aud_${Math.random().toString(36).slice(2, 9)}`,
             ts: new Date().toISOString(),

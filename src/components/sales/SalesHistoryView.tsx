@@ -29,7 +29,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { StatCard, PaginationBar, usePagination, useConfirm } from "@/components/ui-kit";
+import { StatCard, PaginationBar } from "@/components/ui-kit";
+import { usePagination, useConfirm } from "@/lib/ui-hooks";
 import { formatSom, formatDate } from "@/lib/constants";
 import { useStore } from "@/lib/store";
 import type { Sale } from "@/lib/types";

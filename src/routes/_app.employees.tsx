@@ -8,16 +8,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  PageHeader,
-  StatCard,
-  useConfirm,
-  usePagination,
-  PaginationBar,
-  useSelection,
-  BulkBar,
-  SelectCell,
-} from "@/components/ui-kit";
+import { PageHeader, StatCard, PaginationBar, BulkBar, SelectCell } from "@/components/ui-kit";
+import { useConfirm, usePagination, useSelection } from "@/lib/ui-hooks";
 import { useStore } from "@/lib/store";
 import { formatSom, ROLES } from "@/lib/constants";
 import { Badge } from "@/components/ui/badge";

@@ -29,8 +29,9 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useConfirm } from "@/components/ui-kit";
-import { ROLES, PERMISSION_MODULES, ALL_PERMISSIONS } from "@/lib/constants";
+import { useConfirm } from "@/lib/ui-hooks";
+import { ROLES, PERMISSION_MODULES } from "@/lib/constants";
+import { useStore } from "@/lib/store";
 import { useT } from "@/lib/i18n";
 import { roleLabel } from "@/lib/i18n/helpers";
 import { Plus, Edit, Trash2, Eye, EyeOff } from "lucide-react";
@@ -56,6 +57,11 @@ interface UsersManagementProps {
 
 export function UsersManagement({ appUsers, add, update, remove }: UsersManagementProps) {
   const t = useT();
+  const currentUser = useStore((s) => s.user);
+  const availableModules = Array.isArray(currentUser?.storeAllowedModules)
+    ? PERMISSION_MODULES.filter((m) => currentUser.storeAllowedModules!.includes(m.path))
+    : PERMISSION_MODULES;
+  const availablePaths = availableModules.map((m) => m.path);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [form, setForm] = useState<UserForm>(emptyUser());
@@ -110,7 +116,10 @@ export function UsersManagement({ appUsers, add, update, remove }: UsersManageme
       ...form,
       name: form.name.trim(),
       email: cleanLogin,
-      permissions: form.role === "Admin" ? ALL_PERMISSIONS : form.permissions,
+      permissions:
+        form.role === "Admin"
+          ? availablePaths
+          : form.permissions.filter((p) => availablePaths.includes(p)),
     };
     if (editing) {
       update(editing, data);
@@ -245,11 +254,11 @@ export function UsersManagement({ appUsers, add, update, remove }: UsersManageme
                         setForm((f) => ({
                           ...f,
                           permissions:
-                            f.permissions.length === ALL_PERMISSIONS.length ? [] : ALL_PERMISSIONS,
+                            f.permissions.length === availablePaths.length ? [] : availablePaths,
                         }))
                       }
                     >
-                      {form.permissions.length === ALL_PERMISSIONS.length
+                      {form.permissions.length === availablePaths.length
                         ? t("settings.clearAllPerms")
                         : t("settings.selectAllPerms")}
                     </button>
@@ -260,7 +269,7 @@ export function UsersManagement({ appUsers, add, update, remove }: UsersManageme
                     form.role === "Admin" ? "opacity-50 pointer-events-none" : ""
                   }`}
                 >
-                  {PERMISSION_MODULES.map((m) => (
+                  {availableModules.map((m) => (
                     <label
                       key={m.path}
                       className="flex items-center gap-2 rounded-lg border p-2 text-sm cursor-pointer hover:bg-muted/40"
@@ -308,8 +317,8 @@ export function UsersManagement({ appUsers, add, update, remove }: UsersManageme
                   {u.role === "Admin"
                     ? t("settings.permsAll")
                     : t("settings.permsCount", {
-                        n: u.permissions.length,
-                        total: ALL_PERMISSIONS.length,
+                        n: u.permissions.filter((p) => availablePaths.includes(p)).length,
+                        total: availablePaths.length,
                       })}
                 </TableCell>
                 <TableCell>
