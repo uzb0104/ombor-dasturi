@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import {
   Search,
   ShoppingCart,
@@ -9,6 +10,7 @@ import {
   FileSpreadsheet,
   Calendar,
   X,
+  RotateCcw,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -31,14 +33,16 @@ import {
 } from "@/components/ui/table";
 import { StatCard, PaginationBar } from "@/components/ui-kit";
 import { usePagination, useConfirm } from "@/lib/ui-hooks";
-import { formatSom, formatDate } from "@/lib/constants";
+import { formatSom, formatDate, hasRoutePermission } from "@/lib/constants";
 import { useStore } from "@/lib/store";
 import type { Sale } from "@/lib/types";
 import { ReceiptModal } from "./ReceiptModal";
 import { toast } from "sonner";
 
 export function SalesHistoryView() {
-  const { sales, products, deleteSale } = useStore();
+  const navigate = useNavigate();
+  const { sales, products, deleteSale, user, activeStoreId } = useStore();
+  const canReturn = hasRoutePermission(user, "/returns", activeStoreId);
   const { confirm, confirmNode } = useConfirm();
 
   // Filters
@@ -411,6 +415,20 @@ export function SalesHistoryView() {
                           >
                             <Eye className="h-4 w-4" />
                           </Button>
+
+                          {canReturn && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() =>
+                                void navigate({ to: "/returns", search: { saleId: sale.id } })
+                              }
+                              title="Vozvrat / Tovar qaytarish"
+                              className="h-8 w-8 text-muted-foreground hover:text-amber-600 dark:hover:text-amber-400 rounded-lg"
+                            >
+                              <RotateCcw className="h-4 w-4" />
+                            </Button>
+                          )}
 
                           <Button
                             variant="ghost"

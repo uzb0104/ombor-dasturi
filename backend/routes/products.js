@@ -7,6 +7,7 @@ import {
   getCached,
   setCached,
   clearCached,
+  fetchAllSupabaseRows,
 } from "../lib/db.js";
 import { toFeProduct, toDbProduct } from "../lib/mappers.js";
 import { getStoreId, belongsToStore, withStoreId, storeCacheKey } from "../lib/tenant.js";
@@ -18,6 +19,7 @@ import {
   findExistingProduct,
   bulkImportProducts,
 } from "../services/productService.js";
+import { escapeTgHtml, notifyStoreAlert } from "../lib/telegram.js";
 
 const router = express.Router();
 
@@ -40,23 +42,38 @@ router.get("/", authenticateToken, requirePermission("/products"), async (req, r
     }
 
     if (isSupabaseConfigured) {
-      let query = supabaseClient
-        .from("products")
-        .select("*", { count: "exact" })
-        .eq("store_id", storeId)
-        .order("created_at", { ascending: false });
+      let data;
+      let count = 0;
       if (pagedRequest) {
-        const from = (page - 1) * limit;
-        query = query.range(from, from + limit - 1);
-      }
-      if (search)
-        query = query.or(
-          `name.ilike.%${search}%,barcode.ilike.%${search}%,sku.ilike.%${search}%,category.ilike.%${search}%,vehicle.ilike.%${search}%,description.ilike.%${search}%`,
+        let query = supabaseClient
+          .from("products")
+          .select("*", { count: "exact" })
+          .eq("store_id", storeId)
+          .order("created_at", { ascending: false })
+          .range((page - 1) * limit, (page - 1) * limit + limit - 1);
+        if (search)
+          query = query.or(
+            `name.ilike.%${search}%,barcode.ilike.%${search}%,sku.ilike.%${search}%,category.ilike.%${search}%,vehicle.ilike.%${search}%,description.ilike.%${search}%`,
+          );
+        if (category) query = query.eq("category", category);
+        if (vehicle) query = query.ilike("vehicle", `%${vehicle}%`);
+        const resQuery = await query;
+        if (resQuery.error) throw resQuery.error;
+        data = resQuery.data;
+        count = resQuery.count || 0;
+      } else {
+        const resAll = await fetchAllSupabaseRows((from, to) =>
+          supabaseClient
+            .from("products")
+            .select("*")
+            .eq("store_id", storeId)
+            .order("created_at", { ascending: false })
+            .range(from, to),
         );
-      if (category) query = query.eq("category", category);
-      if (vehicle) query = query.ilike("vehicle", `%${vehicle}%`);
-      const { data, count, error } = await query;
-      if (error) throw error;
+        if (resAll.error) throw resAll.error;
+        data = resAll.data;
+        count = data.length;
+      }
 
       const mapped = (data || []).map(toFeProduct);
       const result = {
@@ -296,6 +313,12 @@ router.delete("/:id", authenticateToken, requirePermission("/products"), async (
   const storeId = getStoreId(req);
   try {
     if (isSupabaseConfigured) {
+      const { data: prodRow } = await supabaseClient
+        .from("products")
+        .select("id,name,quantity")
+        .eq("id", id)
+        .eq("store_id", storeId)
+        .maybeSingle();
       const { error } = await supabaseClient
         .from("products")
         .delete()
@@ -303,12 +326,35 @@ router.delete("/:id", authenticateToken, requirePermission("/products"), async (
         .eq("store_id", storeId);
       if (error) throw error;
       await clearCached(storeCacheKey(storeId, "products"));
+      if (prodRow) {
+        void notifyStoreAlert(
+          storeId,
+          "product_delete",
+          [
+            `🗑 <b>Tovar o'chirildi</b>`,
+            `👤 O'chirdi: <b>${escapeTgHtml(req.user?.name || "Xodim")}</b>`,
+            `📦 Tovar: <b>${escapeTgHtml(prodRow.name)}</b> (Qoldiq: ${Number(prodRow.quantity || 0)} dona)`,
+          ].join("\n"),
+        );
+      }
       res.json({ success: true });
     } else {
       const db = readLocalDb();
+      const prodRow = (db.products || []).find((x) => x.id === id && belongsToStore(x, storeId));
       db.products = (db.products || []).filter((x) => !(x.id === id && belongsToStore(x, storeId)));
       writeLocalDb(db);
       await clearCached(storeCacheKey(storeId, "products"));
+      if (prodRow) {
+        void notifyStoreAlert(
+          storeId,
+          "product_delete",
+          [
+            `🗑 <b>Tovar o'chirildi</b>`,
+            `👤 O'chirdi: <b>${escapeTgHtml(req.user?.name || "Xodim")}</b>`,
+            `📦 Tovar: <b>${escapeTgHtml(prodRow.name)}</b> (Qoldiq: ${Number(prodRow.quantity || 0)} dona)`,
+          ].join("\n"),
+        );
+      }
       res.json({ success: true });
     }
   } catch (error) {

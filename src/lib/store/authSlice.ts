@@ -1,0 +1,439 @@
+import { toast } from "sonner";
+import { ALL_PERMISSIONS, fetchCbuRate } from "../constants";
+import {
+  apiGetMe,
+  apiLogin,
+  apiLogout,
+  auditApi,
+  branchesApi,
+  categoriesApi,
+  customersApi,
+  debtPaymentsApi,
+  employeesApi,
+  expensesApi,
+  getToken,
+  incomingApi,
+  incomingCategoriesApi,
+  productsApi,
+  returnsApi,
+  salesApi,
+  setActiveStoreId,
+  settingsApi,
+  storesApi,
+  suppliersApi,
+  transfersApi,
+  usedBatteriesApi,
+  usersApi,
+  vehicleBrandsApi,
+} from "../api";
+import { formatApiError, syncApi } from "../api-sync";
+import type { AuthSlice, SliceCreator } from "./types";
+
+let sessionRestorePromise: Promise<void> | null = null;
+
+export const createAuthSlice: SliceCreator<AuthSlice> = (set, get) => {
+  const resync = () => {
+    void get().loadFromBackend();
+  };
+
+  return {
+    user: null,
+    appUsers: [],
+    stores: [],
+    activeStoreId: null,
+    _loading: false,
+    _initialized: false,
+
+    loadStores: async () => {
+      if (get().user?.role !== "SuperAdmin") return;
+      try {
+        const stores = await storesApi.getAll();
+        set({ stores });
+      } catch (err) {
+        toast.error(formatApiError(err));
+      }
+    },
+
+    switchActiveStore: async (storeId) => {
+      setActiveStoreId(storeId);
+      if (!storeId) {
+        set({
+          activeStoreId: null,
+          products: [],
+          customers: [],
+          suppliers: [],
+          employees: [],
+          sales: [],
+          expenses: [],
+          incoming: [],
+          debtPayments: [],
+          categories: [],
+          incomingCategories: [],
+          vehicleBrands: [],
+          branches: [],
+          transfers: [],
+          transfersTableMissing: false,
+          returns: [],
+          returnsTableMissing: false,
+          auditLog: [],
+          appUsers: [],
+          usedBatteries: [],
+          _loading: false,
+        });
+        return;
+      }
+      set({ activeStoreId: storeId });
+      await get().loadFromBackend();
+    },
+
+    createStore: async (payload) => {
+      const created = await storesApi.create(payload);
+      set({ stores: [created, ...get().stores] });
+      return created;
+    },
+
+    updateStore: async (id, updates) => {
+      const updated = await storesApi.update(id, updates);
+      set({
+        stores: get().stores.map((s) => (s.id === id ? { ...s, ...updated } : s)),
+      });
+      return updated;
+    },
+
+    deleteStore: async (id) => {
+      await storesApi.delete(id);
+      set({ stores: get().stores.filter((s) => s.id !== id) });
+      if (get().activeStoreId === id) {
+        setActiveStoreId(null);
+        set({ activeStoreId: null });
+      }
+    },
+
+    // ─── AUTH: Backend JWT bilan ───
+    login: async (email, password) => {
+      try {
+        setActiveStoreId(null);
+        const data = await apiLogin(email, password);
+        const isPrivileged = data.user.role === "Admin" || data.user.role === "SuperAdmin";
+        const perms = isPrivileged ? ALL_PERMISSIONS : data.user.permissions || [];
+        set({ user: { ...data.user, permissions: perms }, activeStoreId: null });
+        if (data.user.role === "SuperAdmin") {
+          set({ _initialized: true });
+          await get().loadStores();
+        } else {
+          get().logAudit({
+            action: "login",
+            entity: "session",
+            summary: `${data.user.name} tizimga kirdi`,
+          });
+          await get().loadFromBackend();
+        }
+        return true;
+      } catch (err: unknown) {
+        const status =
+          typeof err === "object" && err !== null && "status" in err
+            ? Number((err as { status?: number }).status)
+            : undefined;
+        if (status === 403 || !status || status >= 500) {
+          throw err;
+        }
+        return false;
+      }
+    },
+
+    logout: () => {
+      get().logAudit({
+        action: "logout",
+        entity: "session",
+        summary: `${get().user?.name || ""} tizimdan chiqdi`,
+      });
+      apiLogout();
+      setActiveStoreId(null);
+      set({ user: null, activeStoreId: null, stores: [] });
+    },
+
+    // Sahifa yangilanganda sessiyani tiklash
+    restoreSession: async () => {
+      const token = getToken();
+      if (!token) return;
+      if (!sessionRestorePromise) {
+        sessionRestorePromise = (async () => {
+          try {
+            const currentActiveStore = get().activeStoreId;
+            setActiveStoreId(currentActiveStore);
+            const data = await apiGetMe();
+            const isPrivileged = data.user.role === "Admin" || data.user.role === "SuperAdmin";
+            const perms = isPrivileged ? ALL_PERMISSIONS : data.user.permissions || [];
+            set({ user: { ...data.user, permissions: perms } });
+            if (data.user.role !== "SuperAdmin") {
+              setActiveStoreId(null);
+              set({ activeStoreId: null });
+              await get().loadFromBackend();
+            } else {
+              await get().loadStores();
+              if (get().activeStoreId) {
+                await get().loadFromBackend();
+              } else {
+                set({ _initialized: true });
+              }
+            }
+          } catch (err: unknown) {
+            const status =
+              typeof err === "object" && err !== null && "status" in err
+                ? Number((err as { status?: number }).status)
+                : undefined;
+            if (status === 401 || status === 403) {
+              apiLogout();
+              setActiveStoreId(null);
+              set({ user: null, activeStoreId: null });
+            }
+          }
+        })();
+      }
+      try {
+        await sessionRestorePromise;
+      } finally {
+        sessionRestorePromise = null;
+      }
+    },
+
+    // ─── BACKENDDAN MA'LUMOTLARNI YUKLASH ───
+    loadFromBackend: async () => {
+      if (get()._loading) return;
+      if (get().user?.role === "SuperAdmin" && !get().activeStoreId) {
+        set({ _loading: false, _initialized: true });
+        return;
+      }
+      set({ _loading: true });
+      try {
+        const [
+          products,
+          customers,
+          suppliers,
+          employees,
+          sales,
+          expenses,
+          incoming,
+          debtPayments,
+          categories,
+          incomingCategories,
+          vehicleBrands,
+          branches,
+          transfersRes,
+          returnsRes,
+          auditLog,
+          appUsers,
+          usedBatteries,
+          appSettings,
+        ] = await Promise.all([
+          productsApi
+            .getAll()
+            .then((items) => (Array.isArray(items) ? items : []))
+            .catch(() => (Array.isArray(get().products) ? get().products : [])),
+          customersApi.getAll().catch(() => get().customers),
+          suppliersApi.getAll().catch(() => get().suppliers),
+          employeesApi.getAll().catch(() => get().employees),
+          salesApi.getAll().catch(() => get().sales),
+          expensesApi.getAll().catch(() => get().expenses),
+          incomingApi.getAll().catch(() => get().incoming),
+          debtPaymentsApi.getAll().catch(() => get().debtPayments),
+          categoriesApi.getAll().catch(() => get().categories),
+          incomingCategoriesApi.getAll().catch(() => get().incomingCategories),
+          vehicleBrandsApi.getAll().catch(() => get().vehicleBrands),
+          branchesApi.getAll().catch(() => get().branches),
+          transfersApi.getAll().catch(() => ({ transfers: get().transfers, tableMissing: false })),
+          returnsApi.getAll().catch(() => ({ returns: get().returns, tableMissing: false })),
+          auditApi.getAll().catch(() => get().auditLog),
+          usersApi.getAll().catch(() => get().appUsers),
+          usedBatteriesApi.getAll().catch(() => get().usedBatteries),
+          settingsApi.get().catch(() => null),
+        ]);
+        set({
+          products,
+          customers,
+          suppliers,
+          employees,
+          sales,
+          expenses,
+          incoming,
+          debtPayments,
+          categories: (categories || [])
+            .slice()
+            .sort((a, b) => a.localeCompare(b, "uz", { sensitivity: "base" })),
+          incomingCategories: (Array.isArray(incomingCategories) ? incomingCategories : [])
+            .slice()
+            .sort((a, b) => a.localeCompare(b, "uz", { sensitivity: "base" })),
+          vehicleBrands: (vehicleBrands || [])
+            .slice()
+            .sort((a, b) => a.localeCompare(b, "uz", { sensitivity: "base" })),
+          branches,
+          transfers: transfersRes?.transfers || [],
+          transfersTableMissing: Boolean(transfersRes?.tableMissing),
+          returns: returnsRes?.returns || [],
+          returnsTableMissing: Boolean(returnsRes?.tableMissing),
+          auditLog,
+          appUsers,
+          usedBatteries,
+          ...(appSettings
+            ? {
+                usdRate: appSettings.usdRate > 0 ? appSettings.usdRate : get().usdRate,
+                usdRateMode: appSettings.usdRateMode,
+                cbuRate: appSettings.cbuRate ?? get().cbuRate,
+              }
+            : {}),
+          _loading: false,
+          _initialized: true,
+        });
+        void get().fetchLiveUsdRate();
+      } catch (err) {
+        set({ _loading: false });
+        toast.error(err instanceof Error ? err.message : "Ma'lumotlarni yuklab bo'lmadi");
+      }
+    },
+
+    addAppUser: (u) => {
+      const id = `usr_${Math.random().toString(36).slice(2, 9)}`;
+      const newUser = { ...u, id };
+      set({ appUsers: [newUser, ...get().appUsers] });
+      syncApi(usersApi.create(newUser), { onFail: resync });
+      get().logAudit({
+        action: "create",
+        entity: "user",
+        entityId: id,
+        summary: `Yangi foydalanuvchi: ${u.name} (${u.role})`,
+      });
+    },
+
+    updateAppUser: (id, u) => {
+      const prev = get().appUsers.find((x) => x.id === id);
+      set({ appUsers: get().appUsers.map((x) => (x.id === id ? { ...x, ...u } : x)) });
+      syncApi(usersApi.update(id, u), { onFail: resync });
+      get().logAudit({
+        action: "update",
+        entity: "user",
+        entityId: id,
+        summary: `Foydalanuvchi yangilandi: ${prev?.name}`,
+      });
+    },
+
+    deleteAppUser: (id) => {
+      const prev = get().appUsers.find((x) => x.id === id);
+      set({ appUsers: get().appUsers.filter((x) => x.id !== id) });
+      syncApi(usersApi.delete(id), { onFail: resync });
+      get().logAudit({
+        action: "delete",
+        entity: "user",
+        entityId: id,
+        summary: `Foydalanuvchi o'chirildi: ${prev?.name}`,
+      });
+    },
+
+    updateProfile: (data) => {
+      const u = get().user;
+      if (!u) return;
+      const name = data.name;
+      const email = (data.email || u.email).trim().toLowerCase();
+      set({ user: { ...u, name, email } });
+      set({
+        appUsers: get().appUsers.map((x) => (x.id === u.id ? { ...x, name, email } : x)),
+      });
+      syncApi(usersApi.update(u.id, { name, email }), { onFail: resync });
+      get().logAudit({
+        action: "update",
+        entity: "profile",
+        summary: `Profil yangilandi: ${name} (${email})`,
+      });
+    },
+
+    changePassword: async (currentPassword, newPassword) => {
+      const u = get().user;
+      if (!u) return false;
+      try {
+        await usersApi.update(u.id, { password: newPassword, oldPassword: currentPassword });
+        get().logAudit({
+          action: "update",
+          entity: "security",
+          summary: `Parol o'zgartirildi`,
+        });
+        return true;
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : "Parol o'zgartirilmadi");
+        return false;
+      }
+    },
+
+    theme: "light",
+    toggleTheme: () => {
+      const next = get().theme === "light" ? "dark" : "light";
+      set({ theme: next });
+      if (typeof document !== "undefined")
+        document.documentElement.classList.toggle("dark", next === "dark");
+    },
+    sidebarOpen: true,
+    toggleSidebar: () => set({ sidebarOpen: !get().sidebarOpen }),
+    warehouse: "Asosiy ombor",
+    setWarehouse: (w) => set({ warehouse: w }),
+    vehicleFilter: "all",
+    setVehicleFilter: (v) => set({ vehicleFilter: v }),
+    usdRate: 12835,
+    usdRateMode: "manual",
+    cbuRate: null,
+
+    setUsdRate: (rate: number) => {
+      const validRate = rate > 0 ? rate : 12835;
+      set({ usdRate: validRate, usdRateMode: "manual" });
+      const role = get().user?.role;
+      if (role === "Admin" || role === "SuperAdmin") {
+        syncApi(settingsApi.update({ usdRate: validRate, usdRateMode: "manual" }));
+      }
+    },
+
+    setUsdRateMode: (mode: "manual" | "cbu") => {
+      const role = get().user?.role;
+      const canSync = role === "Admin" || role === "SuperAdmin";
+      if (mode === "cbu") {
+        const cbu = get().cbuRate;
+        if (cbu && cbu > 0) {
+          set({ usdRateMode: "cbu", usdRate: cbu });
+          if (canSync) {
+            syncApi(settingsApi.update({ usdRateMode: "cbu", usdRate: cbu, cbuRate: cbu }));
+          }
+        } else {
+          set({ usdRateMode: "cbu" });
+          if (canSync) {
+            syncApi(settingsApi.update({ usdRateMode: "cbu" }));
+          }
+          void get().fetchLiveUsdRate();
+        }
+      } else {
+        set({ usdRateMode: "manual" });
+        if (canSync) {
+          syncApi(settingsApi.update({ usdRateMode: "manual", usdRate: get().usdRate }));
+        }
+      }
+    },
+
+    fetchLiveUsdRate: async () => {
+      const liveRate = await fetchCbuRate();
+      if (liveRate && liveRate > 0) {
+        const isCbu = get().usdRateMode === "cbu";
+        set((state) => ({
+          cbuRate: liveRate,
+          usdRate: state.usdRateMode === "cbu" ? liveRate : state.usdRate,
+        }));
+        const role = get().user?.role;
+        if (role === "Admin" || role === "SuperAdmin") {
+          syncApi(
+            settingsApi.update({
+              cbuRate: liveRate,
+              ...(isCbu ? { usdRate: liveRate } : {}),
+            }),
+            { silent: true },
+          );
+        }
+        return liveRate;
+      }
+      return null;
+    },
+  };
+};

@@ -1,0 +1,51 @@
+import express from "express";
+import { getStoreId } from "../lib/tenant.js";
+import { validate, createReturnSchema } from "../lib/validators.js";
+import { authenticateToken, requirePermission } from "../middleware/auth.js";
+import {
+  createReturnDoc,
+  deleteReturnDoc,
+  listReturns,
+  toFeReturn,
+} from "../services/returnsService.js";
+
+const router = express.Router();
+
+export { toFeReturn };
+
+router.get("/", authenticateToken, requirePermission("/returns"), async (req, res) => {
+  try {
+    const result = await listReturns(getStoreId(req));
+    return res.json(result);
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+});
+
+router.post(
+  "/",
+  authenticateToken,
+  requirePermission("/returns"),
+  validate(createReturnSchema),
+  async (req, res) => {
+    try {
+      const result = await createReturnDoc(getStoreId(req), req.user, req.body);
+      if (result.error) return res.status(result.status).json({ error: result.error });
+      return res.json(result.data);
+    } catch (error) {
+      return res.status(500).json({ error: error.message });
+    }
+  },
+);
+
+router.delete("/:id", authenticateToken, requirePermission("/returns"), async (req, res) => {
+  try {
+    const result = await deleteReturnDoc(getStoreId(req), req.params.id);
+    if (result.error) return res.status(result.status).json({ error: result.error });
+    return res.json(result.data);
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+});
+
+export default router;

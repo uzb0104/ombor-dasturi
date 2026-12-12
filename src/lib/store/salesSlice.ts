@@ -1,0 +1,297 @@
+import { toast } from "sonner";
+import { customersApi, debtPaymentsApi, returnsApi, salesApi, suppliersApi } from "../api";
+import { formatApiError, syncApi } from "../api-sync";
+import type { SalesSlice, SliceCreator } from "./types";
+
+export const createSalesSlice: SliceCreator<SalesSlice> = (set, get) => {
+  const resync = () => {
+    void get().loadFromBackend();
+  };
+
+  return {
+    customers: [],
+    suppliers: [],
+    sales: [],
+    debtPayments: [],
+    returns: [],
+    returnsTableMissing: false,
+
+    // ─── MIJOZLAR ───
+    addCustomer: (c) => {
+      set({ customers: [c, ...get().customers] });
+      syncApi(customersApi.create(c), { onFail: resync });
+      get().logAudit({
+        action: "create",
+        entity: "customer",
+        entityId: c.id,
+        summary: `Mijoz qo'shildi: ${c.name}`,
+      });
+    },
+
+    updateCustomer: (id, c) => {
+      set({ customers: get().customers.map((x) => (x.id === id ? { ...x, ...c } : x)) });
+      syncApi(customersApi.update(id, c), { onFail: resync });
+      get().logAudit({
+        action: "update",
+        entity: "customer",
+        entityId: id,
+        summary: `Mijoz yangilandi`,
+      });
+    },
+
+    deleteCustomer: (id) => {
+      const prev = get().customers.find((x) => x.id === id);
+      set({ customers: get().customers.filter((x) => x.id !== id) });
+      syncApi(customersApi.delete(id), { onFail: resync });
+      get().logAudit({
+        action: "delete",
+        entity: "customer",
+        entityId: id,
+        summary: `Mijoz o'chirildi: ${prev?.name}`,
+      });
+    },
+
+    // ─── YETKAZIB BERUVCHILAR ───
+    addSupplier: (s) => {
+      set({ suppliers: [s, ...get().suppliers] });
+      syncApi(suppliersApi.create(s), { onFail: resync });
+      get().logAudit({
+        action: "create",
+        entity: "supplier",
+        entityId: s.id,
+        summary: `Yetkazib beruvchi: ${s.name}`,
+      });
+    },
+
+    updateSupplier: (id, s) => {
+      set({ suppliers: get().suppliers.map((x) => (x.id === id ? { ...x, ...s } : x)) });
+      syncApi(suppliersApi.update(id, s), { onFail: resync });
+      get().logAudit({
+        action: "update",
+        entity: "supplier",
+        entityId: id,
+        summary: `Yetkazib beruvchi yangilandi`,
+      });
+    },
+
+    deleteSupplier: (id) => {
+      const prev = get().suppliers.find((x) => x.id === id);
+      set({ suppliers: get().suppliers.filter((x) => x.id !== id) });
+      syncApi(suppliersApi.delete(id), { onFail: resync });
+      get().logAudit({
+        action: "delete",
+        entity: "supplier",
+        entityId: id,
+        summary: `Yetkazib beruvchi o'chirildi: ${prev?.name}`,
+      });
+    },
+
+    // ─── SOTUVLAR ───
+    addSale: (s) => {
+      const products = get().products.map((p) => {
+        const item = s.items.find((i) => i.productId === p.id);
+        return item ? { ...p, quantity: Math.max(0, p.quantity - item.qty) } : p;
+      });
+      const customers = get().customers.map((c) => {
+        if (c.id !== s.customerId) return c;
+        const debtDelta = s.paymentType === "Qarz" ? Math.max(0, s.total - (s.paid || 0)) : 0;
+        return { ...c, debt: c.debt + debtDelta, totalPurchases: c.totalPurchases + s.total };
+      });
+      set({ sales: [s, ...get().sales], products, customers });
+      syncApi(salesApi.create(s), { onFail: resync });
+      get().logAudit({
+        action: "create",
+        entity: "sale",
+        entityId: s.id,
+        summary: `Sotuv: ${s.total.toLocaleString()} so'm (${s.paymentType})`,
+      });
+    },
+
+    updateSale: (id, updates) => {
+      const oldSale = get().sales.find((x) => x.id === id);
+      if (!oldSale) return;
+
+      const newSale = { ...oldSale, ...updates };
+
+      let products = get().products;
+      products = products.map((p) => {
+        const oldItem = oldSale.items.find((oi) => oi.productId === p.id);
+        return oldItem ? { ...p, quantity: p.quantity + oldItem.qty } : p;
+      });
+      const activeItems = newSale.items;
+      products = products.map((p) => {
+        const newItem = activeItems.find((ni) => ni.productId === p.id);
+        return newItem ? { ...p, quantity: Math.max(0, p.quantity - newItem.qty) } : p;
+      });
+
+      let customers = get().customers;
+      if (oldSale.customerId) {
+        customers = customers.map((c) => {
+          if (c.id !== oldSale.customerId) return c;
+          const oldDebtDelta =
+            oldSale.paymentType === "Qarz" ? Math.max(0, oldSale.total - (oldSale.paid || 0)) : 0;
+          return {
+            ...c,
+            debt: Math.max(0, c.debt - oldDebtDelta),
+            totalPurchases: Math.max(0, c.totalPurchases - oldSale.total),
+          };
+        });
+      }
+      if (newSale.customerId) {
+        customers = customers.map((c) => {
+          if (c.id !== newSale.customerId) return c;
+          const newDebtDelta =
+            newSale.paymentType === "Qarz" ? Math.max(0, newSale.total - (newSale.paid || 0)) : 0;
+          return {
+            ...c,
+            debt: c.debt + newDebtDelta,
+            totalPurchases: c.totalPurchases + newSale.total,
+          };
+        });
+      }
+
+      set({
+        sales: get().sales.map((x) => (x.id === id ? newSale : x)),
+        products,
+        customers,
+      });
+
+      syncApi(salesApi.update(id, updates), { onFail: resync });
+      get().logAudit({
+        action: "update",
+        entity: "sale",
+        entityId: id,
+        summary: `Sotuv yangilandi: ${newSale.total.toLocaleString()} so'm`,
+      });
+    },
+
+    deleteSale: (id) => {
+      const s = get().sales.find((x) => x.id === id);
+      if (!s) return;
+      const products = get().products.map((p) => {
+        const item = s.items.find((i) => i.productId === p.id);
+        return item ? { ...p, quantity: p.quantity + item.qty } : p;
+      });
+      const customers = get().customers.map((c) => {
+        if (c.id !== s.customerId) return c;
+        const debtDelta = s.paymentType === "Qarz" ? Math.max(0, s.total - (s.paid || 0)) : 0;
+        return {
+          ...c,
+          debt: Math.max(0, c.debt - debtDelta),
+          totalPurchases: Math.max(0, c.totalPurchases - s.total),
+        };
+      });
+      set({ sales: get().sales.filter((x) => x.id !== id), products, customers });
+      syncApi(salesApi.delete(id), { onFail: resync });
+      get().logAudit({
+        action: "delete",
+        entity: "sale",
+        entityId: id,
+        summary: `Sotuv bekor qilindi: ${s.total.toLocaleString()} so'm`,
+      });
+    },
+
+    // ─── QARZ TO'LOVLARI ───
+    addDebtPayment: (p) => {
+      const customers = get().customers.map((c) => {
+        if (p.type === "customer" && c.id === p.targetId) {
+          return { ...c, debt: Math.max(0, c.debt - p.amount) };
+        }
+        return c;
+      });
+      const suppliers = get().suppliers.map((s) => {
+        if (p.type === "supplier" && s.id === p.targetId) {
+          return { ...s, debt: Math.max(0, s.debt - p.amount) };
+        }
+        return s;
+      });
+      set({ debtPayments: [p, ...get().debtPayments], customers, suppliers });
+
+      debtPaymentsApi
+        .create(p)
+        .then(() => {
+          Promise.all([customersApi.getAll(), suppliersApi.getAll()])
+            .then(([updatedCustomers, updatedSuppliers]) => {
+              set({ customers: updatedCustomers, suppliers: updatedSuppliers });
+            })
+            .catch(resync);
+        })
+        .catch((err) => {
+          toast.error(formatApiError(err));
+          resync();
+        });
+
+      get().logAudit({
+        action: "create",
+        entity: "debt_payment",
+        entityId: p.id,
+        summary: `Qarz to'lovi: ${p.targetName} — ${p.amount.toLocaleString()} so'm (${p.paymentMethod})`,
+      });
+    },
+
+    // ─── VOZVRAT / TOVAR QAYTARISH (/returns) ───
+    loadReturns: async () => {
+      const res = await returnsApi.getAll();
+      set({
+        returns: res.returns || [],
+        returnsTableMissing: Boolean(res.tableMissing),
+      });
+    },
+
+    createReturn: async (payload) => {
+      const res = await returnsApi.create(payload);
+      const updatedMap = new Map((res.updatedProducts || []).map((p) => [p.id, p]));
+      set({
+        returns: [res.ret, ...get().returns],
+        sales: res.updatedSale
+          ? get().sales.map((s) => (s.id === res.updatedSale!.id ? res.updatedSale! : s))
+          : get().sales,
+        products:
+          updatedMap.size > 0
+            ? get().products.map((p) => updatedMap.get(p.id) || p)
+            : get().products,
+        customers: res.updatedCustomer
+          ? get().customers.map((c) =>
+              c.id === res.updatedCustomer!.id ? res.updatedCustomer! : c,
+            )
+          : get().customers,
+      });
+      get().logAudit({
+        action: "create",
+        entity: "return",
+        entityId: res.ret.id,
+        summary: `Vozvrat (${res.ret.saleId}): ${res.ret.items.length} xil tovar, ${res.ret.totalRefund.toLocaleString("uz-UZ")} so'm (${res.ret.branch})`,
+      });
+      return res.ret;
+    },
+
+    deleteReturn: async (id) => {
+      const prev = get().returns.find((r) => r.id === id);
+      const res = await returnsApi.delete(id);
+      const updatedMap = new Map((res.updatedProducts || []).map((p) => [p.id, p]));
+      set({
+        returns: get().returns.filter((r) => r.id !== id),
+        sales: res.updatedSale
+          ? get().sales.map((s) => (s.id === res.updatedSale!.id ? res.updatedSale! : s))
+          : get().sales,
+        products:
+          updatedMap.size > 0
+            ? get().products.map((p) => updatedMap.get(p.id) || p)
+            : get().products,
+        customers: res.updatedCustomer
+          ? get().customers.map((c) =>
+              c.id === res.updatedCustomer!.id ? res.updatedCustomer! : c,
+            )
+          : get().customers,
+      });
+      if (prev) {
+        get().logAudit({
+          action: "delete",
+          entity: "return",
+          entityId: id,
+          summary: `Vozvrat bekor qilindi/o'chirildi: ${prev.id} (${prev.saleId})`,
+        });
+      }
+    },
+  };
+};

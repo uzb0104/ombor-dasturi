@@ -7,6 +7,7 @@ import {
   getCached,
   setCached,
   clearCached,
+  fetchAllSupabaseRows,
 } from "../lib/db.js";
 import { toFeIncoming, toDbIncoming } from "../lib/mappers.js";
 import { getStoreId, belongsToStore, withStoreId, storeCacheKey } from "../lib/tenant.js";
@@ -25,11 +26,14 @@ router.get("/", authenticateToken, requirePermission("/incoming"), async (req, r
     if (cached) return res.json(cached);
 
     if (isSupabaseConfigured) {
-      const { data, error } = await supabaseClient
-        .from("incoming")
-        .select("*")
-        .eq("store_id", storeId)
-        .order("created_at", { ascending: false });
+      const { data, error } = await fetchAllSupabaseRows((from, to) =>
+        supabaseClient
+          .from("incoming")
+          .select("*")
+          .eq("store_id", storeId)
+          .order("created_at", { ascending: false })
+          .range(from, to),
+      );
       if (error) throw error;
 
       const mapped = (data || []).map(toFeIncoming);

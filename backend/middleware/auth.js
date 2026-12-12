@@ -37,6 +37,7 @@ export function authenticateToken(req, res, next) {
             error: "Do'kon obuna muddati tugagan. Administratorga murojaat qiling.",
           });
         }
+        req.store = store;
       } catch {
         // Proceed if store lookup fails transiently
       }
@@ -60,11 +61,16 @@ export function requireRole(...roles) {
 
 export function requirePermission(permission) {
   return (req, res, next) => {
+    if (req.user?.role === "SuperAdmin") {
+      return next();
+    }
     if (
-      req.user?.role === "SuperAdmin" ||
-      req.user?.role === "Admin" ||
-      req.user?.permissions?.includes(permission)
+      Array.isArray(req.store?.allowedModules) &&
+      !req.store.allowedModules.includes(permission)
     ) {
+      return res.status(403).json({ error: "Bu bo'lim do'konning joriy tarifida yoqilmagan" });
+    }
+    if (req.user?.role === "Admin" || req.user?.permissions?.includes(permission)) {
       return next();
     }
     return res.status(403).json({ error: "Bu amal uchun ruxsat yetarli emas" });

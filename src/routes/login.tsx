@@ -5,11 +5,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card } from "@/components/ui/card";
-import { Car, Loader2, Eye, EyeOff } from "lucide-react";
-import { useState, useEffect } from "react";
+import { BarChart3, Car, Eye, EyeOff, Loader2, Send, Warehouse } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { useT } from "@/lib/i18n";
-import { apiGetPublicStats } from "@/lib/api";
 
 export const Route = createFileRoute("/login")({ component: LoginPage });
 
@@ -22,23 +21,6 @@ function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(true);
   const [loading, setLoading] = useState(false);
-  const [stats, setStats] = useState({
-    products: "50+",
-    customers: "15+",
-    vehicleBrands: "11",
-  });
-
-  useEffect(() => {
-    apiGetPublicStats()
-      .then((data) => {
-        setStats({
-          products: String(data.products),
-          customers: String(data.customers),
-          vehicleBrands: String(data.vehicleBrands),
-        });
-      })
-      .catch(() => {});
-  }, []);
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -90,7 +72,9 @@ function LoginPage() {
             <Car className="h-6 w-6" />
           </div>
           <div>
-            <div className="text-xl font-bold">AutoERP Pro</div>
+            <div className="text-xl font-bold">
+              Ombor<span className="text-primary">X</span>
+            </div>
             <div className="text-xs opacity-70">{t("login.brandSubtitle")}</div>
           </div>
         </div>
@@ -99,24 +83,35 @@ function LoginPage() {
           <p className="text-sm opacity-80">{t("login.taglineDesc")}</p>
           <div className="grid grid-cols-3 gap-3 pt-4">
             {[
-              [stats.products, t("nav.products")],
-              [stats.customers, t("nav.customers")],
-              [stats.vehicleBrands, t("nav.vehicleBrand")],
-            ].map(([n, l]) => (
+              {
+                icon: Warehouse,
+                title: t("login.feature1Title"),
+                desc: t("login.feature1Desc"),
+              },
+              {
+                icon: BarChart3,
+                title: t("login.feature2Title"),
+                desc: t("login.feature2Desc"),
+              },
+              {
+                icon: Send,
+                title: t("login.feature3Title"),
+                desc: t("login.feature3Desc"),
+              },
+            ].map(({ icon: Icon, title, desc }) => (
               <div
-                key={l}
-                className="rounded-xl bg-sidebar-accent/30 p-3 border border-sidebar-border"
+                key={title}
+                className="rounded-xl bg-sidebar-accent/30 p-3 border border-sidebar-border space-y-1.5"
               >
-                <div className="text-2xl font-bold">{n}</div>
-                <div className="text-xs opacity-70">{l}</div>
+                <Icon className="h-5 w-5 text-primary" />
+                <div className="text-sm font-semibold leading-tight">{title}</div>
+                <div className="text-[11px] opacity-70 leading-snug">{desc}</div>
               </div>
             ))}
           </div>
         </div>
         <div className="absolute -bottom-32 -right-32 h-96 w-96 rounded-full bg-primary/30 blur-3xl" />
-        <div className="text-xs opacity-50 relative z-10">
-          © {new Date().getFullYear()} AutoERP Pro
-        </div>
+        <div className="text-xs opacity-50 relative z-10">© {new Date().getFullYear()} OmborX</div>
       </div>
 
       <div className="flex items-center justify-center p-6">
@@ -137,7 +132,7 @@ function LoginPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@autoerp.uz yoki login"
+                placeholder="admin@omborx.uz yoki login"
               />
             </div>
             <div className="space-y-1.5">

@@ -1,0 +1,230 @@
+import type {
+  AppUser,
+  AuditEntry,
+  Employee,
+  Expense,
+  SaasAnnouncement,
+  SaasAnnouncementsResponse,
+  SaasAuditLogsResponse,
+  SaasPayment,
+  SaasPaymentsResponse,
+  SaasPlanConfig,
+  SaasPlansResponse,
+  SaasTicket,
+  SaasTicketsResponse,
+  SaasTicketStatus,
+  StoreDetails,
+  StoreEmployeeSummary,
+  StoreTenant,
+  TelegramConfig,
+  TelegramConfigResponse,
+  TelegramPlatformInfo,
+} from "../types";
+import { createCrudApi, request } from "./client";
+
+export const employeesApi = createCrudApi<Employee>("employees");
+export const expensesApi = createCrudApi<Expense>("expenses");
+
+export const usersApi = {
+  getAll: () => request<AppUser[]>("/api/users"),
+  create: (user: Omit<AppUser, "id">) =>
+    request<AppUser>("/api/users", {
+      method: "POST",
+      body: JSON.stringify(user),
+    }),
+  update: (id: string, updates: Partial<AppUser>) =>
+    request<AppUser>(`/api/users/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(updates),
+    }),
+  delete: (id: string) =>
+    request<{ success: boolean }>(`/api/users/${id}`, {
+      method: "DELETE",
+    }),
+};
+
+export const auditApi = {
+  getAll: () => request<AuditEntry[]>("/api/audit-logs"),
+  log: (entry: Omit<AuditEntry, "id" | "ts" | "userId" | "userName">) =>
+    request<AuditEntry>("/api/audit-logs", {
+      method: "POST",
+      body: JSON.stringify(entry),
+    }),
+  clear: () =>
+    request<{ success: boolean }>("/api/audit-logs", {
+      method: "DELETE",
+    }),
+};
+
+export type AppSettingsPayload = {
+  usdRate: number;
+  usdRateMode: "manual" | "cbu";
+  cbuRate: number | null;
+};
+
+export const settingsApi = {
+  get: () => request<AppSettingsPayload>("/api/settings"),
+  update: (updates: Partial<AppSettingsPayload>) =>
+    request<AppSettingsPayload>("/api/settings", {
+      method: "PUT",
+      body: JSON.stringify(updates),
+    }),
+};
+
+export type CreateStorePayload = {
+  name: string;
+  ownerName?: string;
+  phone?: string;
+  address?: string;
+  active?: boolean;
+  maxUsers?: number;
+  expiresAt?: string | null;
+  plan?: string;
+  allowedModules?: string[] | null;
+  note?: string;
+  adminName: string;
+  adminEmail: string;
+  adminPassword: string;
+};
+
+export type CreateSaasPaymentPayload = {
+  amount: number;
+  months?: number;
+  plan?: string;
+  paymentMethod?: "Naqd" | "Karta" | "O'tkazma";
+  paidAt?: string;
+  note?: string;
+  extendSubscription?: boolean;
+};
+
+export type CreateSaasAnnouncementPayload = {
+  title: string;
+  message: string;
+  severity?: "info" | "warning" | "urgent";
+  targetStoreId?: string | null;
+  expiresAt?: string | null;
+  active?: boolean;
+};
+
+export const storesApi = {
+  getAll: () => request<StoreTenant[]>("/api/stores"),
+  getDetails: (id: string) => request<StoreDetails>(`/api/stores/${id}/details`),
+  getPayments: (storeId?: string) =>
+    request<SaasPaymentsResponse>(
+      storeId
+        ? `/api/stores/payments?storeId=${encodeURIComponent(storeId)}`
+        : "/api/stores/payments",
+    ),
+  createPayment: (storeId: string, payload: CreateSaasPaymentPayload) =>
+    request<{ payment: SaasPayment; store: StoreTenant }>(`/api/stores/${storeId}/payments`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  deletePayment: (paymentId: string) =>
+    request<{ success: boolean }>(`/api/stores/payments/${paymentId}`, {
+      method: "DELETE",
+    }),
+  getAnnouncements: () => request<SaasAnnouncementsResponse>("/api/stores/announcements"),
+  createAnnouncement: (payload: CreateSaasAnnouncementPayload) =>
+    request<SaasAnnouncement>("/api/stores/announcements", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  updateAnnouncement: (annId: string, updates: Partial<CreateSaasAnnouncementPayload>) =>
+    request<SaasAnnouncement>(`/api/stores/announcements/${annId}`, {
+      method: "PUT",
+      body: JSON.stringify(updates),
+    }),
+  deleteAnnouncement: (annId: string) =>
+    request<{ success: boolean }>(`/api/stores/announcements/${annId}`, {
+      method: "DELETE",
+    }),
+  getAuditLogs: () => request<SaasAuditLogsResponse>("/api/stores/audit-logs"),
+  clearAuditLogs: () =>
+    request<{ success: boolean }>("/api/stores/audit-logs", {
+      method: "DELETE",
+    }),
+  getPlans: () => request<SaasPlansResponse>("/api/stores/plans"),
+  updatePlan: (
+    planId: string,
+    payload: {
+      label?: string;
+      monthlyPrice: number;
+      maxUsers: number;
+      description?: string;
+      modules: string[];
+    },
+  ) =>
+    request<SaasPlanConfig>(`/api/stores/plans/${planId}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+  getTickets: () => request<SaasTicketsResponse>("/api/stores/tickets"),
+  updateTicket: (ticketId: string, payload: { status?: SaasTicketStatus; adminReply?: string }) =>
+    request<SaasTicket>(`/api/stores/tickets/${ticketId}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+  deleteTicket: (ticketId: string) =>
+    request<{ success: boolean }>(`/api/stores/tickets/${ticketId}`, {
+      method: "DELETE",
+    }),
+  getPlatformTelegram: () => request<TelegramPlatformInfo>("/api/stores/telegram-platform"),
+  updatePlatformTelegram: (payload: { botToken?: string; webhookBaseUrl?: string }) =>
+    request<TelegramPlatformInfo>("/api/stores/telegram-platform", {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+  create: (payload: CreateStorePayload) =>
+    request<StoreTenant>("/api/stores", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  update: (id: string, updates: Partial<StoreTenant>) =>
+    request<StoreTenant>(`/api/stores/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(updates),
+    }),
+  updateUser: (storeId: string, userId: string, payload: { password?: string; active?: boolean }) =>
+    request<StoreEmployeeSummary>(`/api/stores/${storeId}/users/${userId}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+  delete: (id: string) =>
+    request<{ success: boolean }>(`/api/stores/${id}`, {
+      method: "DELETE",
+    }),
+};
+
+export const telegramApi = {
+  getConfig: () => request<TelegramConfigResponse>("/api/telegram/config"),
+  updateConfig: (payload: Partial<TelegramConfig>) =>
+    request<{ config: TelegramConfig }>("/api/telegram/config", {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+  generateConnectLink: () =>
+    request<{
+      ok: boolean;
+      connectCode: string;
+      botUsername: string;
+      hasPlatformBot: boolean;
+      deepLink: string | null;
+    }>("/api/telegram/connect-link", { method: "POST" }),
+  checkConnect: () =>
+    request<{ connected: boolean; config: TelegramConfig }>("/api/telegram/check-connect", {
+      method: "POST",
+    }),
+  disconnect: () =>
+    request<{ config: TelegramConfig }>("/api/telegram/disconnect", { method: "POST" }),
+  test: (payload?: { botToken?: string; chatId?: string }) =>
+    request<{ success: boolean }>("/api/telegram/test", {
+      method: "POST",
+      body: JSON.stringify(payload || {}),
+    }),
+  sendDaily: (date?: string) =>
+    request<{ success: boolean; preview: string }>("/api/telegram/send-daily", {
+      method: "POST",
+      body: JSON.stringify(date ? { date } : {}),
+    }),
+};

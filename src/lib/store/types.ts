@@ -1,0 +1,154 @@
+import type { StateCreator } from "zustand";
+import type {
+  AppUser,
+  AuditEntry,
+  CreateReturnPayload,
+  CreateTransferPayload,
+  Customer,
+  DebtPayment,
+  Employee,
+  Expense,
+  IncomingStock,
+  Product,
+  Sale,
+  SaleReturn,
+  SessionUser,
+  StockTransfer,
+  StoreTenant,
+  Supplier,
+  UsedBatteryEntry,
+} from "../types";
+import type { Warehouse } from "../constants";
+import type { CreateStorePayload } from "../api";
+
+export interface AuthSlice {
+  user: SessionUser | null;
+  appUsers: AppUser[];
+  stores: StoreTenant[];
+  activeStoreId: string | null;
+  _loading: boolean;
+  _initialized: boolean;
+  loadStores: () => Promise<void>;
+  switchActiveStore: (storeId: string | null) => Promise<void>;
+  createStore: (payload: CreateStorePayload) => Promise<StoreTenant>;
+  updateStore: (id: string, updates: Partial<StoreTenant>) => Promise<StoreTenant>;
+  deleteStore: (id: string) => Promise<void>;
+  login: (email: string, password: string, remember?: boolean) => Promise<boolean>;
+  logout: () => void;
+  restoreSession: () => Promise<void>;
+  loadFromBackend: () => Promise<void>;
+  addAppUser: (u: Omit<AppUser, "id">) => void;
+  updateAppUser: (id: string, u: Partial<AppUser>) => void;
+  deleteAppUser: (id: string) => void;
+  updateProfile: (data: { name: string; email?: string }) => void;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<boolean>;
+
+  theme: "light" | "dark";
+  toggleTheme: () => void;
+  sidebarOpen: boolean;
+  toggleSidebar: () => void;
+  warehouse: Warehouse;
+  setWarehouse: (w: Warehouse) => void;
+  vehicleFilter: string;
+  setVehicleFilter: (v: string) => void;
+  usdRate: number;
+  usdRateMode: "manual" | "cbu";
+  cbuRate: number | null;
+  setUsdRate: (rate: number) => void;
+  setUsdRateMode: (mode: "manual" | "cbu") => void;
+  fetchLiveUsdRate: () => Promise<number | null>;
+}
+
+export interface CatalogSlice {
+  products: Product[];
+  categories: string[];
+  incomingCategories: string[];
+  vehicleBrands: string[];
+  branches: string[];
+  usedBatteries: UsedBatteryEntry[];
+
+  addProduct: (p: Product) => void;
+  updateProduct: (id: string, p: Partial<Product>) => void;
+  deleteProduct: (id: string) => void;
+
+  addCategory: (c: string) => void;
+  updateCategory: (oldName: string, newName: string) => void;
+  deleteCategory: (c: string) => void;
+
+  addIncomingCategory: (c: string) => void;
+  updateIncomingCategory: (oldName: string, newName: string) => void;
+  deleteIncomingCategory: (c: string) => void;
+
+  addVehicleBrand: (b: string) => void;
+  updateVehicleBrand: (oldName: string, newName: string) => void;
+  deleteVehicleBrand: (b: string) => void;
+
+  addBranch: (b: string) => void;
+  updateBranch: (oldName: string, newName: string) => void;
+  deleteBranch: (b: string) => void;
+
+  addUsedBattery: (b: UsedBatteryEntry) => void;
+  updateUsedBattery: (id: string, b: Partial<UsedBatteryEntry>) => void;
+  deleteUsedBattery: (id: string) => void;
+}
+
+export interface SalesSlice {
+  customers: Customer[];
+  suppliers: Supplier[];
+  sales: Sale[];
+  debtPayments: DebtPayment[];
+  returns: SaleReturn[];
+  returnsTableMissing: boolean;
+
+  addCustomer: (c: Customer) => void;
+  updateCustomer: (id: string, c: Partial<Customer>) => void;
+  deleteCustomer: (id: string) => void;
+
+  addSupplier: (s: Supplier) => void;
+  updateSupplier: (id: string, s: Partial<Supplier>) => void;
+  deleteSupplier: (id: string) => void;
+
+  addSale: (s: Sale) => void;
+  updateSale: (id: string, updates: Partial<Sale>) => void;
+  deleteSale: (id: string) => void;
+  addDebtPayment: (p: DebtPayment) => void;
+
+  loadReturns: () => Promise<void>;
+  createReturn: (payload: CreateReturnPayload) => Promise<SaleReturn>;
+  deleteReturn: (id: string) => Promise<void>;
+}
+
+export interface OpsSlice {
+  employees: Employee[];
+  expenses: Expense[];
+  incoming: IncomingStock[];
+  transfers: StockTransfer[];
+  transfersTableMissing: boolean;
+  auditLog: AuditEntry[];
+
+  addEmployee: (e: Employee) => void;
+  updateEmployee: (id: string, e: Partial<Employee>) => void;
+  deleteEmployee: (id: string) => void;
+
+  addExpense: (e: Expense) => void;
+  updateExpense: (id: string, e: Partial<Expense>) => void;
+  deleteExpense: (id: string) => void;
+
+  addIncoming: (i: IncomingStock) => void;
+  updateIncoming: (id: string, updates: Partial<IncomingStock>) => void;
+  deleteIncoming: (id: string) => void;
+  applyIncomingToProducts: (ids: string[]) => void;
+
+  loadTransfers: () => Promise<void>;
+  createTransfer: (payload: CreateTransferPayload) => Promise<StockTransfer>;
+  confirmTransfer: (id: string) => Promise<StockTransfer>;
+  cancelTransfer: (id: string) => Promise<StockTransfer>;
+  deleteTransfer: (id: string) => Promise<void>;
+
+  logAudit: (e: Omit<AuditEntry, "id" | "ts" | "userId" | "userName">) => void;
+  clearAudit: () => void;
+  resetData: () => void;
+}
+
+export type StoreState = AuthSlice & CatalogSlice & SalesSlice & OpsSlice;
+export type SliceCreator<T> = StateCreator<StoreState, [], [], T>;

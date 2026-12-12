@@ -136,7 +136,7 @@ export function ReceiptModal({
             {/* Header */}
             <div className="text-center space-y-1 border-b border-dashed border-border/80 pb-3">
               <h2 className="text-base font-black tracking-tight text-foreground uppercase">
-                AutoERP Pro
+                OmborX
               </h2>
               <p className="text-[11px] text-muted-foreground">
                 {lang === "ru"

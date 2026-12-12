@@ -158,7 +158,7 @@ function SettingsPage() {
                   <Input
                     value={profileEmail}
                     onChange={(e) => setProfileEmail(e.target.value)}
-                    placeholder="admin@autoerp.uz yoki login"
+                    placeholder="admin@omborx.uz yoki login"
                     className="h-9 text-xs sm:text-sm mt-1"
                   />
                 </div>

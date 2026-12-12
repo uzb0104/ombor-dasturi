@@ -23,12 +23,17 @@ import { Route as AppExpensesRouteImport } from './routes/_app.expenses'
 import { Route as AppIncomingRouteImport } from './routes/_app.incoming'
 import { Route as AppIncomingCategoriesRouteImport } from './routes/_app.incoming-categories'
 import { Route as AppInventoryRouteImport } from './routes/_app.inventory'
+import { Route as AppInventoryCheckRouteImport } from './routes/_app.inventory-check'
 import { Route as AppProductsRouteImport } from './routes/_app.products'
 import { Route as AppReportsRouteImport } from './routes/_app.reports'
+import { Route as AppReturnsRouteImport } from './routes/_app.returns'
 import { Route as AppSalesRouteImport } from './routes/_app.sales'
 import { Route as AppSettingsRouteImport } from './routes/_app.settings'
+import { Route as AppShiftsRouteImport } from './routes/_app.shifts'
 import { Route as AppStoresRouteImport } from './routes/_app.stores'
 import { Route as AppSuppliersRouteImport } from './routes/_app.suppliers'
+import { Route as AppTelegramRouteImport } from './routes/_app.telegram'
+import { Route as AppTransfersRouteImport } from './routes/_app.transfers'
 import { Route as AppUsedBatteriesRouteImport } from './routes/_app.used-batteries'
 import { Route as AppEmployeesIdRouteImport } from './routes/_app.employees_.$id'
 import { Route as AppReportDayDateRouteImport } from './routes/_app.report-day.$date'
@@ -102,6 +107,11 @@ const AppInventoryRoute = AppInventoryRouteImport.update({
   path: '/inventory',
   getParentRoute: () => AppRoute,
 } as any)
+const AppInventoryCheckRoute = AppInventoryCheckRouteImport.update({
+  id: '/inventory-check',
+  path: '/inventory-check',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppProductsRoute = AppProductsRouteImport.update({
   id: '/products',
   path: '/products',
@@ -110,6 +120,11 @@ const AppProductsRoute = AppProductsRouteImport.update({
 const AppReportsRoute = AppReportsRouteImport.update({
   id: '/reports',
   path: '/reports',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppReturnsRoute = AppReturnsRouteImport.update({
+  id: '/returns',
+  path: '/returns',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSalesRoute = AppSalesRouteImport.update({
@@ -122,6 +137,11 @@ const AppSettingsRoute = AppSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AppRoute,
 } as any)
+const AppShiftsRoute = AppShiftsRouteImport.update({
+  id: '/shifts',
+  path: '/shifts',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppStoresRoute = AppStoresRouteImport.update({
   id: '/stores',
   path: '/stores',
@@ -130,6 +150,16 @@ const AppStoresRoute = AppStoresRouteImport.update({
 const AppSuppliersRoute = AppSuppliersRouteImport.update({
   id: '/suppliers',
   path: '/suppliers',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppTelegramRoute = AppTelegramRouteImport.update({
+  id: '/telegram',
+  path: '/telegram',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppTransfersRoute = AppTransfersRouteImport.update({
+  id: '/transfers',
+  path: '/transfers',
   getParentRoute: () => AppRoute,
 } as any)
 const AppUsedBatteriesRoute = AppUsedBatteriesRouteImport.update({
@@ -162,12 +192,17 @@ export interface FileRoutesByFullPath {
   '/incoming': typeof AppIncomingRoute
   '/incoming-categories': typeof AppIncomingCategoriesRoute
   '/inventory': typeof AppInventoryRoute
+  '/inventory-check': typeof AppInventoryCheckRoute
   '/products': typeof AppProductsRoute
   '/reports': typeof AppReportsRoute
+  '/returns': typeof AppReturnsRoute
   '/sales': typeof AppSalesRoute
   '/settings': typeof AppSettingsRoute
+  '/shifts': typeof AppShiftsRoute
   '/stores': typeof AppStoresRoute
   '/suppliers': typeof AppSuppliersRoute
+  '/telegram': typeof AppTelegramRoute
+  '/transfers': typeof AppTransfersRoute
   '/used-batteries': typeof AppUsedBatteriesRoute
   '/employees/$id': typeof AppEmployeesIdRoute
   '/report-day/$date': typeof AppReportDayDateRoute
@@ -186,12 +221,17 @@ export interface FileRoutesByTo {
   '/incoming': typeof AppIncomingRoute
   '/incoming-categories': typeof AppIncomingCategoriesRoute
   '/inventory': typeof AppInventoryRoute
+  '/inventory-check': typeof AppInventoryCheckRoute
   '/products': typeof AppProductsRoute
   '/reports': typeof AppReportsRoute
+  '/returns': typeof AppReturnsRoute
   '/sales': typeof AppSalesRoute
   '/settings': typeof AppSettingsRoute
+  '/shifts': typeof AppShiftsRoute
   '/stores': typeof AppStoresRoute
   '/suppliers': typeof AppSuppliersRoute
+  '/telegram': typeof AppTelegramRoute
+  '/transfers': typeof AppTransfersRoute
   '/used-batteries': typeof AppUsedBatteriesRoute
   '/employees/$id': typeof AppEmployeesIdRoute
   '/report-day/$date': typeof AppReportDayDateRoute
@@ -212,12 +252,17 @@ export interface FileRoutesById {
   '/_app/incoming': typeof AppIncomingRoute
   '/_app/incoming-categories': typeof AppIncomingCategoriesRoute
   '/_app/inventory': typeof AppInventoryRoute
+  '/_app/inventory-check': typeof AppInventoryCheckRoute
   '/_app/products': typeof AppProductsRoute
   '/_app/reports': typeof AppReportsRoute
+  '/_app/returns': typeof AppReturnsRoute
   '/_app/sales': typeof AppSalesRoute
   '/_app/settings': typeof AppSettingsRoute
+  '/_app/shifts': typeof AppShiftsRoute
   '/_app/stores': typeof AppStoresRoute
   '/_app/suppliers': typeof AppSuppliersRoute
+  '/_app/telegram': typeof AppTelegramRoute
+  '/_app/transfers': typeof AppTransfersRoute
   '/_app/used-batteries': typeof AppUsedBatteriesRoute
   '/_app/employees_/$id': typeof AppEmployeesIdRoute
   '/_app/report-day/$date': typeof AppReportDayDateRoute
@@ -238,12 +283,17 @@ export interface FileRouteTypes {
     | '/incoming'
     | '/incoming-categories'
     | '/inventory'
+    | '/inventory-check'
     | '/products'
     | '/reports'
+    | '/returns'
     | '/sales'
     | '/settings'
+    | '/shifts'
     | '/stores'
     | '/suppliers'
+    | '/telegram'
+    | '/transfers'
     | '/used-batteries'
     | '/employees/$id'
     | '/report-day/$date'
@@ -262,12 +312,17 @@ export interface FileRouteTypes {
     | '/incoming'
     | '/incoming-categories'
     | '/inventory'
+    | '/inventory-check'
     | '/products'
     | '/reports'
+    | '/returns'
     | '/sales'
     | '/settings'
+    | '/shifts'
     | '/stores'
     | '/suppliers'
+    | '/telegram'
+    | '/transfers'
     | '/used-batteries'
     | '/employees/$id'
     | '/report-day/$date'
@@ -287,12 +342,17 @@ export interface FileRouteTypes {
     | '/_app/incoming'
     | '/_app/incoming-categories'
     | '/_app/inventory'
+    | '/_app/inventory-check'
     | '/_app/products'
     | '/_app/reports'
+    | '/_app/returns'
     | '/_app/sales'
     | '/_app/settings'
+    | '/_app/shifts'
     | '/_app/stores'
     | '/_app/suppliers'
+    | '/_app/telegram'
+    | '/_app/transfers'
     | '/_app/used-batteries'
     | '/_app/employees_/$id'
     | '/_app/report-day/$date'
@@ -404,6 +464,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppInventoryRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/inventory-check': {
+      id: '/_app/inventory-check'
+      path: '/inventory-check'
+      fullPath: '/inventory-check'
+      preLoaderRoute: typeof AppInventoryCheckRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/products': {
       id: '/_app/products'
       path: '/products'
@@ -416,6 +483,13 @@ declare module '@tanstack/react-router' {
       path: '/reports'
       fullPath: '/reports'
       preLoaderRoute: typeof AppReportsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/returns': {
+      id: '/_app/returns'
+      path: '/returns'
+      fullPath: '/returns'
+      preLoaderRoute: typeof AppReturnsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/sales': {
@@ -432,6 +506,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/shifts': {
+      id: '/_app/shifts'
+      path: '/shifts'
+      fullPath: '/shifts'
+      preLoaderRoute: typeof AppShiftsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/stores': {
       id: '/_app/stores'
       path: '/stores'
@@ -444,6 +525,20 @@ declare module '@tanstack/react-router' {
       path: '/suppliers'
       fullPath: '/suppliers'
       preLoaderRoute: typeof AppSuppliersRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/telegram': {
+      id: '/_app/telegram'
+      path: '/telegram'
+      fullPath: '/telegram'
+      preLoaderRoute: typeof AppTelegramRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/transfers': {
+      id: '/_app/transfers'
+      path: '/transfers'
+      fullPath: '/transfers'
+      preLoaderRoute: typeof AppTransfersRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/used-batteries': {
@@ -482,12 +577,17 @@ interface AppRouteChildren {
   AppIncomingRoute: typeof AppIncomingRoute
   AppIncomingCategoriesRoute: typeof AppIncomingCategoriesRoute
   AppInventoryRoute: typeof AppInventoryRoute
+  AppInventoryCheckRoute: typeof AppInventoryCheckRoute
   AppProductsRoute: typeof AppProductsRoute
   AppReportsRoute: typeof AppReportsRoute
+  AppReturnsRoute: typeof AppReturnsRoute
   AppSalesRoute: typeof AppSalesRoute
   AppSettingsRoute: typeof AppSettingsRoute
+  AppShiftsRoute: typeof AppShiftsRoute
   AppStoresRoute: typeof AppStoresRoute
   AppSuppliersRoute: typeof AppSuppliersRoute
+  AppTelegramRoute: typeof AppTelegramRoute
+  AppTransfersRoute: typeof AppTransfersRoute
   AppUsedBatteriesRoute: typeof AppUsedBatteriesRoute
   AppEmployeesIdRoute: typeof AppEmployeesIdRoute
   AppReportDayDateRoute: typeof AppReportDayDateRoute
@@ -505,12 +605,17 @@ const AppRouteChildren: AppRouteChildren = {
   AppIncomingRoute: AppIncomingRoute,
   AppIncomingCategoriesRoute: AppIncomingCategoriesRoute,
   AppInventoryRoute: AppInventoryRoute,
+  AppInventoryCheckRoute: AppInventoryCheckRoute,
   AppProductsRoute: AppProductsRoute,
   AppReportsRoute: AppReportsRoute,
+  AppReturnsRoute: AppReturnsRoute,
   AppSalesRoute: AppSalesRoute,
   AppSettingsRoute: AppSettingsRoute,
+  AppShiftsRoute: AppShiftsRoute,
   AppStoresRoute: AppStoresRoute,
   AppSuppliersRoute: AppSuppliersRoute,
+  AppTelegramRoute: AppTelegramRoute,
+  AppTransfersRoute: AppTransfersRoute,
   AppUsedBatteriesRoute: AppUsedBatteriesRoute,
   AppEmployeesIdRoute: AppEmployeesIdRoute,
   AppReportDayDateRoute: AppReportDayDateRoute,

@@ -1,0 +1,347 @@
+import { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
+import { SAAS_PLANS, formatDate } from "@/lib/constants";
+import { exportToExcel } from "@/lib/export";
+import { storesApi } from "@/lib/api";
+import { formatApiError } from "@/lib/api-sync";
+import type { SaasPayment, SaasPlanConfig, StoreTenant } from "@/lib/types";
+import type { PaymentFormState, PlanFormState } from "./stores-constants";
+
+interface UseSaasBillingOptions {
+  stores: StoreTenant[];
+  loadStores: () => Promise<void>;
+  loadAuditLogs: () => Promise<void>;
+  confirm: (opts: {
+    title: string;
+    description: string;
+    destructive?: boolean;
+    confirmText?: string;
+  }) => Promise<boolean>;
+}
+
+export function useSaasBilling({
+  stores,
+  loadStores,
+  loadAuditLogs,
+  confirm,
+}: UseSaasBillingOptions) {
+  const [payments, setPayments] = useState<SaasPayment[]>([]);
+  const [paymentsSummary, setPaymentsSummary] = useState({
+    totalAmount: 0,
+    thisMonthAmount: 0,
+    count: 0,
+  });
+  const [paymentsTableMissing, setPaymentsTableMissing] = useState(false);
+  const [paymentStoreFilter, setPaymentStoreFilter] = useState<string>("all");
+  const [paymentOpen, setPaymentOpen] = useState(false);
+  const [savingPayment, setSavingPayment] = useState(false);
+  const [paymentForm, setPaymentForm] = useState<PaymentFormState>({
+    storeId: "",
+    plan: "Start",
+    months: 1,
+    amount: SAAS_PLANS.Start.monthlyPrice,
+    paymentMethod: "Naqd",
+    paidAt: new Date().toISOString().split("T")[0],
+    extendSubscription: true,
+    note: "",
+  });
+
+  const defaultPlansList = useMemo<SaasPlanConfig[]>(
+    () =>
+      Object.entries(SAAS_PLANS).map(([id, p]) => ({
+        id,
+        label: p.label,
+        monthlyPrice: p.monthlyPrice,
+        maxUsers: p.maxUsers,
+        description: p.description,
+        modules: [...p.modules],
+      })),
+    [],
+  );
+  const [plans, setPlans] = useState<SaasPlanConfig[]>(defaultPlansList);
+  const [plansTableMissing, setPlansTableMissing] = useState(false);
+  const [editingPlan, setEditingPlan] = useState<SaasPlanConfig | null>(null);
+  const [savingPlan, setSavingPlan] = useState(false);
+  const [planForm, setPlanForm] = useState<PlanFormState>({
+    label: "",
+    monthlyPrice: 200000,
+    maxUsers: 5,
+    description: "",
+    modules: [],
+  });
+
+  const activePlansList = plans.length ? plans : defaultPlansList;
+
+  const plansMap = useMemo<Record<string, SaasPlanConfig>>(() => {
+    const map: Record<string, SaasPlanConfig> = {};
+    for (const p of activePlansList) {
+      map[p.id] = p;
+    }
+    return map;
+  }, [activePlansList]);
+
+  const [tgBotToken, setTgBotToken] = useState("");
+  const [tgWebhookUrl, setTgWebhookUrl] = useState("");
+  const [tgBotUsername, setTgBotUsername] = useState("");
+  const [tgHasBot, setTgHasBot] = useState(false);
+  const [tgActiveWebhook, setTgActiveWebhook] = useState("");
+  const [savingTgPlatform, setSavingTgPlatform] = useState(false);
+
+  const loadPayments = async () => {
+    try {
+      const res = await storesApi.getPayments();
+      setPayments(res.payments || []);
+      setPaymentsSummary(res.summary || { totalAmount: 0, thisMonthAmount: 0, count: 0 });
+      setPaymentsTableMissing(Boolean(res.tableMissing));
+    } catch {
+      // silent fallback
+    }
+  };
+
+  const loadPlans = async () => {
+    try {
+      const res = await storesApi.getPlans();
+      if (Array.isArray(res.plans) && res.plans.length > 0) {
+        setPlans(res.plans);
+      }
+      setPlansTableMissing(Boolean(res.tableMissing));
+    } catch {
+      // fallback to defaultPlansList
+    }
+  };
+
+  const loadPlatformTelegram = async () => {
+    try {
+      const res = await storesApi.getPlatformTelegram();
+      setTgHasBot(Boolean(res.hasPlatformBot));
+      setTgBotUsername(res.botUsername || "");
+      setTgBotToken(res.botToken || "");
+      setTgActiveWebhook(res.webhookUrl || "");
+      if (res.webhookUrl) setTgWebhookUrl(res.webhookUrl);
+    } catch {
+      // silent fallback
+    }
+  };
+
+  useEffect(() => {
+    void loadPayments();
+    void loadPlans();
+    void loadPlatformTelegram();
+  }, []);
+
+  const filteredPayments = useMemo(() => {
+    if (paymentStoreFilter === "all") return payments;
+    return payments.filter((p) => p.storeId === paymentStoreFilter);
+  }, [payments, paymentStoreFilter]);
+
+  const paymentsChartData = useMemo(() => {
+    const now = new Date();
+    const monthsList: { ym: string; label: string; summa: number }[] = [];
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+      const label = d.toLocaleDateString("uz-UZ", { month: "short", year: "2-digit" });
+      const summa = payments
+        .filter((p) => String(p.paidAt || "").slice(0, 7) === ym)
+        .reduce((acc, p) => acc + Number(p.amount || 0), 0);
+      monthsList.push({ ym, label, summa });
+    }
+    return monthsList;
+  }, [payments]);
+
+  const openPaymentModal = (store?: StoreTenant) => {
+    const targetStore = store || stores[0];
+    const planKey = targetStore?.plan && plansMap[targetStore.plan] ? targetStore.plan : "Start";
+    setPaymentForm({
+      storeId: targetStore?.id || "",
+      plan: planKey,
+      months: 1,
+      amount: plansMap[planKey]?.monthlyPrice ?? SAAS_PLANS.Start.monthlyPrice,
+      paymentMethod: "Naqd",
+      paidAt: new Date().toISOString().split("T")[0],
+      extendSubscription: true,
+      note: "",
+    });
+    setPaymentOpen(true);
+  };
+
+  const handleSavePayment = async () => {
+    if (!paymentForm.storeId) {
+      toast.error("Do'konni tanlang");
+      return;
+    }
+    if (!paymentForm.amount || Number(paymentForm.amount) <= 0) {
+      toast.error("To'lov summasi 0 dan katta bo'lishi kerak");
+      return;
+    }
+    setSavingPayment(true);
+    try {
+      await storesApi.createPayment(paymentForm.storeId, {
+        amount: Number(paymentForm.amount),
+        months: Number(paymentForm.months),
+        plan: paymentForm.plan,
+        paymentMethod: paymentForm.paymentMethod,
+        paidAt: paymentForm.paidAt,
+        extendSubscription: paymentForm.extendSubscription,
+        note: paymentForm.note.trim(),
+      });
+      toast.success("Obuna to'lovi saqlandi");
+      setPaymentOpen(false);
+      await Promise.all([loadStores(), loadPayments(), loadAuditLogs()]);
+    } catch (err) {
+      toast.error(formatApiError(err));
+    } finally {
+      setSavingPayment(false);
+    }
+  };
+
+  const handleDeletePayment = async (p: SaasPayment) => {
+    const ok = await confirm({
+      title: "To'lov yozuvini o'chirish",
+      description: `${p.storeName} — ${p.amount.toLocaleString("uz-UZ")} so'm (${formatDate(p.paidAt)}) to'lovini o'chirmoqchimisiz?`,
+      destructive: true,
+      confirmText: "O'chirish",
+    });
+    if (!ok) return;
+    try {
+      await storesApi.deletePayment(p.id);
+      toast.success("To'lov yozuvi o'chirildi");
+      await Promise.all([loadStores(), loadPayments(), loadAuditLogs()]);
+    } catch (err) {
+      toast.error(formatApiError(err));
+    }
+  };
+
+  const handleExportPaymentsExcel = () => {
+    if (filteredPayments.length === 0) {
+      toast.error("Eksport qilish uchun to'lovlar mavjud emas");
+      return;
+    }
+    const rows = filteredPayments.map((p) => ({
+      paidAt: formatDate(p.paidAt),
+      storeName: p.storeName || "—",
+      plan: p.plan,
+      months: p.months > 0 ? `+${p.months} oy` : "Bir martalik",
+      paymentMethod: p.paymentMethod,
+      amount: p.amount,
+      note: p.note || "—",
+    }));
+    exportToExcel(
+      rows,
+      [
+        { label: "Sana", key: "paidAt" },
+        { label: "Do'kon", key: "storeName" },
+        { label: "Tarif", key: "plan" },
+        { label: "Muddat", key: "months" },
+        { label: "To'lov usuli", key: "paymentMethod" },
+        { label: "Summa (so'm)", key: "amount" },
+        { label: "Izoh", key: "note" },
+      ],
+      "SaaS Obuna To'lovlari Tarixi",
+      `saas-tolovlar-${new Date().toISOString().split("T")[0]}.xls`,
+    );
+    toast.success("Excel fayl yuklandi");
+  };
+
+  const openEditPlan = (p: SaasPlanConfig) => {
+    setEditingPlan(p);
+    setPlanForm({
+      label: p.label,
+      monthlyPrice: p.monthlyPrice,
+      maxUsers: p.maxUsers,
+      description: p.description || "",
+      modules: [...p.modules],
+    });
+  };
+
+  const handleSavePlan = async () => {
+    if (!editingPlan) return;
+    if (!planForm.label.trim()) {
+      toast.error("Tarif nomini kiriting");
+      return;
+    }
+    setSavingPlan(true);
+    try {
+      await storesApi.updatePlan(editingPlan.id, {
+        label: planForm.label.trim(),
+        monthlyPrice: Math.max(0, Number(planForm.monthlyPrice) || 0),
+        maxUsers: Math.max(0, Number(planForm.maxUsers) || 0),
+        description: planForm.description.trim(),
+        modules: planForm.modules,
+      });
+      toast.success(`"${planForm.label.trim()}" tarifi yangilandi`);
+      setEditingPlan(null);
+      await loadPlans();
+      void loadAuditLogs();
+    } catch (err) {
+      toast.error(formatApiError(err));
+    } finally {
+      setSavingPlan(false);
+    }
+  };
+
+  const handleSavePlatformTelegram = async () => {
+    setSavingTgPlatform(true);
+    try {
+      const res = await storesApi.updatePlatformTelegram({
+        botToken: tgBotToken,
+        webhookBaseUrl: tgWebhookUrl.trim() || undefined,
+      });
+      setTgHasBot(Boolean(res.hasPlatformBot));
+      setTgBotUsername(res.botUsername || "");
+      setTgBotToken(res.botToken || "");
+      setTgActiveWebhook(res.webhookUrl || "");
+      toast.success(
+        res.botUsername
+          ? `Platforma boti saqlandi: @${res.botUsername}`
+          : "Platforma Telegram boti saqlandi",
+      );
+      void loadAuditLogs();
+    } catch (err) {
+      toast.error(formatApiError(err));
+    } finally {
+      setSavingTgPlatform(false);
+    }
+  };
+
+  return {
+    loadPayments,
+    loadPlans,
+    defaultPlansList,
+    activePlansList,
+    plansMap,
+    payments,
+    paymentsSummary,
+    paymentsTableMissing,
+    paymentStoreFilter,
+    setPaymentStoreFilter,
+    filteredPayments,
+    paymentsChartData,
+    paymentOpen,
+    setPaymentOpen,
+    savingPayment,
+    paymentForm,
+    setPaymentForm,
+    openPaymentModal,
+    handleSavePayment,
+    handleDeletePayment,
+    handleExportPaymentsExcel,
+    plansTableMissing,
+    editingPlan,
+    setEditingPlan,
+    savingPlan,
+    planForm,
+    setPlanForm,
+    openEditPlan,
+    handleSavePlan,
+    tgBotToken,
+    setTgBotToken,
+    tgWebhookUrl,
+    setTgWebhookUrl,
+    tgBotUsername,
+    tgHasBot,
+    tgActiveWebhook,
+    savingTgPlatform,
+    handleSavePlatformTelegram,
+  };
+}

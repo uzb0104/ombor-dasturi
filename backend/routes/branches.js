@@ -10,6 +10,7 @@ import {
 } from "../lib/db.js";
 import {
   DEFAULT_STORE_BRANCHES,
+  belongsToStore,
   getLocalStoreConstants,
   getStoreId,
   setLocalStoreConstants,
@@ -105,9 +106,33 @@ router.put("/:oldName", authenticateToken, requireRole("Admin"), async (req, res
         .single();
       if (error) throw error;
 
+      // Mahsulotlarning branch_stock kalitlarini ham yangi nomga o'tkazamiz
+      try {
+        const { data: prodRows } = await supabaseClient
+          .from("products")
+          .select("id, branch_stock")
+          .eq("store_id", storeId);
+        for (const row of prodRows || []) {
+          const bs = row.branch_stock;
+          if (bs && typeof bs === "object" && Object.prototype.hasOwnProperty.call(bs, oldName)) {
+            const nextBs = { ...bs };
+            nextBs[n] = (Number(nextBs[n]) || 0) + (Number(nextBs[oldName]) || 0);
+            delete nextBs[oldName];
+            await supabaseClient
+              .from("products")
+              .update({ branch_stock: nextBs })
+              .eq("id", row.id)
+              .eq("store_id", storeId);
+          }
+        }
+      } catch {
+        // branch_stock ustuni hali qo'shilmagan bo'lsa e'tiborsiz qoldiramiz
+      }
+
       await Promise.all([
         clearCached(storeCacheKey(storeId, "branches")),
         clearCached(storeCacheKey(storeId, "constants")),
+        clearCached(storeCacheKey(storeId, "products")),
       ]);
 
       res.json(data);
@@ -120,10 +145,22 @@ router.put("/:oldName", authenticateToken, requireRole("Admin"), async (req, res
         storeId,
         list.map((b) => (b === oldName ? n : b)),
       );
+      if (Array.isArray(db.products)) {
+        db.products = db.products.map((p) => {
+          if (!belongsToStore(p, storeId) || !p.branchStock || !(oldName in p.branchStock)) {
+            return p;
+          }
+          const nextBs = { ...p.branchStock };
+          nextBs[n] = (Number(nextBs[n]) || 0) + (Number(nextBs[oldName]) || 0);
+          delete nextBs[oldName];
+          return { ...p, branchStock: nextBs };
+        });
+      }
       writeLocalDb(db);
       await Promise.all([
         clearCached(storeCacheKey(storeId, "branches")),
         clearCached(storeCacheKey(storeId, "constants")),
+        clearCached(storeCacheKey(storeId, "products")),
       ]);
       res.json({ name: n });
     }

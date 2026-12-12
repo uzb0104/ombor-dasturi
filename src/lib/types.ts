@@ -316,3 +316,225 @@ export type UsedBatteryEntry = {
   status?: "To'langan" | "Kutilmoqda";
   note?: string;
 };
+
+export type StockTransferStatus = "Kutilmoqda" | "Tasdiqlangan" | "Bekor qilingan";
+
+export type StockTransferItem = {
+  productId: string;
+  productName: string;
+  sku?: string | null;
+  qty: number;
+};
+
+export type StockTransfer = {
+  id: string;
+  storeId: string;
+  date: string;
+  fromBranch: string;
+  toBranch: string;
+  status: StockTransferStatus;
+  items: StockTransferItem[];
+  note: string;
+  createdById: string;
+  createdByName: string;
+  confirmedByName: string;
+  confirmedAt: string | null;
+  createdAt: string;
+};
+
+export type StockTransfersResponse = {
+  transfers: StockTransfer[];
+  tableMissing?: boolean;
+};
+
+export type CreateTransferPayload = {
+  date?: string;
+  fromBranch: string;
+  toBranch: string;
+  status?: "Kutilmoqda" | "Tasdiqlangan";
+  note?: string;
+  items: Array<{
+    productId: string;
+    productName?: string;
+    sku?: string | null;
+    qty: number;
+  }>;
+};
+
+export type SaleReturnItem = {
+  productId: string;
+  productName: string;
+  qty: number;
+  unitPrice: number;
+  buyPrice: number;
+  refundAmount: number;
+};
+
+export type SaleReturn = {
+  id: string;
+  storeId: string;
+  saleId: string;
+  customerId: string | null;
+  customerName: string;
+  branch: string;
+  date: string;
+  items: SaleReturnItem[];
+  totalRefund: number;
+  profitReduction: number;
+  debtReduction: number;
+  paymentMethod: "Naqd" | "Karta" | "O'tkazma" | "Qarzdan chegirish";
+  reason: string;
+  createdById: string;
+  createdByName: string;
+  createdAt: string;
+};
+
+export type SaleReturnsResponse = {
+  returns: SaleReturn[];
+  tableMissing?: boolean;
+};
+
+export type CreateReturnPayload = {
+  saleId: string;
+  branch?: string;
+  date?: string;
+  paymentMethod?: "Naqd" | "Karta" | "O'tkazma" | "Qarzdan chegirish";
+  reason?: string;
+  items: Array<{ productId: string; qty: number }>;
+};
+
+export type TelegramConfig = {
+  botToken: string;
+  hasBotToken: boolean;
+  chatId: string;
+  chatLabel?: string;
+  connectCode?: string;
+  enabled: boolean;
+  dailyReportEnabled: boolean;
+  dailyReportHour: number;
+  alertOnSaleDelete: boolean;
+  alertOnReturn: boolean;
+  alertOnBigDiscount: boolean;
+  bigDiscountPercent: number;
+  alertOnProductDelete: boolean;
+  lastDailyReportDate: string;
+};
+
+export type TelegramPlatformInfo = {
+  hasPlatformBot: boolean;
+  botUsername: string;
+  botName: string;
+  botToken?: string;
+  webhookUrl?: string;
+};
+
+export type TelegramLog = {
+  id: string;
+  storeId: string;
+  type: string;
+  message: string;
+  status: string;
+  errorText: string;
+  createdAt: string;
+};
+
+export type TelegramConfigResponse = {
+  config: TelegramConfig;
+  logs: TelegramLog[];
+  tableMissing?: boolean;
+  platformBot?: TelegramPlatformInfo;
+};
+
+export type StockCheckStatus = "Qoralama" | "Tasdiqlangan";
+
+export type StockCheckItem = {
+  productId: string;
+  productName: string;
+  sku?: string | null;
+  expectedQty: number;
+  countedQty: number;
+  diffQty: number;
+  unitPrice: number;
+  diffAmount: number;
+  note?: string;
+};
+
+export type StockCheck = {
+  id: string;
+  storeId: string;
+  branch: string;
+  date: string;
+  status: StockCheckStatus;
+  items: StockCheckItem[];
+  totalDiffQty: number;
+  totalDiffAmount: number;
+  note: string;
+  createdById: string;
+  createdByName: string;
+  confirmedByName: string;
+  confirmedAt: string | null;
+  createdAt: string;
+};
+
+export type StockChecksResponse = {
+  checks: StockCheck[];
+  tableMissing?: boolean;
+};
+
+export type CreateStockCheckPayload = {
+  branch: string;
+  date?: string;
+  status?: StockCheckStatus;
+  note?: string;
+  items: Array<{ productId: string; countedQty: number; note?: string }>;
+};
+
+export type CashShiftStatus = "Ochiq" | "Yopiq";
+
+export type CashShift = {
+  id: string;
+  storeId: string;
+  branch: string;
+  status: CashShiftStatus;
+  openedById: string;
+  openedByName: string;
+  openedAt: string;
+  openingCash: number;
+  closedById: string;
+  closedByName: string;
+  closedAt: string | null;
+  actualCash: number | null;
+  expectedCash: number;
+  diffCash: number;
+  cashSales: number;
+  cardSales: number;
+  transferSales: number;
+  debtCash: number;
+  debtCard: number;
+  debtTransfer: number;
+  cashReturns: number;
+  cashExpenses: number;
+  salesCount: number;
+  note: string;
+  createdAt: string;
+};
+
+export type ShiftLivePreview = {
+  salesCount: number;
+  cashSales: number;
+  cardSales: number;
+  transferSales: number;
+  debtCash: number;
+  debtCard: number;
+  debtTransfer: number;
+  cashReturns: number;
+  cashExpenses: number;
+  expectedCash: number;
+};
+
+export type CashShiftsResponse = {
+  shifts: CashShift[];
+  activeShift: CashShift | null;
+  livePreview: ShiftLivePreview | null;
+  tableMissing?: boolean;
+};

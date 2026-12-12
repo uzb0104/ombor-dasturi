@@ -21,6 +21,10 @@ const { mockDb } = vi.hoisted(() => ({
     used_batteries: [],
     saas_plans: [],
     saas_tickets: [],
+    stock_transfers: [],
+    sale_returns: [],
+    telegram_logs: [],
+    telegram_configs: {},
     store_constants: {},
     store_settings: {},
   },
@@ -43,6 +47,11 @@ import storesRouter from "./stores.js";
 import productsRouter from "./products.js";
 import usersRouter from "./users.js";
 import auditRouter from "./audit.js";
+import transfersRouter from "./transfers.js";
+import salesRouter from "./sales.js";
+import customersRouter from "./customers.js";
+import returnsRouter from "./returns.js";
+import telegramRouter from "./telegram.js";
 
 const secret = process.env.JWT_SECRET || "test_secret_for_jwt";
 const superToken = jwt.sign(
@@ -58,6 +67,11 @@ function createApp() {
   app.use("/api/products", productsRouter);
   app.use("/api/users", usersRouter);
   app.use("/api/audit", auditRouter);
+  app.use("/api/transfers", transfersRouter);
+  app.use("/api/sales", salesRouter);
+  app.use("/api/customers", customersRouter);
+  app.use("/api/returns", returnsRouter);
+  app.use("/api/telegram", telegramRouter);
   return app;
 }
 
@@ -94,6 +108,10 @@ describe("SaaS multi-tenant isolation & SuperAdmin management", () => {
     mockDb.saas_audit_logs = [];
     mockDb.saas_plans = [];
     mockDb.saas_tickets = [];
+    mockDb.stock_transfers = [];
+    mockDb.sale_returns = [];
+    mockDb.telegram_logs = [];
+    mockDb.telegram_configs = {};
     mockDb.store_constants = {};
     mockDb.store_settings = {};
   });
@@ -532,5 +550,400 @@ describe("SaaS multi-tenant isolation & SuperAdmin management", () => {
       .delete(`/api/stores/tickets/${tk2Res.body.id}`)
       .set("Authorization", `Bearer ${superToken}`);
     expect(delTicketRes.status).toBe(200);
+
+    // 16. Inter-branch transfers (/api/transfers) + strict store isolation & module gating
+    // Store 1 currently has allowedModules without "/transfers" -> blocked with 403
+    const blockedTransfer = await request(app)
+      .get("/api/transfers")
+      .set("Authorization", `Bearer ${token1}`);
+    expect(blockedTransfer.status).toBe(403);
+
+    // Store 2 creates a product (20 units, initially all in primary "Asosiy ombor")
+    const s2ProdRes = await request(app)
+      .post("/api/products")
+      .set("Authorization", `Bearer ${token2}`)
+      .send({ name: "Generator 90A", buyPrice: 500000, sellPrice: 650000, quantity: 20 });
+    expect(s2ProdRes.status).toBe(200);
+    const s2ProdId = s2ProdRes.body.id;
+
+    // Immediate confirmed transfer: Asosiy ombor -> Filial 1 (8 units)
+    const tr1Res = await request(app)
+      .post("/api/transfers")
+      .set("Authorization", `Bearer ${token2}`)
+      .send({
+        fromBranch: "Asosiy ombor",
+        toBranch: "Filial 1",
+        status: "Tasdiqlangan",
+        items: [{ productId: s2ProdId, qty: 8 }],
+      });
+    expect(tr1Res.status).toBe(200);
+    expect(tr1Res.body.transfer.status).toBe("Tasdiqlangan");
+    expect(tr1Res.body.updatedProducts[0].branchStock).toEqual({
+      "Asosiy ombor": 12,
+      "Filial 1": 8,
+    });
+    expect(tr1Res.body.updatedProducts[0].quantity).toBe(20);
+
+    // Trying to transfer 15 from Asosiy ombor now fails (only 12 available)
+    const overTrRes = await request(app)
+      .post("/api/transfers")
+      .set("Authorization", `Bearer ${token2}`)
+      .send({
+        fromBranch: "Asosiy ombor",
+        toBranch: "Filial 2",
+        status: "Tasdiqlangan",
+        items: [{ productId: s2ProdId, qty: 15 }],
+      });
+    expect(overTrRes.status).toBe(400);
+
+    // Pending transfer (Kutilmoqda) then confirm
+    const tr2Res = await request(app)
+      .post("/api/transfers")
+      .set("Authorization", `Bearer ${token2}`)
+      .send({
+        fromBranch: "Asosiy ombor",
+        toBranch: "Filial 2",
+        status: "Kutilmoqda",
+        items: [{ productId: s2ProdId, qty: 4 }],
+      });
+    expect(tr2Res.status).toBe(200);
+    expect(tr2Res.body.transfer.status).toBe("Kutilmoqda");
+
+    const confirmTr2 = await request(app)
+      .post(`/api/transfers/${tr2Res.body.transfer.id}/confirm`)
+      .set("Authorization", `Bearer ${token2}`);
+    expect(confirmTr2.status).toBe(200);
+    expect(confirmTr2.body.transfer.status).toBe("Tasdiqlangan");
+    expect(confirmTr2.body.updatedProducts[0].branchStock).toEqual({
+      "Asosiy ombor": 8,
+      "Filial 1": 8,
+      "Filial 2": 4,
+    });
+
+    // Cancel first transfer -> reverts 8 units from Filial 1 back to Asosiy ombor
+    const cancelTr1 = await request(app)
+      .post(`/api/transfers/${tr1Res.body.transfer.id}/cancel`)
+      .set("Authorization", `Bearer ${token2}`);
+    expect(cancelTr1.status).toBe(200);
+    expect(cancelTr1.body.transfer.status).toBe("Bekor qilingan");
+    expect(cancelTr1.body.updatedProducts[0].branchStock).toEqual({
+      "Asosiy ombor": 16,
+      "Filial 2": 4,
+    });
+
+    // Enable /transfers for Store 1 and verify Store 1 sees 0 transfers from Store 2
+    await request(app)
+      .put(`/api/stores/${store1Id}`)
+      .set("Authorization", `Bearer ${superToken}`)
+      .send({ allowedModules: ["/dashboard", "/products", "/sales", "/transfers"] });
+    const s1Transfers = await request(app)
+      .get("/api/transfers")
+      .set("Authorization", `Bearer ${token1}`);
+    expect(s1Transfers.status).toBe(200);
+    expect(s1Transfers.body.transfers).toHaveLength(0);
+
+    // 17. Sale returns (/api/returns): partial return restores branch stock, adjusts sale & customer debt
+    const custRes = await request(app)
+      .post("/api/customers")
+      .set("Authorization", `Bearer ${token2}`)
+      .send({ name: "Alisher", phone: "901234567", address: "Toshkent", vehicle: "Cobalt" });
+    expect(custRes.status).toBe(200);
+    const custId = custRes.body.id;
+
+    const saleRes = await request(app)
+      .post("/api/sales")
+      .set("Authorization", `Bearer ${token2}`)
+      .send({
+        customerId: custId,
+        paymentType: "Qarz",
+        discount: 0,
+        total: 1950000,
+        profit: 450000,
+        paid: 450000,
+        items: [
+          {
+            productId: s2ProdId,
+            productName: "Generator 90A",
+            qty: 3,
+            price: 650000,
+            buyPrice: 500000,
+          },
+        ],
+      });
+    expect(saleRes.status).toBe(200);
+    const saleId = saleRes.body.id;
+
+    // Return 1 unit back to Filial 1
+    const ret1Res = await request(app)
+      .post("/api/returns")
+      .set("Authorization", `Bearer ${token2}`)
+      .send({
+        saleId,
+        branch: "Filial 1",
+        paymentMethod: "Qarzdan chegirish",
+        reason: "Mijoz fikridan qaytdi",
+        items: [{ productId: s2ProdId, qty: 1 }],
+      });
+    expect(ret1Res.status).toBe(200);
+    expect(ret1Res.body.ret.totalRefund).toBe(650000);
+    expect(ret1Res.body.ret.profitReduction).toBe(150000);
+    expect(ret1Res.body.ret.debtReduction).toBe(650000);
+    expect(ret1Res.body.updatedSale.total).toBe(1300000);
+    expect(ret1Res.body.updatedSale.profit).toBe(300000);
+    expect(ret1Res.body.updatedCustomer.debt).toBe(850000);
+    expect(ret1Res.body.updatedProducts[0].quantity).toBe(18);
+    expect(ret1Res.body.updatedProducts[0].branchStock["Filial 1"]).toBe(1);
+
+    // Cannot return more than remaining 2 units
+    const overRetRes = await request(app)
+      .post("/api/returns")
+      .set("Authorization", `Bearer ${token2}`)
+      .send({
+        saleId,
+        branch: "Filial 1",
+        items: [{ productId: s2ProdId, qty: 3 }],
+      });
+    expect(overRetRes.status).toBe(400);
+
+    // Store 1 without "/returns" gets 403
+    const blockedRetRes = await request(app)
+      .get("/api/returns")
+      .set("Authorization", `Bearer ${token1}`);
+    expect(blockedRetRes.status).toBe(403);
+
+    // 18. Telegram Bot config, daily report & suspicious sale-delete alert (Business module)
+    const blockedTgRes = await request(app)
+      .get("/api/telegram/config")
+      .set("Authorization", `Bearer ${token1}`);
+    expect(blockedTgRes.status).toBe(403);
+
+    const origFetch = globalThis.fetch;
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ ok: true }),
+    }));
+    globalThis.fetch = fetchMock;
+    try {
+      const saveTgRes = await request(app)
+        .put("/api/telegram/config")
+        .set("Authorization", `Bearer ${token2}`)
+        .send({
+          botToken: "123456:ABCDEF123456789",
+          chatId: "99887766",
+          enabled: true,
+          dailyReportEnabled: true,
+          dailyReportHour: 21,
+          alertOnSaleDelete: true,
+          alertOnReturn: true,
+        });
+      expect(saveTgRes.status).toBe(200);
+      expect(saveTgRes.body.config.hasBotToken).toBe(true);
+      expect(saveTgRes.body.config.botToken).not.toContain("ABCDEF123456789");
+
+      const dailyRes = await request(app)
+        .post("/api/telegram/send-daily")
+        .set("Authorization", `Bearer ${token2}`)
+        .send({});
+      expect(dailyRes.status).toBe(200);
+      expect(dailyRes.body.preview).toContain("Farhod Avto");
+
+      // Delete sale triggers sale_delete alert cleanly
+      const delSaleRes = await request(app)
+        .delete(`/api/sales/${saleId}`)
+        .set("Authorization", `Bearer ${token2}`);
+      expect(delSaleRes.status).toBe(200);
+
+      // Give fire-and-forget notification microtask a tick
+      await new Promise((r) => setTimeout(r, 20));
+      const tgCfgRes = await request(app)
+        .get("/api/telegram/config")
+        .set("Authorization", `Bearer ${token2}`);
+      expect(tgCfgRes.status).toBe(200);
+      expect(tgCfgRes.body.logs.some((l) => l.type === "daily")).toBe(true);
+      expect(tgCfgRes.body.logs.some((l) => l.type === "sale_delete")).toBe(true);
+
+      // 19. Shared single platform Telegram bot + 1-click deep-link connect + strict chat isolation
+      const sentBodies = [];
+      globalThis.fetch = vi.fn(async (url, opts) => {
+        if (String(url).endsWith("/getMe")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              ok: true,
+              result: { username: "AutoErpSharedBot", first_name: "AutoERP Bot" },
+            }),
+          };
+        }
+        if (String(url).endsWith("/sendMessage") && opts?.body) {
+          sentBodies.push(JSON.parse(opts.body));
+        }
+        return { ok: true, status: 200, json: async () => ({ ok: true }) };
+      });
+
+      const platSave = await request(app)
+        .put("/api/stores/telegram-platform")
+        .set("Authorization", `Bearer ${superToken}`)
+        .send({ botToken: "987654:SHARED_BOT_TOKEN_XYZ" });
+      expect(platSave.status).toBe(200);
+      expect(platSave.body.botUsername).toBe("AutoErpSharedBot");
+
+      // Enable /telegram for Store 1
+      await request(app)
+        .put(`/api/stores/${store1Id}`)
+        .set("Authorization", `Bearer ${superToken}`)
+        .send({
+          allowedModules: ["/dashboard", "/products", "/sales", "/transfers", "/telegram"],
+        });
+
+      const linkRes = await request(app)
+        .post("/api/telegram/connect-link")
+        .set("Authorization", `Bearer ${token1}`);
+      expect(linkRes.status).toBe(200);
+      expect(linkRes.body.deepLink).toBe(
+        `https://t.me/AutoErpSharedBot?start=${linkRes.body.connectCode}`,
+      );
+
+      // Simulate Telegram webhook /start <connectCode> from Store 1 owner
+      const whStartRes = await request(app)
+        .post("/api/telegram/webhook")
+        .send({
+          message: {
+            chat: { id: 555001 },
+            from: { first_name: "Sardor", username: "sergeli_owner" },
+            text: `/start ${linkRes.body.connectCode}`,
+          },
+        });
+      expect(whStartRes.status).toBe(200);
+
+      const s1TgAfter = await request(app)
+        .get("/api/telegram/config")
+        .set("Authorization", `Bearer ${token1}`);
+      expect(s1TgAfter.status).toBe(200);
+      expect(s1TgAfter.body.config.chatId).toBe("555001");
+      expect(s1TgAfter.body.config.enabled).toBe(true);
+      expect(s1TgAfter.body.platformBot.botUsername).toBe("AutoErpSharedBot");
+
+      // /hisobot command from chat 555001 returns ONLY Store 1 report, never Store 2
+      sentBodies.length = 0;
+      const whCmdRes = await request(app)
+        .post("/api/telegram/webhook")
+        .send({
+          message: {
+            chat: { id: 555001 },
+            from: { first_name: "Sardor", username: "sergeli_owner" },
+            text: "/hisobot",
+          },
+        });
+      expect(whCmdRes.status).toBe(200);
+      expect(
+        sentBodies.some((b) => String(b.chat_id) === "555001" && b.text.includes("Sergeli Avto")),
+      ).toBe(true);
+      expect(sentBodies.some((b) => b.text.includes("Farhod Avto"))).toBe(false);
+
+      // Disconnect Store 1 does not touch Store 2
+      await request(app).post("/api/telegram/disconnect").set("Authorization", `Bearer ${token1}`);
+      const s2Check = await request(app)
+        .get("/api/telegram/config")
+        .set("Authorization", `Bearer ${token2}`);
+      expect(s2Check.body.config.chatId).toBe("99887766");
+
+      // 20. Direct in-bot /start login (without opening web app) + interactive keyboard buttons
+      sentBodies.length = 0;
+      await request(app)
+        .post("/api/telegram/webhook")
+        .send({
+          message: {
+            chat: { id: 777002 },
+            from: { first_name: "Sardor", username: "sardor_direct" },
+            text: "/start",
+          },
+        });
+      expect(
+        sentBodies.some((b) => String(b.chat_id) === "777002" && b.text.includes("Login")),
+      ).toBe(true);
+
+      // User types store Admin login & password directly in Telegram
+      await request(app)
+        .post("/api/telegram/webhook")
+        .send({
+          message: {
+            chat: { id: 777002 },
+            from: { first_name: "Sardor", username: "sardor_direct" },
+            text: "sergeli_admin",
+          },
+        });
+      sentBodies.length = 0;
+      await request(app)
+        .post("/api/telegram/webhook")
+        .send({
+          message: {
+            message_id: 42,
+            chat: { id: 777002 },
+            from: { first_name: "Sardor", username: "sardor_direct" },
+            text: "newpass99",
+          },
+        });
+      expect(
+        sentBodies.some(
+          (b) =>
+            String(b.chat_id) === "777002" &&
+            b.text.includes("Sergeli Avto") &&
+            Boolean(b.reply_markup?.keyboard),
+        ),
+      ).toBe(true);
+
+      // Tapping Reply Keyboard buttons directly in Telegram works cleanly
+      sentBodies.length = 0;
+      await request(app)
+        .post("/api/telegram/webhook")
+        .send({
+          message: {
+            chat: { id: 777002 },
+            from: { first_name: "Sardor", username: "sardor_direct" },
+            text: "💰 Kassa va Foyda",
+          },
+        });
+      expect(
+        sentBodies.some(
+          (b) => String(b.chat_id) === "777002" && b.text.includes("Bugungi kassa va foyda"),
+        ),
+      ).toBe(true);
+
+      // Low-stock report includes vehicle model and sends all items without "... va yana" truncation
+      for (let i = 1; i <= 18; i++) {
+        await request(app)
+          .post("/api/products")
+          .set("Authorization", `Bearer ${token1}`)
+          .send({
+            name: `Detal ${i}`,
+            vehicle: "Cobalt",
+            buyPrice: 10000,
+            sellPrice: 15000,
+            quantity: 1,
+            minQty: 5,
+          });
+      }
+      sentBodies.length = 0;
+      await request(app)
+        .post("/api/telegram/webhook")
+        .send({
+          message: {
+            chat: { id: 777002 },
+            from: { first_name: "Sardor", username: "sardor_direct" },
+            text: "📦 Kam qolgan tovarlar",
+          },
+        });
+      const combinedLowText = sentBodies
+        .filter((b) => String(b.chat_id) === "777002")
+        .map((b) => b.text)
+        .join("\n");
+      expect(combinedLowText).toContain("Detal 18");
+      expect(combinedLowText).toContain("🚗 Cobalt");
+      expect(combinedLowText).not.toContain("va yana");
+    } finally {
+      globalThis.fetch = origFetch;
+    }
   });
 });

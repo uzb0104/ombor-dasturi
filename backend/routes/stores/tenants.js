@@ -1,0 +1,295 @@
+import express from "express";
+import {
+  isSupabaseConfigured,
+  supabaseClient,
+  readLocalDb,
+  writeLocalDb,
+  fetchAllSupabaseRows,
+} from "../../lib/db.js";
+import {
+  DEFAULT_STORE_ID,
+  belongsToStore,
+  toFeStore,
+  clearStoreMetaCache,
+} from "../../lib/tenant.js";
+import { authenticateToken, requireRole } from "../../middleware/auth.js";
+import { recordSaasAudit } from "../../lib/saasAudit.js";
+import { toFePayment } from "./helpers.js";
+
+const router = express.Router();
+
+// BARCHA DO'KONLAR VA STATISTIKA (SUPER ADMIN)
+router.get("/", authenticateToken, requireRole("SuperAdmin"), async (_req, res) => {
+  const currentMonth = new Date().toISOString().slice(0, 7);
+  try {
+    if (isSupabaseConfigured) {
+      const [storesRes, usersRes, prodsRes, salesRes, payRes] = await Promise.all([
+        fetchAllSupabaseRows((from, to) =>
+          supabaseClient
+            .from("stores")
+            .select("*")
+            .order("created_at", { ascending: false })
+            .range(from, to),
+        ),
+        fetchAllSupabaseRows((from, to) =>
+          supabaseClient.from("app_users").select("id, store_id, role").range(from, to),
+        ),
+        fetchAllSupabaseRows((from, to) =>
+          supabaseClient.from("products").select("id, store_id").range(from, to),
+        ),
+        fetchAllSupabaseRows((from, to) =>
+          supabaseClient.from("sales").select("id, store_id, total, date").range(from, to),
+        ),
+        fetchAllSupabaseRows((from, to) =>
+          supabaseClient
+            .from("saas_payments")
+            .select("store_id, amount, paid_at")
+            .order("paid_at", { ascending: false })
+            .range(from, to),
+        ),
+      ]);
+      if (storesRes.error) throw storesRes.error;
+
+      const users = usersRes.data || [];
+      const prods = prodsRes.data || [];
+      const sales = salesRes.data || [];
+      const payments = !payRes.error && Array.isArray(payRes.data) ? payRes.data : [];
+
+      const enriched = (storesRes.data || []).map((s) => {
+        const sid = s.id;
+        const storeSales = sales
+          .filter((x) => (x.store_id || DEFAULT_STORE_ID) === sid)
+          .sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+        const storePayments = payments
+          .filter((p) => (p.store_id || DEFAULT_STORE_ID) === sid)
+          .sort((a, b) => String(b.paid_at || "").localeCompare(String(a.paid_at || "")));
+        const paidThisMonth = storePayments.some(
+          (p) => String(p.paid_at || "").slice(0, 7) === currentMonth,
+        );
+        return {
+          ...toFeStore(s),
+          usersCount: users.filter(
+            (u) => u.role !== "SuperAdmin" && (u.store_id || DEFAULT_STORE_ID) === sid,
+          ).length,
+          productsCount: prods.filter((p) => (p.store_id || DEFAULT_STORE_ID) === sid).length,
+          salesCount: storeSales.length,
+          totalSalesAmount: storeSales.reduce((acc, x) => acc + Number(x.total || 0), 0),
+          lastSaleDate: storeSales[0]?.date || null,
+          paidThisMonth,
+          lastPaymentDate: storePayments[0]?.paid_at || null,
+          lastPaymentAmount:
+            storePayments[0]?.amount !== undefined ? Number(storePayments[0].amount) : null,
+        };
+      });
+
+      return res.json(enriched);
+    }
+
+    const db = readLocalDb();
+    const stores = Array.isArray(db.stores) ? db.stores : [];
+    const users = db.app_users || [];
+    const prods = db.products || [];
+    const sales = db.sales || [];
+    const payments = (db.saas_payments || []).map(toFePayment);
+
+    const enriched = stores.map((s) => {
+      const sid = s.id;
+      const storeSales = sales
+        .filter((x) => belongsToStore(x, sid))
+        .sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+      const storePayments = payments
+        .filter((p) => p.storeId === sid)
+        .sort((a, b) => String(b.paidAt || "").localeCompare(String(a.paidAt || "")));
+      const paidThisMonth = storePayments.some(
+        (p) => String(p.paidAt || "").slice(0, 7) === currentMonth,
+      );
+      return {
+        ...toFeStore(s),
+        usersCount: users.filter((u) => u.role !== "SuperAdmin" && belongsToStore(u, sid)).length,
+        productsCount: prods.filter((p) => belongsToStore(p, sid)).length,
+        salesCount: storeSales.length,
+        totalSalesAmount: storeSales.reduce((acc, x) => acc + Number(x.total || 0), 0),
+        lastSaleDate: storeSales[0]?.date || null,
+        paidThisMonth,
+        lastPaymentDate: storePayments[0]?.paidAt || null,
+        lastPaymentAmount:
+          storePayments[0]?.amount !== undefined ? Number(storePayments[0].amount) : null,
+      };
+    });
+
+    return res.json(enriched);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// DO'KON BATAFSIL MA'LUMOTLARI VA XODIMLARI
+router.get("/:id/details", authenticateToken, requireRole("SuperAdmin"), async (req, res) => {
+  const { id } = req.params;
+  try {
+    if (isSupabaseConfigured) {
+      const [storeRes, usersRes, prodsRes, salesRes] = await Promise.all([
+        supabaseClient.from("stores").select("*").eq("id", id).maybeSingle(),
+        supabaseClient
+          .from("app_users")
+          .select("id, name, email, role, active, store_id")
+          .eq("store_id", id)
+          .neq("role", "SuperAdmin")
+          .order("name", { ascending: true }),
+        supabaseClient.from("products").select("id").eq("store_id", id),
+        supabaseClient
+          .from("sales")
+          .select("id, total, date")
+          .eq("store_id", id)
+          .order("date", { ascending: false }),
+      ]);
+      if (storeRes.error) throw storeRes.error;
+      if (!storeRes.data) return res.status(404).json({ error: "Do'kon topilmadi" });
+
+      const users = (usersRes.data || []).map((u) => ({
+        id: u.id,
+        name: u.name,
+        email: u.email,
+        role: u.role,
+        active: u.active !== false,
+      }));
+      const sales = salesRes.data || [];
+
+      return res.json({
+        ...toFeStore(storeRes.data),
+        usersCount: users.length,
+        productsCount: (prodsRes.data || []).length,
+        salesCount: sales.length,
+        totalSalesAmount: sales.reduce((acc, x) => acc + Number(x.total || 0), 0),
+        lastSaleDate: sales[0]?.date || null,
+        users,
+      });
+    }
+
+    const db = readLocalDb();
+    const found = (db.stores || []).find((s) => s.id === id);
+    if (!found) return res.status(404).json({ error: "Do'kon topilmadi" });
+
+    const users = (db.app_users || [])
+      .filter((u) => u.role !== "SuperAdmin" && belongsToStore(u, id))
+      .map((u) => ({
+        id: u.id,
+        name: u.name,
+        email: u.email,
+        role: u.role,
+        active: u.active !== false,
+      }));
+    const prods = (db.products || []).filter((p) => belongsToStore(p, id));
+    const sales = (db.sales || [])
+      .filter((x) => belongsToStore(x, id))
+      .sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+
+    return res.json({
+      ...toFeStore(found),
+      usersCount: users.length,
+      productsCount: prods.length,
+      salesCount: sales.length,
+      totalSalesAmount: sales.reduce((acc, x) => acc + Number(x.total || 0), 0),
+      lastSaleDate: sales[0]?.date || null,
+      users,
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// DO'KONNI O'CHIRISH
+router.delete("/:id", authenticateToken, requireRole("SuperAdmin"), async (req, res) => {
+  const { id } = req.params;
+  if (id === DEFAULT_STORE_ID) {
+    return res.status(400).json({ error: "Asosiy do'konni o'chirib bo'lmaydi" });
+  }
+  try {
+    if (isSupabaseConfigured) {
+      const tables = [
+        "telegram_logs",
+        "telegram_configs",
+        "sale_returns",
+        "stock_transfers",
+        "saas_tickets",
+        "saas_payments",
+        "audit_logs",
+        "debt_payments",
+        "used_batteries",
+        "incoming",
+        "expenses",
+        "sales",
+        "products",
+        "customers",
+        "suppliers",
+        "employees",
+        "app_users",
+        "categories",
+        "vehicle_brands",
+        "branches",
+        "incoming_categories",
+        "app_settings",
+      ];
+      for (const tbl of tables) {
+        await supabaseClient.from(tbl).delete().eq("store_id", id);
+      }
+      const { error } = await supabaseClient.from("stores").delete().eq("id", id);
+      if (error) throw error;
+      await clearStoreMetaCache(id);
+      await recordSaasAudit({
+        actorId: req.user?.id,
+        actorName: req.user?.name,
+        action: "delete_store",
+        targetStoreId: id,
+        summary: `Do'kon butunlay o'chirildi (${id})`,
+      });
+      return res.json({ success: true });
+    }
+
+    const db = readLocalDb();
+    const target = (db.stores || []).find((s) => s.id === id);
+    db.stores = (db.stores || []).filter((s) => s.id !== id);
+    const listKeys = [
+      "telegram_logs",
+      "sale_returns",
+      "stock_transfers",
+      "saas_tickets",
+      "saas_payments",
+      "app_users",
+      "products",
+      "customers",
+      "suppliers",
+      "employees",
+      "sales",
+      "expenses",
+      "incoming",
+      "debt_payments",
+      "audit_logs",
+      "price_history",
+      "used_batteries",
+    ];
+    for (const k of listKeys) {
+      if (Array.isArray(db[k])) {
+        db[k] = db[k].filter((x) => x.storeId !== id);
+      }
+    }
+    if (db.store_constants) delete db.store_constants[id];
+    if (db.store_settings) delete db.store_settings[id];
+    if (db.telegram_configs) delete db.telegram_configs[id];
+    writeLocalDb(db);
+    await clearStoreMetaCache(id);
+    await recordSaasAudit({
+      actorId: req.user?.id,
+      actorName: req.user?.name,
+      action: "delete_store",
+      targetStoreId: id,
+      targetStoreName: target?.name || "",
+      summary: `Do'kon butunlay o'chirildi: ${target?.name || id}`,
+    });
+    return res.json({ success: true });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+export default router;

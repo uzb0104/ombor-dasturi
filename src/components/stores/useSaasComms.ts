@@ -1,0 +1,285 @@
+import { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
+import { storesApi } from "@/lib/api";
+import { formatApiError } from "@/lib/api-sync";
+import type { SaasAnnouncement, SaasAuditLog, SaasTicket, SaasTicketStatus } from "@/lib/types";
+import type { AnnouncementFormState } from "./stores-constants";
+
+interface UseSaasCommsOptions {
+  confirm: (opts: {
+    title: string;
+    description: string;
+    destructive?: boolean;
+    confirmText?: string;
+  }) => Promise<boolean>;
+}
+
+export function useSaasComms({ confirm }: UseSaasCommsOptions) {
+  const [announcements, setAnnouncements] = useState<SaasAnnouncement[]>([]);
+  const [announcementsTableMissing, setAnnouncementsTableMissing] = useState(false);
+  const [annOpen, setAnnOpen] = useState(false);
+  const [editingAnn, setEditingAnn] = useState<SaasAnnouncement | null>(null);
+  const [savingAnn, setSavingAnn] = useState(false);
+  const [annForm, setAnnForm] = useState<AnnouncementFormState>({
+    title: "",
+    message: "",
+    severity: "info",
+    targetStoreId: "all",
+    expiresAt: "",
+  });
+
+  const [auditLogs, setAuditLogs] = useState<SaasAuditLog[]>([]);
+  const [auditTableMissing, setAuditTableMissing] = useState(false);
+  const [auditSearch, setAuditSearch] = useState("");
+  const [auditActionFilter, setAuditActionFilter] = useState("all");
+
+  const [tickets, setTickets] = useState<SaasTicket[]>([]);
+  const [ticketsTableMissing, setTicketsTableMissing] = useState(false);
+  const [ticketStatusFilter, setTicketStatusFilter] = useState<"all" | SaasTicketStatus>("all");
+  const [editingTicket, setEditingTicket] = useState<SaasTicket | null>(null);
+  const [ticketStatusInput, setTicketStatusInput] = useState<SaasTicketStatus>("Jarayonda");
+  const [ticketReplyInput, setTicketReplyInput] = useState("");
+  const [savingTicket, setSavingTicket] = useState(false);
+
+  const loadAnnouncements = async () => {
+    try {
+      const res = await storesApi.getAnnouncements();
+      setAnnouncements(res.announcements || []);
+      setAnnouncementsTableMissing(Boolean(res.tableMissing));
+    } catch {
+      // silent fallback
+    }
+  };
+
+  const loadAuditLogs = async () => {
+    try {
+      const res = await storesApi.getAuditLogs();
+      setAuditLogs(res.logs || []);
+      setAuditTableMissing(Boolean(res.tableMissing));
+    } catch {
+      // silent fallback
+    }
+  };
+
+  const loadTickets = async () => {
+    try {
+      const res = await storesApi.getTickets();
+      setTickets(res.tickets || []);
+      setTicketsTableMissing(Boolean(res.tableMissing));
+    } catch {
+      // silent fallback
+    }
+  };
+
+  useEffect(() => {
+    void loadAnnouncements();
+    void loadAuditLogs();
+    void loadTickets();
+  }, []);
+
+  const openTicketsCount = useMemo(
+    () => tickets.filter((tk) => tk.status !== "Hal qilindi").length,
+    [tickets],
+  );
+
+  const filteredTickets = useMemo(() => {
+    if (ticketStatusFilter === "all") return tickets;
+    return tickets.filter((tk) => tk.status === ticketStatusFilter);
+  }, [tickets, ticketStatusFilter]);
+
+  const filteredAuditLogs = useMemo(() => {
+    const q = auditSearch.trim().toLowerCase();
+    return auditLogs.filter((l) => {
+      if (auditActionFilter !== "all" && l.action !== auditActionFilter) return false;
+      if (!q) return true;
+      return (
+        l.summary.toLowerCase().includes(q) ||
+        l.actorName.toLowerCase().includes(q) ||
+        (l.targetStoreName || "").toLowerCase().includes(q)
+      );
+    });
+  }, [auditLogs, auditSearch, auditActionFilter]);
+
+  const handleClearAuditLogs = async () => {
+    const ok = await confirm({
+      title: "SaaS Audit jurnalini tozalash",
+      description:
+        "Faqat Super Admin harakatlari tarixi tozalanadi (do'konlarning audit jurnallariga ta'sir qilmaydi). Davom etasizmi?",
+      destructive: true,
+      confirmText: "Tozalash",
+    });
+    if (!ok) return;
+    try {
+      await storesApi.clearAuditLogs();
+      setAuditLogs([]);
+      toast.success("SaaS audit jurnali tozalandi");
+    } catch (err) {
+      toast.error(formatApiError(err));
+    }
+  };
+
+  const openCreateAnnouncement = () => {
+    setEditingAnn(null);
+    setAnnForm({ title: "", message: "", severity: "info", targetStoreId: "all", expiresAt: "" });
+    setAnnOpen(true);
+  };
+
+  const openEditAnnouncement = (a: SaasAnnouncement) => {
+    setEditingAnn(a);
+    setAnnForm({
+      title: a.title,
+      message: a.message,
+      severity: a.severity || "info",
+      targetStoreId: a.targetStoreId || "all",
+      expiresAt: a.expiresAt ? String(a.expiresAt).slice(0, 10) : "",
+    });
+    setAnnOpen(true);
+  };
+
+  const handleSaveAnnouncement = async () => {
+    if (!annForm.title.trim() || !annForm.message.trim()) {
+      toast.error("E'lon sarlavhasi va matnini kiriting");
+      return;
+    }
+    setSavingAnn(true);
+    const payload = {
+      title: annForm.title.trim(),
+      message: annForm.message.trim(),
+      severity: annForm.severity,
+      targetStoreId: annForm.targetStoreId === "all" ? null : annForm.targetStoreId,
+      expiresAt: annForm.expiresAt.trim() ? annForm.expiresAt.trim() : null,
+    };
+    try {
+      if (editingAnn) {
+        await storesApi.updateAnnouncement(editingAnn.id, payload);
+        toast.success("E'lon muvaffaqiyatli yangilandi");
+      } else {
+        await storesApi.createAnnouncement({ ...payload, active: true });
+        toast.success("E'lon muvaffaqiyatli yuborildi");
+      }
+      setAnnOpen(false);
+      setEditingAnn(null);
+      setAnnForm({ title: "", message: "", severity: "info", targetStoreId: "all", expiresAt: "" });
+      await Promise.all([loadAnnouncements(), loadAuditLogs()]);
+    } catch (err) {
+      toast.error(formatApiError(err));
+    } finally {
+      setSavingAnn(false);
+    }
+  };
+
+  const handleToggleAnnouncement = async (a: SaasAnnouncement) => {
+    try {
+      const updated = await storesApi.updateAnnouncement(a.id, { active: !a.active });
+      setAnnouncements((prev) => prev.map((x) => (x.id === a.id ? updated : x)));
+      toast.success(updated.active ? "E'lon faollashtirildi" : "E'lon to'xtatildi");
+      void loadAuditLogs();
+    } catch (err) {
+      toast.error(formatApiError(err));
+    }
+  };
+
+  const handleDeleteAnnouncement = async (a: SaasAnnouncement) => {
+    const ok = await confirm({
+      title: "E'lonni o'chirish",
+      description: `"${a.title}" e'lonini o'chirmoqchimisiz?`,
+      destructive: true,
+      confirmText: "O'chirish",
+    });
+    if (!ok) return;
+    try {
+      await storesApi.deleteAnnouncement(a.id);
+      toast.success("E'lon o'chirildi");
+      await Promise.all([loadAnnouncements(), loadAuditLogs()]);
+    } catch (err) {
+      toast.error(formatApiError(err));
+    }
+  };
+
+  const openTicketReply = (tk: SaasTicket) => {
+    setEditingTicket(tk);
+    setTicketStatusInput(tk.status === "Kutilmoqda" ? "Jarayonda" : tk.status);
+    setTicketReplyInput(tk.adminReply || "");
+  };
+
+  const handleSaveTicket = async () => {
+    if (!editingTicket) return;
+    setSavingTicket(true);
+    try {
+      await storesApi.updateTicket(editingTicket.id, {
+        status: ticketStatusInput,
+        adminReply: ticketReplyInput.trim(),
+      });
+      toast.success("Murojaat yangilandi");
+      setEditingTicket(null);
+      await loadTickets();
+      void loadAuditLogs();
+    } catch (err) {
+      toast.error(formatApiError(err));
+    } finally {
+      setSavingTicket(false);
+    }
+  };
+
+  const handleDeleteTicket = async (tk: SaasTicket) => {
+    const ok = await confirm({
+      title: "Murojaatni o'chirish",
+      description: `"${tk.subject}" murojaatini o'chirasizmi?`,
+      destructive: true,
+      confirmText: "O'chirish",
+    });
+    if (!ok) return;
+    try {
+      await storesApi.deleteTicket(tk.id);
+      toast.success("Murojaat o'chirildi");
+      await loadTickets();
+      void loadAuditLogs();
+    } catch (err) {
+      toast.error(formatApiError(err));
+    }
+  };
+
+  return {
+    loadAnnouncements,
+    loadAuditLogs,
+    loadTickets,
+    announcements,
+    announcementsTableMissing,
+    annOpen,
+    setAnnOpen,
+    editingAnn,
+    setEditingAnn,
+    savingAnn,
+    annForm,
+    setAnnForm,
+    openCreateAnnouncement,
+    openEditAnnouncement,
+    handleSaveAnnouncement,
+    handleToggleAnnouncement,
+    handleDeleteAnnouncement,
+    auditLogs,
+    auditTableMissing,
+    auditSearch,
+    setAuditSearch,
+    auditActionFilter,
+    setAuditActionFilter,
+    filteredAuditLogs,
+    handleClearAuditLogs,
+    tickets,
+    ticketsTableMissing,
+    ticketStatusFilter,
+    setTicketStatusFilter,
+    filteredTickets,
+    openTicketsCount,
+    editingTicket,
+    setEditingTicket,
+    ticketStatusInput,
+    setTicketStatusInput,
+    ticketReplyInput,
+    setTicketReplyInput,
+    savingTicket,
+    openTicketReply,
+    handleSaveTicket,
+    handleDeleteTicket,
+  };
+}

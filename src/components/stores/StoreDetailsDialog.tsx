@@ -1,0 +1,351 @@
+import {
+  Banknote,
+  Edit,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Loader2,
+  LogIn,
+  MapPin,
+  Phone,
+  Store,
+  UserCheck,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { formatDate, formatDateTime, formatSom } from "@/lib/constants";
+import type { StoreDetails, StoreEmployeeSummary, StoreTenant } from "@/lib/types";
+import { isExpiredDate } from "./stores-constants";
+
+interface StoreDetailsDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  detailsLoading: boolean;
+  storeDetails: StoreDetails | null;
+  resetUser: StoreEmployeeSummary | null;
+  onSelectResetUser: (u: StoreEmployeeSummary | null) => void;
+  resetPass: string;
+  onResetPassChange: (value: string) => void;
+  showResetPass: boolean;
+  onToggleShowResetPass: () => void;
+  savingUserAction: boolean;
+  onToggleEmployeeActive: (u: StoreEmployeeSummary) => void;
+  onResetEmployeePassword: () => void;
+  onOpenPayment: (target: StoreTenant) => void;
+  onOpenEdit: (target: StoreTenant) => void;
+  onEnterStore: (target: StoreTenant) => void;
+}
+
+export function StoreDetailsDialog({
+  open,
+  onOpenChange,
+  detailsLoading,
+  storeDetails,
+  resetUser,
+  onSelectResetUser,
+  resetPass,
+  onResetPassChange,
+  showResetPass,
+  onToggleShowResetPass,
+  savingUserAction,
+  onToggleEmployeeActive,
+  onResetEmployeePassword,
+  onOpenPayment,
+  onOpenEdit,
+  onEnterStore,
+}: StoreDetailsDialogProps) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Store className="h-5 w-5 text-primary" />
+            <span>{storeDetails?.name || "Do'kon ma'lumotlari"}</span>
+            {storeDetails && (
+              <Badge
+                variant={storeDetails.active ? "outline" : "destructive"}
+                className={`text-xs ${
+                  !storeDetails.active
+                    ? ""
+                    : isExpiredDate(storeDetails.expiresAt)
+                      ? "border-amber-500/50 bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                      : "border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                }`}
+              >
+                {storeDetails.active
+                  ? isExpiredDate(storeDetails.expiresAt)
+                    ? "Muddati tugagan"
+                    : "Faol"
+                  : "Bloklangan"}
+              </Badge>
+            )}
+          </DialogTitle>
+        </DialogHeader>
+
+        {storeDetails && (
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl border border-border bg-muted/30 dark:bg-background/40 p-3.5 text-xs">
+              <div className="space-y-1">
+                <div className="text-muted-foreground">Egasi</div>
+                <div className="font-medium text-sm">{storeDetails.ownerName || "—"}</div>
+              </div>
+              <div className="space-y-1">
+                <div className="text-muted-foreground">Tarif & Tugash sanasi</div>
+                <div className="font-medium text-sm flex items-center gap-2">
+                  <Badge variant="secondary">{storeDetails.plan || "Start"}</Badge>
+                  <span>
+                    {storeDetails.expiresAt ? formatDate(storeDetails.expiresAt) : "Cheksiz"}
+                  </span>
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5 text-muted-foreground">
+                <Phone className="h-3.5 w-3.5 shrink-0" />
+                <span>{storeDetails.phone || "Telefon ko'rsatilmagan"}</span>
+              </div>
+              <div className="flex items-center gap-1.5 text-muted-foreground">
+                <MapPin className="h-3.5 w-3.5 shrink-0" />
+                <span>{storeDetails.address || "Manzil ko'rsatilmagan"}</span>
+              </div>
+              {storeDetails.note && (
+                <div className="sm:col-span-2 pt-1 border-t text-muted-foreground">
+                  Izoh: <span className="text-foreground">{storeDetails.note}</span>
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div className="rounded-xl border p-3">
+                <div className="text-[11px] text-muted-foreground">Xodimlar</div>
+                <div className="text-base font-bold tabular-nums mt-0.5">
+                  {storeDetails.usersCount ?? 0} /{" "}
+                  {storeDetails.maxUsers > 0 ? storeDetails.maxUsers : "∞"}
+                </div>
+              </div>
+              <div className="rounded-xl border p-3">
+                <div className="text-[11px] text-muted-foreground">Tovarlar</div>
+                <div className="text-base font-bold tabular-nums mt-0.5">
+                  {storeDetails.productsCount ?? 0} xil
+                </div>
+              </div>
+              <div className="rounded-xl border p-3">
+                <div className="text-[11px] text-muted-foreground">Sotuvlar</div>
+                <div className="text-base font-bold tabular-nums mt-0.5">
+                  {storeDetails.salesCount ?? 0} ta
+                </div>
+              </div>
+              <div className="rounded-xl border p-3">
+                <div className="text-[11px] text-muted-foreground">Jami savdo</div>
+                <div className="text-sm font-bold text-emerald-600 dark:text-emerald-400 tabular-nums mt-0.5">
+                  {formatSom(storeDetails.totalSalesAmount ?? 0)}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground px-1">
+              <span>Yaratilgan: {formatDateTime(storeDetails.createdAt)}</span>
+              <span>
+                Oxirgi sotuv:{" "}
+                {storeDetails.lastSaleDate
+                  ? formatDateTime(storeDetails.lastSaleDate)
+                  : "Hali sotuv yo'q"}
+              </span>
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <UserCheck className="h-3.5 w-3.5" />
+                Do&apos;kon xodimlari ({storeDetails.users?.length || 0})
+              </div>
+
+              {resetUser && (
+                <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="font-semibold text-amber-800 dark:text-amber-200 flex items-center gap-1.5">
+                      <KeyRound className="h-3.5 w-3.5" />
+                      &quot;{resetUser.name}&quot; ({resetUser.email}) uchun yangi parol
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onSelectResetUser(null);
+                        onResetPassChange("");
+                      }}
+                      className="text-muted-foreground hover:text-foreground text-[11px]"
+                    >
+                      Bekor qilish
+                    </button>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="relative flex-1">
+                      <Input
+                        type={showResetPass ? "text" : "password"}
+                        value={resetPass}
+                        onChange={(e) => onResetPassChange(e.target.value)}
+                        placeholder="Yangi parol (kamida 4 belgi)"
+                        className="h-8 text-xs pr-8 bg-background"
+                      />
+                      <button
+                        type="button"
+                        onClick={onToggleShowResetPass}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                        tabIndex={-1}
+                      >
+                        {showResetPass ? (
+                          <EyeOff className="h-3.5 w-3.5" />
+                        ) : (
+                          <Eye className="h-3.5 w-3.5" />
+                        )}
+                      </button>
+                    </div>
+                    <Button
+                      size="sm"
+                      className="h-8 text-xs"
+                      disabled={savingUserAction}
+                      onClick={onResetEmployeePassword}
+                    >
+                      {savingUserAction ? "Saqlanmoqda..." : "Saqlash"}
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              {detailsLoading ? (
+                <div className="flex items-center justify-center py-6 text-xs text-muted-foreground gap-2 border rounded-xl">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Xodimlar yuklanmoqda...
+                </div>
+              ) : !storeDetails.users || storeDetails.users.length === 0 ? (
+                <div className="text-center py-5 text-xs text-muted-foreground border rounded-xl">
+                  Bu do&apos;konga biriktirilgan xodimlar topilmadi
+                </div>
+              ) : (
+                <div className="border rounded-xl overflow-hidden">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="h-9 text-xs">Ism</TableHead>
+                        <TableHead className="h-9 text-xs">Login</TableHead>
+                        <TableHead className="h-9 text-xs">Lavozim</TableHead>
+                        <TableHead className="h-9 text-xs">Holat</TableHead>
+                        <TableHead className="h-9 text-xs text-right">Boshqarish</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {storeDetails.users.map((u) => (
+                        <TableRow key={u.id}>
+                          <TableCell className="py-2 text-xs font-medium">{u.name}</TableCell>
+                          <TableCell className="py-2 text-xs font-mono text-muted-foreground">
+                            {u.email}
+                          </TableCell>
+                          <TableCell className="py-2 text-xs">
+                            <Badge variant="secondary" className="text-[10px]">
+                              {u.role}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="py-2 text-xs">
+                            <div className="flex items-center gap-1.5">
+                              <Switch
+                                checked={u.active}
+                                disabled={savingUserAction}
+                                onCheckedChange={() => onToggleEmployeeActive(u)}
+                                aria-label="Xodim holatini o'zgartirish"
+                              />
+                              <Badge
+                                variant={u.active ? "outline" : "destructive"}
+                                className={`text-[10px] ${
+                                  u.active
+                                    ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                                    : ""
+                                }`}
+                              >
+                                {u.active ? "Faol" : "Nofaol"}
+                              </Badge>
+                            </div>
+                          </TableCell>
+                          <TableCell className="py-2 text-xs text-right">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="h-7 text-[11px] gap-1 px-2"
+                              onClick={() => {
+                                onSelectResetUser(u);
+                                onResetPassChange("");
+                              }}
+                              title="Xodim parolini tiklash"
+                            >
+                              <KeyRound className="h-3 w-3" />
+                              Parol
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        <DialogFooter className="gap-2 sm:gap-0">
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            Yopish
+          </Button>
+          {storeDetails && (
+            <>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  const target = storeDetails;
+                  onOpenChange(false);
+                  onOpenPayment(target);
+                }}
+              >
+                <Banknote className="h-3.5 w-3.5 mr-1.5 text-emerald-500" />
+                To&apos;lov
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  const target = storeDetails;
+                  onOpenChange(false);
+                  onOpenEdit(target);
+                }}
+              >
+                <Edit className="h-3.5 w-3.5 mr-1.5" />
+                Tahrirlash
+              </Button>
+              <Button
+                onClick={() => {
+                  const target = storeDetails;
+                  onOpenChange(false);
+                  onEnterStore(target);
+                }}
+              >
+                <LogIn className="h-3.5 w-3.5 mr-1.5" />
+                Tekshirish rejimi (Kirish)
+              </Button>
+            </>
+          )}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

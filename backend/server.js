@@ -29,6 +29,12 @@ import salesRouter from "./routes/sales.js";
 import usedBatteriesRouter from "./routes/usedBatteries.js";
 import settingsRouter from "./routes/settings.js";
 import storesRouter from "./routes/stores.js";
+import transfersRouter from "./routes/transfers.js";
+import returnsRouter from "./routes/returns.js";
+import telegramRouter from "./routes/telegram.js";
+import stockChecksRouter from "./routes/stockChecks.js";
+import shiftsRouter from "./routes/shifts.js";
+import { runDailyTelegramCron, startTelegramBotPoller } from "./lib/telegram.js";
 
 dotenv.config();
 
@@ -76,7 +82,7 @@ const corsOptions = {
 app.use(cors(corsOptions));
 app.options("*", cors(corsOptions));
 
-app.use(express.json());
+app.use(express.json({ limit: "5mb" }));
 
 // Umumiy rate limiting (Faza 1: Xavfsizlik)
 app.use("/api", apiLimiter);
@@ -241,6 +247,11 @@ app.use("/api/sales", salesRouter);
 app.use("/api/used-batteries", usedBatteriesRouter);
 app.use("/api/settings", settingsRouter);
 app.use("/api/stores", storesRouter);
+app.use("/api/transfers", transfersRouter);
+app.use("/api/returns", returnsRouter);
+app.use("/api/telegram", telegramRouter);
+app.use("/api/stock-checks", stockChecksRouter);
+app.use("/api/shifts", shiftsRouter);
 
 // Global xatoliklarni ushlab, JSON va CORS bilan qaytarish
 app.use((err, _req, res, _next) => {
@@ -251,10 +262,18 @@ app.use((err, _req, res, _next) => {
 // Serverni ishga tushirish (test va vercel serverless rejimida port tinglanmaydi)
 if (process.env.NODE_ENV !== "test" && !process.env.VERCEL) {
   app.listen(PORT, async () => {
-    console.log(`📡 AutoERP Pro backend server port ${PORT} da muvaffaqiyatli ishga tushdi!`);
+    console.log(`📡 OmborX backend server port ${PORT} da muvaffaqiyatli ishga tushdi!`);
     console.log(`🔗 API manzili: http://localhost:${PORT}`);
     console.log(`🩺 Health: http://localhost:${PORT}/api/health`);
     await ensureDefaultAdmin();
+    startTelegramBotPoller();
+    // Har 15 daqiqada Business do'konlar uchun kunlik Telegram hisobotini tekshirish
+    setInterval(
+      () => {
+        void runDailyTelegramCron();
+      },
+      15 * 60 * 1000,
+    );
   });
 } else {
   // Serverless / test rejimida ham default admin foydalanuvchi mavjudligini ta'minlash

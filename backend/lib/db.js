@@ -93,6 +93,10 @@ const initialJsonDb = {
   price_history: [],
   incoming_categories: [],
   used_batteries: [],
+  stock_transfers: [],
+  sale_returns: [],
+  stock_checks: [],
+  cash_shifts: [],
   store_constants: {},
   store_settings: {},
   settings: {
@@ -212,6 +216,23 @@ export async function setCached(key, data, ttl = 60) {
     localMemoryCacheExpiry.set(key, now + ttl * 1000);
     console.log(`💾 [Memory Cache] Saqlandi: ${key} (TTL: ${ttl}s)`);
   }
+}
+
+export async function fetchAllSupabaseRows(buildQuery, { pageSize = 1000, maxPages = 50 } = {}) {
+  const rows = [];
+  for (let page = 0; page < maxPages; page += 1) {
+    const from = page * pageSize;
+    const to = from + pageSize - 1;
+    const { data, error } = await buildQuery(from, to);
+    if (error) return { data: rows, error };
+    if (Array.isArray(data) && data.length > 0) {
+      rows.push(...data);
+    }
+    if (!Array.isArray(data) || data.length < pageSize) {
+      break;
+    }
+  }
+  return { data: rows, error: null };
 }
 
 export async function clearCached(key) {

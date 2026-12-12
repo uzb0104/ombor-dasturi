@@ -7,12 +7,38 @@ import {
   getCached,
   setCached,
   clearCached,
+  fetchAllSupabaseRows,
 } from "../lib/db.js";
 import { toFeSale, toDbSale } from "../lib/mappers.js";
 import { getStoreId, belongsToStore, withStoreId, storeCacheKey } from "../lib/tenant.js";
 import { validate, saleSchema } from "../lib/validators.js";
 import { authenticateToken, requirePermission } from "../middleware/auth.js";
 import { createSaleDirectFallback, revertSaleInventoryAndDebt } from "../services/salesService.js";
+import { escapeTgHtml, getRawTelegramConfig, notifyStoreAlert } from "../lib/telegram.js";
+
+function triggerBigDiscountAlert(storeId, user, sale, items) {
+  const gross = (items || []).reduce(
+    (s, it) => s + (Number(it.qty) || 0) * (Number(it.price) || 0),
+    0,
+  );
+  const disc = Number(sale.discount) || 0;
+  if (gross <= 0 || disc <= 0) return;
+  const pct = Math.round((disc / gross) * 100);
+  void getRawTelegramConfig(storeId).then(({ config }) => {
+    if (!config.enabled || !config.alertOnBigDiscount || pct < config.bigDiscountPercent) return;
+    const fmt = (n) => `${new Intl.NumberFormat("uz-UZ").format(Math.round(n))} so'm`;
+    void notifyStoreAlert(
+      storeId,
+      "big_discount",
+      [
+        `⚠️ <b>Katta chegirma berildi (${pct}%)</b>`,
+        `👤 Xodim: <b>${escapeTgHtml(user?.name || "Sotuvchi")}</b>`,
+        `🧾 Sotuv: <code>${escapeTgHtml(sale.id)}</code>`,
+        `💰 Jami: <b>${fmt(sale.total)}</b> (Chegirma: ${fmt(disc)})`,
+      ].join("\n"),
+    );
+  });
+}
 
 const router = express.Router();
 
@@ -26,22 +52,26 @@ router.get("/", authenticateToken, requirePermission("/sales"), async (req, res)
 
     if (isSupabaseConfigured) {
       try {
-        const { data: sales, error: err1 } = await supabaseClient
-          .from("sales")
-          .select("*")
-          .eq("store_id", storeId)
-          .order("created_at", { ascending: false });
+        const { data: sales, error: err1 } = await fetchAllSupabaseRows((from, to) =>
+          supabaseClient
+            .from("sales")
+            .select("*")
+            .eq("store_id", storeId)
+            .order("created_at", { ascending: false })
+            .range(from, to),
+        );
         if (err1) throw err1;
 
         const saleIds = (sales || []).map((s) => s.id);
-        let items = [];
-        if (saleIds.length > 0) {
+        const items = [];
+        for (let i = 0; i < saleIds.length; i += 200) {
+          const chunkIds = saleIds.slice(i, i + 200);
           const { data: itemRows, error: err2 } = await supabaseClient
             .from("sale_items")
             .select("*")
-            .in("sale_id", saleIds);
+            .in("sale_id", chunkIds);
           if (err2) throw err2;
-          items = itemRows || [];
+          if (Array.isArray(itemRows)) items.push(...itemRows);
         }
 
         const itemsBySale = new Map();
@@ -133,6 +163,7 @@ router.post(
           clearCached(storeCacheKey(storeId, "customers")),
         ]);
 
+        triggerBigDiscountAlert(storeId, req.user, sale, items);
         res.json(toFeSale(createdSale, createdItems || []));
       } else {
         const db = readLocalDb();
@@ -164,6 +195,7 @@ router.post(
           clearCached(storeCacheKey(storeId, "products")),
           clearCached(storeCacheKey(storeId, "customers")),
         ]);
+        triggerBigDiscountAlert(storeId, req.user, sale, items);
         res.json(sale);
       }
     } catch (error) {
@@ -351,6 +383,17 @@ router.delete("/:id", authenticateToken, requirePermission("/sales"), async (req
         clearCached(storeCacheKey(storeId, "customers")),
       ]);
 
+      void notifyStoreAlert(
+        storeId,
+        "sale_delete",
+        [
+          `🚨 <b>Shubhali amal: Sotuv o'chirildi</b>`,
+          `👤 O'chirdi: <b>${escapeTgHtml(req.user?.name || "Xodim")}</b>`,
+          `🧾 Sotuv ID: <code>${escapeTgHtml(id)}</code>`,
+          `💰 Summa: <b>${new Intl.NumberFormat("uz-UZ").format(Number(sale.total || 0))} so'm</b>`,
+        ].join("\n"),
+      );
+
       res.json({ success: true });
     } else {
       const db = readLocalDb();
@@ -380,6 +423,18 @@ router.delete("/:id", authenticateToken, requirePermission("/sales"), async (req
         clearCached(storeCacheKey(storeId, "products")),
         clearCached(storeCacheKey(storeId, "customers")),
       ]);
+
+      void notifyStoreAlert(
+        storeId,
+        "sale_delete",
+        [
+          `🚨 <b>Shubhali amal: Sotuv o'chirildi</b>`,
+          `👤 O'chirdi: <b>${escapeTgHtml(req.user?.name || "Xodim")}</b>`,
+          `🧾 Sotuv ID: <code>${escapeTgHtml(id)}</code>`,
+          `💰 Summa: <b>${new Intl.NumberFormat("uz-UZ").format(Number(s.total || 0))} so'm</b>`,
+        ].join("\n"),
+      );
+
       res.json({ success: true });
     }
   } catch (error) {

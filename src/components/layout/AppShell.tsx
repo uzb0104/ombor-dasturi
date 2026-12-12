@@ -1,20 +1,6 @@
-import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import {
-  LayoutDashboard,
-  Warehouse as WarehouseIcon,
-  Package,
-  Tags,
-  ShoppingCart,
-  PackagePlus,
-  Users,
-  Truck,
-  Wallet,
-  UserCog,
-  Receipt,
-  BarChart3,
-  ScanBarcode,
-  Settings,
-  FileClock,
   Bell,
   Search,
   Sun,
@@ -22,20 +8,17 @@ import {
   LogOut,
   ChevronDown,
   Menu,
-  Car,
   X,
-  Smartphone,
-  BatteryCharging,
-  MapPin,
   Store,
   ArrowLeft,
   Eye,
   AlertTriangle,
   Megaphone,
   LifeBuoy,
+  Languages,
 } from "lucide-react";
-import { useT } from "@/lib/i18n";
-import { NAV, hasRoutePermission, daysUntilExpiry, formatDate } from "@/lib/constants";
+import { useT, useLang, LANG_LABELS, UI_LANGS, type Lang } from "@/lib/i18n";
+import { daysUntilExpiry, formatDate } from "@/lib/constants";
 import { apiGetActiveAnnouncements } from "@/lib/api";
 import type { SaasAnnouncement } from "@/lib/types";
 import { useStore } from "@/lib/store";
@@ -58,66 +41,22 @@ import {
 } from "@/components/ui/select";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import {
-  CommandDialog,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import { useEffect, useState } from "react";
-import { useLang, LANG_LABELS, UI_LANGS, type Lang } from "@/lib/i18n";
-import { Languages } from "lucide-react";
 import { NotificationModal } from "@/components/notifications/NotificationModal";
 import { StoreSupportDialog } from "@/components/stores/StoreSupportDialog";
-
-const ICONS = {
-  LayoutDashboard,
-  Warehouse: WarehouseIcon,
-  Package,
-  Tags,
-  ShoppingCart,
-  PackagePlus,
-  Users,
-  Truck,
-  Wallet,
-  UserCog,
-  Receipt,
-  BarChart3,
-  ScanBarcode,
-  Settings,
-  FileClock,
-  Smartphone,
-  BatteryCharging,
-  MapPin,
-  Store,
-} as const;
+import { AppSidebar } from "./AppSidebar";
+import { AppCommandSearch } from "./AppCommandSearch";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate();
   const t = useT();
-  const {
-    user,
-    logout,
-    theme,
-    toggleTheme,
-    warehouse,
-    setWarehouse,
-    branches,
-    products,
-    customers,
-    stores,
-    activeStoreId,
-    switchActiveStore,
-  } = useStore();
-  const path = useRouterState({ select: (s) => s.location.pathname });
+  const { user, logout, theme, toggleTheme, products, stores, activeStoreId, switchActiveStore } =
+    useStore();
+
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [notifModalOpen, setNotifModalOpen] = useState(false);
   const [supportModalOpen, setSupportModalOpen] = useState(false);
   const [now, setNow] = useState(new Date());
-  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const [dismissedExpiryWarning, setDismissedExpiryWarning] = useState(false);
   const [announcements, setAnnouncements] = useState<SaasAnnouncement[]>([]);
   const [dismissedAnnIds, setDismissedAnnIds] = useState<string[]>(() => {
@@ -154,8 +93,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    const t = setInterval(() => setNow(new Date()), 60000);
-    return () => clearInterval(t);
+    const timer = setInterval(() => setNow(new Date()), 60000);
+    return () => clearInterval(timer);
   }, []);
 
   useEffect(() => {
@@ -194,152 +133,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const visibleAnnouncements = announcements.filter((a) => !dismissedAnnIds.includes(a.id));
 
-  const sidebar = (
-    <aside className="flex h-full w-64 flex-col bg-sidebar text-sidebar-foreground">
-      <div className="flex items-center gap-2 px-5 py-4 border-b border-sidebar-border">
-        <div className="grid h-9 w-9 place-items-center rounded-xl bg-primary text-primary-foreground">
-          <Car className="h-5 w-5" />
-        </div>
-        <div className="min-w-0">
-          <div className="text-base font-bold tracking-tight">AutoERP Pro</div>
-          <div className="text-[10px] uppercase tracking-wider opacity-70 truncate max-w-[155px]">
-            {isSuperAdmin
-              ? activeStoreObj?.name || "SaaS Super Admin"
-              : user?.storeName || "Avto ehtiyot qismlar"}
-          </div>
-        </div>
-        <button className="ml-auto md:hidden" onClick={() => setMobileOpen(false)}>
-          <X className="h-5 w-5" />
-        </button>
-      </div>
-      <nav className="flex-1 overflow-y-auto px-3 py-4 scrollbar-thin">
-        <div className="px-2 pb-2 text-[10px] font-semibold uppercase tracking-wider opacity-50">
-          {t("nav.menu")}
-        </div>
-        {NAV.map((item) => {
-          const Icon = (item.icon && ICONS[item.icon as keyof typeof ICONS]) || Package;
-          const hasChildren =
-            "children" in item &&
-            Array.isArray((item as unknown as { children: unknown[] }).children);
-          const allChildren = hasChildren
-            ? (item as unknown as { children: { to: string; labelKey: string; icon: string }[] })
-                .children
-            : [];
-          const children = allChildren.filter((c) => hasRoutePermission(user, c.to, activeStoreId));
-          const parentAllowed = hasRoutePermission(user, item.to, activeStoreId);
-          if (!parentAllowed && children.length === 0) return null;
-
-          const isChildActive = children.some(
-            (c) => path === c.to || (c.to !== "/dashboard" && path.startsWith(c.to)),
-          );
-          const isParentActive =
-            path === item.to || (item.to !== "/dashboard" && path.startsWith(item.to));
-          const active = isParentActive || isChildActive;
-
-          if (hasChildren && children.length > 0) {
-            const isOpen = openGroups[item.to] !== undefined ? openGroups[item.to] : active;
-            const targetTo = parentAllowed ? item.to : children[0].to;
-            return (
-              <div key={item.to} className="my-0.5 space-y-1">
-                <div
-                  className={`flex items-center justify-between rounded-lg px-3 py-2 text-sm transition ${
-                    active
-                      ? "bg-sidebar-accent text-sidebar-accent-foreground font-semibold"
-                      : "hover:bg-sidebar-accent/40"
-                  }`}
-                >
-                  <Link
-                    to={targetTo}
-                    onClick={() => {
-                      setMobileOpen(false);
-                      if (!isOpen) {
-                        setOpenGroups((prev) => ({ ...prev, [item.to]: true }));
-                      }
-                    }}
-                    className="flex items-center gap-3 flex-1 min-w-0"
-                  >
-                    <Icon className="h-4 w-4 shrink-0" />
-                    <span className="truncate">{t(item.labelKey)}</span>
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      e.preventDefault();
-                      setOpenGroups((prev) => ({ ...prev, [item.to]: !isOpen }));
-                    }}
-                    className="p-1.5 rounded hover:bg-sidebar-accent/50 text-sidebar-foreground/70 transition cursor-pointer"
-                    title="Bo'limlarni ko'rsatish/yashirish"
-                    aria-expanded={isOpen}
-                  >
-                    <ChevronDown
-                      className={`h-4 w-4 transition-transform duration-200 ${
-                        isOpen ? "rotate-0" : "-rotate-90"
-                      }`}
-                    />
-                  </button>
-                </div>
-
-                {isOpen && (
-                  <div className="pl-4 space-y-0.5 ml-3 border-l-2 border-sidebar-border/60">
-                    {children.map((child) => {
-                      const ChildIcon =
-                        (child.icon && ICONS[child.icon as keyof typeof ICONS]) || Package;
-                      const childActive =
-                        path === child.to ||
-                        (child.to !== "/dashboard" && path.startsWith(child.to));
-                      return (
-                        <Link
-                          key={child.to}
-                          to={child.to}
-                          onClick={() => setMobileOpen(false)}
-                          className={`flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs transition ${
-                            childActive
-                              ? "bg-primary text-primary-foreground font-semibold shadow-sm"
-                              : "text-sidebar-foreground/80 hover:bg-sidebar-accent/40 hover:text-sidebar-foreground"
-                          }`}
-                        >
-                          <ChildIcon className="h-3.5 w-3.5 shrink-0" />
-                          <span>{t(child.labelKey)}</span>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            );
-          }
-
-          return (
-            <Link
-              key={item.to}
-              to={item.to}
-              onClick={() => setMobileOpen(false)}
-              className={`flex items-center gap-3 rounded-lg px-3 py-2 my-0.5 text-sm transition ${
-                active
-                  ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium"
-                  : "hover:bg-sidebar-accent/40"
-              } ${String(item.to) === "/pos" ? "ring-1 ring-primary/40" : ""}`}
-            >
-              <Icon className="h-4 w-4 shrink-0" />
-              <span>{t(item.labelKey)}</span>
-            </Link>
-          );
-        })}
-      </nav>
-      <div className="border-t border-sidebar-border p-3 text-xs opacity-70">
-        © {new Date().getFullYear()} AutoERP Pro
-      </div>
-    </aside>
-  );
-
   return (
     <div className="flex h-screen w-full overflow-hidden bg-background">
-      <div className="hidden md:block">{sidebar}</div>
+      <div className="hidden md:block">
+        <AppSidebar
+          user={user}
+          activeStoreId={activeStoreId}
+          activeStoreName={activeStoreObj?.name}
+          onCloseMobile={() => setMobileOpen(false)}
+        />
+      </div>
+
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex md:hidden">
           <div className="absolute inset-0 bg-black/50" onClick={() => setMobileOpen(false)} />
-          <div className="relative z-10">{sidebar}</div>
+          <div className="relative z-10">
+            <AppSidebar
+              user={user}
+              activeStoreId={activeStoreId}
+              activeStoreName={activeStoreObj?.name}
+              onCloseMobile={() => setMobileOpen(false)}
+            />
+          </div>
         </div>
       )}
 
@@ -362,19 +177,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="hidden lg:block text-xs text-muted-foreground tabular-nums px-2">
               {now.toLocaleString("uz-UZ", { dateStyle: "medium", timeStyle: "short" })}
             </div>
-
-            {/* <Select value={warehouse} onValueChange={(v) => setWarehouse(v)}>
-              <SelectTrigger className="hidden sm:flex h-9 w-[160px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {branches.map((w) => (
-                  <SelectItem key={w} value={w}>
-                    {w}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select> */}
 
             {isSuperAdmin && !isInspectingStore && (
               <Badge
@@ -569,64 +371,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="mx-auto max-w-300 p-4 md:p-6 animate-fade-in">{children}</div>
         </main>
       </div>
-      <CommandDialog open={searchOpen} onOpenChange={setSearchOpen}>
-        <CommandInput placeholder={t("nav.searchPlaceholder")} />
-        <CommandList>
-          <CommandEmpty>{t("nav.searchEmpty")}</CommandEmpty>
-          <CommandGroup heading={t("nav.pages")}>
-            {NAV.filter((item) => hasRoutePermission(user, item.to, activeStoreId)).map((item) => {
-              const Icon = ICONS[item.icon as keyof typeof ICONS];
-              return (
-                <CommandItem
-                  key={item.to}
-                  onSelect={() => {
-                    navigate({ to: item.to });
-                    setSearchOpen(false);
-                  }}
-                  className="cursor-pointer"
-                >
-                  <Icon className="mr-2 h-4 w-4" />
-                  {t(item.labelKey)}
-                </CommandItem>
-              );
-            })}
-          </CommandGroup>
-          {hasRoutePermission(user, "/products", activeStoreId) && (
-            <CommandGroup heading={t("nav.productsTop")}>
-              {products.slice(0, 10).map((p) => (
-                <CommandItem
-                  key={p.id}
-                  onSelect={() => {
-                    navigate({ to: "/products" });
-                    setSearchOpen(false);
-                  }}
-                  className="cursor-pointer"
-                >
-                  <Package className="mr-2 h-4 w-4" />
-                  {p.name} ({p.vehicle}) - {p.quantity} {t("nav.pcs")}
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          )}
-          {/* Kelajakda ochish uchun komentga olindi:
-          <CommandGroup heading={t("nav.customersTop")}>
-            {customers.slice(0, 5).map((c) => (
-              <CommandItem
-                key={c.id}
-                onSelect={() => {
-                  navigate({ to: "/customers" });
-                  setSearchOpen(false);
-                }}
-                className="cursor-pointer"
-              >
-                <Users className="mr-2 h-4 w-4" />
-                {c.name} - {c.phone}
-              </CommandItem>
-            ))}
-          </CommandGroup>
-          */}
-        </CommandList>
-      </CommandDialog>
+
+      <AppCommandSearch
+        open={searchOpen}
+        onOpenChange={setSearchOpen}
+        user={user}
+        activeStoreId={activeStoreId}
+        products={products}
+        onNavigate={(to) => navigate({ to })}
+      />
 
       <NotificationModal
         open={notifModalOpen}

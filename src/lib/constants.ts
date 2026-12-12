@@ -54,6 +54,10 @@ export const SAAS_PLANS: Record<
       "/incoming",
       "/incoming-categories",
       "/sales",
+      "/returns",
+      "/transfers",
+      "/inventory-check",
+      "/shifts",
       "/debts",
       "/reports",
     ],
@@ -71,8 +75,13 @@ export const SAAS_PLANS: Record<
       "/incoming",
       "/incoming-categories",
       "/sales",
+      "/returns",
+      "/transfers",
+      "/inventory-check",
+      "/shifts",
       "/debts",
       "/reports",
+      "/telegram",
       "/audit",
     ],
   },
@@ -90,6 +99,9 @@ export const NAV = [
     children: [
       { to: "/products", labelKey: "nav.products", icon: "Package" },
       { to: "/categories", labelKey: "nav.categories", icon: "Tags" },
+      { to: "/transfers", labelKey: "nav.transfers", icon: "ArrowLeftRight" },
+      { to: "/inventory-check", labelKey: "nav.inventoryCheck", icon: "ClipboardCheck" },
+      { to: "/barcode", labelKey: "nav.barcode", icon: "ScanBarcode" },
       // { to: "/used-batteries", labelKey: "nav.usedBatteries", icon: "BatteryCharging" },
     ],
   },
@@ -103,13 +115,18 @@ export const NAV = [
     to: "/sales",
     labelKey: "nav.sales",
     icon: "ShoppingCart",
-    children: [{ to: "/debts", labelKey: "nav.debts", icon: "Wallet" }],
+    children: [
+      { to: "/shifts", labelKey: "nav.shifts", icon: "Calculator" },
+      { to: "/returns", labelKey: "nav.returns", icon: "RotateCcw" },
+      { to: "/debts", labelKey: "nav.debts", icon: "Wallet" },
+    ],
   },
   // Kelajakda ochish uchun komentga olindi:
   // { to: "/customers", labelKey: "nav.customers", icon: "Users" },
   // { to: "/employees", labelKey: "nav.employees", icon: "UserCog" },
   // { to: "/expenses", labelKey: "nav.expenses", icon: "Receipt" },
   { to: "/reports", labelKey: "nav.reports", icon: "BarChart3" },
+  { to: "/telegram", labelKey: "nav.telegram", icon: "Send" },
   { to: "/audit", labelKey: "nav.audit", icon: "FileClock" },
   { to: "/settings", labelKey: "nav.settings", icon: "Settings" },
 ] as const;
@@ -132,7 +149,7 @@ const flatNavItems: { to: string; labelKey: string }[] = [];
 });
 
 export const PERMISSION_MODULES = flatNavItems
-  .filter((n) => n.to !== "/settings" && n.to !== "/stores")
+  .filter((n) => n.to !== "/settings" && n.to !== "/stores" && n.to !== "/barcode")
   .map((n) => ({
     path: n.to,
     labelKey: n.labelKey,
