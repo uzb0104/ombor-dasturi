@@ -123,8 +123,8 @@ export function CreateStoreDialog({
                 <SelectContent>
                   {plansList.map((p) => (
                     <SelectItem key={p.id} value={p.id}>
-                      {p.label} ({p.maxUsers === 0 ? "Cheksiz" : `${p.maxUsers} xodim`} ·{" "}
-                      {Math.round(p.monthlyPrice / 1000)}k)
+                      {p.label} ({p.maxUsers === 0 ? "Cheksiz" : `${p.maxUsers} ta xodim`} ·{" "}
+                      {p.monthlyPrice === 0 ? "Bepul" : `${Math.round(p.monthlyPrice / 1000)}k`})
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -315,8 +315,8 @@ export function EditStoreDialog({
                 <SelectContent>
                   {plansList.map((p) => (
                     <SelectItem key={p.id} value={p.id}>
-                      {p.label} ({p.maxUsers === 0 ? "Cheksiz" : `${p.maxUsers} xodim`} ·{" "}
-                      {Math.round(p.monthlyPrice / 1000)}k)
+                      {p.label} ({p.maxUsers === 0 ? "Cheksiz" : `${p.maxUsers} ta xodim`} ·{" "}
+                      {p.monthlyPrice === 0 ? "Bepul" : `${Math.round(p.monthlyPrice / 1000)}k`})
                     </SelectItem>
                   ))}
                 </SelectContent>

@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useStore } from "@/lib/store";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,6 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Card } from "@/components/ui/card";
 import {
   AlertTriangle,
+  ArrowLeft,
   BarChart3,
   Car,
   CreditCard,
@@ -200,6 +201,16 @@ function LoginPage() {
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : t("login.submit")}
             </Button>
           </form>
+
+          <div className="mt-3 text-center">
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+            >
+              <ArrowLeft className="h-3 w-3" />
+              Bosh sahifaga qaytish
+            </Link>
+          </div>
 
           {blockedError && (
             <div className="mt-4 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs space-y-2 text-amber-900 dark:text-amber-200">

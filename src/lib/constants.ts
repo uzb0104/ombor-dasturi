@@ -14,23 +14,33 @@ export type Warehouse = string;
 export const ROLES = ["Admin", "Sotuvchi", "Omborchi"] as const;
 export type Role = (typeof ROLES)[number];
 
-export type SaasPlanName = "Start" | "Pro" | "Business";
+export type SaasPlanName = "Free" | "Start" | "Pro" | "Business";
 
 export const SAAS_PLANS: Record<
   SaasPlanName,
   {
     label: string;
     maxUsers: number;
+    maxBranches: number;
     monthlyPrice: number;
     description: string;
     modules: string[];
   }
 > = {
+  Free: {
+    label: "Bepul (7 kun)",
+    maxUsers: 1,
+    maxBranches: 1,
+    monthlyPrice: 0,
+    description: "7 kun bepul sinov · Faqat Omborxona va Tovarlar",
+    modules: ["/inventory", "/products", "/categories"],
+  },
   Start: {
     label: "Start",
-    maxUsers: 5,
+    maxUsers: 2,
+    maxBranches: 1,
     monthlyPrice: 200000,
-    description: "5 tagacha xodim · Ombor, Kirim va Sotuv",
+    description: "2 tagacha xodim · Ombor, Kirim va Sotuv",
     modules: [
       "/dashboard",
       "/inventory",
@@ -43,9 +53,10 @@ export const SAAS_PLANS: Record<
   },
   Pro: {
     label: "Pro",
-    maxUsers: 15,
+    maxUsers: 5,
+    maxBranches: 3,
     monthlyPrice: 350000,
-    description: "15 tagacha xodim · + Qarzdorlik va Hisobotlar",
+    description: "5 tagacha xodim · + Qarzdorlik va Hisobotlar",
     modules: [
       "/dashboard",
       "/inventory",
@@ -64,9 +75,10 @@ export const SAAS_PLANS: Record<
   },
   Business: {
     label: "Business",
-    maxUsers: 50,
+    maxUsers: 10,
+    maxBranches: 15,
     monthlyPrice: 600000,
-    description: "50 tagacha xodim · Barcha modullar + Audit jurnali",
+    description: "10 tagacha xodim · Barcha modullar + Audit jurnali",
     modules: [
       "/dashboard",
       "/inventory",

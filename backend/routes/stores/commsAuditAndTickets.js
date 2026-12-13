@@ -1,9 +1,14 @@
 import express from "express";
 import { isSupabaseConfigured, supabaseClient, readLocalDb, writeLocalDb } from "../../lib/db.js";
-import { validate, updateTicketSchema } from "../../lib/validators.js";
+import { validate, updateTicketSchema, updateDemoRequestSchema } from "../../lib/validators.js";
 import { authenticateToken, requireRole } from "../../middleware/auth.js";
 import { recordSaasAudit, toFeSaasAudit } from "../../lib/saasAudit.js";
 import { toFeTicket } from "../../lib/saasPlans.js";
+import {
+  deleteDemoRequest,
+  listDemoRequests,
+  updateDemoRequestStatus,
+} from "../../lib/demoRequests.js";
 
 const router = express.Router();
 
@@ -166,6 +171,46 @@ router.delete(
         action: "delete_ticket",
         summary: `Murojaat o'chirildi (${ticketId})`,
       });
+      return res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: error.message });
+    }
+  },
+);
+
+// VEB-SAYTDAN KELGAN DEMO ARIZALAR (SUPER ADMIN)
+router.get("/demo-requests", authenticateToken, requireRole("SuperAdmin"), async (_req, res) => {
+  try {
+    const result = await listDemoRequests();
+    return res.json(result);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.put(
+  "/demo-requests/:id",
+  authenticateToken,
+  requireRole("SuperAdmin"),
+  validate(updateDemoRequestSchema),
+  async (req, res) => {
+    try {
+      const updated = await updateDemoRequestStatus(req.params.id, req.body.status);
+      if (!updated) return res.status(404).json({ error: "Ariza topilmadi" });
+      return res.json(updated);
+    } catch (error) {
+      res.status(500).json({ error: error.message });
+    }
+  },
+);
+
+router.delete(
+  "/demo-requests/:id",
+  authenticateToken,
+  requireRole("SuperAdmin"),
+  async (req, res) => {
+    try {
+      await deleteDemoRequest(req.params.id);
       return res.json({ success: true });
     } catch (error) {
       res.status(500).json({ error: error.message });

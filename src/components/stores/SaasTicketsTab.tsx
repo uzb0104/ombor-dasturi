@@ -18,7 +18,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatDateTime } from "@/lib/constants";
-import type { SaasTicket, SaasTicketStatus } from "@/lib/types";
+import type { DemoRequest, DemoRequestStatus, SaasTicket, SaasTicketStatus } from "@/lib/types";
+import { SaasDemoRequestsCard } from "./SaasDemoRequestsCard";
 
 interface SaasTicketsTabProps {
   totalCount: number;
@@ -29,6 +30,10 @@ interface SaasTicketsTabProps {
   onTicketStatusFilterChange: (value: "all" | SaasTicketStatus) => void;
   onOpenReply: (tk: SaasTicket) => void;
   onDeleteTicket: (tk: SaasTicket) => void;
+  demoRequests: DemoRequest[];
+  demoTableMissing: boolean;
+  onUpdateDemoStatus: (req: DemoRequest, status: DemoRequestStatus) => void;
+  onDeleteDemoRequest: (req: DemoRequest) => void;
 }
 
 export function SaasTicketsTab({
@@ -40,9 +45,19 @@ export function SaasTicketsTab({
   onTicketStatusFilterChange,
   onOpenReply,
   onDeleteTicket,
+  demoRequests,
+  demoTableMissing,
+  onUpdateDemoStatus,
+  onDeleteDemoRequest,
 }: SaasTicketsTabProps) {
   return (
     <div className="space-y-4">
+      <SaasDemoRequestsCard
+        requests={demoRequests}
+        tableMissing={demoTableMissing}
+        onUpdateStatus={onUpdateDemoStatus}
+        onDelete={onDeleteDemoRequest}
+      />
       {ticketsTableMissing && (
         <Card className="p-4 border-amber-500/40 bg-amber-500/5">
           <div className="flex items-start gap-2.5 text-sm text-amber-700 dark:text-amber-300">

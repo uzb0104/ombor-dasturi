@@ -9,12 +9,13 @@ import {
   belongsToStore,
   getLocalStoreConstants,
 } from "../lib/tenant.js";
-import { validate, loginSchema, createTicketSchema } from "../lib/validators.js";
+import { validate, loginSchema, createTicketSchema, demoRequestSchema } from "../lib/validators.js";
 import { authenticateToken, requireRole } from "../middleware/auth.js";
 import { authLimiter } from "../middleware/rateLimiter.js";
 import { recordSaasAudit } from "../lib/saasAudit.js";
 import { getSaasPlans, toFeTicket } from "../lib/saasPlans.js";
 import { getPlatformContact, DEFAULT_PLATFORM_CONTACT } from "../lib/platformSettings.js";
+import { createDemoRequest } from "../lib/demoRequests.js";
 
 const router = express.Router();
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -168,13 +169,23 @@ router.get("/announcements", authenticateToken, async (req, res) => {
   }
 });
 
-// DO'KON ADMINI UCHUN MAVJUD TARIFLAR (YORDAM / TARIF OSHIRISH OYNASI UCHUN)
-router.get("/plans", authenticateToken, async (_req, res) => {
+// DO'KON ADMINI VA LANDING UCHUN MAVJUD TARIFLAR
+router.get("/plans", async (_req, res) => {
   try {
     const { plans } = await getSaasPlans();
     return res.json(plans);
   } catch {
     return res.json([]);
+  }
+});
+
+// VEB-SAYTDAN DEMO / ULANISH ARIZASI YUBORISH (OCHIQ)
+router.post("/demo-request", authLimiter, validate(demoRequestSchema), async (req, res) => {
+  try {
+    const created = await createDemoRequest(req.body);
+    return res.json({ success: true, request: created });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
   }
 });
 

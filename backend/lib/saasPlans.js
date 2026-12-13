@@ -2,12 +2,21 @@ import { isSupabaseConfigured, supabaseClient, readLocalDb, writeLocalDb } from 
 
 export const DEFAULT_SAAS_PLANS = [
   {
+    id: "Free",
+    label: "Bepul (7 kun)",
+    monthlyPrice: 0,
+    maxUsers: 1,
+    maxBranches: 1,
+    description: "7 kun bepul sinov · Faqat Omborxona va Tovarlar",
+    modules: ["/inventory", "/products", "/categories"],
+  },
+  {
     id: "Start",
     label: "Start",
     monthlyPrice: 200000,
-    maxUsers: 5,
+    maxUsers: 2,
     maxBranches: 1,
-    description: "5 tagacha xodim · Ombor, Kirim va Sotuv",
+    description: "2 tagacha xodim · Ombor, Kirim va Sotuv",
     modules: [
       "/dashboard",
       "/inventory",
@@ -22,9 +31,9 @@ export const DEFAULT_SAAS_PLANS = [
     id: "Pro",
     label: "Pro",
     monthlyPrice: 350000,
-    maxUsers: 15,
+    maxUsers: 5,
     maxBranches: 3,
-    description: "15 tagacha xodim · + Qarzdorlik va Hisobotlar",
+    description: "5 tagacha xodim · + Qarzdorlik va Hisobotlar",
     modules: [
       "/dashboard",
       "/inventory",
@@ -45,9 +54,9 @@ export const DEFAULT_SAAS_PLANS = [
     id: "Business",
     label: "Business",
     monthlyPrice: 600000,
-    maxUsers: 50,
+    maxUsers: 10,
     maxBranches: 15,
-    description: "50 tagacha xodim · Barcha modullar + Audit jurnali",
+    description: "10 tagacha xodim · Barcha modullar + Audit jurnali",
     modules: [
       "/dashboard",
       "/inventory",
@@ -68,14 +77,24 @@ export const DEFAULT_SAAS_PLANS = [
   },
 ];
 
+const PLAN_ORDER = { Free: 0, Start: 1, Pro: 2, Business: 3 };
+
+function sortAndEnsureFreePlan(list) {
+  const mapped = list.map(toFePlan);
+  if (!mapped.some((p) => p.id === "Free")) {
+    mapped.unshift(structuredClone(DEFAULT_SAAS_PLANS[0]));
+  }
+  return mapped.sort((a, b) => (PLAN_ORDER[a.id] ?? 99) - (PLAN_ORDER[b.id] ?? 99));
+}
+
 export function toFePlan(p) {
   if (!p) return null;
   return {
     id: p.id,
     label: p.label || p.id,
     monthlyPrice: Number(p.monthly_price ?? p.monthlyPrice ?? 0),
-    maxUsers: Number(p.max_users ?? p.maxUsers ?? 5),
-    maxBranches: Number(p.max_branches ?? p.maxBranches ?? 3),
+    maxUsers: Number(p.max_users ?? p.maxUsers ?? 2),
+    maxBranches: Number(p.max_branches ?? p.maxBranches ?? 1),
     description: p.description ?? "",
     modules: Array.isArray(p.modules) ? p.modules : [],
   };
@@ -98,9 +117,7 @@ export async function getSaasPlans() {
       if (!data || data.length === 0) {
         return { plans: DEFAULT_SAAS_PLANS };
       }
-      const order = { Start: 1, Pro: 2, Business: 3 };
-      const mapped = data.map(toFePlan).sort((a, b) => (order[a.id] || 99) - (order[b.id] || 99));
-      return { plans: mapped };
+      return { plans: sortAndEnsureFreePlan(data) };
     } catch {
       return { plans: DEFAULT_SAAS_PLANS };
     }
@@ -110,11 +127,7 @@ export async function getSaasPlans() {
       db.saas_plans = structuredClone(DEFAULT_SAAS_PLANS);
       writeLocalDb(db);
     }
-    const order = { Start: 1, Pro: 2, Business: 3 };
-    const mapped = db.saas_plans
-      .map(toFePlan)
-      .sort((a, b) => (order[a.id] || 99) - (order[b.id] || 99));
-    return { plans: mapped };
+    return { plans: sortAndEnsureFreePlan(db.saas_plans) };
   }
 }
 

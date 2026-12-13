@@ -56,7 +56,7 @@ export function SaasPlansTab({
         </Card>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
         {plans.map((p) => {
           const storeCount = stores.filter((s) => (s.plan || "Start") === p.id).length;
           return (
@@ -68,14 +68,23 @@ export function SaasPlansTab({
                     <p className="text-xs text-muted-foreground">{storeCount} ta do&apos;kon</p>
                   </div>
                   <Badge className="bg-primary/15 text-primary border-none text-xs px-2.5 py-0.5">
-                    {p.maxUsers === 0 ? "Cheksiz xodim" : `${p.maxUsers} xodim`} ·{" "}
-                    {p.maxBranches ?? 3} filial
+                    {p.maxUsers === 0 ? "Cheksiz xodim" : `${p.maxUsers} ta xodim`} ·{" "}
+                    {p.maxBranches ?? 1} ta filial
                   </Badge>
                 </div>
 
                 <p className="text-2xl font-extrabold text-foreground tabular-nums">
-                  {formatSom(p.monthlyPrice)}
-                  <span className="text-xs font-normal text-muted-foreground"> / oy</span>
+                  {p.monthlyPrice === 0 ? (
+                    <>
+                      <span className="text-emerald-600 dark:text-emerald-400">Bepul</span>
+                      <span className="text-xs font-normal text-muted-foreground"> / 7 kun</span>
+                    </>
+                  ) : (
+                    <>
+                      {formatSom(p.monthlyPrice)}
+                      <span className="text-xs font-normal text-muted-foreground"> / oy</span>
+                    </>
+                  )}
                 </p>
 
                 {p.description && (

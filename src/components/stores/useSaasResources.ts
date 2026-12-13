@@ -29,6 +29,7 @@ export function useSaasResources({ stores, loadStores, confirm }: UseSaasResourc
     void comms.loadAuditLogs();
     void billing.loadPlans();
     void comms.loadTickets();
+    void comms.loadDemoRequests();
   };
 
   return {

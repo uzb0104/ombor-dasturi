@@ -241,6 +241,10 @@ export function StoresManagementPage() {
             onTicketStatusFilterChange={saas.setTicketStatusFilter}
             onOpenReply={saas.openTicketReply}
             onDeleteTicket={(tk) => void saas.handleDeleteTicket(tk)}
+            demoRequests={saas.demoRequests}
+            demoTableMissing={saas.demoTableMissing}
+            onUpdateDemoStatus={(reqItem, st) => void saas.handleUpdateDemoStatus(reqItem, st)}
+            onDeleteDemoRequest={(reqItem) => void saas.handleDeleteDemoRequest(reqItem)}
           />
         </TabsContent>
 

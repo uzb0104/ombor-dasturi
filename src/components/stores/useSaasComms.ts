@@ -2,7 +2,14 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { storesApi } from "@/lib/api";
 import { formatApiError } from "@/lib/api-sync";
-import type { SaasAnnouncement, SaasAuditLog, SaasTicket, SaasTicketStatus } from "@/lib/types";
+import type {
+  DemoRequest,
+  DemoRequestStatus,
+  SaasAnnouncement,
+  SaasAuditLog,
+  SaasTicket,
+  SaasTicketStatus,
+} from "@/lib/types";
 import type { AnnouncementFormState } from "./stores-constants";
 
 interface UseSaasCommsOptions {
@@ -41,6 +48,9 @@ export function useSaasComms({ confirm }: UseSaasCommsOptions) {
   const [ticketReplyInput, setTicketReplyInput] = useState("");
   const [savingTicket, setSavingTicket] = useState(false);
 
+  const [demoRequests, setDemoRequests] = useState<DemoRequest[]>([]);
+  const [demoTableMissing, setDemoTableMissing] = useState(false);
+
   const loadAnnouncements = async () => {
     try {
       const res = await storesApi.getAnnouncements();
@@ -71,10 +81,21 @@ export function useSaasComms({ confirm }: UseSaasCommsOptions) {
     }
   };
 
+  const loadDemoRequests = async () => {
+    try {
+      const res = await storesApi.getDemoRequests();
+      setDemoRequests(res.requests || []);
+      setDemoTableMissing(Boolean(res.tableMissing));
+    } catch {
+      // silent fallback
+    }
+  };
+
   useEffect(() => {
     void loadAnnouncements();
     void loadAuditLogs();
     void loadTickets();
+    void loadDemoRequests();
   }, []);
 
   const openTicketsCount = useMemo(
@@ -239,10 +260,38 @@ export function useSaasComms({ confirm }: UseSaasCommsOptions) {
     }
   };
 
+  const handleUpdateDemoStatus = async (reqItem: DemoRequest, status: DemoRequestStatus) => {
+    try {
+      const updated = await storesApi.updateDemoRequestStatus(reqItem.id, status);
+      setDemoRequests((prev) => prev.map((x) => (x.id === reqItem.id ? updated : x)));
+      toast.success("Ariza holati yangilandi");
+    } catch (err) {
+      toast.error(formatApiError(err));
+    }
+  };
+
+  const handleDeleteDemoRequest = async (reqItem: DemoRequest) => {
+    const ok = await confirm({
+      title: "Arizani o'chirish",
+      description: `${reqItem.name} (${reqItem.phone}) arizasini o'chirasizmi?`,
+      destructive: true,
+      confirmText: "O'chirish",
+    });
+    if (!ok) return;
+    try {
+      await storesApi.deleteDemoRequest(reqItem.id);
+      setDemoRequests((prev) => prev.filter((x) => x.id !== reqItem.id));
+      toast.success("Ariza o'chirildi");
+    } catch (err) {
+      toast.error(formatApiError(err));
+    }
+  };
+
   return {
     loadAnnouncements,
     loadAuditLogs,
     loadTickets,
+    loadDemoRequests,
     announcements,
     announcementsTableMissing,
     annOpen,
@@ -281,5 +330,9 @@ export function useSaasComms({ confirm }: UseSaasCommsOptions) {
     openTicketReply,
     handleSaveTicket,
     handleDeleteTicket,
+    demoRequests,
+    demoTableMissing,
+    handleUpdateDemoStatus,
+    handleDeleteDemoRequest,
   };
 }

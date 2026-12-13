@@ -1,6 +1,9 @@
 import type {
   AppUser,
   AuditEntry,
+  DemoRequest,
+  DemoRequestStatus,
+  DemoRequestsResponse,
   Employee,
   Expense,
   PlatformContactResponse,
@@ -171,6 +174,16 @@ export const storesApi = {
     }),
   deleteTicket: (ticketId: string) =>
     request<{ success: boolean }>(`/api/stores/tickets/${ticketId}`, {
+      method: "DELETE",
+    }),
+  getDemoRequests: () => request<DemoRequestsResponse>("/api/stores/demo-requests"),
+  updateDemoRequestStatus: (id: string, status: DemoRequestStatus) =>
+    request<DemoRequest>(`/api/stores/demo-requests/${id}`, {
+      method: "PUT",
+      body: JSON.stringify({ status }),
+    }),
+  deleteDemoRequest: (id: string) =>
+    request<{ success: boolean }>(`/api/stores/demo-requests/${id}`, {
       method: "DELETE",
     }),
   getPlatformTelegram: () => request<TelegramPlatformInfo>("/api/stores/telegram-platform"),

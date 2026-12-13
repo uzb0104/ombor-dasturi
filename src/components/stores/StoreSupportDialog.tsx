@@ -223,22 +223,24 @@ export function StoreSupportDialog({
                   Mavjud tariflar (tanlash uchun bosing):
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  {plans.map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => selectTariffRequest(p)}
-                      className="rounded-lg border border-border bg-background/70 p-2.5 text-left hover:border-primary/60 transition cursor-pointer"
-                    >
-                      <div className="font-semibold text-xs">{p.label}</div>
-                      <div className="text-xs font-bold text-emerald-600 dark:text-emerald-400 mt-0.5 tabular-nums">
-                        {formatSom(p.monthlyPrice)}/oy
-                      </div>
-                      <div className="text-[10px] text-muted-foreground mt-0.5">
-                        {p.maxUsers > 0 ? `Max ${p.maxUsers} xodim` : "Cheksiz xodim"}
-                      </div>
-                    </button>
-                  ))}
+                  {plans
+                    .filter((p) => p.monthlyPrice > 0)
+                    .map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => selectTariffRequest(p)}
+                        className="rounded-lg border border-border bg-background/70 p-2.5 text-left hover:border-primary/60 transition cursor-pointer"
+                      >
+                        <div className="font-semibold text-xs">{p.label}</div>
+                        <div className="text-xs font-bold text-emerald-600 dark:text-emerald-400 mt-0.5 tabular-nums">
+                          {formatSom(p.monthlyPrice)}/oy
+                        </div>
+                        <div className="text-[10px] text-muted-foreground mt-0.5">
+                          {p.maxUsers > 0 ? `${p.maxUsers} ta xodim` : "Cheksiz xodim"}
+                        </div>
+                      </button>
+                    ))}
                 </div>
               </div>
             )}

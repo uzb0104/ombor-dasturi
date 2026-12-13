@@ -28,6 +28,7 @@ const { mockDb } = vi.hoisted(() => ({
     store_constants: {},
     store_settings: {},
     saas_platform_settings: null,
+    saas_demo_requests: [],
   },
 }));
 
@@ -974,5 +975,43 @@ describe("SaaS multi-tenant isolation & SuperAdmin management", () => {
     expect(publicPlatRes.status).toBe(200);
     expect(publicPlatRes.body.supportTelegram).toBe("@omborx_support");
     expect(publicPlatRes.body.paymentCardHolder).toBe("ABBOSOV A.");
+
+    // 21. Public landing endpoints: plans + demo request submission & SuperAdmin management
+    const publicPlansRes = await request(app).get("/api/auth/plans");
+    expect(publicPlansRes.status).toBe(200);
+    expect(Array.isArray(publicPlansRes.body)).toBe(true);
+    expect(publicPlansRes.body.length).toBeGreaterThanOrEqual(3);
+
+    const demoSubmitRes = await request(app).post("/api/auth/demo-request").send({
+      name: "Jasur",
+      phone: "+998 91 777 88 99",
+      storeName: "Chilonzor Zapchast",
+      branchesCount: 2,
+      plan: "Pro",
+      note: "Sinab ko'rmoqchimiz",
+    });
+    expect(demoSubmitRes.status).toBe(200);
+    expect(demoSubmitRes.body.success).toBe(true);
+    const demoId = demoSubmitRes.body.request.id;
+
+    const storeDemoForbidden = await request(app)
+      .get("/api/stores/demo-requests")
+      .set("Authorization", `Bearer ${token1}`);
+    expect(storeDemoForbidden.status).toBe(403);
+
+    const superDemoList = await request(app)
+      .get("/api/stores/demo-requests")
+      .set("Authorization", `Bearer ${superToken}`);
+    expect(superDemoList.status).toBe(200);
+    expect(superDemoList.body.requests.some((r) => r.id === demoId && r.status === "Yangi")).toBe(
+      true,
+    );
+
+    const demoUpdate = await request(app)
+      .put(`/api/stores/demo-requests/${demoId}`)
+      .set("Authorization", `Bearer ${superToken}`)
+      .send({ status: "Bog'lanildi" });
+    expect(demoUpdate.status).toBe(200);
+    expect(demoUpdate.body.status).toBe("Bog'lanildi");
   });
 });

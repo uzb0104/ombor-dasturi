@@ -196,7 +196,7 @@ export function StoreSupportContactTab({
           <div className="text-xs font-semibold text-foreground">
             Obuna tariflari (so&apos;rov yuborish uchun bosing):
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {plans.map((p) => (
               <button
                 key={p.id}
@@ -206,12 +206,21 @@ export function StoreSupportContactTab({
               >
                 <div className="font-semibold text-xs">{p.label}</div>
                 <div className="text-sm font-bold text-emerald-600 dark:text-emerald-400 mt-0.5 tabular-nums">
-                  {formatSom(p.monthlyPrice)}
-                  <span className="text-[10px] font-normal text-muted-foreground">/oy</span>
+                  {p.monthlyPrice === 0 ? (
+                    <>
+                      Bepul{" "}
+                      <span className="text-[10px] font-normal text-muted-foreground">/ 7 kun</span>
+                    </>
+                  ) : (
+                    <>
+                      {formatSom(p.monthlyPrice)}
+                      <span className="text-[10px] font-normal text-muted-foreground">/oy</span>
+                    </>
+                  )}
                 </div>
                 <div className="text-[10px] text-muted-foreground mt-1">
-                  {p.maxUsers > 0 ? `Max ${p.maxUsers} xodim` : "Cheksiz xodim"} ·{" "}
-                  {p.maxBranches ?? 3} filial
+                  {p.maxUsers > 0 ? `${p.maxUsers} ta xodim` : "Cheksiz xodim"} ·{" "}
+                  {p.maxBranches ?? 1} ta filial
                 </div>
               </button>
             ))}

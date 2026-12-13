@@ -282,6 +282,25 @@ export type PlatformContactResponse = {
   tableMissing?: boolean;
 };
 
+export type DemoRequestStatus = "Yangi" | "Bog'lanildi" | "Ulandi";
+
+export type DemoRequest = {
+  id: string;
+  name: string;
+  phone: string;
+  storeName: string;
+  branchesCount: number;
+  plan: string;
+  note: string;
+  status: DemoRequestStatus;
+  createdAt: string;
+};
+
+export type DemoRequestsResponse = {
+  requests: DemoRequest[];
+  tableMissing?: boolean;
+};
+
 export type AppUser = {
   id: string;
   name: string;

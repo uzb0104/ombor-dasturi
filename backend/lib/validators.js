@@ -376,3 +376,16 @@ export const platformContactSchema = z.object({
   paymentBankName: z.string().trim().max(120).optional().default(""),
   paymentNote: z.string().trim().max(1000).optional().default(""),
 });
+
+export const demoRequestSchema = z.object({
+  name: z.string().trim().min(2, "Ism kamida 2 ta belgidan iborat bo'lishi kerak").max(255),
+  phone: z.string().trim().min(7, "Telefon raqam to'g'ri kiritilishi kerak").max(60),
+  storeName: z.string().trim().max(255).optional().default(""),
+  branchesCount: z.coerce.number().int().min(1).max(200).optional().default(1),
+  plan: z.string().trim().max(50).optional().default("Pro"),
+  note: z.string().trim().max(1000).optional().default(""),
+});
+
+export const updateDemoRequestSchema = z.object({
+  status: z.enum(["Yangi", "Bog'lanildi", "Ulandi"]),
+});

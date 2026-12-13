@@ -2,6 +2,7 @@
 // Token, X-Store-Id, umumiy fetch wrapper va Auth endpointlari.
 
 import type {
+  DemoRequest,
   PlatformContactSettings,
   SaasAnnouncement,
   SaasPlanConfig,
@@ -168,6 +169,20 @@ export async function apiGetAuthPlans() {
 
 export async function apiGetPlatformContact() {
   return request<PlatformContactSettings>("/api/auth/platform-contact");
+}
+
+export async function apiSubmitDemoRequest(payload: {
+  name: string;
+  phone: string;
+  storeName?: string;
+  branchesCount?: number;
+  plan?: string;
+  note?: string;
+}) {
+  return request<{ success: boolean; request: DemoRequest }>("/api/auth/demo-request", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
 }
 
 export async function apiGetStoreTickets() {
