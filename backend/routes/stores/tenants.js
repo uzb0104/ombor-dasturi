@@ -7,8 +7,10 @@ import {
   fetchAllSupabaseRows,
 } from "../../lib/db.js";
 import {
+  DEFAULT_STORE_BRANCHES,
   DEFAULT_STORE_ID,
   belongsToStore,
+  getLocalStoreConstants,
   toFeStore,
   clearStoreMetaCache,
 } from "../../lib/tenant.js";
@@ -23,7 +25,7 @@ router.get("/", authenticateToken, requireRole("SuperAdmin"), async (_req, res) 
   const currentMonth = new Date().toISOString().slice(0, 7);
   try {
     if (isSupabaseConfigured) {
-      const [storesRes, usersRes, prodsRes, salesRes, payRes] = await Promise.all([
+      const [storesRes, usersRes, prodsRes, salesRes, payRes, branchesRes] = await Promise.all([
         fetchAllSupabaseRows((from, to) =>
           supabaseClient
             .from("stores")
@@ -47,6 +49,9 @@ router.get("/", authenticateToken, requireRole("SuperAdmin"), async (_req, res) 
             .order("paid_at", { ascending: false })
             .range(from, to),
         ),
+        fetchAllSupabaseRows((from, to) =>
+          supabaseClient.from("branches").select("store_id, name").range(from, to),
+        ),
       ]);
       if (storesRes.error) throw storesRes.error;
 
@@ -54,6 +59,8 @@ router.get("/", authenticateToken, requireRole("SuperAdmin"), async (_req, res) 
       const prods = prodsRes.data || [];
       const sales = salesRes.data || [];
       const payments = !payRes.error && Array.isArray(payRes.data) ? payRes.data : [];
+      const branches =
+        !branchesRes.error && Array.isArray(branchesRes.data) ? branchesRes.data : [];
 
       const enriched = (storesRes.data || []).map((s) => {
         const sid = s.id;
@@ -66,11 +73,15 @@ router.get("/", authenticateToken, requireRole("SuperAdmin"), async (_req, res) 
         const paidThisMonth = storePayments.some(
           (p) => String(p.paid_at || "").slice(0, 7) === currentMonth,
         );
+        const storeBranchCount = branches.filter(
+          (b) => (b.store_id || DEFAULT_STORE_ID) === sid,
+        ).length;
         return {
           ...toFeStore(s),
           usersCount: users.filter(
             (u) => u.role !== "SuperAdmin" && (u.store_id || DEFAULT_STORE_ID) === sid,
           ).length,
+          branchesCount: storeBranchCount,
           productsCount: prods.filter((p) => (p.store_id || DEFAULT_STORE_ID) === sid).length,
           salesCount: storeSales.length,
           totalSalesAmount: storeSales.reduce((acc, x) => acc + Number(x.total || 0), 0),
@@ -106,6 +117,7 @@ router.get("/", authenticateToken, requireRole("SuperAdmin"), async (_req, res) 
       return {
         ...toFeStore(s),
         usersCount: users.filter((u) => u.role !== "SuperAdmin" && belongsToStore(u, sid)).length,
+        branchesCount: getLocalStoreConstants(db, "branches", sid, DEFAULT_STORE_BRANCHES).length,
         productsCount: prods.filter((p) => belongsToStore(p, sid)).length,
         salesCount: storeSales.length,
         totalSalesAmount: storeSales.reduce((acc, x) => acc + Number(x.total || 0), 0),
@@ -128,11 +140,11 @@ router.get("/:id/details", authenticateToken, requireRole("SuperAdmin"), async (
   const { id } = req.params;
   try {
     if (isSupabaseConfigured) {
-      const [storeRes, usersRes, prodsRes, salesRes] = await Promise.all([
+      const [storeRes, usersRes, prodsRes, salesRes, branchesRes] = await Promise.all([
         supabaseClient.from("stores").select("*").eq("id", id).maybeSingle(),
         supabaseClient
           .from("app_users")
-          .select("id, name, email, role, active, store_id")
+          .select("id, name, email, role, active, store_id, branch")
           .eq("store_id", id)
           .neq("role", "SuperAdmin")
           .order("name", { ascending: true }),
@@ -142,6 +154,7 @@ router.get("/:id/details", authenticateToken, requireRole("SuperAdmin"), async (
           .select("id, total, date")
           .eq("store_id", id)
           .order("date", { ascending: false }),
+        supabaseClient.from("branches").select("name").eq("store_id", id),
       ]);
       if (storeRes.error) throw storeRes.error;
       if (!storeRes.data) return res.status(404).json({ error: "Do'kon topilmadi" });
@@ -152,12 +165,16 @@ router.get("/:id/details", authenticateToken, requireRole("SuperAdmin"), async (
         email: u.email,
         role: u.role,
         active: u.active !== false,
+        branch: u.branch || null,
       }));
       const sales = salesRes.data || [];
+      const branches = (branchesRes.data || []).map((b) => b.name);
 
       return res.json({
         ...toFeStore(storeRes.data),
         usersCount: users.length,
+        branchesCount: branches.length,
+        branches,
         productsCount: (prodsRes.data || []).length,
         salesCount: sales.length,
         totalSalesAmount: sales.reduce((acc, x) => acc + Number(x.total || 0), 0),
@@ -178,8 +195,10 @@ router.get("/:id/details", authenticateToken, requireRole("SuperAdmin"), async (
         email: u.email,
         role: u.role,
         active: u.active !== false,
+        branch: u.branch || null,
       }));
     const prods = (db.products || []).filter((p) => belongsToStore(p, id));
+    const branches = getLocalStoreConstants(db, "branches", id, DEFAULT_STORE_BRANCHES);
     const sales = (db.sales || [])
       .filter((x) => belongsToStore(x, id))
       .sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
@@ -187,6 +206,8 @@ router.get("/:id/details", authenticateToken, requireRole("SuperAdmin"), async (
     return res.json({
       ...toFeStore(found),
       usersCount: users.length,
+      branchesCount: branches.length,
+      branches,
       productsCount: prods.length,
       salesCount: sales.length,
       totalSalesAmount: sales.reduce((acc, x) => acc + Number(x.total || 0), 0),

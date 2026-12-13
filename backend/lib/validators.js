@@ -52,6 +52,7 @@ export const customerSchema = z.object({
   vehicle: z.string().nullable().optional(),
   totalPurchases: z.number().nonnegative().optional().default(0),
   debt: z.number().optional().default(0),
+  branch: z.string().trim().nullable().optional(),
 });
 
 export const supplierSchema = z.object({
@@ -101,6 +102,7 @@ export const incomingSchema = z.object({
   invoice: z.string().optional().default(""),
   region: z.string().nullable().optional(),
   status: z.enum(["pending", "applied"]).optional(),
+  branch: z.string().trim().nullable().optional(),
 });
 
 export const saleItemSchema = z.object({
@@ -124,6 +126,7 @@ export const saleSchema = z.object({
   total: z.number().nonnegative("Jami summa 0 dan kam bo'lmasligi kerak"),
   profit: z.number().default(0),
   paid: z.number().nonnegative().optional().default(0),
+  branch: z.string().trim().nullable().optional(),
   items: z.array(saleItemSchema).min(1, "Kamida bitta tovar sotilishi kerak"),
 });
 
@@ -136,6 +139,7 @@ export const expenseSchema = z.object({
   category: z.string().min(1, "Kategoriya kiritilishi shart"),
   amount: z.number().positive("Xarajat miqdori musbat bo'lishi shart"),
   note: z.string().optional().default(""),
+  branch: z.string().trim().nullable().optional(),
 });
 
 export const debtPaymentSchema = z.object({
@@ -150,6 +154,7 @@ export const debtPaymentSchema = z.object({
   amount: z.number().positive("To'lov miqdori musbat bo'lishi shart"),
   paymentMethod: z.enum(["Naqd", "Karta", "O'tkazma"]),
   note: z.string().optional().default(""),
+  branch: z.string().trim().nullable().optional(),
 });
 
 export const userSchema = z.object({
@@ -162,6 +167,7 @@ export const userSchema = z.object({
   permissions: z.array(z.string()).optional().default([]),
   active: z.boolean().default(true),
   storeId: z.string().nullable().optional(),
+  branch: z.string().trim().nullable().optional(),
 });
 
 export const settingsSchema = z.object({
@@ -196,6 +202,7 @@ export const createStoreSchema = z.object({
   address: z.string().optional().default(""),
   active: z.boolean().optional().default(true),
   maxUsers: z.number().int().min(0).max(1000).optional().default(10),
+  maxBranches: z.number().int().min(1).max(200).optional().default(3),
   expiresAt: z.string().nullable().optional(),
   plan: z.string().optional().default("Start"),
   allowedModules: z.array(z.string()).nullable().optional().default(null),
@@ -212,6 +219,7 @@ export const updateStoreSchema = z.object({
   address: z.string().optional(),
   active: z.boolean().optional(),
   maxUsers: z.number().int().min(0).max(1000).optional(),
+  maxBranches: z.number().int().min(1).max(200).optional(),
   expiresAt: z.string().nullable().optional(),
   plan: z.string().optional(),
   allowedModules: z.array(z.string()).nullable().optional(),
@@ -259,6 +267,7 @@ export const updateSaasPlanSchema = z.object({
   label: z.string().min(1).optional(),
   monthlyPrice: z.number().nonnegative("Narx 0 dan kam bo'lmasligi kerak"),
   maxUsers: z.number().int().min(0).max(1000),
+  maxBranches: z.number().int().min(1).max(200).optional().default(3),
   description: z.string().optional().default(""),
   modules: z.array(z.string()).default([]),
 });
@@ -356,4 +365,14 @@ export const openShiftSchema = z.object({
 export const closeShiftSchema = z.object({
   actualCash: z.coerce.number().min(0, "Haqiqiy naqd pul manfiy bo'lishi mumkin emas"),
   note: z.string().optional().default(""),
+});
+
+export const platformContactSchema = z.object({
+  supportPhone: z.string().trim().max(60).optional().default(""),
+  supportTelegram: z.string().trim().max(120).optional().default(""),
+  workingHours: z.string().trim().max(120).optional().default(""),
+  paymentCardNumber: z.string().trim().max(60).optional().default(""),
+  paymentCardHolder: z.string().trim().max(120).optional().default(""),
+  paymentBankName: z.string().trim().max(120).optional().default(""),
+  paymentNote: z.string().trim().max(1000).optional().default(""),
 });

@@ -9,6 +9,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { formatSom } from "@/lib/constants";
+import { getProductBranchQty } from "@/lib/branch-stock";
 import {
   Wallet,
   TrendingUp,
@@ -26,7 +27,9 @@ export function DashboardPage() {
   const t = useT();
   const { lang } = useLang();
   const {
-    products,
+    products: rawProducts,
+    branches,
+    activeBranch,
     sales,
     expenses,
     employees,
@@ -39,6 +42,17 @@ export function DashboardPage() {
     usdRate,
     usdRateMode,
   } = useStore();
+
+  const products = useMemo(
+    () =>
+      activeBranch === "all"
+        ? rawProducts
+        : rawProducts.map((p) => ({
+            ...p,
+            quantity: getProductBranchQty(p, activeBranch, branches),
+          })),
+    [rawProducts, activeBranch, branches],
+  );
   const [detail, setDetail] = useState<DetailKind>(null);
 
   const filtered = useMemo(() => {

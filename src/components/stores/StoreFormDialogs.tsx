@@ -101,7 +101,7 @@ export function CreateStoreDialog({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 rounded-xl bg-muted/40 dark:bg-background/40 border border-border">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-muted/40 dark:bg-background/40 border border-border">
             <div>
               <Label className="text-xs">Tarif</Label>
               <Select
@@ -112,6 +112,7 @@ export function CreateStoreDialog({
                     ...form,
                     plan: v,
                     maxUsers: preset ? preset.maxUsers : form.maxUsers,
+                    maxBranches: preset?.maxBranches ?? form.maxBranches,
                     allowedModules: preset ? [...preset.modules] : form.allowedModules,
                   });
                 }}
@@ -130,6 +131,15 @@ export function CreateStoreDialog({
               </Select>
             </div>
             <div>
+              <Label className="text-xs">Obuna tugash sanasi</Label>
+              <Input
+                type="date"
+                value={form.expiresAt}
+                onChange={(e) => onChange({ ...form, expiresAt: e.target.value })}
+                className="mt-1 h-9"
+              />
+            </div>
+            <div>
               <Label className="text-xs">Max xodimlar (0 = ∞)</Label>
               <Input
                 type="number"
@@ -140,11 +150,12 @@ export function CreateStoreDialog({
               />
             </div>
             <div>
-              <Label className="text-xs">Obuna tugash sanasi</Label>
+              <Label className="text-xs">Max filiallar</Label>
               <Input
-                type="date"
-                value={form.expiresAt}
-                onChange={(e) => onChange({ ...form, expiresAt: e.target.value })}
+                type="number"
+                min={1}
+                value={form.maxBranches}
+                onChange={(e) => onChange({ ...form, maxBranches: Number(e.target.value) || 1 })}
                 className="mt-1 h-9"
               />
             </div>
@@ -282,7 +293,7 @@ export function EditStoreDialog({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 rounded-xl bg-muted/40 dark:bg-background/40 border border-border">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-muted/40 dark:bg-background/40 border border-border">
             <div>
               <Label className="text-xs">Tarif</Label>
               <Select
@@ -293,6 +304,7 @@ export function EditStoreDialog({
                     ...form,
                     plan: v,
                     maxUsers: preset ? preset.maxUsers : form.maxUsers,
+                    maxBranches: preset?.maxBranches ?? form.maxBranches,
                     allowedModules: preset ? [...preset.modules] : form.allowedModules,
                   });
                 }}
@@ -311,6 +323,15 @@ export function EditStoreDialog({
               </Select>
             </div>
             <div>
+              <Label className="text-xs">Tugash sanasi</Label>
+              <Input
+                type="date"
+                value={form.expiresAt}
+                onChange={(e) => onChange({ ...form, expiresAt: e.target.value })}
+                className="mt-1 h-9"
+              />
+            </div>
+            <div>
               <Label className="text-xs">Max xodimlar (0 = ∞)</Label>
               <Input
                 type="number"
@@ -321,11 +342,12 @@ export function EditStoreDialog({
               />
             </div>
             <div>
-              <Label className="text-xs">Tugash sanasi</Label>
+              <Label className="text-xs">Max filiallar</Label>
               <Input
-                type="date"
-                value={form.expiresAt}
-                onChange={(e) => onChange({ ...form, expiresAt: e.target.value })}
+                type="number"
+                min={1}
+                value={form.maxBranches}
+                onChange={(e) => onChange({ ...form, maxBranches: Number(e.target.value) || 1 })}
                 className="mt-1 h-9"
               />
             </div>

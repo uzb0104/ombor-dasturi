@@ -1,23 +1,13 @@
-import {
-  Ban,
-  Banknote,
-  CheckCircle2,
-  CreditCard,
-  FileClock,
-  LifeBuoy,
-  Megaphone,
-  Plus,
-  SlidersHorizontal,
-  Store,
-  Users,
-} from "lucide-react";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
+import { Ban, Banknote, CheckCircle2, Megaphone, Plus, Store, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { PageHeader, StatCard } from "@/components/ui-kit";
 import { useConfirm } from "@/lib/ui-hooks";
 import { formatSom } from "@/lib/constants";
 import { useT } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
+import type { StoresTab } from "@/routes/_app.stores";
 import { StoreListTab } from "./StoreListTab";
 import { SaasPaymentsTab } from "./SaasPaymentsTab";
 import { SaasAnnouncementsTab } from "./SaasAnnouncementsTab";
@@ -35,8 +25,41 @@ import {
 import { useSaasResources } from "./useSaasResources";
 import { useStoreCrud } from "./useStoreCrud";
 
+const TAB_META: Record<StoresTab, { title: string; subtitle: string }> = {
+  stores: {
+    title: "Do'konlar boshqaruvi (SaaS)",
+    subtitle: "Barcha ulangan do'konlar, obuna muddati, filiallar va xodimlar nazorati",
+  },
+  payments: {
+    title: "Obuna to'lovlari",
+    subtitle: "Do'konlardan tushgan oylik to'lovlar tarixi va tushum statistikasi",
+  },
+  announcements: {
+    title: "E'lonlar",
+    subtitle: "Barcha yoki tanlangan do'konlarga tizim xabarlari va e'lonlar yuborish",
+  },
+  audit: {
+    title: "SaaS Audit jurnali",
+    subtitle: "Super Admin panelida amalga oshirilgan barcha harakatlar tarixi",
+  },
+  tickets: {
+    title: "Murojaatlar (Yordam)",
+    subtitle: "Do'kon adminlaridan kelgan savollar, xatoliklar va tarif so'rovlari",
+  },
+  plans: {
+    title: "Tariflar va Telegram bot",
+    subtitle: "Start / Pro / Business tarif narxlari, limitlari va umumiy platforma boti",
+  },
+};
+
 export function StoresManagementPage() {
   const t = useT();
+  const navigate = useNavigate();
+  const rawTab = useRouterState({
+    select: (s) => (s.location.search as { tab?: string } | undefined)?.tab,
+  });
+  const activeTab: StoresTab = rawTab && rawTab in TAB_META ? (rawTab as StoresTab) : "stores";
+  const pageMeta = TAB_META[activeTab];
   const {
     stores,
     loadStores,
@@ -66,8 +89,8 @@ export function StoresManagementPage() {
       {confirmNode}
       <PageHeader
         showBack={false}
-        title="Do'konlar boshqaruvi (SaaS)"
-        subtitle="Barcha ulangan do'konlar, obuna muddati, to'lovlar va xodimlar nazorati"
+        title={pageMeta.title}
+        subtitle={pageMeta.subtitle}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" size="sm" onClick={saas.refreshAll}>
@@ -100,77 +123,56 @@ export function StoresManagementPage() {
         }
       />
 
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
-        <StatCard
-          label="Jami do'konlar"
-          value={`${crud.stats.total} ta`}
-          hint="Tizimga ulangan bizneslar"
-          icon={Store}
-          accent="primary"
-        />
-        <StatCard
-          label="Faol do'konlar"
-          value={`${crud.stats.active} ta`}
-          hint="Ishlayotgan obunalar"
-          icon={CheckCircle2}
-          accent="success"
-        />
-        <StatCard
-          label="Blok / Muddati tugagan"
-          value={`${crud.stats.blocked + crud.stats.expired} ta`}
-          hint={`${crud.stats.blocked} blok · ${crud.stats.expired} tugagan`}
-          icon={Ban}
-          accent={crud.stats.blocked + crud.stats.expired > 0 ? "destructive" : "info"}
-        />
-        <StatCard
-          label="Jami xodimlar"
-          value={`${crud.stats.totalUsers} nafar`}
-          hint="Barcha do'konlar bo'yicha"
-          icon={Users}
-          accent="info"
-        />
-        <StatCard
-          label="Shu oylik tushum"
-          value={formatSom(saas.paymentsSummary.thisMonthAmount)}
-          hint={`Jami: ${formatSom(saas.paymentsSummary.totalAmount)}`}
-          icon={Banknote}
-          accent="success"
-        />
-      </div>
+      {activeTab === "stores" && (
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
+          <StatCard
+            label="Jami do'konlar"
+            value={`${crud.stats.total} ta`}
+            hint="Tizimga ulangan bizneslar"
+            icon={Store}
+            accent="primary"
+          />
+          <StatCard
+            label="Faol do'konlar"
+            value={`${crud.stats.active} ta`}
+            hint="Ishlayotgan obunalar"
+            icon={CheckCircle2}
+            accent="success"
+          />
+          <StatCard
+            label="Blok / Muddati tugagan"
+            value={`${crud.stats.blocked + crud.stats.expired} ta`}
+            hint={`${crud.stats.blocked} blok · ${crud.stats.expired} tugagan`}
+            icon={Ban}
+            accent={crud.stats.blocked + crud.stats.expired > 0 ? "destructive" : "info"}
+          />
+          <StatCard
+            label="Jami xodimlar"
+            value={`${crud.stats.totalUsers} nafar`}
+            hint="Barcha do'konlar bo'yicha"
+            icon={Users}
+            accent="info"
+          />
+          <StatCard
+            label="Shu oylik tushum"
+            value={formatSom(saas.paymentsSummary.thisMonthAmount)}
+            hint={`Jami: ${formatSom(saas.paymentsSummary.totalAmount)}`}
+            icon={Banknote}
+            accent="success"
+          />
+        </div>
+      )}
 
-      <Tabs defaultValue="stores" className="space-y-4">
-        <TabsList className="flex flex-wrap h-auto">
-          <TabsTrigger value="stores" className="gap-1.5">
-            <Store className="h-4 w-4" />
-            Do&apos;konlar ({stores.length})
-          </TabsTrigger>
-          <TabsTrigger value="payments" className="gap-1.5">
-            <CreditCard className="h-4 w-4 text-emerald-500" />
-            Obuna to&apos;lovlari ({saas.payments.length})
-          </TabsTrigger>
-          <TabsTrigger value="announcements" className="gap-1.5">
-            <Megaphone className="h-4 w-4 text-primary" />
-            E&apos;lonlar ({saas.announcements.length})
-          </TabsTrigger>
-          <TabsTrigger value="audit" className="gap-1.5">
-            <FileClock className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-            SaaS Audit ({saas.auditLogs.length})
-          </TabsTrigger>
-          <TabsTrigger value="tickets" className="gap-1.5">
-            <LifeBuoy className="h-4 w-4 text-sky-600 dark:text-sky-400" />
-            Murojaatlar ({saas.tickets.length})
-            {saas.openTicketsCount > 0 && (
-              <span className="ml-0.5 rounded-full bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
-                {saas.openTicketsCount}
-              </span>
-            )}
-          </TabsTrigger>
-          <TabsTrigger value="plans" className="gap-1.5">
-            <SlidersHorizontal className="h-4 w-4 text-violet-600 dark:text-violet-400" />
-            Tariflar
-          </TabsTrigger>
-        </TabsList>
-
+      <Tabs
+        value={activeTab}
+        onValueChange={(next) =>
+          void navigate({
+            to: "/stores",
+            search: next === "stores" ? {} : { tab: next as StoresTab },
+          })
+        }
+        className="space-y-4"
+      >
         <TabsContent value="stores">
           <StoreListTab
             stores={stores}

@@ -1,5 +1,5 @@
 import express from "express";
-import { getStoreId } from "../lib/tenant.js";
+import { getRequestBranch, getStoreId, getUserBranch } from "../lib/tenant.js";
 import { validate, createStockCheckSchema } from "../lib/validators.js";
 import { authenticateToken, requirePermission } from "../middleware/auth.js";
 import {
@@ -13,7 +13,7 @@ const router = express.Router();
 
 router.get("/", authenticateToken, requirePermission("/inventory-check"), async (req, res) => {
   try {
-    const result = await listStockChecks(getStoreId(req));
+    const result = await listStockChecks(getStoreId(req), getRequestBranch(req));
     return res.json(result);
   } catch (error) {
     return res.status(500).json({ error: error.message });
@@ -27,7 +27,12 @@ router.post(
   validate(createStockCheckSchema),
   async (req, res) => {
     try {
-      const result = await createStockCheckDoc(getStoreId(req), req.user, req.body);
+      const result = await createStockCheckDoc(
+        getStoreId(req),
+        req.user,
+        req.body,
+        getUserBranch(req),
+      );
       if (result.error) return res.status(result.status).json({ error: result.error });
       return res.json(result.data);
     } catch (error) {
@@ -42,7 +47,12 @@ router.post(
   requirePermission("/inventory-check"),
   async (req, res) => {
     try {
-      const result = await confirmStockCheckDoc(getStoreId(req), req.user, req.params.id);
+      const result = await confirmStockCheckDoc(
+        getStoreId(req),
+        req.user,
+        req.params.id,
+        getUserBranch(req),
+      );
       if (result.error) return res.status(result.status).json({ error: result.error });
       return res.json(result.data);
     } catch (error) {
@@ -57,7 +67,7 @@ router.delete(
   requirePermission("/inventory-check"),
   async (req, res) => {
     try {
-      const result = await deleteStockCheckDoc(getStoreId(req), req.params.id);
+      const result = await deleteStockCheckDoc(getStoreId(req), req.params.id, getUserBranch(req));
       if (result.error) return res.status(result.status).json({ error: result.error });
       return res.json(result.data);
     } catch (error) {

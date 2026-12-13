@@ -6,6 +6,7 @@ export const DEFAULT_SAAS_PLANS = [
     label: "Start",
     monthlyPrice: 200000,
     maxUsers: 5,
+    maxBranches: 1,
     description: "5 tagacha xodim · Ombor, Kirim va Sotuv",
     modules: [
       "/dashboard",
@@ -22,6 +23,7 @@ export const DEFAULT_SAAS_PLANS = [
     label: "Pro",
     monthlyPrice: 350000,
     maxUsers: 15,
+    maxBranches: 3,
     description: "15 tagacha xodim · + Qarzdorlik va Hisobotlar",
     modules: [
       "/dashboard",
@@ -44,6 +46,7 @@ export const DEFAULT_SAAS_PLANS = [
     label: "Business",
     monthlyPrice: 600000,
     maxUsers: 50,
+    maxBranches: 15,
     description: "50 tagacha xodim · Barcha modullar + Audit jurnali",
     modules: [
       "/dashboard",
@@ -72,6 +75,7 @@ export function toFePlan(p) {
     label: p.label || p.id,
     monthlyPrice: Number(p.monthly_price ?? p.monthlyPrice ?? 0),
     maxUsers: Number(p.max_users ?? p.maxUsers ?? 5),
+    maxBranches: Number(p.max_branches ?? p.maxBranches ?? 3),
     description: p.description ?? "",
     modules: Array.isArray(p.modules) ? p.modules : [],
   };

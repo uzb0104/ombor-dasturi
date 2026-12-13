@@ -5,10 +5,28 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card } from "@/components/ui/card";
-import { BarChart3, Car, Eye, EyeOff, Loader2, Send, Warehouse } from "lucide-react";
-import { useState } from "react";
+import {
+  AlertTriangle,
+  BarChart3,
+  Car,
+  CreditCard,
+  Eye,
+  EyeOff,
+  Loader2,
+  Phone,
+  Send,
+  Warehouse,
+} from "lucide-react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useT } from "@/lib/i18n";
+import { apiGetPlatformContact } from "@/lib/api";
+import {
+  formatTelegramDisplay,
+  normalizeTelegramHref,
+  normalizeTelHref,
+} from "@/lib/platform-contact";
+import type { PlatformContactSettings } from "@/lib/types";
 
 export const Route = createFileRoute("/login")({ component: LoginPage });
 
@@ -21,10 +39,25 @@ function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(true);
   const [loading, setLoading] = useState(false);
+  const [blockedError, setBlockedError] = useState<string | null>(null);
+  const [platformContact, setPlatformContact] = useState<PlatformContactSettings | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    apiGetPlatformContact()
+      .then((res) => {
+        if (active && res) setPlatformContact(res);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    setBlockedError(null);
     try {
       const ok = await login(email, password, remember);
       if (ok) {
@@ -52,6 +85,7 @@ function LoginPage() {
           : "";
 
       if (status === 403 && message) {
+        setBlockedError(message);
         toast.error(message, { duration: 6000 });
       } else if (!status || message.includes("fetch")) {
         toast.error("Server yuklanmoqda. Iltimos, 10-15 soniya kutib qayta urinib ko'ring.", {
@@ -166,6 +200,56 @@ function LoginPage() {
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : t("login.submit")}
             </Button>
           </form>
+
+          {blockedError && (
+            <div className="mt-4 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs space-y-2 text-amber-900 dark:text-amber-200">
+              <div className="flex items-start gap-2 font-medium">
+                <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+                <span>{blockedError}</span>
+              </div>
+              {platformContact?.paymentCardNumber && (
+                <div className="rounded-lg border border-amber-500/30 bg-background/70 px-2.5 py-1.5 space-y-0.5">
+                  <div className="flex items-center gap-1.5 font-semibold text-foreground">
+                    <CreditCard className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                    <span className="font-mono">{platformContact.paymentCardNumber}</span>
+                  </div>
+                  {(platformContact.paymentCardHolder || platformContact.paymentBankName) && (
+                    <div className="text-[11px] text-muted-foreground">
+                      {[platformContact.paymentCardHolder, platformContact.paymentBankName]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {(platformContact?.supportPhone || platformContact?.supportTelegram) && (
+            <div className="mt-5 pt-4 border-t border-border/60 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
+              {platformContact.supportPhone && normalizeTelHref(platformContact.supportPhone) && (
+                <a
+                  href={normalizeTelHref(platformContact.supportPhone) || undefined}
+                  className="inline-flex items-center gap-1.5 hover:text-foreground transition-colors"
+                >
+                  <Phone className="h-3.5 w-3.5 text-primary" />
+                  {platformContact.supportPhone}
+                </a>
+              )}
+              {platformContact.supportTelegram &&
+                normalizeTelegramHref(platformContact.supportTelegram) && (
+                  <a
+                    href={normalizeTelegramHref(platformContact.supportTelegram) || undefined}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-primary hover:underline"
+                  >
+                    <Send className="h-3.5 w-3.5" />
+                    {formatTelegramDisplay(platformContact.supportTelegram)}
+                  </a>
+                )}
+            </div>
+          )}
         </Card>
       </div>
     </div>

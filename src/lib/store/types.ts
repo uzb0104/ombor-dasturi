@@ -26,10 +26,12 @@ export interface AuthSlice {
   appUsers: AppUser[];
   stores: StoreTenant[];
   activeStoreId: string | null;
+  activeBranch: string;
   _loading: boolean;
   _initialized: boolean;
   loadStores: () => Promise<void>;
   switchActiveStore: (storeId: string | null) => Promise<void>;
+  switchActiveBranch: (branch: string) => Promise<void>;
   createStore: (payload: CreateStorePayload) => Promise<StoreTenant>;
   updateStore: (id: string, updates: Partial<StoreTenant>) => Promise<StoreTenant>;
   deleteStore: (id: string) => Promise<void>;

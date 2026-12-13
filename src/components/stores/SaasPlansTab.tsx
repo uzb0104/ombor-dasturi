@@ -68,7 +68,8 @@ export function SaasPlansTab({
                     <p className="text-xs text-muted-foreground">{storeCount} ta do&apos;kon</p>
                   </div>
                   <Badge className="bg-primary/15 text-primary border-none text-xs px-2.5 py-0.5">
-                    {p.maxUsers === 0 ? "Cheksiz xodim" : `${p.maxUsers} xodim`}
+                    {p.maxUsers === 0 ? "Cheksiz xodim" : `${p.maxUsers} xodim`} ·{" "}
+                    {p.maxBranches ?? 3} filial
                   </Badge>
                 </div>
 

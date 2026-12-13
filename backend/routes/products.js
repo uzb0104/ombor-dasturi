@@ -10,7 +10,13 @@ import {
   fetchAllSupabaseRows,
 } from "../lib/db.js";
 import { toFeProduct, toDbProduct } from "../lib/mappers.js";
-import { getStoreId, belongsToStore, withStoreId, storeCacheKey } from "../lib/tenant.js";
+import {
+  getStoreId,
+  getUserBranch,
+  belongsToStore,
+  withStoreId,
+  storeCacheKey,
+} from "../lib/tenant.js";
 import { validate, productSchema } from "../lib/validators.js";
 import { authenticateToken, requirePermission } from "../middleware/auth.js";
 import { recordPriceChanges, fetchPriceHistory } from "../services/priceHistoryService.js";
@@ -22,6 +28,19 @@ import {
 import { escapeTgHtml, notifyStoreAlert } from "../lib/telegram.js";
 
 const router = express.Router();
+
+function notifyProductDeleted(storeId, user, prodRow) {
+  if (!prodRow) return;
+  void notifyStoreAlert(
+    storeId,
+    "product_delete",
+    [
+      `🗑 <b>Tovar o'chirildi</b>`,
+      `👤 O'chirdi: <b>${escapeTgHtml(user?.name || "Xodim")}</b>`,
+      `📦 Tovar: <b>${escapeTgHtml(prodRow.name)}</b> (Qoldiq: ${Number(prodRow.quantity || 0)} dona)`,
+    ].join("\n"),
+  );
+}
 
 // ─────────────── GET PRODUCTS (with pagination & filters) ───────────────
 router.get("/", authenticateToken, requirePermission("/products"), async (req, res) => {
@@ -142,6 +161,9 @@ router.post(
   requirePermission("/products"),
   validate(productSchema),
   async (req, res) => {
+    if (getUserBranch(req)) {
+      return res.status(403).json({ error: "Tovarlar va narxlarni faqat Bosh do'kon boshqaradi" });
+    }
     const storeId = getStoreId(req);
     const p = {
       ...req.body,
@@ -256,6 +278,11 @@ router.put(
   requirePermission("/products"),
   validate(productSchema.partial()),
   async (req, res) => {
+    if (getUserBranch(req)) {
+      return res
+        .status(403)
+        .json({ error: "Tovarlar va narxlarni faqat Bosh do'kon tahrirlay oladi" });
+    }
     const { id } = req.params;
     const storeId = getStoreId(req);
     const updates = req.body;
@@ -309,6 +336,9 @@ router.put(
 
 // ─────────────── DELETE PRODUCT ───────────────
 router.delete("/:id", authenticateToken, requirePermission("/products"), async (req, res) => {
+  if (getUserBranch(req)) {
+    return res.status(403).json({ error: "Tovarlarni faqat Bosh do'kon o'chira oladi" });
+  }
   const { id } = req.params;
   const storeId = getStoreId(req);
   try {
@@ -326,17 +356,7 @@ router.delete("/:id", authenticateToken, requirePermission("/products"), async (
         .eq("store_id", storeId);
       if (error) throw error;
       await clearCached(storeCacheKey(storeId, "products"));
-      if (prodRow) {
-        void notifyStoreAlert(
-          storeId,
-          "product_delete",
-          [
-            `🗑 <b>Tovar o'chirildi</b>`,
-            `👤 O'chirdi: <b>${escapeTgHtml(req.user?.name || "Xodim")}</b>`,
-            `📦 Tovar: <b>${escapeTgHtml(prodRow.name)}</b> (Qoldiq: ${Number(prodRow.quantity || 0)} dona)`,
-          ].join("\n"),
-        );
-      }
+      notifyProductDeleted(storeId, req.user, prodRow);
       res.json({ success: true });
     } else {
       const db = readLocalDb();
@@ -344,17 +364,7 @@ router.delete("/:id", authenticateToken, requirePermission("/products"), async (
       db.products = (db.products || []).filter((x) => !(x.id === id && belongsToStore(x, storeId)));
       writeLocalDb(db);
       await clearCached(storeCacheKey(storeId, "products"));
-      if (prodRow) {
-        void notifyStoreAlert(
-          storeId,
-          "product_delete",
-          [
-            `🗑 <b>Tovar o'chirildi</b>`,
-            `👤 O'chirdi: <b>${escapeTgHtml(req.user?.name || "Xodim")}</b>`,
-            `📦 Tovar: <b>${escapeTgHtml(prodRow.name)}</b> (Qoldiq: ${Number(prodRow.quantity || 0)} dona)`,
-          ].join("\n"),
-        );
-      }
+      notifyProductDeleted(storeId, req.user, prodRow);
       res.json({ success: true });
     }
   } catch (error) {
@@ -385,6 +395,11 @@ router.get("/:id/price-history", authenticateToken, async (req, res) => {
 
 // ─────────────── BULK IMPORT ───────────────
 router.post("/import", authenticateToken, requirePermission("/products"), async (req, res) => {
+  if (getUserBranch(req)) {
+    return res
+      .status(403)
+      .json({ error: "Tovarlarni import qilish faqat Bosh do'kon uchun ruxsat etilgan" });
+  }
   const storeId = getStoreId(req);
   const items = Array.isArray(req.body.items) ? req.body.items : [];
   if (!items.length) return res.status(400).json({ error: "Import ro'yxati bo'sh" });

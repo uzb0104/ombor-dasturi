@@ -47,6 +47,7 @@ interface ProductsTableProps {
     pageSize: number;
   };
   usdRate: number;
+  canManage?: boolean;
   t: (k: string, vars?: Record<string, string | number>) => string;
   onEdit: (id: string) => void;
   onDelete: (id: string, name: string) => void;
@@ -69,6 +70,7 @@ export function ProductsTable({
   requestSort,
   pg,
   usdRate,
+  canManage = true,
   t,
   onEdit,
   onDelete,
@@ -114,23 +116,27 @@ export function ProductsTable({
         </Select>
       </div>
 
-      <BulkBar
-        count={sel.count}
-        onDelete={onBulkDelete}
-        onClear={sel.clear}
-        label={t("products.bulk")}
-      />
+      {canManage && (
+        <BulkBar
+          count={sel.count}
+          onDelete={onBulkDelete}
+          onClear={sel.clear}
+          label={t("products.bulk")}
+        />
+      )}
 
       <div className="overflow-x-auto rounded-xl border border-border/60">
         <Table>
           <TableHeader className="bg-muted/30">
             <TableRow>
               <TableHead className="w-10">
-                <Checkbox
-                  checked={allChecked}
-                  onCheckedChange={(v) => sel.toggleAll(allFilteredIds, !!v)}
-                  aria-label={t("common.selectAll")}
-                />
+                {canManage && (
+                  <Checkbox
+                    checked={allChecked}
+                    onCheckedChange={(v) => sel.toggleAll(allFilteredIds, !!v)}
+                    aria-label={t("common.selectAll")}
+                  />
+                )}
               </TableHead>
               <TableHead>
                 <SortButton
@@ -265,24 +271,30 @@ export function ProductsTable({
                   <StatusBadge qty={p.quantity} min={p.minQty} />
                 </TableCell>
                 <TableCell className="sticky right-0 z-10 whitespace-nowrap bg-background text-right pr-4 group-hover/row:bg-muted/40">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    title={t("common.edit")}
-                    onClick={() => onEdit(p.id)}
-                    className="h-8 w-8"
-                  >
-                    <Edit className="h-4 w-4 text-muted-foreground hover:text-foreground" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    title={t("common.delete")}
-                    onClick={() => onDelete(p.id, p.name)}
-                    className="h-8 w-8 hover:bg-destructive/10"
-                  >
-                    <Trash2 className="h-4 w-4 text-destructive" />
-                  </Button>
+                  {canManage ? (
+                    <>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        title={t("common.edit")}
+                        onClick={() => onEdit(p.id)}
+                        className="h-8 w-8"
+                      >
+                        <Edit className="h-4 w-4 text-muted-foreground hover:text-foreground" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        title={t("common.delete")}
+                        onClick={() => onDelete(p.id, p.name)}
+                        className="h-8 w-8 hover:bg-destructive/10"
+                      >
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
+                    </>
+                  ) : (
+                    <span className="text-[11px] text-muted-foreground">Katalog</span>
+                  )}
                 </TableCell>
               </TableRow>
             ))}

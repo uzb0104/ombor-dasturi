@@ -12,7 +12,9 @@ import {
   DEFAULT_STORE_BRANCHES,
   belongsToStore,
   getLocalStoreConstants,
+  getStoreById,
   getStoreId,
+  getUserBranch,
   setLocalStoreConstants,
   storeCacheKey,
 } from "../lib/tenant.js";
@@ -50,13 +52,28 @@ router.get("/", authenticateToken, async (req, res) => {
 
 // CREATE BRANCH
 router.post("/", authenticateToken, requireRole("Admin"), async (req, res) => {
+  if (getUserBranch(req)) {
+    return res.status(403).json({ error: "Filiallarni faqat Bosh do'kon Admini yaratishi mumkin" });
+  }
   const storeId = getStoreId(req);
   const { name } = req.body;
   if (!name || !name.trim())
     return res.status(400).json({ error: "Filial nomi kiritilishi shart" });
   try {
     const n = name.trim();
+    const store = await getStoreById(storeId);
+    const maxBranches = Number(store?.maxBranches || 0);
+
     if (isSupabaseConfigured) {
+      const { data: existingList } = await supabaseClient
+        .from("branches")
+        .select("name")
+        .eq("store_id", storeId);
+      if (maxBranches > 0 && (existingList?.length || 0) >= maxBranches) {
+        return res.status(403).json({
+          error: `Filial limiti to'lgan (maksimum ${maxBranches} ta). Tarifni oshirish uchun Super Adminga murojaat qiling.`,
+        });
+      }
       const { data, error } = await supabaseClient
         .from("branches")
         .insert([{ store_id: storeId, name: n }])
@@ -74,6 +91,11 @@ router.post("/", authenticateToken, requireRole("Admin"), async (req, res) => {
       const db = readLocalDb();
       const list = getLocalStoreConstants(db, "branches", storeId, DEFAULT_STORE_BRANCHES);
       if (list.includes(n)) return res.status(400).json({ error: "Bu filial mavjud" });
+      if (maxBranches > 0 && list.length >= maxBranches) {
+        return res.status(403).json({
+          error: `Filial limiti to'lgan (maksimum ${maxBranches} ta). Tarifni oshirish uchun Super Adminga murojaat qiling.`,
+        });
+      }
       setLocalStoreConstants(db, "branches", storeId, [...list, n]);
       writeLocalDb(db);
       await Promise.all([
@@ -89,6 +111,11 @@ router.post("/", authenticateToken, requireRole("Admin"), async (req, res) => {
 
 // UPDATE BRANCH
 router.put("/:oldName", authenticateToken, requireRole("Admin"), async (req, res) => {
+  if (getUserBranch(req)) {
+    return res
+      .status(403)
+      .json({ error: "Filial nomini faqat Bosh do'kon Admini o'zgartira oladi" });
+  }
   const storeId = getStoreId(req);
   const oldName = decodeURIComponent(req.params.oldName);
   const { name: newName } = req.body;
@@ -129,10 +156,51 @@ router.put("/:oldName", authenticateToken, requireRole("Admin"), async (req, res
         // branch_stock ustuni hali qo'shilmagan bo'lsa e'tiborsiz qoldiramiz
       }
 
+      // Bog'langan jadvallardagi filial nomini ham yangilash
+      const branchTables = [
+        "app_users",
+        "sales",
+        "customers",
+        "incoming",
+        "expenses",
+        "debt_payments",
+        "cash_shifts",
+        "stock_checks",
+        "sale_returns",
+      ];
+      for (const tbl of branchTables) {
+        try {
+          await supabaseClient
+            .from(tbl)
+            .update({ branch: n })
+            .eq("store_id", storeId)
+            .eq("branch", oldName);
+        } catch {
+          // jadval yoki ustun bo'lmasa o'tkazib yuboriladi
+        }
+      }
+      try {
+        await supabaseClient
+          .from("stock_transfers")
+          .update({ from_branch: n })
+          .eq("store_id", storeId)
+          .eq("from_branch", oldName);
+        await supabaseClient
+          .from("stock_transfers")
+          .update({ to_branch: n })
+          .eq("store_id", storeId)
+          .eq("to_branch", oldName);
+      } catch {
+        // stock_transfers bo'lmasa
+      }
+
       await Promise.all([
         clearCached(storeCacheKey(storeId, "branches")),
         clearCached(storeCacheKey(storeId, "constants")),
         clearCached(storeCacheKey(storeId, "products")),
+        clearCached(storeCacheKey(storeId, "users")),
+        clearCached(storeCacheKey(storeId, "sales")),
+        clearCached(storeCacheKey(storeId, "customers")),
       ]);
 
       res.json(data);
@@ -171,6 +239,9 @@ router.put("/:oldName", authenticateToken, requireRole("Admin"), async (req, res
 
 // DELETE BRANCH
 router.delete("/:name", authenticateToken, requireRole("Admin"), async (req, res) => {
+  if (getUserBranch(req)) {
+    return res.status(403).json({ error: "Filialni faqat Bosh do'kon Admini o'chira oladi" });
+  }
   const storeId = getStoreId(req);
   const name = decodeURIComponent(req.params.name);
   try {

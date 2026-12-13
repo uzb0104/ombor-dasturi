@@ -1,5 +1,6 @@
 import { toast } from "sonner";
 import { customersApi, debtPaymentsApi, returnsApi, salesApi, suppliersApi } from "../api";
+import { normalizeBranchStock } from "../branch-stock";
 import { formatApiError, syncApi } from "../api-sync";
 import type { SalesSlice, SliceCreator } from "./types";
 
@@ -88,22 +89,44 @@ export const createSalesSlice: SliceCreator<SalesSlice> = (set, get) => {
 
     // ─── SOTUVLAR ───
     addSale: (s) => {
+      const branches = get().branches;
+      const activeBr = get().activeBranch;
+      const saleBranch =
+        s.branch || (activeBr && activeBr !== "all" ? activeBr : branches[0] || "Asosiy ombor");
+      const saleWithBranch = { ...s, branch: saleBranch };
       const products = get().products.map((p) => {
-        const item = s.items.find((i) => i.productId === p.id);
-        return item ? { ...p, quantity: Math.max(0, p.quantity - item.qty) } : p;
+        const item = saleWithBranch.items.find((i) => i.productId === p.id);
+        if (!item) return p;
+        const nextStock = normalizeBranchStock(p, branches);
+        const curBr = nextStock[saleBranch] || 0;
+        const nextBr = Math.max(0, curBr - item.qty);
+        if (nextBr > 0) nextStock[saleBranch] = nextBr;
+        else delete nextStock[saleBranch];
+        return {
+          ...p,
+          quantity: Math.max(0, p.quantity - item.qty),
+          branchStock: nextStock,
+        };
       });
       const customers = get().customers.map((c) => {
-        if (c.id !== s.customerId) return c;
-        const debtDelta = s.paymentType === "Qarz" ? Math.max(0, s.total - (s.paid || 0)) : 0;
-        return { ...c, debt: c.debt + debtDelta, totalPurchases: c.totalPurchases + s.total };
+        if (c.id !== saleWithBranch.customerId) return c;
+        const debtDelta =
+          saleWithBranch.paymentType === "Qarz"
+            ? Math.max(0, saleWithBranch.total - (saleWithBranch.paid || 0))
+            : 0;
+        return {
+          ...c,
+          debt: c.debt + debtDelta,
+          totalPurchases: c.totalPurchases + saleWithBranch.total,
+        };
       });
-      set({ sales: [s, ...get().sales], products, customers });
-      syncApi(salesApi.create(s), { onFail: resync });
+      set({ sales: [saleWithBranch, ...get().sales], products, customers });
+      syncApi(salesApi.create(saleWithBranch), { onFail: resync });
       get().logAudit({
         action: "create",
         entity: "sale",
-        entityId: s.id,
-        summary: `Sotuv: ${s.total.toLocaleString()} so'm (${s.paymentType})`,
+        entityId: saleWithBranch.id,
+        summary: `Sotuv (${saleBranch}): ${saleWithBranch.total.toLocaleString()} so'm (${saleWithBranch.paymentType})`,
       });
     },
 
@@ -168,9 +191,14 @@ export const createSalesSlice: SliceCreator<SalesSlice> = (set, get) => {
     deleteSale: (id) => {
       const s = get().sales.find((x) => x.id === id);
       if (!s) return;
+      const branches = get().branches;
+      const saleBranch = s.branch || branches[0] || "Asosiy ombor";
       const products = get().products.map((p) => {
         const item = s.items.find((i) => i.productId === p.id);
-        return item ? { ...p, quantity: p.quantity + item.qty } : p;
+        if (!item) return p;
+        const nextStock = normalizeBranchStock(p, branches);
+        nextStock[saleBranch] = (nextStock[saleBranch] || 0) + item.qty;
+        return { ...p, quantity: p.quantity + item.qty, branchStock: nextStock };
       });
       const customers = get().customers.map((c) => {
         if (c.id !== s.customerId) return c;

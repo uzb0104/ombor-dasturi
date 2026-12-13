@@ -130,11 +130,11 @@ describe("stock checks & cash shifts lifecycle", () => {
     expect(openRes.status).toBe(200);
     expect(openRes.body.status).toBe("Ochiq");
 
-    // Ikkinchi ochiq smenaga ruxsat berilmasligi kerak
+    // Shu filialda ikkinchi ochiq smenaga ruxsat berilmasligi kerak
     const dupRes = await request(app)
       .post("/api/shifts/open")
       .set("Authorization", `Bearer ${adminToken}`)
-      .send({ branch: "Filial 1", openingCash: 50000 });
+      .send({ branch: "Asosiy ombor", openingCash: 50000 });
     expect(dupRes.status).toBe(400);
 
     await new Promise((r) => setTimeout(r, 10));

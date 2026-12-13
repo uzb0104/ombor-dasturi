@@ -130,12 +130,19 @@ export function StoreDetailsDialog({
               )}
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
               <div className="rounded-xl border p-3">
                 <div className="text-[11px] text-muted-foreground">Xodimlar</div>
                 <div className="text-base font-bold tabular-nums mt-0.5">
                   {storeDetails.usersCount ?? 0} /{" "}
                   {storeDetails.maxUsers > 0 ? storeDetails.maxUsers : "∞"}
+                </div>
+              </div>
+              <div className="rounded-xl border p-3">
+                <div className="text-[11px] text-muted-foreground">Filiallar</div>
+                <div className="text-base font-bold tabular-nums mt-0.5">
+                  {storeDetails.branchesCount ?? storeDetails.branches?.length ?? 0} /{" "}
+                  {storeDetails.maxBranches ?? 3}
                 </div>
               </div>
               <div className="rounded-xl border p-3">
@@ -167,6 +174,17 @@ export function StoreDetailsDialog({
                   : "Hali sotuv yo'q"}
               </span>
             </div>
+
+            {storeDetails.branches && storeDetails.branches.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                <span className="text-muted-foreground mr-1">Filiallar:</span>
+                {storeDetails.branches.map((br) => (
+                  <Badge key={br} variant="outline" className="text-[11px]">
+                    {br}
+                  </Badge>
+                ))}
+              </div>
+            )}
 
             <div className="space-y-2">
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -243,6 +261,7 @@ export function StoreDetailsDialog({
                         <TableHead className="h-9 text-xs">Ism</TableHead>
                         <TableHead className="h-9 text-xs">Login</TableHead>
                         <TableHead className="h-9 text-xs">Lavozim</TableHead>
+                        <TableHead className="h-9 text-xs">Filial</TableHead>
                         <TableHead className="h-9 text-xs">Holat</TableHead>
                         <TableHead className="h-9 text-xs text-right">Boshqarish</TableHead>
                       </TableRow>
@@ -257,6 +276,11 @@ export function StoreDetailsDialog({
                           <TableCell className="py-2 text-xs">
                             <Badge variant="secondary" className="text-[10px]">
                               {u.role}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="py-2 text-xs">
+                            <Badge variant="outline" className="text-[10px]">
+                              {u.branch || "Bosh do'kon"}
                             </Badge>
                           </TableCell>
                           <TableCell className="py-2 text-xs">

@@ -7,7 +7,7 @@ import {
   writeLocalDb,
 } from "../lib/db.js";
 import { toFeProduct, toFeSale } from "../lib/mappers.js";
-import { belongsToStore, storeCacheKey } from "../lib/tenant.js";
+import { belongsToBranch, belongsToStore, storeCacheKey } from "../lib/tenant.js";
 import { normalizeBranchStock } from "../lib/branchStock.js";
 import {
   aggregateItems,
@@ -23,10 +23,11 @@ import { deleteReturnDoc } from "./returns/deleteReturn.js";
 
 export { toFeReturn, deleteReturnDoc };
 
-export async function listReturns(storeId) {
+export async function listReturns(storeId, activeBranch = null) {
+  const filterByBranch = (list) => list.filter((r) => belongsToBranch(r, activeBranch));
   const cacheKey = storeCacheKey(storeId, "returns");
   const cached = await getCached(cacheKey);
-  if (cached) return { returns: cached };
+  if (cached) return { returns: filterByBranch(cached) };
 
   if (isSupabaseConfigured) {
     const { data, error } = await supabaseClient
@@ -42,7 +43,7 @@ export async function listReturns(storeId) {
     }
     const returns = (data || []).map(toFeReturn);
     await setCached(cacheKey, returns);
-    return { returns };
+    return { returns: filterByBranch(returns) };
   }
 
   const db = readLocalDb();
@@ -51,10 +52,10 @@ export async function listReturns(storeId) {
     .map(toFeReturn)
     .sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
   await setCached(cacheKey, returns);
-  return { returns };
+  return { returns: filterByBranch(returns) };
 }
 
-export async function createReturnDoc(storeId, user, payload) {
+export async function createReturnDoc(storeId, user, payload, callerBranch = null) {
   const {
     id: bodyId,
     saleId,
@@ -71,7 +72,7 @@ export async function createReturnDoc(storeId, user, payload) {
   const reqItems = aggregateItems(rawItems);
 
   const branches = await getStoreBranches(storeId);
-  const targetBranch = requestedBranch?.trim() || branches[0] || "Asosiy ombor";
+  const targetBranch = callerBranch || requestedBranch?.trim() || branches[0] || "Asosiy ombor";
 
   let sale = null;
   let priorReturns = [];
@@ -87,6 +88,9 @@ export async function createReturnDoc(storeId, user, payload) {
       .maybeSingle();
     if (saleErr) throw saleErr;
     if (!saleRow) return { status: 404, error: "Sotuv topilmadi" };
+    if (callerBranch && (saleRow.branch || "Asosiy ombor") !== callerBranch) {
+      return { status: 403, error: "Boshqa filial sotuvi bo'yicha vozvrat kiritish ruxsati yo'q" };
+    }
 
     const { data: saleItemRows, error: itemErr } = await supabaseClient
       .from("sale_items")
@@ -133,6 +137,9 @@ export async function createReturnDoc(storeId, user, payload) {
     const db = readLocalDb();
     sale = (db.sales || []).find((s) => s.id === saleId && belongsToStore(s, storeId));
     if (!sale) return { status: 404, error: "Sotuv topilmadi" };
+    if (callerBranch && !belongsToBranch(sale, callerBranch)) {
+      return { status: 403, error: "Boshqa filial sotuvi bo'yicha vozvrat kiritish ruxsati yo'q" };
+    }
 
     priorReturns = (db.sale_returns || [])
       .filter((r) => belongsToStore(r, storeId) && (r.saleId || r.sale_id) === saleId)

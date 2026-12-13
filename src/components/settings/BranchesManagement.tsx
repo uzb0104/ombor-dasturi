@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useConfirm } from "@/lib/ui-hooks";
 import { useT } from "@/lib/i18n";
+import { useStore } from "@/lib/store";
 import { Plus, Edit, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -16,6 +17,8 @@ interface BranchesManagementProps {
 
 export function BranchesManagement({ branches, add, update, remove }: BranchesManagementProps) {
   const t = useT();
+  const userBranch = useStore((s) => s.user?.branch);
+  const canManage = !userBranch;
   const [newBranch, setNewBranch] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
   const [editValue, setEditValue] = useState("");
@@ -70,18 +73,24 @@ export function BranchesManagement({ branches, add, update, remove }: BranchesMa
       <div className="p-4 border-b">
         <h3 className="font-semibold">{t("settings.branchesTitle")}</h3>
         <p className="text-xs text-muted-foreground mt-0.5">{t("settings.branchesDesc")}</p>
-        <div className="flex flex-col sm:flex-row gap-2 mt-3 max-w-lg">
-          <Input
-            value={newBranch}
-            onChange={(e) => setNewBranch(e.target.value)}
-            placeholder={t("settings.branchPh")}
-            onKeyDown={(e) => e.key === "Enter" && addBranchFn()}
-          />
-          <Button onClick={addBranchFn}>
-            <Plus className="h-4 w-4 mr-1" />
-            {t("common.add")}
-          </Button>
-        </div>
+        {canManage ? (
+          <div className="flex flex-col sm:flex-row gap-2 mt-3 max-w-lg">
+            <Input
+              value={newBranch}
+              onChange={(e) => setNewBranch(e.target.value)}
+              placeholder={t("settings.branchPh")}
+              onKeyDown={(e) => e.key === "Enter" && addBranchFn()}
+            />
+            <Button onClick={addBranchFn}>
+              <Plus className="h-4 w-4 mr-1" />
+              {t("common.add")}
+            </Button>
+          </div>
+        ) : (
+          <p className="text-xs text-amber-600 dark:text-amber-400 mt-2">
+            Filiallarni yaratish va tahrirlash faqat Bosh do&apos;kon Admini uchun ruxsat etilgan.
+          </p>
+        )}
       </div>
       <div className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
         {branches.map((b) => {
@@ -107,19 +116,23 @@ export function BranchesManagement({ branches, add, update, remove }: BranchesMa
               ) : (
                 <>
                   <div className="flex-1 min-w-0 font-medium text-sm truncate">{b}</div>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => {
-                      setEditing(b);
-                      setEditValue(b);
-                    }}
-                  >
-                    <Edit className="h-4 w-4" />
-                  </Button>
-                  <Button variant="ghost" size="icon" onClick={() => removeBranch(b)}>
-                    <Trash2 className="h-4 w-4 text-destructive" />
-                  </Button>
+                  {canManage && (
+                    <>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => {
+                          setEditing(b);
+                          setEditValue(b);
+                        }}
+                      >
+                        <Edit className="h-4 w-4" />
+                      </Button>
+                      <Button variant="ghost" size="icon" onClick={() => removeBranch(b)}>
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
+                    </>
+                  )}
                 </>
               )}
             </div>

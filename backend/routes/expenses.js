@@ -8,7 +8,17 @@ import {
   setCached,
   clearCached,
 } from "../lib/db.js";
-import { getStoreId, belongsToStore, withStoreId, storeCacheKey } from "../lib/tenant.js";
+import {
+  getStoreId,
+  getRequestBranch,
+  getWriteBranch,
+  getUserBranch,
+  belongsToStore,
+  belongsToBranch,
+  withStoreId,
+  storeCacheKey,
+} from "../lib/tenant.js";
+import { safeSupabaseInsertWithBranch, isBranchColMissing } from "../lib/branchDb.js";
 import { validate, expenseSchema } from "../lib/validators.js";
 import { authenticateToken } from "../middleware/auth.js";
 
@@ -16,27 +26,30 @@ const router = express.Router();
 
 router.get("/", authenticateToken, async (req, res) => {
   const storeId = getStoreId(req);
+  const activeBranch = getRequestBranch(req);
   const cacheKey = storeCacheKey(storeId, "expenses");
   try {
-    const cached = await getCached(cacheKey);
-    if (cached) return res.json(cached);
+    let expenses = await getCached(cacheKey);
+    if (!expenses) {
+      if (isSupabaseConfigured) {
+        const { data, error } = await supabaseClient
+          .from("expenses")
+          .select("*")
+          .eq("store_id", storeId)
+          .order("created_at", { ascending: false });
+        if (error) throw error;
 
-    if (isSupabaseConfigured) {
-      const { data, error } = await supabaseClient
-        .from("expenses")
-        .select("*")
-        .eq("store_id", storeId)
-        .order("created_at", { ascending: false });
-      if (error) throw error;
-
-      await setCached(cacheKey, data);
-      res.json(data);
-    } else {
-      const db = readLocalDb();
-      const filtered = (db.expenses || []).filter((x) => belongsToStore(x, storeId));
-      await setCached(cacheKey, filtered);
-      res.json(filtered);
+        expenses = (data || []).map((x) => ({ ...x, branch: x.branch || "Asosiy ombor" }));
+        await setCached(cacheKey, expenses);
+      } else {
+        const db = readLocalDb();
+        expenses = (db.expenses || [])
+          .filter((x) => belongsToStore(x, storeId))
+          .map((x) => ({ ...x, branch: x.branch || "Asosiy ombor" }));
+        await setCached(cacheKey, expenses);
+      }
     }
+    res.json(expenses.filter((x) => belongsToBranch(x, activeBranch)));
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -44,9 +57,11 @@ router.get("/", authenticateToken, async (req, res) => {
 
 router.post("/", authenticateToken, validate(expenseSchema), async (req, res) => {
   const storeId = getStoreId(req);
+  const branch = getWriteBranch(req);
   const e = withStoreId(
     {
       ...req.body,
+      branch,
       id: req.body.id || `exp_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
     },
     storeId,
@@ -54,14 +69,9 @@ router.post("/", authenticateToken, validate(expenseSchema), async (req, res) =>
   try {
     if (isSupabaseConfigured) {
       const { storeId: _sid, ...cleanE } = e;
-      const { data, error } = await supabaseClient
-        .from("expenses")
-        .insert([{ ...cleanE, store_id: storeId }])
-        .select()
-        .single();
-      if (error) throw error;
+      const data = await safeSupabaseInsertWithBranch("expenses", { ...cleanE, store_id: storeId });
       await clearCached(storeCacheKey(storeId, "expenses"));
-      res.json(data);
+      res.json({ ...data, branch: data.branch || branch });
     } else {
       const db = readLocalDb();
       if (!db.expenses) db.expenses = [];
@@ -78,21 +88,52 @@ router.post("/", authenticateToken, validate(expenseSchema), async (req, res) =>
 router.put("/:id", authenticateToken, validate(expenseSchema.partial()), async (req, res) => {
   const { id } = req.params;
   const storeId = getStoreId(req);
-  const updates = req.body;
+  const callerBranch = getUserBranch(req);
+  const updates = { ...req.body };
+  if (callerBranch) updates.branch = callerBranch;
   try {
     if (isSupabaseConfigured) {
-      const { data, error } = await supabaseClient
+      if (callerBranch) {
+        const { data: existing } = await supabaseClient
+          .from("expenses")
+          .select("id, branch")
+          .eq("id", id)
+          .eq("store_id", storeId)
+          .maybeSingle();
+        if (existing && (existing.branch || "Asosiy ombor") !== callerBranch) {
+          return res
+            .status(403)
+            .json({ error: "Boshqa filial xarajatini tahrirlash ruxsati yo'q" });
+        }
+      }
+      let { data, error } = await supabaseClient
         .from("expenses")
         .update(updates)
         .eq("id", id)
         .eq("store_id", storeId)
         .select()
         .single();
+      if (error && isBranchColMissing(error)) {
+        delete updates.branch;
+        const retry = await supabaseClient
+          .from("expenses")
+          .update(updates)
+          .eq("id", id)
+          .eq("store_id", storeId)
+          .select()
+          .single();
+        data = retry.data;
+        error = retry.error;
+      }
       if (error) throw error;
       await clearCached(storeCacheKey(storeId, "expenses"));
       res.json(data);
     } else {
       const db = readLocalDb();
+      const target = (db.expenses || []).find((x) => x.id === id && belongsToStore(x, storeId));
+      if (target && callerBranch && !belongsToBranch(target, callerBranch)) {
+        return res.status(403).json({ error: "Boshqa filial xarajatini tahrirlash ruxsati yo'q" });
+      }
       db.expenses = (db.expenses || []).map((x) =>
         x.id === id && belongsToStore(x, storeId) ? { ...x, ...updates, storeId } : x,
       );
@@ -108,8 +149,20 @@ router.put("/:id", authenticateToken, validate(expenseSchema.partial()), async (
 router.delete("/:id", authenticateToken, async (req, res) => {
   const { id } = req.params;
   const storeId = getStoreId(req);
+  const callerBranch = getUserBranch(req);
   try {
     if (isSupabaseConfigured) {
+      if (callerBranch) {
+        const { data: existing } = await supabaseClient
+          .from("expenses")
+          .select("id, branch")
+          .eq("id", id)
+          .eq("store_id", storeId)
+          .maybeSingle();
+        if (existing && (existing.branch || "Asosiy ombor") !== callerBranch) {
+          return res.status(403).json({ error: "Boshqa filial xarajatini o'chirish ruxsati yo'q" });
+        }
+      }
       const { error } = await supabaseClient
         .from("expenses")
         .delete()
@@ -120,6 +173,10 @@ router.delete("/:id", authenticateToken, async (req, res) => {
       res.json({ success: true });
     } else {
       const db = readLocalDb();
+      const target = (db.expenses || []).find((x) => x.id === id && belongsToStore(x, storeId));
+      if (target && callerBranch && !belongsToBranch(target, callerBranch)) {
+        return res.status(403).json({ error: "Boshqa filial xarajatini o'chirish ruxsati yo'q" });
+      }
       db.expenses = (db.expenses || []).filter((x) => !(x.id === id && belongsToStore(x, storeId)));
       writeLocalDb(db);
       await clearCached(storeCacheKey(storeId, "expenses"));

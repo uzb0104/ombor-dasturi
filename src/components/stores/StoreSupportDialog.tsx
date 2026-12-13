@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { LifeBuoy, Send, Clock, CheckCircle2, Loader2, Sparkles } from "lucide-react";
+import { Clock, ExternalLink, LifeBuoy, Phone, Send, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -11,7 +11,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Select,
@@ -20,44 +19,91 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { apiCreateStoreTicket, apiGetAuthPlans, apiGetStoreTickets } from "@/lib/api";
-import { formatDateTime, formatSom } from "@/lib/constants";
+import {
+  apiCreateStoreTicket,
+  apiGetAuthPlans,
+  apiGetPlatformContact,
+  apiGetStoreTickets,
+} from "@/lib/api";
+import { formatSom } from "@/lib/constants";
 import { formatApiError } from "@/lib/api-sync";
-import type { SaasPlanConfig, SaasTicket, SaasTicketCategory } from "@/lib/types";
+import {
+  EMPTY_PLATFORM_CONTACT,
+  formatTelegramDisplay,
+  normalizeTelegramHref,
+  normalizeTelHref,
+} from "@/lib/platform-contact";
+import type {
+  PlatformContactSettings,
+  SaasPlanConfig,
+  SaasTicket,
+  SaasTicketCategory,
+} from "@/lib/types";
+import { PaymentRequisitesBox, StoreSupportContactTab } from "./StoreSupportContactTab";
+import { StoreSupportHistoryTab } from "./StoreSupportHistoryTab";
 
 interface StoreSupportDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  initialTab?: "new" | "contact" | "history";
+  storeName?: string;
+  storeExpiresAt?: string | null;
+  prefetchedContact?: PlatformContactSettings | null;
 }
 
-export function StoreSupportDialog({ open, onOpenChange }: StoreSupportDialogProps) {
-  const [tab, setTab] = useState<"new" | "history">("new");
+export function StoreSupportDialog({
+  open,
+  onOpenChange,
+  initialTab = "new",
+  storeName,
+  storeExpiresAt,
+  prefetchedContact,
+}: StoreSupportDialogProps) {
+  const [tab, setTab] = useState<"new" | "contact" | "history">(initialTab);
   const [tickets, setTickets] = useState<SaasTicket[]>([]);
   const [plans, setPlans] = useState<SaasPlanConfig[]>([]);
+  const [contact, setContact] = useState<PlatformContactSettings>(
+    prefetchedContact || EMPTY_PLATFORM_CONTACT,
+  );
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [category, setCategory] = useState<SaasTicketCategory>("Savol");
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
 
-  const loadData = async () => {
-    setLoading(true);
-    try {
-      const [tList, pList] = await Promise.all([apiGetStoreTickets(), apiGetAuthPlans()]);
-      setTickets(Array.isArray(tList) ? tList : []);
-      setPlans(Array.isArray(pList) ? pList : []);
-    } catch {
-      // silent fallback
-    } finally {
-      setLoading(false);
+  useEffect(() => {
+    if (prefetchedContact) {
+      setContact(prefetchedContact);
     }
-  };
+  }, [prefetchedContact]);
 
   useEffect(() => {
-    if (open) {
-      void loadData();
-    }
-  }, [open]);
+    if (!open) return;
+    setTab(initialTab);
+    let active = true;
+    const load = async () => {
+      setLoading(true);
+      try {
+        const [tList, pList, cData] = await Promise.all([
+          apiGetStoreTickets(),
+          apiGetAuthPlans(),
+          apiGetPlatformContact(),
+        ]);
+        if (!active) return;
+        setTickets(Array.isArray(tList) ? tList : []);
+        setPlans(Array.isArray(pList) ? pList : []);
+        if (cData) setContact({ ...EMPTY_PLATFORM_CONTACT, ...cData });
+      } catch {
+        // silent fallback
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [open, initialTab]);
 
   const handleSubmit = async () => {
     if (!subject.trim() || !message.trim()) {
@@ -83,24 +129,73 @@ export function StoreSupportDialog({ open, onOpenChange }: StoreSupportDialogPro
     }
   };
 
+  const selectTariffRequest = (p: SaasPlanConfig) => {
+    setCategory("Tarifni oshirish");
+    setSubject(`Tarifni "${p.label}" rejasiga o'tkazish`);
+    setMessage(
+      `Assalomu alaykum! Do'konimiz tarifini "${p.label}" (${formatSom(p.monthlyPrice)}/oy, ${
+        p.maxUsers > 0 ? `${p.maxUsers} xodim` : "cheksiz xodim"
+      }) rejasiga o'zgartirishni so'raymiz.`,
+    );
+    setTab("new");
+  };
+
+  const telHref = normalizeTelHref(contact.supportPhone);
+  const tgHref = normalizeTelegramHref(contact.supportTelegram);
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <LifeBuoy className="h-5 w-5 text-primary" />
-            Yordam va Murojaatlar (Super Admin)
+            Yordam, Obuna va Murojaatlar
           </DialogTitle>
         </DialogHeader>
 
+        {(telHref || tgHref) && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-muted/30 dark:bg-background/50 px-3 py-2 text-xs">
+            <div className="flex flex-wrap items-center gap-3">
+              {telHref && (
+                <a
+                  href={telHref}
+                  className="inline-flex items-center gap-1.5 font-medium text-foreground hover:text-primary transition-colors"
+                >
+                  <Phone className="h-3.5 w-3.5 text-primary" />
+                  {contact.supportPhone}
+                </a>
+              )}
+              {tgHref && (
+                <a
+                  href={tgHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 font-medium text-primary hover:underline"
+                >
+                  <Send className="h-3.5 w-3.5" />
+                  {formatTelegramDisplay(contact.supportTelegram)}
+                  <ExternalLink className="h-3 w-3 opacity-70" />
+                </a>
+              )}
+            </div>
+            {contact.workingHours && (
+              <span className="text-[11px] text-muted-foreground flex items-center gap-1">
+                <Clock className="h-3 w-3" />
+                {contact.workingHours}
+              </span>
+            )}
+          </div>
+        )}
+
         <Tabs
           value={tab}
-          onValueChange={(v) => setTab(v as "new" | "history")}
+          onValueChange={(v) => setTab(v as "new" | "contact" | "history")}
           className="space-y-3"
         >
-          <TabsList className="grid grid-cols-2 w-full">
+          <TabsList className="grid grid-cols-3 w-full">
             <TabsTrigger value="new">Yangi murojaat</TabsTrigger>
-            <TabsTrigger value="history">Murojaatlarim ({tickets.length})</TabsTrigger>
+            <TabsTrigger value="contact">Aloqa va Obuna</TabsTrigger>
+            <TabsTrigger value="history">Murojaatlar ({tickets.length})</TabsTrigger>
           </TabsList>
 
           <TabsContent value="new" className="space-y-3.5">
@@ -114,7 +209,7 @@ export function StoreSupportDialog({ open, onOpenChange }: StoreSupportDialogPro
                   <SelectItem value="Savol">Savol / Yordam kerak</SelectItem>
                   <SelectItem value="Xatolik">Texnik xatolik haqida xabar</SelectItem>
                   <SelectItem value="Tarifni oshirish">
-                    Tarifni oshirish / O&apos;zgartirish
+                    Tarifni oshirish / Obunani uzaytirish
                   </SelectItem>
                   <SelectItem value="Taklif">Taklif va mulohaza</SelectItem>
                 </SelectContent>
@@ -132,14 +227,7 @@ export function StoreSupportDialog({ open, onOpenChange }: StoreSupportDialogPro
                     <button
                       key={p.id}
                       type="button"
-                      onClick={() => {
-                        setSubject(`Tarifni "${p.label}" rejasiga o'tkazish`);
-                        if (!message.trim()) {
-                          setMessage(
-                            `Assalomu alaykum! Do'konimiz tarifini "${p.label}" (${formatSom(p.monthlyPrice)}/oy, ${p.maxUsers > 0 ? p.maxUsers + " xodim" : "cheksiz xodim"}) rejasiga o'zgartirishni so'raymiz.`,
-                          );
-                        }
-                      }}
+                      onClick={() => selectTariffRequest(p)}
                       className="rounded-lg border border-border bg-background/70 p-2.5 text-left hover:border-primary/60 transition cursor-pointer"
                     >
                       <div className="font-semibold text-xs">{p.label}</div>
@@ -154,6 +242,8 @@ export function StoreSupportDialog({ open, onOpenChange }: StoreSupportDialogPro
                 </div>
               </div>
             )}
+
+            {category === "Tarifni oshirish" && <PaymentRequisitesBox contact={contact} compact />}
 
             <div>
               <Label className="text-xs">Mavzu *</Label>
@@ -187,66 +277,19 @@ export function StoreSupportDialog({ open, onOpenChange }: StoreSupportDialogPro
             </DialogFooter>
           </TabsContent>
 
+          <TabsContent value="contact">
+            <StoreSupportContactTab
+              contact={contact}
+              plans={plans}
+              storeName={storeName}
+              storeExpiresAt={storeExpiresAt}
+              onSelectTariff={selectTariffRequest}
+              onClose={() => onOpenChange(false)}
+            />
+          </TabsContent>
+
           <TabsContent value="history" className="space-y-2.5">
-            {loading ? (
-              <div className="flex items-center justify-center py-8 text-xs text-muted-foreground gap-2">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Yuklanmoqda...
-              </div>
-            ) : tickets.length === 0 ? (
-              <div className="text-center py-8 text-xs text-muted-foreground border border-border rounded-xl">
-                Hozircha yuborilgan murojaatlar yo&apos;q
-              </div>
-            ) : (
-              <div className="space-y-2.5 max-h-[55vh] overflow-y-auto pr-1">
-                {tickets.map((tk) => (
-                  <div
-                    key={tk.id}
-                    className="rounded-xl border border-border bg-muted/20 dark:bg-background/40 p-3 space-y-2 text-xs"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5">
-                        <Badge variant="secondary" className="text-[10px]">
-                          {tk.category}
-                        </Badge>
-                        <span className="font-semibold text-foreground">{tk.subject}</span>
-                      </div>
-                      <Badge
-                        variant="outline"
-                        className={`text-[10px] ${
-                          tk.status === "Hal qilindi"
-                            ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                            : tk.status === "Jarayonda"
-                              ? "border-primary/40 bg-primary/15 text-primary"
-                              : "border-amber-500/50 bg-amber-500/15 text-amber-700 dark:text-amber-300"
-                        }`}
-                      >
-                        {tk.status === "Hal qilindi" ? (
-                          <CheckCircle2 className="h-3 w-3 mr-1" />
-                        ) : (
-                          <Clock className="h-3 w-3 mr-1" />
-                        )}
-                        {tk.status}
-                      </Badge>
-                    </div>
-                    <p className="text-muted-foreground whitespace-pre-wrap">{tk.message}</p>
-                    <div className="text-[10px] text-muted-foreground">
-                      Yuborildi: {formatDateTime(tk.createdAt)} · {tk.userName}
-                    </div>
-                    {tk.adminReply && (
-                      <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-2.5 space-y-1">
-                        <div className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-                          Super Admin javobi ({tk.repliedBy || "SuperAdmin"}):
-                        </div>
-                        <div className="text-xs text-foreground whitespace-pre-wrap">
-                          {tk.adminReply}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
+            <StoreSupportHistoryTab loading={loading} tickets={tickets} />
           </TabsContent>
         </Tabs>
       </DialogContent>

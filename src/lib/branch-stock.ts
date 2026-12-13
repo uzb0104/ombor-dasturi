@@ -37,3 +37,19 @@ export function normalizeBranchStock(
 
   return result;
 }
+
+/**
+ * Faol filial tanlanganda (yoki xodim bitta filialga biriktirilganda)
+ * o'sha filialdagi qoldiqni, aks holda jami ombor qoldig'ini qaytaradi.
+ */
+export function getProductBranchQty(
+  product: Pick<Product, "quantity" | "branchStock">,
+  activeBranch: string | null | undefined,
+  branches: readonly string[],
+): number {
+  if (!activeBranch || activeBranch === "all") {
+    return Math.max(0, Number(product?.quantity) || 0);
+  }
+  const map = normalizeBranchStock(product, branches);
+  return Math.max(0, Number(map[activeBranch]) || 0);
+}

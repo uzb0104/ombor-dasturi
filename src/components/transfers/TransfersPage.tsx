@@ -31,6 +31,7 @@ import {
 export function TransfersPage() {
   const {
     products,
+    categories,
     branches,
     addBranch,
     updateBranch,
@@ -64,9 +65,6 @@ export function TransfersPage() {
   const [docStatus, setDocStatus] = useState<"Tasdiqlangan" | "Kutilmoqda">("Tasdiqlangan");
   const [note, setNote] = useState("");
   const [draftItems, setDraftItems] = useState<DraftItem[]>([]);
-  const [productQuery, setProductQuery] = useState("");
-  const [selectedProdId, setSelectedProdId] = useState("");
-  const [selectedQty, setSelectedQty] = useState<number>(1);
 
   const productStockById = useMemo(() => {
     const map = new Map<string, Record<string, number>>();
@@ -134,20 +132,6 @@ export function TransfersPage() {
     });
   }, [products, productStockById, balanceBranchFilter, balanceSearch]);
 
-  const pickerProducts = useMemo(() => {
-    const q = productQuery.trim().toLowerCase();
-    return products
-      .filter((p) => {
-        if (!q) return true;
-        return (
-          p.name.toLowerCase().includes(q) ||
-          (p.sku && p.sku.toLowerCase().includes(q)) ||
-          (p.vehicle && p.vehicle.toLowerCase().includes(q))
-        );
-      })
-      .slice(0, 60);
-  }, [products, productQuery]);
-
   const openNewTransfer = (prefillProduct?: Product) => {
     const defaultFrom = branches[0] || "Asosiy ombor";
     const defaultTo = branches.find((b) => b !== defaultFrom) || defaultFrom;
@@ -165,9 +149,6 @@ export function TransfersPage() {
     setToBranch(chosenTo);
     setDocStatus("Tasdiqlangan");
     setNote("");
-    setProductQuery("");
-    setSelectedProdId("");
-    setSelectedQty(1);
     setDraftItems(
       prefillProduct
         ? [
@@ -186,35 +167,6 @@ export function TransfersPage() {
   const handleSwapBranches = () => {
     setFromBranch(toBranch);
     setToBranch(fromBranch);
-  };
-
-  const handleAddDraftItem = () => {
-    const p = products.find((x) => x.id === selectedProdId);
-    if (!p) {
-      toast.error("Tovarni tanlang");
-      return;
-    }
-    const qtyNum = Number(selectedQty) || 0;
-    if (qtyNum <= 0) {
-      toast.error("Miqdor 0 dan katta bo'lishi kerak");
-      return;
-    }
-    const available = productStockById.get(p.id)?.[fromBranch] || 0;
-    const alreadyAdded = draftItems.find((d) => d.productId === p.id)?.qty || 0;
-    if (docStatus === "Tasdiqlangan" && alreadyAdded + qtyNum > available) {
-      toast.error(`"${fromBranch}" omborida faqat ${available} dona mavjud`);
-      return;
-    }
-
-    setDraftItems((prev) => {
-      const existing = prev.find((it) => it.productId === p.id);
-      if (existing) {
-        return prev.map((it) => (it.productId === p.id ? { ...it, qty: it.qty + qtyNum } : it));
-      }
-      return [...prev, { productId: p.id, productName: p.name, sku: p.sku || null, qty: qtyNum }];
-    });
-    setSelectedProdId("");
-    setSelectedQty(1);
   };
 
   const handleCreateSubmit = async () => {
@@ -448,6 +400,8 @@ export function TransfersPage() {
         open={createOpen}
         onOpenChange={setCreateOpen}
         branches={branches}
+        products={products}
+        categories={categories}
         date={date}
         onDateChange={setDate}
         docStatus={docStatus}
@@ -457,16 +411,9 @@ export function TransfersPage() {
         toBranch={toBranch}
         onToBranchChange={setToBranch}
         onSwapBranches={handleSwapBranches}
-        productQuery={productQuery}
-        onProductQueryChange={setProductQuery}
-        pickerProducts={pickerProducts}
         productStockById={productStockById}
-        selectedProdId={selectedProdId}
-        onSelectedProdIdChange={setSelectedProdId}
-        selectedQty={selectedQty}
-        onSelectedQtyChange={setSelectedQty}
-        onAddDraftItem={handleAddDraftItem}
         draftItems={draftItems}
+        onSetDraftItems={setDraftItems}
         onUpdateDraftItemQty={(productId, qty) =>
           setDraftItems((prev) =>
             prev.map((row) => (row.productId === productId ? { ...row, qty } : row)),

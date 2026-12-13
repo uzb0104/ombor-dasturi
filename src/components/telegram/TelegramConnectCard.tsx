@@ -1,21 +1,15 @@
-import { useState } from "react";
 import {
   Send,
   CheckCircle2,
   AlertTriangle,
-  Eye,
-  EyeOff,
   Sparkles,
   RefreshCw,
   ExternalLink,
   Unlink,
   Link2,
-  ChevronDown,
-  ChevronUp,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
@@ -60,9 +54,6 @@ export function TelegramConnectCard({
   onSave,
   onTest,
 }: TelegramConnectCardProps) {
-  const [showAdvanced, setShowAdvanced] = useState(false);
-  const [showToken, setShowToken] = useState(false);
-
   return (
     <Card className="p-5 space-y-4">
       <div className="flex items-center justify-between gap-2">
@@ -126,8 +117,8 @@ export function TelegramConnectCard({
             <div className="text-xs text-amber-700 dark:text-amber-300 flex items-start gap-2">
               <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
               <span>
-                Umumiy Telegram bot hali Super Admin panelida sozlanmagan. Hozircha pastdagi
-                &quot;Qo&apos;lda sozlash&quot; orqali shaxsiy bot ulashingiz mumkin.
+                Umumiy Telegram bot hali Super Admin panelida sozlanmagan. Super Adminga murojaat
+                qiling.
               </span>
             </div>
           ) : (
@@ -183,57 +174,6 @@ export function TelegramConnectCard({
           )}
         </div>
       )}
-
-      {/* Qo'lda / Shaxsiy bot token (ixtiyoriy) */}
-      <div className="border-t border-border/70 pt-3">
-        <button
-          type="button"
-          onClick={() => setShowAdvanced(!showAdvanced)}
-          className="flex items-center justify-between w-full text-xs text-muted-foreground hover:text-foreground cursor-pointer"
-        >
-          <span>Qo&apos;lda Chat ID yoki shaxsiy bot ulash (ixtiyoriy)</span>
-          {showAdvanced ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-        </button>
-
-        {showAdvanced && (
-          <div className="space-y-3 mt-3">
-            <div>
-              <Label className="text-xs">Chat ID</Label>
-              <Input
-                value={config.chatId}
-                onChange={(e) => setConfig({ ...config, chatId: e.target.value })}
-                placeholder="Masalan: 123456789 yoki -1001234567890"
-                className="mt-1 h-9 text-xs font-mono"
-              />
-            </div>
-            <div>
-              <Label className="text-xs">
-                Shaxsiy Bot Token (bo&apos;sh qolsa umumiy bot ishlaydi)
-              </Label>
-              <div className="relative mt-1">
-                <Input
-                  type={showToken ? "text" : "password"}
-                  value={config.botToken}
-                  onChange={(e) => setConfig({ ...config, botToken: e.target.value })}
-                  placeholder={
-                    config.hasBotToken
-                      ? "Saqlangan shaxsiy token"
-                      : "Bo'sh qoldiring (umumiy bot uchun)"
-                  }
-                  className="pr-10 h-9 text-xs font-mono"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowToken(!showToken)}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                >
-                  {showToken ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
 
       <div className="flex flex-wrap gap-2 pt-1">
         <Button onClick={onSave} disabled={saving} className="gap-1.5">

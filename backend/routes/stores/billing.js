@@ -221,7 +221,7 @@ router.put(
   validate(updateSaasPlanSchema),
   async (req, res) => {
     const { planId } = req.params;
-    const { label, monthlyPrice, maxUsers, description, modules } = req.body;
+    const { label, monthlyPrice, maxUsers, maxBranches, description, modules } = req.body;
     try {
       if (isSupabaseConfigured) {
         const { data, error } = await supabaseClient
@@ -233,6 +233,7 @@ router.put(
                 label: (label || planId).trim(),
                 monthly_price: Number(monthlyPrice),
                 max_users: Number(maxUsers),
+                max_branches: Number(maxBranches ?? 3),
                 description: description || "",
                 modules: Array.isArray(modules) ? modules : [],
                 updated_at: new Date().toISOString(),
@@ -263,6 +264,7 @@ router.put(
         label: (label || planId).trim(),
         monthlyPrice: Number(monthlyPrice),
         maxUsers: Number(maxUsers),
+        maxBranches: Number(maxBranches ?? 3),
         description: description || "",
         modules: Array.isArray(modules) ? modules : [],
       };

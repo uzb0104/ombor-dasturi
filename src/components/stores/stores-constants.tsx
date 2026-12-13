@@ -72,6 +72,7 @@ export interface StoreCreateFormState {
   address: string;
   plan: string;
   maxUsers: number;
+  maxBranches: number;
   allowedModules: string[] | null;
   expiresAt: string;
   adminName: string;
@@ -86,6 +87,7 @@ export interface StoreEditFormState {
   address: string;
   plan: string;
   maxUsers: number;
+  maxBranches: number;
   allowedModules: string[] | null;
   expiresAt: string;
   active: boolean;
@@ -115,6 +117,7 @@ export interface PlanFormState {
   label: string;
   monthlyPrice: number;
   maxUsers: number;
+  maxBranches: number;
   description: string;
   modules: string[];
 }

@@ -1,5 +1,5 @@
 import express from "express";
-import { getStoreId } from "../lib/tenant.js";
+import { getRequestBranch, getStoreId, getUserBranch } from "../lib/tenant.js";
 import { validate, createReturnSchema } from "../lib/validators.js";
 import { authenticateToken, requirePermission } from "../middleware/auth.js";
 import {
@@ -15,7 +15,7 @@ export { toFeReturn };
 
 router.get("/", authenticateToken, requirePermission("/returns"), async (req, res) => {
   try {
-    const result = await listReturns(getStoreId(req));
+    const result = await listReturns(getStoreId(req), getRequestBranch(req));
     return res.json(result);
   } catch (error) {
     return res.status(500).json({ error: error.message });
@@ -29,7 +29,7 @@ router.post(
   validate(createReturnSchema),
   async (req, res) => {
     try {
-      const result = await createReturnDoc(getStoreId(req), req.user, req.body);
+      const result = await createReturnDoc(getStoreId(req), req.user, req.body, getUserBranch(req));
       if (result.error) return res.status(result.status).json({ error: result.error });
       return res.json(result.data);
     } catch (error) {

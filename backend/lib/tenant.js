@@ -37,6 +37,45 @@ export function storeCacheKey(storeId, entity) {
   return `cache:${storeId}:${entity}`;
 }
 
+export function getUserBranch(req) {
+  if (req?.user?.role === "SuperAdmin") return null;
+  const b = req?.user?.branch;
+  return typeof b === "string" && b.trim() ? b.trim() : null;
+}
+
+export function getRequestBranch(req) {
+  const locked = getUserBranch(req);
+  if (locked) return locked;
+  const headerBranch = req?.headers?.["x-branch"];
+  if (typeof headerBranch === "string") {
+    const trimmed = headerBranch.trim();
+    if (trimmed && trimmed !== "all") return trimmed;
+  }
+  return null;
+}
+
+export function getWriteBranch(req, fallbackBranch = "Asosiy ombor") {
+  const locked = getUserBranch(req);
+  if (locked) return locked;
+  const bodyBranch = req?.body?.branch;
+  if (typeof bodyBranch === "string" && bodyBranch.trim()) {
+    return bodyBranch.trim();
+  }
+  const active = getRequestBranch(req);
+  return active || fallbackBranch;
+}
+
+export function belongsToBranch(record, activeBranch) {
+  if (!activeBranch || activeBranch === "all") return true;
+  if (!record) return false;
+  return (record.branch || "Asosiy ombor") === activeBranch;
+}
+
+export function branchCacheKey(storeId, entity, activeBranch) {
+  if (!activeBranch || activeBranch === "all") return storeCacheKey(storeId, entity);
+  return storeCacheKey(storeId, `${entity}:br:${activeBranch}`);
+}
+
 export function isStoreExpired(store) {
   if (!store?.expiresAt) return false;
   const expiry = new Date(store.expiresAt);
@@ -56,6 +95,7 @@ export function toFeStore(s) {
     address: s.address ?? "",
     active: s.active !== false,
     maxUsers: Number(s.max_users ?? s.maxUsers ?? 10),
+    maxBranches: Number(s.max_branches ?? s.maxBranches ?? 3),
     expiresAt: s.expires_at ?? s.expiresAt ?? null,
     plan: s.plan ?? "Start",
     allowedModules: Array.isArray(rawModules) ? rawModules : null,
@@ -74,6 +114,7 @@ export function toDbStore(s) {
   if (s.address !== undefined) obj.address = s.address;
   if (s.active !== undefined) obj.active = s.active;
   if (s.maxUsers !== undefined) obj.max_users = s.maxUsers;
+  if (s.maxBranches !== undefined) obj.max_branches = s.maxBranches;
   if (s.expiresAt !== undefined) obj.expires_at = s.expiresAt;
   if (s.plan !== undefined) obj.plan = s.plan;
   if (s.allowedModules !== undefined) obj.allowed_modules = s.allowedModules;
@@ -118,6 +159,7 @@ export async function getStoreById(storeId) {
         address: "",
         active: true,
         maxUsers: 50,
+        maxBranches: 10,
         expiresAt: null,
         plan: "Pro",
         allowedModules: null,

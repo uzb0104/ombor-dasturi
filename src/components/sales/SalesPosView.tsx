@@ -1,5 +1,6 @@
 import { useState, useMemo, useRef, useEffect } from "react";
 import { formatSom } from "@/lib/constants";
+import { getProductBranchQty } from "@/lib/branch-stock";
 import { useStore } from "@/lib/store";
 import { useLang } from "@/lib/i18n";
 import type { Product, Sale, Customer } from "@/lib/types";
@@ -22,8 +23,29 @@ export interface CartItem {
 
 export function SalesPosView() {
   const { lang } = useLang();
-  const { products, customers, addCustomer, employees, user, vehicleBrands, categories, addSale } =
-    useStore();
+  const {
+    products: rawProducts,
+    branches,
+    activeBranch,
+    customers,
+    addCustomer,
+    employees,
+    user,
+    vehicleBrands,
+    categories,
+    addSale,
+  } = useStore();
+
+  const products = useMemo(
+    () =>
+      activeBranch === "all"
+        ? rawProducts
+        : rawProducts.map((p) => ({
+            ...p,
+            quantity: getProductBranchQty(p, activeBranch, branches),
+          })),
+    [rawProducts, activeBranch, branches],
+  );
 
   // Search & Filters
   const [search, setSearch] = useState("");
@@ -235,6 +257,7 @@ export function SalesPosView() {
       total: subtotal,
       profit: totalProfit,
       paid: subtotal,
+      branch: activeBranch !== "all" ? activeBranch : branches[0] || "Asosiy ombor",
     };
 
     addSale(salePayload);
@@ -336,6 +359,7 @@ export function SalesPosView() {
       total: subtotal,
       profit: totalProfit,
       paid: paidVal,
+      branch: activeBranch !== "all" ? activeBranch : branches[0] || "Asosiy ombor",
     };
 
     addSale(salePayload);

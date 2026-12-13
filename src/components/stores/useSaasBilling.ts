@@ -53,6 +53,7 @@ export function useSaasBilling({
         label: p.label,
         monthlyPrice: p.monthlyPrice,
         maxUsers: p.maxUsers,
+        maxBranches: id === "Start" ? 1 : id === "Pro" ? 3 : 15,
         description: p.description,
         modules: [...p.modules],
       })),
@@ -66,6 +67,7 @@ export function useSaasBilling({
     label: "",
     monthlyPrice: 200000,
     maxUsers: 5,
+    maxBranches: 1,
     description: "",
     modules: [],
   });
@@ -249,6 +251,7 @@ export function useSaasBilling({
       label: p.label,
       monthlyPrice: p.monthlyPrice,
       maxUsers: p.maxUsers,
+      maxBranches: p.maxBranches ?? 3,
       description: p.description || "",
       modules: [...p.modules],
     });
@@ -266,6 +269,7 @@ export function useSaasBilling({
         label: planForm.label.trim(),
         monthlyPrice: Math.max(0, Number(planForm.monthlyPrice) || 0),
         maxUsers: Math.max(0, Number(planForm.maxUsers) || 0),
+        maxBranches: Math.max(1, Number(planForm.maxBranches) || 3),
         description: planForm.description.trim(),
         modules: planForm.modules,
       });

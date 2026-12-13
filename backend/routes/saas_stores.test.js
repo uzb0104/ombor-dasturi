@@ -27,6 +27,7 @@ const { mockDb } = vi.hoisted(() => ({
     telegram_configs: {},
     store_constants: {},
     store_settings: {},
+    saas_platform_settings: null,
   },
 }));
 
@@ -945,5 +946,33 @@ describe("SaaS multi-tenant isolation & SuperAdmin management", () => {
     } finally {
       globalThis.fetch = origFetch;
     }
+
+    // 20. SuperAdmin updates platform contact & payment requisites, and stores + public endpoint receive them
+    const storeForbidden = await request(app)
+      .put("/api/stores/platform-contact")
+      .set("Authorization", `Bearer ${token1}`)
+      .send({ supportPhone: "+998901112233" });
+    expect(storeForbidden.status).toBe(403);
+
+    const savePlatRes = await request(app)
+      .put("/api/stores/platform-contact")
+      .set("Authorization", `Bearer ${superToken}`)
+      .send({
+        supportPhone: "+998 90 555 44 33",
+        supportTelegram: "@omborx_support",
+        workingHours: "Dushanba-Shanba 09:00-20:00",
+        paymentCardNumber: "8600 1234 5678 9012",
+        paymentCardHolder: "ABBOSOV A.",
+        paymentBankName: "Uzcard · Click",
+        paymentNote: "Chekni Telegram orqali yuboring.",
+      });
+    expect(savePlatRes.status).toBe(200);
+    expect(savePlatRes.body.contact.supportPhone).toBe("+998 90 555 44 33");
+    expect(savePlatRes.body.contact.paymentCardNumber).toBe("8600 1234 5678 9012");
+
+    const publicPlatRes = await request(app).get("/api/auth/platform-contact");
+    expect(publicPlatRes.status).toBe(200);
+    expect(publicPlatRes.body.supportTelegram).toBe("@omborx_support");
+    expect(publicPlatRes.body.paymentCardHolder).toBe("ABBOSOV A.");
   });
 });

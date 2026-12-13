@@ -1,5 +1,5 @@
 import { toast } from "sonner";
-import { ALL_PERMISSIONS, fetchCbuRate } from "../constants";
+import { ALL_PERMISSIONS, fetchCbuRate, hasRoutePermission } from "../constants";
 import {
   apiGetMe,
   apiLogin,
@@ -17,6 +17,7 @@ import {
   productsApi,
   returnsApi,
   salesApi,
+  setActiveBranch,
   setActiveStoreId,
   settingsApi,
   storesApi,
@@ -41,6 +42,7 @@ export const createAuthSlice: SliceCreator<AuthSlice> = (set, get) => {
     appUsers: [],
     stores: [],
     activeStoreId: null,
+    activeBranch: "all",
     _loading: false,
     _initialized: false,
 
@@ -56,9 +58,11 @@ export const createAuthSlice: SliceCreator<AuthSlice> = (set, get) => {
 
     switchActiveStore: async (storeId) => {
       setActiveStoreId(storeId);
+      setActiveBranch(null);
       if (!storeId) {
         set({
           activeStoreId: null,
+          activeBranch: "all",
           products: [],
           customers: [],
           suppliers: [],
@@ -82,7 +86,16 @@ export const createAuthSlice: SliceCreator<AuthSlice> = (set, get) => {
         });
         return;
       }
-      set({ activeStoreId: storeId });
+      set({ activeStoreId: storeId, activeBranch: "all" });
+      await get().loadFromBackend();
+    },
+
+    switchActiveBranch: async (branch) => {
+      const locked = get().user?.branch;
+      if (locked) return;
+      const next = branch && branch !== "all" ? branch : "all";
+      setActiveBranch(next === "all" ? null : next);
+      set({ activeBranch: next });
       await get().loadFromBackend();
     },
 
@@ -116,7 +129,13 @@ export const createAuthSlice: SliceCreator<AuthSlice> = (set, get) => {
         const data = await apiLogin(email, password);
         const isPrivileged = data.user.role === "Admin" || data.user.role === "SuperAdmin";
         const perms = isPrivileged ? ALL_PERMISSIONS : data.user.permissions || [];
-        set({ user: { ...data.user, permissions: perms }, activeStoreId: null });
+        const lockedBranch = data.user.branch || null;
+        setActiveBranch(lockedBranch);
+        set({
+          user: { ...data.user, permissions: perms },
+          activeStoreId: null,
+          activeBranch: lockedBranch || "all",
+        });
         if (data.user.role === "SuperAdmin") {
           set({ _initialized: true });
           await get().loadStores();
@@ -149,7 +168,8 @@ export const createAuthSlice: SliceCreator<AuthSlice> = (set, get) => {
       });
       apiLogout();
       setActiveStoreId(null);
-      set({ user: null, activeStoreId: null, stores: [] });
+      setActiveBranch(null);
+      set({ user: null, activeStoreId: null, activeBranch: "all", stores: [] });
     },
 
     // Sahifa yangilanganda sessiyani tiklash
@@ -164,7 +184,10 @@ export const createAuthSlice: SliceCreator<AuthSlice> = (set, get) => {
             const data = await apiGetMe();
             const isPrivileged = data.user.role === "Admin" || data.user.role === "SuperAdmin";
             const perms = isPrivileged ? ALL_PERMISSIONS : data.user.permissions || [];
-            set({ user: { ...data.user, permissions: perms } });
+            const lockedBranch = data.user.branch || null;
+            const nextBranch = lockedBranch || get().activeBranch || "all";
+            setActiveBranch(nextBranch === "all" ? null : nextBranch);
+            set({ user: { ...data.user, permissions: perms }, activeBranch: nextBranch });
             if (data.user.role !== "SuperAdmin") {
               setActiveStoreId(null);
               set({ activeStoreId: null });
@@ -185,7 +208,8 @@ export const createAuthSlice: SliceCreator<AuthSlice> = (set, get) => {
             if (status === 401 || status === 403) {
               apiLogout();
               setActiveStoreId(null);
-              set({ user: null, activeStoreId: null });
+              setActiveBranch(null);
+              set({ user: null, activeStoreId: null, activeBranch: "all" });
             }
           }
         })();
@@ -205,6 +229,10 @@ export const createAuthSlice: SliceCreator<AuthSlice> = (set, get) => {
         return;
       }
       set({ _loading: true });
+      const currentUser = get().user;
+      const currentStoreId = get().activeStoreId;
+      const can = (path: string) => hasRoutePermission(currentUser, path, currentStoreId);
+      const isAdminOrSuper = currentUser?.role === "Admin" || currentUser?.role === "SuperAdmin";
       try {
         const [
           products,
@@ -226,25 +254,37 @@ export const createAuthSlice: SliceCreator<AuthSlice> = (set, get) => {
           usedBatteries,
           appSettings,
         ] = await Promise.all([
-          productsApi
-            .getAll()
-            .then((items) => (Array.isArray(items) ? items : []))
-            .catch(() => (Array.isArray(get().products) ? get().products : [])),
+          can("/products")
+            ? productsApi
+                .getAll()
+                .then((items) => (Array.isArray(items) ? items : []))
+                .catch(() => (Array.isArray(get().products) ? get().products : []))
+            : Promise.resolve([]),
           customersApi.getAll().catch(() => get().customers),
           suppliersApi.getAll().catch(() => get().suppliers),
           employeesApi.getAll().catch(() => get().employees),
-          salesApi.getAll().catch(() => get().sales),
+          can("/sales") ? salesApi.getAll().catch(() => get().sales) : Promise.resolve([]),
           expensesApi.getAll().catch(() => get().expenses),
-          incomingApi.getAll().catch(() => get().incoming),
-          debtPaymentsApi.getAll().catch(() => get().debtPayments),
+          can("/incoming") ? incomingApi.getAll().catch(() => get().incoming) : Promise.resolve([]),
+          can("/debts")
+            ? debtPaymentsApi.getAll().catch(() => get().debtPayments)
+            : Promise.resolve([]),
           categoriesApi.getAll().catch(() => get().categories),
           incomingCategoriesApi.getAll().catch(() => get().incomingCategories),
           vehicleBrandsApi.getAll().catch(() => get().vehicleBrands),
           branchesApi.getAll().catch(() => get().branches),
-          transfersApi.getAll().catch(() => ({ transfers: get().transfers, tableMissing: false })),
-          returnsApi.getAll().catch(() => ({ returns: get().returns, tableMissing: false })),
-          auditApi.getAll().catch(() => get().auditLog),
-          usersApi.getAll().catch(() => get().appUsers),
+          can("/transfers")
+            ? transfersApi
+                .getAll()
+                .catch(() => ({ transfers: get().transfers, tableMissing: false }))
+            : Promise.resolve({ transfers: [], tableMissing: false }),
+          can("/returns")
+            ? returnsApi.getAll().catch(() => ({ returns: get().returns, tableMissing: false }))
+            : Promise.resolve({ returns: [], tableMissing: false }),
+          isAdminOrSuper && can("/audit")
+            ? auditApi.getAll().catch(() => get().auditLog)
+            : Promise.resolve([]),
+          isAdminOrSuper ? usersApi.getAll().catch(() => get().appUsers) : Promise.resolve([]),
           usedBatteriesApi.getAll().catch(() => get().usedBatteries),
           settingsApi.get().catch(() => null),
         ]);

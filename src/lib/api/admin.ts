@@ -3,6 +3,8 @@ import type {
   AuditEntry,
   Employee,
   Expense,
+  PlatformContactResponse,
+  PlatformContactSettings,
   SaasAnnouncement,
   SaasAnnouncementsResponse,
   SaasAuditLogsResponse,
@@ -78,6 +80,7 @@ export type CreateStorePayload = {
   address?: string;
   active?: boolean;
   maxUsers?: number;
+  maxBranches?: number;
   expiresAt?: string | null;
   plan?: string;
   allowedModules?: string[] | null;
@@ -151,6 +154,7 @@ export const storesApi = {
       label?: string;
       monthlyPrice: number;
       maxUsers: number;
+      maxBranches?: number;
       description?: string;
       modules: string[];
     },
@@ -172,6 +176,12 @@ export const storesApi = {
   getPlatformTelegram: () => request<TelegramPlatformInfo>("/api/stores/telegram-platform"),
   updatePlatformTelegram: (payload: { botToken?: string; webhookBaseUrl?: string }) =>
     request<TelegramPlatformInfo>("/api/stores/telegram-platform", {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+  getPlatformContact: () => request<PlatformContactResponse>("/api/stores/platform-contact"),
+  updatePlatformContact: (payload: PlatformContactSettings) =>
+    request<PlatformContactResponse>("/api/stores/platform-contact", {
       method: "PUT",
       body: JSON.stringify(payload),
     }),

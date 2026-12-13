@@ -48,6 +48,7 @@ router.post(
       address: body.address || "",
       active: body.active !== false,
       maxUsers: Number(body.maxUsers ?? 10),
+      maxBranches: Number(body.maxBranches ?? 3),
       expiresAt: body.expiresAt || null,
       plan: body.plan || "Start",
       allowedModules: Array.isArray(body.allowedModules) ? body.allowedModules : null,

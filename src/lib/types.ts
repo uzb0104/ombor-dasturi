@@ -38,6 +38,7 @@ export type Customer = {
   vehicle: VehicleBrand | string;
   totalPurchases: number;
   debt: number;
+  branch?: string;
 };
 
 export type Supplier = {
@@ -89,6 +90,7 @@ export type Sale = {
   total: number;
   profit: number;
   paid?: number;
+  branch?: string;
 };
 
 export type Expense = {
@@ -97,6 +99,7 @@ export type Expense = {
   category: string;
   amount: number;
   note: string;
+  branch?: string;
 };
 
 export type IncomingStock = {
@@ -111,6 +114,7 @@ export type IncomingStock = {
   invoice: string;
   region?: string;
   status?: "pending" | "applied";
+  branch?: string;
 };
 
 export type AuditEntry = {
@@ -122,6 +126,7 @@ export type AuditEntry = {
   entity: string;
   entityId?: string;
   summary: string;
+  branch?: string | null;
 };
 
 export type StoreTenant = {
@@ -132,12 +137,14 @@ export type StoreTenant = {
   address: string;
   active: boolean;
   maxUsers: number;
+  maxBranches?: number;
   expiresAt: string | null;
   plan: string;
   allowedModules?: string[] | null;
   note: string;
   createdAt: string;
   usersCount?: number;
+  branchesCount?: number;
   productsCount?: number;
   salesCount?: number;
   totalSalesAmount?: number;
@@ -153,9 +160,11 @@ export type StoreEmployeeSummary = {
   email: string;
   role: "Admin" | "Sotuvchi" | "Omborchi";
   active: boolean;
+  branch?: string | null;
 };
 
 export type StoreDetails = StoreTenant & {
+  branches?: string[];
   users: StoreEmployeeSummary[];
 };
 
@@ -222,6 +231,7 @@ export type SaasPlanConfig = {
   label: string;
   monthlyPrice: number;
   maxUsers: number;
+  maxBranches?: number;
   description: string;
   modules: string[];
 };
@@ -255,6 +265,23 @@ export type SaasTicketsResponse = {
   tableMissing?: boolean;
 };
 
+export type PlatformContactSettings = {
+  supportPhone: string;
+  supportTelegram: string;
+  workingHours: string;
+  paymentCardNumber: string;
+  paymentCardHolder: string;
+  paymentBankName: string;
+  paymentNote: string;
+  updatedBy?: string;
+  updatedAt?: string | null;
+};
+
+export type PlatformContactResponse = {
+  contact: PlatformContactSettings;
+  tableMissing?: boolean;
+};
+
 export type AppUser = {
   id: string;
   name: string;
@@ -265,6 +292,7 @@ export type AppUser = {
   permissions: string[];
   active: boolean;
   storeId?: string | null;
+  branch?: string | null;
 };
 
 export type SessionUser = {
@@ -277,6 +305,7 @@ export type SessionUser = {
   storeName?: string;
   storeExpiresAt?: string | null;
   storeAllowedModules?: string[] | null;
+  branch?: string | null;
 };
 
 export type DebtPayment = {
@@ -288,6 +317,7 @@ export type DebtPayment = {
   amount: number;
   paymentMethod: "Naqd" | "Karta" | "O'tkazma";
   note?: string;
+  branch?: string;
 };
 
 export type PriceHistoryEntry = {

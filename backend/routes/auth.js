@@ -14,6 +14,7 @@ import { authenticateToken, requireRole } from "../middleware/auth.js";
 import { authLimiter } from "../middleware/rateLimiter.js";
 import { recordSaasAudit } from "../lib/saasAudit.js";
 import { getSaasPlans, toFeTicket } from "../lib/saasPlans.js";
+import { getPlatformContact, DEFAULT_PLATFORM_CONTACT } from "../lib/platformSettings.js";
 
 const router = express.Router();
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -92,6 +93,7 @@ router.post("/login", authLimiter, validate(loginSchema), async (req, res) => {
       storeName,
       storeExpiresAt,
       storeAllowedModules,
+      branch: user.role === "SuperAdmin" ? null : user.branch || null,
     };
 
     const token = jwt.sign(payload, JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN || "8h" });
@@ -116,6 +118,7 @@ router.get("/me", authenticateToken, async (req, res) => {
       storeName: store?.name || req.user.storeName || "Do'kon",
       storeExpiresAt: store?.expiresAt ?? req.user.storeExpiresAt ?? null,
       storeAllowedModules: store?.allowedModules ?? req.user.storeAllowedModules ?? null,
+      branch: req.user.branch || null,
     },
   });
 });
@@ -172,6 +175,16 @@ router.get("/plans", authenticateToken, async (_req, res) => {
     return res.json(plans);
   } catch {
     return res.json([]);
+  }
+});
+
+// PLATFORMA ALOQA VA OBUNA TO'LOV REKVIZITLARI (BARCHA DO'KONLAR VA LOGIN UCHUN)
+router.get("/platform-contact", async (_req, res) => {
+  try {
+    const { contact } = await getPlatformContact();
+    return res.json(contact);
+  } catch {
+    return res.json({ ...DEFAULT_PLATFORM_CONTACT });
   }
 });
 

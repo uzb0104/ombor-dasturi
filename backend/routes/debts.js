@@ -9,7 +9,16 @@ import {
   clearCached,
 } from "../lib/db.js";
 import { toFeDebtPayment, toDbDebtPayment } from "../lib/mappers.js";
-import { getStoreId, belongsToStore, withStoreId, storeCacheKey } from "../lib/tenant.js";
+import {
+  getStoreId,
+  getRequestBranch,
+  getWriteBranch,
+  belongsToStore,
+  belongsToBranch,
+  withStoreId,
+  storeCacheKey,
+} from "../lib/tenant.js";
+import { safeSupabaseInsertWithBranch } from "../lib/branchDb.js";
 import { validate, debtPaymentSchema } from "../lib/validators.js";
 import { authenticateToken, requirePermission } from "../middleware/auth.js";
 
@@ -17,28 +26,30 @@ const router = express.Router();
 
 router.get("/", authenticateToken, requirePermission("/debts"), async (req, res) => {
   const storeId = getStoreId(req);
+  const activeBranch = getRequestBranch(req);
   const cacheKey = storeCacheKey(storeId, "debt_payments");
   try {
-    const cached = await getCached(cacheKey);
-    if (cached) return res.json(cached);
+    let payments = await getCached(cacheKey);
+    if (!payments) {
+      if (isSupabaseConfigured) {
+        const { data, error } = await supabaseClient
+          .from("debt_payments")
+          .select("*")
+          .eq("store_id", storeId)
+          .order("created_at", { ascending: false });
+        if (error) throw error;
 
-    if (isSupabaseConfigured) {
-      const { data, error } = await supabaseClient
-        .from("debt_payments")
-        .select("*")
-        .eq("store_id", storeId)
-        .order("created_at", { ascending: false });
-      if (error) throw error;
-
-      const mapped = (data || []).map(toFeDebtPayment);
-      await setCached(cacheKey, mapped);
-      res.json(mapped);
-    } else {
-      const db = readLocalDb();
-      const filtered = (db.debt_payments || []).filter((x) => belongsToStore(x, storeId));
-      await setCached(cacheKey, filtered);
-      res.json(filtered);
+        payments = (data || []).map(toFeDebtPayment);
+        await setCached(cacheKey, payments);
+      } else {
+        const db = readLocalDb();
+        payments = (db.debt_payments || [])
+          .filter((x) => belongsToStore(x, storeId))
+          .map((x) => ({ ...x, branch: x.branch || "Asosiy ombor" }));
+        await setCached(cacheKey, payments);
+      }
     }
+    res.json(payments.filter((x) => belongsToBranch(x, activeBranch)));
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -51,9 +62,11 @@ router.post(
   validate(debtPaymentSchema),
   async (req, res) => {
     const storeId = getStoreId(req);
+    const branch = getWriteBranch(req);
     const p = withStoreId(
       {
         ...req.body,
+        branch,
         id: req.body.id || `dp_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       },
       storeId,
@@ -61,12 +74,7 @@ router.post(
     try {
       if (isSupabaseConfigured) {
         const dbObj = { ...toDbDebtPayment(p), store_id: storeId };
-        const { data, error } = await supabaseClient
-          .from("debt_payments")
-          .insert([dbObj])
-          .select()
-          .single();
-        if (error) throw error;
+        const data = await safeSupabaseInsertWithBranch("debt_payments", dbObj);
 
         if (p.type === "customer") {
           await supabaseClient.rpc("decrement_customer_debt", {

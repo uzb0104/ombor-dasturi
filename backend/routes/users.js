@@ -14,8 +14,10 @@ import {
   belongsToStore,
   storeCacheKey,
   getStoreById,
+  getUserBranch,
   DEFAULT_STORE_ID,
 } from "../lib/tenant.js";
+import { isBranchColMissing } from "../lib/branchDb.js";
 import { validate, userSchema } from "../lib/validators.js";
 import { authenticateToken, requireRole } from "../middleware/auth.js";
 
@@ -27,36 +29,49 @@ function toFeUser(u) {
   return {
     ...rest,
     storeId: u.role === "SuperAdmin" ? null : u.store_id || u.storeId || DEFAULT_STORE_ID,
+    branch: u.role === "SuperAdmin" ? null : u.branch || null,
   };
 }
 
 router.get("/", authenticateToken, requireRole("Admin"), async (req, res) => {
   const storeId = getStoreId(req);
+  const callerBranch = getUserBranch(req);
   const cacheKey = storeCacheKey(storeId, "users");
   try {
-    const cached = await getCached(cacheKey);
-    if (cached) return res.json(cached);
+    let users = await getCached(cacheKey);
 
-    if (isSupabaseConfigured) {
-      let query = supabaseClient
-        .from("app_users")
-        .select("id, name, email, role, permissions, active, store_id")
-        .eq("store_id", storeId)
-        .neq("role", "SuperAdmin")
-        .order("created_at", { ascending: false });
-      const { data, error } = await query;
-      if (error) throw error;
-      const mapped = (data || []).map(toFeUser);
-      await setCached(cacheKey, mapped);
-      res.json(mapped);
-    } else {
-      const db = readLocalDb();
-      const filtered = (db.app_users || [])
-        .filter((u) => u.role !== "SuperAdmin" && belongsToStore(u, storeId))
-        .map(toFeUser);
-      await setCached(cacheKey, filtered);
-      res.json(filtered);
+    if (!users) {
+      if (isSupabaseConfigured) {
+        let { data, error } = await supabaseClient
+          .from("app_users")
+          .select("id, name, email, role, permissions, active, store_id, branch")
+          .eq("store_id", storeId)
+          .neq("role", "SuperAdmin")
+          .order("created_at", { ascending: false });
+        if (error && isBranchColMissing(error)) {
+          const retry = await supabaseClient
+            .from("app_users")
+            .select("id, name, email, role, permissions, active, store_id")
+            .eq("store_id", storeId)
+            .neq("role", "SuperAdmin")
+            .order("created_at", { ascending: false });
+          data = retry.data;
+          error = retry.error;
+        }
+        if (error) throw error;
+        users = (data || []).map(toFeUser);
+        await setCached(cacheKey, users);
+      } else {
+        const db = readLocalDb();
+        users = (db.app_users || [])
+          .filter((u) => u.role !== "SuperAdmin" && belongsToStore(u, storeId))
+          .map(toFeUser);
+        await setCached(cacheKey, users);
+      }
     }
+
+    const result = callerBranch ? users.filter((u) => u.branch === callerBranch) : users;
+    res.json(result);
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -72,11 +87,17 @@ router.post(
       return res.status(403).json({ error: "SuperAdmin yaratish taqiqlangan" });
     }
     const storeId = getStoreId(req);
+    const callerBranch = getUserBranch(req);
+    const requestedBranch =
+      req.body.role === "SuperAdmin"
+        ? null
+        : callerBranch || (req.body.branch?.trim() ? req.body.branch.trim() : null);
     const u = {
       ...req.body,
       id: req.body.id || `usr_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       email: req.body.email.trim().toLowerCase(),
       storeId: req.body.role === "SuperAdmin" ? null : storeId,
+      branch: requestedBranch,
     };
     if (!u.password) return res.status(400).json({ error: "Yangi foydalanuvchi paroli majburiy" });
     u.password = bcrypt.hashSync(u.password, 10);
@@ -125,12 +146,23 @@ router.post(
           permissions: u.permissions,
           active: u.active,
           store_id: u.storeId,
+          branch: u.branch,
         };
-        const { data, error } = await supabaseClient
+        let { data, error } = await supabaseClient
           .from("app_users")
           .insert([dbRow])
-          .select("id, name, email, role, permissions, active, store_id")
+          .select("id, name, email, role, permissions, active, store_id, branch")
           .single();
+        if (error && isBranchColMissing(error)) {
+          delete dbRow.branch;
+          const retry = await supabaseClient
+            .from("app_users")
+            .insert([dbRow])
+            .select("id, name, email, role, permissions, active, store_id")
+            .single();
+          data = retry.data;
+          error = retry.error;
+        }
         if (error) throw error;
         await clearCached(storeCacheKey(storeId, "users"));
         res.json(toFeUser(data));
@@ -170,29 +202,51 @@ router.put("/:id", authenticateToken, validate(userSchema.partial()), async (req
     delete updates.role;
     delete updates.permissions;
     delete updates.active;
+    delete updates.branch;
+  }
+  const callerBranch = getUserBranch(req);
+  if (callerBranch && req.user.role === "Admin") {
+    updates.branch = callerBranch;
+  } else if (updates.branch !== undefined) {
+    updates.branch =
+      updates.branch && String(updates.branch).trim() ? String(updates.branch).trim() : null;
   }
   delete updates.storeId;
 
   try {
-    // Verify target user belongs to caller's store (for Admin)
+    // Verify target user belongs to caller's store (for Admin) and branch (for Filial Admin)
     if (req.user.role !== "SuperAdmin") {
       if (isSupabaseConfigured) {
-        const { data: target } = await supabaseClient
+        let { data: target, error: tErr } = await supabaseClient
           .from("app_users")
-          .select("id, role, store_id")
+          .select("id, role, store_id, branch")
           .eq("id", id)
           .maybeSingle();
+        if (tErr && isBranchColMissing(tErr)) {
+          const retry = await supabaseClient
+            .from("app_users")
+            .select("id, role, store_id")
+            .eq("id", id)
+            .maybeSingle();
+          target = retry.data;
+        }
         if (
           !target ||
           target.role === "SuperAdmin" ||
-          (target.store_id || DEFAULT_STORE_ID) !== storeId
+          (target.store_id || DEFAULT_STORE_ID) !== storeId ||
+          (callerBranch && (target.branch || null) !== callerBranch)
         ) {
           return res.status(403).json({ error: "Bu foydalanuvchini o'zgartirish ruxsati yo'q" });
         }
       } else {
         const db = readLocalDb();
         const target = (db.app_users || []).find((x) => x.id === id);
-        if (!target || target.role === "SuperAdmin" || !belongsToStore(target, storeId)) {
+        if (
+          !target ||
+          target.role === "SuperAdmin" ||
+          !belongsToStore(target, storeId) ||
+          (callerBranch && (target.branch || null) !== callerBranch)
+        ) {
           return res.status(403).json({ error: "Bu foydalanuvchini o'zgartirish ruxsati yo'q" });
         }
       }
@@ -253,12 +307,23 @@ router.put("/:id", authenticateToken, validate(userSchema.partial()), async (req
     delete updates.oldPassword;
 
     if (isSupabaseConfigured) {
-      const { data, error } = await supabaseClient
+      let { data, error } = await supabaseClient
         .from("app_users")
         .update(updates)
         .eq("id", id)
-        .select("id, name, email, role, permissions, active, store_id")
+        .select("id, name, email, role, permissions, active, store_id, branch")
         .single();
+      if (error && isBranchColMissing(error)) {
+        delete updates.branch;
+        const retry = await supabaseClient
+          .from("app_users")
+          .update(updates)
+          .eq("id", id)
+          .select("id, name, email, role, permissions, active, store_id")
+          .single();
+        data = retry.data;
+        error = retry.error;
+      }
       if (error) throw error;
       await clearCached(storeCacheKey(data.store_id || storeId, "users"));
       res.json(toFeUser(data));
@@ -278,6 +343,7 @@ router.put("/:id", authenticateToken, validate(userSchema.partial()), async (req
 router.delete("/:id", authenticateToken, requireRole("Admin"), async (req, res) => {
   const { id } = req.params;
   const storeId = getStoreId(req);
+  const callerBranch = getUserBranch(req);
   if (id === req.user.id) {
     return res.status(400).json({ error: "O'zingizning hisobingizni o'chira olmaysiz" });
   }
@@ -286,6 +352,9 @@ router.delete("/:id", authenticateToken, requireRole("Admin"), async (req, res) 
       let query = supabaseClient.from("app_users").delete().eq("id", id).neq("role", "SuperAdmin");
       if (req.user.role !== "SuperAdmin") {
         query = query.eq("store_id", storeId);
+      }
+      if (callerBranch) {
+        query = query.eq("branch", callerBranch);
       }
       const { error } = await query;
       if (error) throw error;
@@ -297,7 +366,8 @@ router.delete("/:id", authenticateToken, requireRole("Admin"), async (req, res) 
       if (
         !target ||
         target.role === "SuperAdmin" ||
-        (req.user.role !== "SuperAdmin" && !belongsToStore(target, storeId))
+        (req.user.role !== "SuperAdmin" && !belongsToStore(target, storeId)) ||
+        (callerBranch && (target.branch || null) !== callerBranch)
       ) {
         return res.status(403).json({ error: "Bu foydalanuvchini o'chirish ruxsati yo'q" });
       }

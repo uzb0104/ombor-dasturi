@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/ui-kit";
 import { useConfirm, useSelection, useSortableData } from "@/lib/ui-hooks";
 import { exportToCSV, exportToExcel } from "@/lib/export";
 import { useStore } from "@/lib/store";
+import { getProductBranchQty } from "@/lib/branch-stock";
 import { productsApi } from "@/lib/api";
 import { formatSom } from "@/lib/constants";
 import { Plus, Download, ShoppingCart } from "lucide-react";
@@ -38,7 +39,28 @@ function matchProductSearch(p: Product, query: string): boolean {
 
 export function ProductsPage() {
   const t = useT();
-  const { products, categories, vehicleBrands, addProduct, deleteProduct, usdRate } = useStore();
+  const {
+    products: rawProducts,
+    branches,
+    activeBranch,
+    user,
+    categories,
+    vehicleBrands,
+    addProduct,
+    deleteProduct,
+    usdRate,
+  } = useStore();
+  const canManageCatalog = !user?.branch;
+  const products = useMemo(
+    () =>
+      activeBranch === "all"
+        ? rawProducts
+        : rawProducts.map((p) => ({
+            ...p,
+            quantity: getProductBranchQty(p, activeBranch, branches),
+          })),
+    [rawProducts, activeBranch, branches],
+  );
   const [search, setSearch] = useState("");
   const [cat, setCat] = useState<string>("all");
   const [veh, setVeh] = useState<string>("all");
@@ -77,9 +99,16 @@ export function ProductsPage() {
       })
       .then((result) => {
         if (!active) return;
+        const items =
+          activeBranch === "all"
+            ? result.items
+            : result.items.map((p) => ({
+                ...p,
+                quantity: getProductBranchQty(p, activeBranch, branches),
+              }));
         setServerPages(result.pages);
         setServerTotal(result.total);
-        setPageItems(result.items);
+        setPageItems(items);
       })
       .catch(() => {
         if (!active) return;
@@ -103,7 +132,7 @@ export function ProductsPage() {
     return () => {
       active = false;
     };
-  }, [products, serverPage, search, cat, serverVehicle]);
+  }, [products, activeBranch, branches, serverPage, search, cat, serverVehicle]);
 
   useEffect(() => {
     setServerPage(1);
@@ -216,10 +245,14 @@ export function ProductsPage() {
       <PageHeader
         showBack={false}
         title={t("products.title")}
-        subtitle={t("products.subtitle")}
+        subtitle={
+          activeBranch === "all"
+            ? t("products.subtitle")
+            : `${t("products.subtitle")} · Filial: ${activeBranch} (narxlar Bosh do'kondan)`
+        }
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <ProductImportDialog />
+            {canManageCatalog && <ProductImportDialog />}
             <Button variant="outline" size="sm" onClick={handleExportCSV}>
               <Download className="h-4 w-4 mr-1" />
               CSV
@@ -228,10 +261,12 @@ export function ProductsPage() {
               <Download className="h-4 w-4 mr-1" />
               Excel
             </Button>
-            <Button size="sm" onClick={openNew}>
-              <Plus className="h-4 w-4 mr-1" />
-              {t("products.new")}
-            </Button>
+            {canManageCatalog && (
+              <Button size="sm" onClick={openNew}>
+                <Plus className="h-4 w-4 mr-1" />
+                {t("products.new")}
+              </Button>
+            )}
           </div>
         }
       />
@@ -289,6 +324,7 @@ export function ProductsPage() {
         requestSort={requestSort}
         pg={pg}
         usdRate={usdRate}
+        canManage={canManageCatalog}
         t={t}
         onEdit={startEdit}
         onDelete={removeOne}

@@ -46,6 +46,7 @@ const emptyUser = (): UserForm => ({
   role: "Sotuvchi",
   permissions: [],
   active: true,
+  branch: null,
 });
 
 interface UsersManagementProps {
@@ -58,6 +59,8 @@ interface UsersManagementProps {
 export function UsersManagement({ appUsers, add, update, remove }: UsersManagementProps) {
   const t = useT();
   const currentUser = useStore((s) => s.user);
+  const branches = useStore((s) => s.branches);
+  const callerBranch = currentUser?.branch || null;
   const availableModules = Array.isArray(currentUser?.storeAllowedModules)
     ? PERMISSION_MODULES.filter((m) => currentUser.storeAllowedModules!.includes(m.path))
     : PERMISSION_MODULES;
@@ -90,6 +93,7 @@ export function UsersManagement({ appUsers, add, update, remove }: UsersManageme
       role: u.role,
       permissions: u.permissions,
       active: u.active,
+      branch: u.branch || null,
     });
     setOpen(true);
   };
@@ -120,6 +124,7 @@ export function UsersManagement({ appUsers, add, update, remove }: UsersManageme
         form.role === "Admin"
           ? availablePaths
           : form.permissions.filter((p) => availablePaths.includes(p)),
+      branch: callerBranch || form.branch || null,
     };
     if (editing) {
       update(editing, data);
@@ -228,6 +233,33 @@ export function UsersManagement({ appUsers, add, update, remove }: UsersManageme
                     </SelectContent>
                   </Select>
                 </div>
+                <div className="col-span-2">
+                  <Label>Filialga biriktirish</Label>
+                  {callerBranch ? (
+                    <div className="mt-1 rounded-lg border px-3 py-2 text-xs text-muted-foreground bg-muted/30">
+                      Faqat sizning filialingizga qo&apos;shiladi: <strong>{callerBranch}</strong>
+                    </div>
+                  ) : (
+                    <Select
+                      value={form.branch || "__all__"}
+                      onValueChange={(v) =>
+                        setForm({ ...form, branch: v === "__all__" ? null : v })
+                      }
+                    >
+                      <SelectTrigger className="mt-1">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="__all__">Bosh do&apos;kon (Barcha filiallar)</SelectItem>
+                        {branches.map((br) => (
+                          <SelectItem key={br} value={br}>
+                            {br}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                </div>
               </div>
 
               <div className="flex items-center justify-between rounded-lg border p-3">
@@ -298,6 +330,7 @@ export function UsersManagement({ appUsers, add, update, remove }: UsersManageme
               <TableHead>{t("common.user")}</TableHead>
               <TableHead>Login</TableHead>
               <TableHead>{t("common.role")}</TableHead>
+              <TableHead>Filial</TableHead>
               <TableHead>{t("settings.permissions")}</TableHead>
               <TableHead>{t("common.status")}</TableHead>
               <TableHead className="text-right">{t("common.actions")}</TableHead>
@@ -311,6 +344,11 @@ export function UsersManagement({ appUsers, add, update, remove }: UsersManageme
                 <TableCell>
                   <Badge variant={u.role === "Admin" ? "default" : "secondary"}>
                     {roleLabel(t, u.role)}
+                  </Badge>
+                </TableCell>
+                <TableCell>
+                  <Badge variant="outline" className="text-[11px]">
+                    {u.branch || "Bosh do'kon"}
                   </Badge>
                 </TableCell>
                 <TableCell className="text-xs text-muted-foreground">

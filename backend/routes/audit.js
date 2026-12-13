@@ -12,10 +12,14 @@ import { toFeAuditLog, toDbAuditLog } from "../lib/mappers.js";
 import {
   getStoreId,
   getStoreById,
+  getRequestBranch,
+  getUserBranch,
   belongsToStore,
+  belongsToBranch,
   withStoreId,
   storeCacheKey,
 } from "../lib/tenant.js";
+import { safeSupabaseInsertWithBranch } from "../lib/branchDb.js";
 import { authenticateToken, requireRole } from "../middleware/auth.js";
 
 const router = express.Router();
@@ -25,6 +29,7 @@ router.get("/", authenticateToken, requireRole("Admin"), async (req, res) => {
     return res.json([]);
   }
   const storeId = getStoreId(req);
+  const activeBranch = getRequestBranch(req);
   if (req.user.role !== "SuperAdmin") {
     const store = await getStoreById(storeId).catch(() => null);
     if (Array.isArray(store?.allowedModules) && !store.allowedModules.includes("/audit")) {
@@ -33,27 +38,28 @@ router.get("/", authenticateToken, requireRole("Admin"), async (req, res) => {
   }
   const cacheKey = storeCacheKey(storeId, "audit_logs");
   try {
-    const cached = await getCached(cacheKey);
-    if (cached) return res.json(cached);
+    let logs = await getCached(cacheKey);
+    if (!logs) {
+      if (isSupabaseConfigured) {
+        const { data, error } = await supabaseClient
+          .from("audit_logs")
+          .select("*")
+          .eq("store_id", storeId)
+          .order("ts", { ascending: false })
+          .limit(2000);
+        if (error) throw error;
 
-    if (isSupabaseConfigured) {
-      const { data, error } = await supabaseClient
-        .from("audit_logs")
-        .select("*")
-        .eq("store_id", storeId)
-        .order("ts", { ascending: false })
-        .limit(2000);
-      if (error) throw error;
-
-      const mapped = (data || []).map(toFeAuditLog);
-      await setCached(cacheKey, mapped);
-      res.json(mapped);
-    } else {
-      const db = readLocalDb();
-      const filtered = (db.audit_logs || []).filter((x) => belongsToStore(x, storeId));
-      await setCached(cacheKey, filtered);
-      res.json(filtered);
+        logs = (data || []).map(toFeAuditLog);
+        await setCached(cacheKey, logs);
+      } else {
+        const db = readLocalDb();
+        logs = (db.audit_logs || []).filter((x) => belongsToStore(x, storeId));
+        await setCached(cacheKey, logs);
+      }
     }
+    res.json(
+      activeBranch ? logs.filter((x) => !x.branch || belongsToBranch(x, activeBranch)) : logs,
+    );
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -64,16 +70,12 @@ router.post("/", authenticateToken, async (req, res) => {
     return res.status(400).json({ error: "Tekshirish rejimi faol emas" });
   }
   const storeId = getStoreId(req);
-  const log = withStoreId(req.body, storeId);
+  const branch = getUserBranch(req) || getRequestBranch(req) || null;
+  const log = withStoreId({ ...req.body, branch }, storeId);
   try {
     if (isSupabaseConfigured) {
       const dbObj = { ...toDbAuditLog(log), store_id: storeId };
-      const { data, error } = await supabaseClient
-        .from("audit_logs")
-        .insert([dbObj])
-        .select()
-        .single();
-      if (error) throw error;
+      const data = await safeSupabaseInsertWithBranch("audit_logs", dbObj);
 
       await clearCached(storeCacheKey(storeId, "audit_logs"));
       res.json(toFeAuditLog(data));
@@ -94,6 +96,11 @@ router.post("/", authenticateToken, async (req, res) => {
 router.delete("/", authenticateToken, requireRole("Admin"), async (req, res) => {
   if (req.user.role === "SuperAdmin" && !req.headers["x-store-id"]) {
     return res.status(400).json({ error: "Tekshirish rejimi faol emas" });
+  }
+  if (getUserBranch(req)) {
+    return res
+      .status(403)
+      .json({ error: "Audit jurnalini faqat Bosh do'kon Admini tozalay oladi" });
   }
   const storeId = getStoreId(req);
   try {

@@ -86,6 +86,7 @@ export function toDbCustomer(c) {
   if (c.vehicle !== undefined) dbObj.vehicle = c.vehicle || null;
   if (c.totalPurchases !== undefined) dbObj.total_purchases = c.totalPurchases;
   if (c.debt !== undefined) dbObj.debt = c.debt;
+  if (c.branch !== undefined) dbObj.branch = c.branch || "Asosiy ombor";
   return dbObj;
 }
 
@@ -99,6 +100,7 @@ export function toFeCustomer(c) {
     vehicle: c.vehicle,
     totalPurchases: Number(c.total_purchases || 0),
     debt: Number(c.debt || 0),
+    branch: c.branch || "Asosiy ombor",
   };
 }
 
@@ -172,6 +174,7 @@ export function toDbIncoming(i) {
   if (i.buyPrice !== undefined) dbObj.buy_price = i.buyPrice;
   if (i.region !== undefined) dbObj.region = i.region || null;
   if (i.status !== undefined) dbObj.status = i.status;
+  if (i.branch !== undefined) dbObj.branch = i.branch || "Asosiy ombor";
 
   // Supabase incoming jadvalida buy_price_usd va currency ustunlari yo'qligi sababli
   // ularni invoice maydoniga ixcham JSON qilib saqlaymiz.
@@ -221,6 +224,7 @@ export function toFeIncoming(i) {
     invoice: inv,
     region: i.region || undefined,
     status: i.status || "applied",
+    branch: i.branch || "Asosiy ombor",
   };
 }
 
@@ -237,6 +241,7 @@ export function toDbSale(s) {
   if (s.total !== undefined) dbObj.total = s.total;
   if (s.profit !== undefined) dbObj.profit = s.profit;
   if (s.paid !== undefined) dbObj.paid = s.paid;
+  if (s.branch !== undefined) dbObj.branch = s.branch || "Asosiy ombor";
   return dbObj;
 }
 
@@ -252,6 +257,7 @@ export function toFeSale(s, items = []) {
     total: Number(s.total || 0),
     profit: Number(s.profit || 0),
     paid: Number(s.paid || 0),
+    branch: s.branch || "Asosiy ombor",
     items: items.map((i) => ({
       productId: i.product_id,
       productName: i.product_name || null,
@@ -274,6 +280,7 @@ export function toDbDebtPayment(p) {
   if (p.amount !== undefined) dbObj.amount = p.amount;
   if (p.paymentMethod !== undefined) dbObj.payment_method = p.paymentMethod;
   if (p.note !== undefined) dbObj.note = p.note;
+  if (p.branch !== undefined) dbObj.branch = p.branch || "Asosiy ombor";
   return dbObj;
 }
 
@@ -288,6 +295,7 @@ export function toFeDebtPayment(p) {
     amount: Number(p.amount || 0),
     paymentMethod: p.payment_method,
     note: p.note,
+    branch: p.branch || "Asosiy ombor",
   };
 }
 
@@ -303,6 +311,7 @@ export function toDbAuditLog(l) {
   if (l.entity !== undefined) dbObj.entity = l.entity;
   if (l.entityId !== undefined) dbObj.entity_id = l.entityId;
   if (l.summary !== undefined) dbObj.summary = l.summary;
+  if (l.branch !== undefined) dbObj.branch = l.branch ?? null;
   return dbObj;
 }
 
@@ -317,6 +326,7 @@ export function toFeAuditLog(l) {
     entity: l.entity,
     entityId: l.entity_id,
     summary: l.summary,
+    branch: l.branch ?? null,
   };
 }
 

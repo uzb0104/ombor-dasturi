@@ -8,19 +8,15 @@ import {
   LogOut,
   ChevronDown,
   Menu,
-  X,
   Store,
-  ArrowLeft,
-  Eye,
-  AlertTriangle,
-  Megaphone,
   LifeBuoy,
-  Languages,
+  Building2,
 } from "lucide-react";
-import { useT, useLang, LANG_LABELS, UI_LANGS, type Lang } from "@/lib/i18n";
-import { daysUntilExpiry, formatDate } from "@/lib/constants";
-import { apiGetActiveAnnouncements } from "@/lib/api";
-import type { SaasAnnouncement } from "@/lib/types";
+import { useT } from "@/lib/i18n";
+import { daysUntilExpiry } from "@/lib/constants";
+import { getProductBranchQty } from "@/lib/branch-stock";
+import { apiGetActiveAnnouncements, apiGetPlatformContact } from "@/lib/api";
+import type { PlatformContactSettings, SaasAnnouncement } from "@/lib/types";
 import { useStore } from "@/lib/store";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -45,17 +41,32 @@ import { NotificationModal } from "@/components/notifications/NotificationModal"
 import { StoreSupportDialog } from "@/components/stores/StoreSupportDialog";
 import { AppSidebar } from "./AppSidebar";
 import { AppCommandSearch } from "./AppCommandSearch";
+import { AppTopBanners } from "./AppTopBanners";
+import { LangSwitcher } from "./LangSwitcher";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate();
   const t = useT();
-  const { user, logout, theme, toggleTheme, products, stores, activeStoreId, switchActiveStore } =
-    useStore();
+  const {
+    user,
+    logout,
+    theme,
+    toggleTheme,
+    products,
+    branches,
+    stores,
+    activeStoreId,
+    switchActiveStore,
+    activeBranch,
+    switchActiveBranch,
+  } = useStore();
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [notifModalOpen, setNotifModalOpen] = useState(false);
   const [supportModalOpen, setSupportModalOpen] = useState(false);
+  const [supportInitialTab, setSupportInitialTab] = useState<"new" | "contact" | "history">("new");
+  const [platformContact, setPlatformContact] = useState<PlatformContactSettings | null>(null);
   const [now, setNow] = useState(new Date());
   const [dismissedExpiryWarning, setDismissedExpiryWarning] = useState(false);
   const [announcements, setAnnouncements] = useState<SaasAnnouncement[]>([]);
@@ -69,8 +80,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   });
 
   const productList = Array.isArray(products) ? products : [];
-  const lowStock = productList.filter((p) => p.quantity > 0 && p.quantity <= p.minQty);
-  const outStock = productList.filter((p) => p.quantity === 0);
+  const lowStock = productList.filter((p) => {
+    const qty = getProductBranchQty(p, activeBranch, branches);
+    return qty > 0 && qty <= p.minQty;
+  });
+  const outStock = productList.filter((p) => getProductBranchQty(p, activeBranch, branches) === 0);
   const totalNotifications = lowStock.length + outStock.length;
 
   const isSuperAdmin = user?.role === "SuperAdmin";
@@ -111,6 +125,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       .then((list) => {
         if (!cancelled && Array.isArray(list)) {
           setAnnouncements(list);
+        }
+      })
+      .catch(() => {});
+    apiGetPlatformContact()
+      .then((data) => {
+        if (!cancelled && data) {
+          setPlatformContact(data);
         }
       })
       .catch(() => {});
@@ -209,12 +230,49 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </Select>
             )}
 
+            {user?.branch ? (
+              <Badge
+                variant="outline"
+                className="hidden sm:inline-flex h-8 gap-1.5 px-2.5 text-xs border-primary/30 text-primary bg-primary/5"
+                title="Siz biriktirilgan filial"
+              >
+                <Building2 className="h-3.5 w-3.5 shrink-0" />
+                {user.branch}
+              </Badge>
+            ) : (
+              (!isSuperAdmin || isInspectingStore) &&
+              branches.length > 0 && (
+                <Select
+                  value={activeBranch}
+                  onValueChange={(v) => {
+                    void switchActiveBranch(v);
+                  }}
+                >
+                  <SelectTrigger className="hidden sm:flex h-9 w-[160px] text-xs">
+                    <Building2 className="h-3.5 w-3.5 mr-1.5 text-primary shrink-0" />
+                    <SelectValue placeholder="Filial tanlang" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Barcha filiallar</SelectItem>
+                    {branches.map((br) => (
+                      <SelectItem key={br} value={br}>
+                        {br}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )
+            )}
+
             {user?.role === "Admin" && (
               <Button
                 variant="outline"
                 size="sm"
                 className="h-8 gap-1.5 text-xs px-2.5"
-                onClick={() => setSupportModalOpen(true)}
+                onClick={() => {
+                  setSupportInitialTab("new");
+                  setSupportModalOpen(true);
+                }}
                 title="Super Adminga murojaat yuborish / Yordam"
               >
                 <LifeBuoy className="h-3.5 w-3.5 text-primary" />
@@ -279,93 +337,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        {isInspectingStore && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs text-amber-900 dark:text-amber-200">
-            <div className="flex items-center gap-2 min-w-0">
-              <Eye className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-              <span className="truncate">
-                Tekshirish rejimi: Siz hozir{" "}
-                <strong className="font-semibold">{activeStoreObj?.name || activeStoreId}</strong>{" "}
-                do&apos;konini ko&apos;ryapsiz
-              </span>
-            </div>
-            <Button
-              size="sm"
-              variant="outline"
-              className="h-7 gap-1.5 text-xs border-amber-500/40 bg-background/80 hover:bg-background shrink-0"
-              onClick={async () => {
-                await switchActiveStore(null);
-                navigate({ to: "/stores" });
-              }}
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              Orqaga qaytish
-            </Button>
-          </div>
-        )}
-
-        {showStoreExpiryWarning && user?.storeExpiresAt && (
-          <div className="flex items-center justify-between gap-2 border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs text-amber-900 dark:text-amber-200">
-            <div className="flex items-center gap-2 min-w-0">
-              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-              <span>
-                {storeDaysLeft === 0 ? (
-                  <>
-                    Diqqat! Do&apos;kon obuna muddati <strong>bugun</strong> (
-                    {formatDate(user.storeExpiresAt)}) tugaydi. Tizim uzilib qolmasligi uchun
-                    administratorga murojaat qiling.
-                  </>
-                ) : (
-                  <>
-                    Diqqat! Do&apos;kon obuna muddati <strong>{storeDaysLeft} kunda</strong> (
-                    {formatDate(user.storeExpiresAt)}) tugaydi. Uzaytirish uchun administratorga
-                    murojaat qiling.
-                  </>
-                )}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setDismissedExpiryWarning(true)}
-              className="p-1 rounded hover:bg-amber-500/20 shrink-0"
-              aria-label="Ogohlantirishni yopish"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        )}
-
-        {visibleAnnouncements.map((ann) => {
-          const styleClass =
-            ann.severity === "urgent"
-              ? "border-destructive/30 bg-destructive/10 text-destructive"
-              : ann.severity === "warning"
-                ? "border-amber-500/30 bg-amber-500/10 text-amber-900 dark:text-amber-200"
-                : "border-blue-500/30 bg-blue-500/10 text-blue-900 dark:text-blue-200";
-          const IconComp = ann.severity === "warning" ? AlertTriangle : Megaphone;
-          return (
-            <div
-              key={ann.id}
-              className={`flex items-center justify-between gap-2 border-b px-4 py-2 text-xs ${styleClass}`}
-            >
-              <div className="flex items-center gap-2 min-w-0">
-                <IconComp className="h-4 w-4 shrink-0" />
-                <div className="min-w-0">
-                  <strong className="font-semibold mr-1.5">{ann.title}:</strong>
-                  <span>{ann.message}</span>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => dismissAnnouncement(ann.id)}
-                className="p-1 rounded hover:bg-black/10 dark:hover:bg-white/10 shrink-0"
-                aria-label="Xabarni yopish"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          );
-        })}
+        <AppTopBanners
+          isInspectingStore={isInspectingStore}
+          activeStoreName={activeStoreObj?.name || activeStoreId || ""}
+          onExitInspect={() => {
+            void (async () => {
+              await switchActiveStore(null);
+              navigate({ to: "/stores" });
+            })();
+          }}
+          showStoreExpiryWarning={showStoreExpiryWarning}
+          storeExpiresAt={user?.storeExpiresAt}
+          storeDaysLeft={storeDaysLeft}
+          isStoreAdmin={user?.role === "Admin"}
+          platformContact={platformContact}
+          onOpenSubscriptionContact={() => {
+            setSupportInitialTab("contact");
+            setSupportModalOpen(true);
+          }}
+          onDismissExpiryWarning={() => setDismissedExpiryWarning(true)}
+          announcements={visibleAnnouncements}
+          onDismissAnnouncement={dismissAnnouncement}
+        />
 
         <main className="flex-1 overflow-y-auto scrollbar-thin">
           <div className="mx-auto max-w-300 p-4 md:p-6 animate-fade-in">{children}</div>
@@ -389,30 +382,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       />
 
       {user?.role === "Admin" && (
-        <StoreSupportDialog open={supportModalOpen} onOpenChange={setSupportModalOpen} />
+        <StoreSupportDialog
+          open={supportModalOpen}
+          onOpenChange={setSupportModalOpen}
+          initialTab={supportInitialTab}
+          storeName={user?.storeName}
+          storeExpiresAt={user?.storeExpiresAt}
+          prefetchedContact={platformContact}
+        />
       )}
     </div>
-  );
-}
-
-function LangSwitcher() {
-  const { lang, setLang } = useLang();
-  const current = lang === "uz_cyr" ? "uz" : lang;
-  return (
-    <Select value={current} onValueChange={(v) => setLang(v as Lang)}>
-      <SelectTrigger className="h-9 w-auto gap-1 px-2" aria-label="Til">
-        <Languages className="h-4 w-4" />
-        <span className="hidden sm:inline text-xs">
-          {LANG_LABELS[current as keyof typeof LANG_LABELS]}
-        </span>
-      </SelectTrigger>
-      <SelectContent align="end">
-        {UI_LANGS.map((l) => (
-          <SelectItem key={l} value={l}>
-            {LANG_LABELS[l]}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
   );
 }

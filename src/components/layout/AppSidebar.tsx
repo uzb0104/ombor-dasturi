@@ -28,6 +28,10 @@ import {
   Send,
   ClipboardCheck,
   Calculator,
+  CreditCard,
+  Megaphone,
+  LifeBuoy,
+  SlidersHorizontal,
 } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { NAV, hasRoutePermission } from "@/lib/constants";
@@ -60,6 +64,15 @@ export const NAV_ICONS = {
   Calculator,
 } as const;
 
+const SAAS_SIDEBAR_ITEMS = [
+  { tab: "stores", label: "Do'konlar", icon: Store },
+  { tab: "payments", label: "Obuna to'lovlari", icon: CreditCard },
+  { tab: "announcements", label: "E'lonlar", icon: Megaphone },
+  { tab: "audit", label: "SaaS Audit", icon: FileClock },
+  { tab: "tickets", label: "Murojaatlar", icon: LifeBuoy },
+  { tab: "plans", label: "Tariflar", icon: SlidersHorizontal },
+] as const;
+
 interface AppSidebarProps {
   user: SessionUser | null;
   activeStoreId: string | null;
@@ -75,8 +88,12 @@ export function AppSidebar({
 }: AppSidebarProps) {
   const t = useT();
   const path = useRouterState({ select: (s) => s.location.pathname });
+  const searchTab = useRouterState({
+    select: (s) => (s.location.search as { tab?: string } | undefined)?.tab || "stores",
+  });
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const isSuperAdmin = user?.role === "SuperAdmin";
+  const isPureSuperAdmin = isSuperAdmin && !activeStoreId;
 
   return (
     <aside className="flex h-full w-64 flex-col bg-sidebar text-sidebar-foreground">
@@ -103,116 +120,156 @@ export function AppSidebar({
         <div className="px-2 pb-2 text-[10px] font-semibold uppercase tracking-wider opacity-50">
           {t("nav.menu")}
         </div>
-        {NAV.map((item) => {
-          const Icon = (item.icon && NAV_ICONS[item.icon as keyof typeof NAV_ICONS]) || Package;
-          const hasChildren =
-            "children" in item &&
-            Array.isArray((item as unknown as { children: unknown[] }).children);
-          const allChildren = hasChildren
-            ? (item as unknown as { children: { to: string; labelKey: string; icon: string }[] })
-                .children
-            : [];
-          const children = allChildren.filter((c) => hasRoutePermission(user, c.to, activeStoreId));
-          const parentAllowed = hasRoutePermission(user, item.to, activeStoreId);
-          if (!parentAllowed && children.length === 0) return null;
-
-          const isChildActive = children.some(
-            (c) => path === c.to || (c.to !== "/dashboard" && path.startsWith(c.to)),
-          );
-          const isParentActive =
-            path === item.to || (item.to !== "/dashboard" && path.startsWith(item.to));
-          const active = isParentActive || isChildActive;
-
-          if (hasChildren && children.length > 0) {
-            const isOpen = openGroups[item.to] !== undefined ? openGroups[item.to] : active;
-            const targetTo = parentAllowed ? item.to : children[0].to;
-            return (
-              <div key={item.to} className="my-0.5 space-y-1">
-                <div
-                  className={`flex items-center justify-between rounded-lg px-3 py-2 text-sm transition ${
-                    active
-                      ? "bg-sidebar-accent text-sidebar-accent-foreground font-semibold"
+        {isPureSuperAdmin ? (
+          <>
+            {SAAS_SIDEBAR_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const isItemActive = path === "/stores" && searchTab === item.tab;
+              return (
+                <Link
+                  key={item.tab}
+                  to="/stores"
+                  search={item.tab === "stores" ? {} : { tab: item.tab }}
+                  onClick={onCloseMobile}
+                  className={`flex items-center gap-3 rounded-lg px-3 py-2 my-0.5 text-sm transition ${
+                    isItemActive
+                      ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium"
                       : "hover:bg-sidebar-accent/40"
                   }`}
                 >
-                  <Link
-                    to={targetTo}
-                    onClick={() => {
-                      onCloseMobile();
-                      if (!isOpen) {
-                        setOpenGroups((prev) => ({ ...prev, [item.to]: true }));
-                      }
-                    }}
-                    className="flex items-center gap-3 flex-1 min-w-0"
-                  >
-                    <Icon className="h-4 w-4 shrink-0" />
-                    <span className="truncate">{t(item.labelKey)}</span>
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      e.preventDefault();
-                      setOpenGroups((prev) => ({ ...prev, [item.to]: !isOpen }));
-                    }}
-                    className="p-1.5 rounded hover:bg-sidebar-accent/50 text-sidebar-foreground/70 transition cursor-pointer"
-                    title="Bo'limlarni ko'rsatish/yashirish"
-                    aria-expanded={isOpen}
-                  >
-                    <ChevronDown
-                      className={`h-4 w-4 transition-transform duration-200 ${
-                        isOpen ? "rotate-0" : "-rotate-90"
-                      }`}
-                    />
-                  </button>
-                </div>
-
-                {isOpen && (
-                  <div className="pl-4 space-y-0.5 ml-3 border-l-2 border-sidebar-border/60">
-                    {children.map((child) => {
-                      const ChildIcon =
-                        (child.icon && NAV_ICONS[child.icon as keyof typeof NAV_ICONS]) || Package;
-                      const childActive =
-                        path === child.to ||
-                        (child.to !== "/dashboard" && path.startsWith(child.to));
-                      return (
-                        <Link
-                          key={child.to}
-                          to={child.to}
-                          onClick={onCloseMobile}
-                          className={`flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs transition ${
-                            childActive
-                              ? "bg-primary text-primary-foreground font-semibold shadow-sm"
-                              : "text-sidebar-foreground/80 hover:bg-sidebar-accent/40 hover:text-sidebar-foreground"
-                          }`}
-                        >
-                          <ChildIcon className="h-3.5 w-3.5 shrink-0" />
-                          <span>{t(child.labelKey)}</span>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            );
-          }
-
-          return (
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
             <Link
-              key={item.to}
-              to={item.to}
+              to="/settings"
               onClick={onCloseMobile}
               className={`flex items-center gap-3 rounded-lg px-3 py-2 my-0.5 text-sm transition ${
-                active
+                path.startsWith("/settings")
                   ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium"
                   : "hover:bg-sidebar-accent/40"
-              } ${String(item.to) === "/pos" ? "ring-1 ring-primary/40" : ""}`}
+              }`}
             >
-              <Icon className="h-4 w-4 shrink-0" />
-              <span>{t(item.labelKey)}</span>
+              <Settings className="h-4 w-4 shrink-0" />
+              <span>{t("nav.settings")}</span>
             </Link>
-          );
-        })}
+          </>
+        ) : (
+          NAV.map((item) => {
+            const Icon = (item.icon && NAV_ICONS[item.icon as keyof typeof NAV_ICONS]) || Package;
+            const hasChildren =
+              "children" in item &&
+              Array.isArray((item as unknown as { children: unknown[] }).children);
+            const allChildren = hasChildren
+              ? (item as unknown as { children: { to: string; labelKey: string; icon: string }[] })
+                  .children
+              : [];
+            const children = allChildren.filter((c) =>
+              hasRoutePermission(user, c.to, activeStoreId),
+            );
+            const parentAllowed = hasRoutePermission(user, item.to, activeStoreId);
+            if (!parentAllowed && children.length === 0) return null;
+
+            const isChildActive = children.some(
+              (c) => path === c.to || (c.to !== "/dashboard" && path.startsWith(c.to)),
+            );
+            const isParentActive =
+              path === item.to || (item.to !== "/dashboard" && path.startsWith(item.to));
+            const active = isParentActive || isChildActive;
+
+            if (hasChildren && children.length > 0) {
+              const isOpen = openGroups[item.to] !== undefined ? openGroups[item.to] : active;
+              const targetTo = parentAllowed ? item.to : children[0].to;
+              return (
+                <div key={item.to} className="my-0.5 space-y-1">
+                  <div
+                    className={`flex items-center justify-between rounded-lg px-3 py-2 text-sm transition ${
+                      active
+                        ? "bg-sidebar-accent text-sidebar-accent-foreground font-semibold"
+                        : "hover:bg-sidebar-accent/40"
+                    }`}
+                  >
+                    <Link
+                      to={targetTo}
+                      onClick={() => {
+                        onCloseMobile();
+                        if (!isOpen) {
+                          setOpenGroups((prev) => ({ ...prev, [item.to]: true }));
+                        }
+                      }}
+                      className="flex items-center gap-3 flex-1 min-w-0"
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span className="truncate">{t(item.labelKey)}</span>
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                        setOpenGroups((prev) => ({ ...prev, [item.to]: !isOpen }));
+                      }}
+                      className="p-1.5 rounded hover:bg-sidebar-accent/50 text-sidebar-foreground/70 transition cursor-pointer"
+                      title="Bo'limlarni ko'rsatish/yashirish"
+                      aria-expanded={isOpen}
+                    >
+                      <ChevronDown
+                        className={`h-4 w-4 transition-transform duration-200 ${
+                          isOpen ? "rotate-0" : "-rotate-90"
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  {isOpen && (
+                    <div className="pl-4 space-y-0.5 ml-3 border-l-2 border-sidebar-border/60">
+                      {children.map((child) => {
+                        const ChildIcon =
+                          (child.icon && NAV_ICONS[child.icon as keyof typeof NAV_ICONS]) ||
+                          Package;
+                        const childActive =
+                          path === child.to ||
+                          (child.to !== "/dashboard" && path.startsWith(child.to));
+                        return (
+                          <Link
+                            key={child.to}
+                            to={child.to}
+                            onClick={onCloseMobile}
+                            className={`flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs transition ${
+                              childActive
+                                ? "bg-primary text-primary-foreground font-semibold shadow-sm"
+                                : "text-sidebar-foreground/80 hover:bg-sidebar-accent/40 hover:text-sidebar-foreground"
+                            }`}
+                          >
+                            <ChildIcon className="h-3.5 w-3.5 shrink-0" />
+                            <span>{t(child.labelKey)}</span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            }
+
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                onClick={onCloseMobile}
+                className={`flex items-center gap-3 rounded-lg px-3 py-2 my-0.5 text-sm transition ${
+                  active
+                    ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium"
+                    : "hover:bg-sidebar-accent/40"
+                } ${String(item.to) === "/pos" ? "ring-1 ring-primary/40" : ""}`}
+              >
+                <Icon className="h-4 w-4 shrink-0" />
+                <span>{t(item.labelKey)}</span>
+              </Link>
+            );
+          })
+        )}
       </nav>
 
       <div className="border-t border-sidebar-border p-3 text-xs opacity-70">

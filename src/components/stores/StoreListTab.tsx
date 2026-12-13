@@ -214,9 +214,11 @@ export function StoreListTab({
 
                       <TableCell className="text-xs tabular-nums">
                         <div className="font-medium">
-                          {s.usersCount ?? 0} / {s.maxUsers > 0 ? s.maxUsers : "∞"}
+                          {s.usersCount ?? 0} / {s.maxUsers > 0 ? s.maxUsers : "∞"} xodim
                         </div>
-                        <div className="text-[11px] text-muted-foreground">xodim</div>
+                        <div className="text-[11px] text-muted-foreground">
+                          {s.branchesCount ?? 0} / {s.maxBranches ?? 3} filial
+                        </div>
                       </TableCell>
 
                       <TableCell className="text-xs">

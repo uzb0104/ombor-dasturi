@@ -6,24 +6,38 @@ import {
   writeLocalDb,
   getCached,
   setCached,
-  clearCached,
   fetchAllSupabaseRows,
 } from "../lib/db.js";
 import { toFeIncoming, toDbIncoming } from "../lib/mappers.js";
-import { getStoreId, belongsToStore, withStoreId, storeCacheKey } from "../lib/tenant.js";
+import {
+  getStoreId,
+  getRequestBranch,
+  getWriteBranch,
+  getUserBranch,
+  belongsToStore,
+  belongsToBranch,
+  withStoreId,
+  storeCacheKey,
+} from "../lib/tenant.js";
+import { applyBranchStockDelta, isBranchColMissing } from "../lib/branchDb.js";
 import { validate, incomingSchema } from "../lib/validators.js";
 import { authenticateToken, requirePermission } from "../middleware/auth.js";
-import { applyIncomingBatch } from "../services/incomingService.js";
+import {
+  applyIncomingBatch,
+  clearIncomingCaches,
+  syncAppliedIncomingEdit,
+} from "../services/incomingService.js";
 
 const router = express.Router();
 
 // GET ALL INCOMING
 router.get("/", authenticateToken, requirePermission("/incoming"), async (req, res) => {
   const storeId = getStoreId(req);
+  const activeBranch = getRequestBranch(req);
   const cacheKey = storeCacheKey(storeId, "incoming");
   try {
     const cached = await getCached(cacheKey);
-    if (cached) return res.json(cached);
+    if (cached) return res.json(cached.filter((x) => belongsToBranch(x, activeBranch)));
 
     if (isSupabaseConfigured) {
       const { data, error } = await fetchAllSupabaseRows((from, to) =>
@@ -38,13 +52,15 @@ router.get("/", authenticateToken, requirePermission("/incoming"), async (req, r
 
       const mapped = (data || []).map(toFeIncoming);
       await setCached(cacheKey, mapped);
-      res.json(mapped);
-    } else {
-      const db = readLocalDb();
-      const filtered = (db.incoming || []).filter((x) => belongsToStore(x, storeId));
-      await setCached(cacheKey, filtered);
-      res.json(filtered);
+      return res.json(mapped.filter((x) => belongsToBranch(x, activeBranch)));
     }
+
+    const db = readLocalDb();
+    const filtered = (db.incoming || [])
+      .filter((x) => belongsToStore(x, storeId))
+      .map((x) => ({ ...x, branch: x.branch || "Asosiy ombor" }));
+    await setCached(cacheKey, filtered);
+    return res.json(filtered.filter((x) => belongsToBranch(x, activeBranch)));
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -58,9 +74,11 @@ router.post(
   validate(incomingSchema),
   async (req, res) => {
     const storeId = getStoreId(req);
+    const branch = getWriteBranch(req);
     const i = withStoreId(
       {
         ...req.body,
+        branch,
         id: req.body.id || `inc_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
         status: req.body.status || "pending",
       },
@@ -75,6 +93,21 @@ router.post(
             p_incoming: dbObj,
           });
           if (transactionError) throw transactionError;
+          try {
+            await supabaseClient
+              .from("incoming")
+              .update({ branch })
+              .eq("id", i.id)
+              .eq("store_id", storeId);
+          } catch {
+            // branch ustuni yo'q bo'lsa
+          }
+          await applyBranchStockDelta(
+            storeId,
+            branch,
+            { [i.productId]: Number(i.qty || 0) },
+            { alreadyAdjustedTotal: true },
+          );
           const { data, error } = await supabaseClient
             .from("incoming")
             .select("*")
@@ -93,6 +126,7 @@ router.post(
             delete dbObj.status;
             delete dbObj.buy_price_usd;
             delete dbObj.currency;
+            if (isBranchColMissing(error)) delete dbObj.branch;
             const retry = await supabaseClient.from("incoming").insert(dbObj).select().single();
             if (retry.error) throw retry.error;
             data = retry.data;
@@ -102,34 +136,27 @@ router.post(
           savedData = data;
         }
 
-        await Promise.all([
-          clearCached(storeCacheKey(storeId, "incoming")),
-          clearCached(storeCacheKey(storeId, "products")),
-        ]);
-
+        await clearIncomingCaches(storeId);
         const feItem = toFeIncoming(savedData);
         if (i.status) feItem.status = i.status;
-        res.json(feItem);
-      } else {
-        const db = readLocalDb();
-        if (!db.incoming) db.incoming = [];
-
-        if (i.status === "applied") {
-          db.products = (db.products || []).map((p) =>
-            p.id === i.productId && belongsToStore(p, storeId)
-              ? { ...p, quantity: (p.quantity || 0) + i.qty }
-              : p,
-          );
-        }
-
-        db.incoming.unshift(i);
-        writeLocalDb(db);
-        await Promise.all([
-          clearCached(storeCacheKey(storeId, "incoming")),
-          clearCached(storeCacheKey(storeId, "products")),
-        ]);
-        res.json(i);
+        return res.json(feItem);
       }
+
+      const db = readLocalDb();
+      if (!db.incoming) db.incoming = [];
+      if (i.status === "applied") {
+        await applyBranchStockDelta(
+          storeId,
+          branch,
+          { [i.productId]: Number(i.qty || 0) },
+          { alreadyAdjustedTotal: false, localDb: db },
+        );
+      }
+
+      db.incoming.unshift(i);
+      writeLocalDb(db);
+      await clearIncomingCaches(storeId);
+      return res.json(i);
     } catch (error) {
       res.status(500).json({ error: error.message });
     }
@@ -145,7 +172,7 @@ router.post("/apply-batch", authenticateToken, requirePermission("/incoming"), a
   }
 
   try {
-    const count = await applyIncomingBatch(ids, req.user, storeId);
+    const count = await applyIncomingBatch(ids, req.user, storeId, getUserBranch(req));
     res.json({ success: true, count });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -161,7 +188,9 @@ router.put(
   async (req, res) => {
     const { id } = req.params;
     const storeId = getStoreId(req);
-    const updates = req.body;
+    const callerBranch = getUserBranch(req);
+    const updates = { ...req.body };
+    if (callerBranch) updates.branch = callerBranch;
 
     try {
       if (isSupabaseConfigured) {
@@ -172,9 +201,11 @@ router.put(
           .eq("store_id", storeId)
           .maybeSingle();
         if (selectErr || !oldInc) return res.status(404).json({ error: "Kirim topilmadi" });
+        if (callerBranch && (oldInc.branch || "Asosiy ombor") !== callerBranch) {
+          return res.status(403).json({ error: "Boshqa filial kirimini tahrirlash ruxsati yo'q" });
+        }
 
         const oldFe = toFeIncoming(oldInc);
-
         const dbObj = toDbIncoming(updates);
         delete dbObj.id;
         let { data: updatedInc, error: updateErr } = await supabaseClient
@@ -202,77 +233,33 @@ router.put(
         }
 
         const newFe = toFeIncoming(updatedInc);
-
-        if (oldFe.status === "applied") {
-          if (oldFe.productId === newFe.productId) {
-            const qtyDiff = newFe.qty - oldFe.qty;
-            if (qtyDiff > 0) {
-              await supabaseClient.rpc("increment_product_qty", {
-                p_id: newFe.productId,
-                p_qty: qtyDiff,
-              });
-            } else if (qtyDiff < 0) {
-              await supabaseClient.rpc("decrement_product_qty", {
-                p_id: newFe.productId,
-                p_qty: Math.abs(qtyDiff),
-              });
-            }
-          } else {
-            await supabaseClient.rpc("decrement_product_qty", {
-              p_id: oldFe.productId,
-              p_qty: oldFe.qty,
-            });
-            await supabaseClient.rpc("increment_product_qty", {
-              p_id: newFe.productId,
-              p_qty: newFe.qty,
-            });
-          }
-        }
-
-        await Promise.all([
-          clearCached(storeCacheKey(storeId, "incoming")),
-          clearCached(storeCacheKey(storeId, "products")),
-        ]);
-
-        res.json(newFe);
-      } else {
-        const db = readLocalDb();
-        const oldIdx = (db.incoming || []).findIndex(
-          (x) => x.id === id && belongsToStore(x, storeId),
-        );
-        if (oldIdx === -1) return res.status(404).json({ error: "Kirim topilmadi" });
-
-        const oldFe = db.incoming[oldIdx];
-        const newFe = { ...oldFe, ...updates, storeId };
-
-        if (oldFe.status === "applied") {
-          if (oldFe.productId === newFe.productId) {
-            const qtyDiff = newFe.qty - oldFe.qty;
-            db.products = (db.products || []).map((p) =>
-              p.id === newFe.productId && belongsToStore(p, storeId)
-                ? { ...p, quantity: Math.max(0, (p.quantity || 0) + qtyDiff) }
-                : p,
-            );
-          } else {
-            db.products = (db.products || []).map((p) => {
-              if (!belongsToStore(p, storeId)) return p;
-              if (p.id === oldFe.productId)
-                return { ...p, quantity: Math.max(0, (p.quantity || 0) - oldFe.qty) };
-              if (p.id === newFe.productId)
-                return { ...p, quantity: (p.quantity || 0) + newFe.qty };
-              return p;
-            });
-          }
-        }
-
-        db.incoming[oldIdx] = newFe;
-        writeLocalDb(db);
-        await Promise.all([
-          clearCached(storeCacheKey(storeId, "incoming")),
-          clearCached(storeCacheKey(storeId, "products")),
-        ]);
-        res.json(newFe);
+        await syncAppliedIncomingEdit(storeId, oldFe, newFe);
+        await clearIncomingCaches(storeId);
+        return res.json(newFe);
       }
+
+      const db = readLocalDb();
+      const oldIdx = (db.incoming || []).findIndex(
+        (x) => x.id === id && belongsToStore(x, storeId),
+      );
+      if (oldIdx === -1) return res.status(404).json({ error: "Kirim topilmadi" });
+
+      const oldFe = db.incoming[oldIdx];
+      if (callerBranch && !belongsToBranch(oldFe, callerBranch)) {
+        return res.status(403).json({ error: "Boshqa filial kirimini tahrirlash ruxsati yo'q" });
+      }
+      const newFe = {
+        ...oldFe,
+        ...updates,
+        branch: updates.branch || oldFe.branch || "Asosiy ombor",
+        storeId,
+      };
+
+      await syncAppliedIncomingEdit(storeId, oldFe, newFe, db);
+      db.incoming[oldIdx] = newFe;
+      writeLocalDb(db);
+      await clearIncomingCaches(storeId);
+      return res.json(newFe);
     } catch (error) {
       res.status(500).json({ error: error.message });
     }
@@ -283,6 +270,7 @@ router.put(
 router.delete("/:id", authenticateToken, requirePermission("/incoming"), async (req, res) => {
   const { id } = req.params;
   const storeId = getStoreId(req);
+  const callerBranch = getUserBranch(req);
   try {
     if (isSupabaseConfigured) {
       const { data: inc } = await supabaseClient
@@ -292,45 +280,49 @@ router.delete("/:id", authenticateToken, requirePermission("/incoming"), async (
         .eq("store_id", storeId)
         .maybeSingle();
       if (!inc) return res.status(404).json({ error: "Kirim topilmadi" });
+      if (callerBranch && (inc.branch || "Asosiy ombor") !== callerBranch) {
+        return res.status(403).json({ error: "Boshqa filial kirimini o'chirish ruxsati yo'q" });
+      }
 
       const feInc = toFeIncoming(inc);
-
       if (feInc.status !== "pending") {
         await supabaseClient.rpc("decrement_product_qty", {
           p_id: feInc.productId,
           p_qty: feInc.qty,
         });
-      }
-
-      await supabaseClient.from("incoming").delete().eq("id", id).eq("store_id", storeId);
-
-      await Promise.all([
-        clearCached(storeCacheKey(storeId, "incoming")),
-        clearCached(storeCacheKey(storeId, "products")),
-      ]);
-
-      res.json({ success: true });
-    } else {
-      const db = readLocalDb();
-      const inc = (db.incoming || []).find((x) => x.id === id && belongsToStore(x, storeId));
-      if (!inc) return res.status(404).json({ error: "Kirim topilmadi" });
-
-      if (inc.status !== "pending") {
-        db.products = (db.products || []).map((p) =>
-          p.id === inc.productId && belongsToStore(p, storeId)
-            ? { ...p, quantity: Math.max(0, (p.quantity || 0) - inc.qty) }
-            : p,
+        await applyBranchStockDelta(
+          storeId,
+          feInc.branch || "Asosiy ombor",
+          { [feInc.productId]: -feInc.qty },
+          { alreadyAdjustedTotal: true },
         );
       }
 
-      db.incoming = db.incoming.filter((x) => !(x.id === id && belongsToStore(x, storeId)));
-      writeLocalDb(db);
-      await Promise.all([
-        clearCached(storeCacheKey(storeId, "incoming")),
-        clearCached(storeCacheKey(storeId, "products")),
-      ]);
-      res.json({ success: true });
+      await supabaseClient.from("incoming").delete().eq("id", id).eq("store_id", storeId);
+      await clearIncomingCaches(storeId);
+      return res.json({ success: true });
     }
+
+    const db = readLocalDb();
+    const inc = (db.incoming || []).find((x) => x.id === id && belongsToStore(x, storeId));
+    if (!inc) return res.status(404).json({ error: "Kirim topilmadi" });
+    if (callerBranch && !belongsToBranch(inc, callerBranch)) {
+      return res.status(403).json({ error: "Boshqa filial kirimini o'chirish ruxsati yo'q" });
+    }
+
+    if (inc.status !== "pending") {
+      await applyBranchStockDelta(
+        storeId,
+        inc.branch || "Asosiy ombor",
+        { [inc.productId]: -inc.qty },
+        { alreadyAdjustedTotal: false, localDb: db },
+      );
+    }
+
+    db.incoming = db.incoming.filter((x) => !(x.id === id && belongsToStore(x, storeId)));
+    writeLocalDb(db);
+    await clearIncomingCaches(storeId);
+    return res.json({ success: true });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

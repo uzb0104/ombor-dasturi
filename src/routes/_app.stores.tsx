@@ -1,6 +1,17 @@
 import { Suspense, lazy } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 
+export type StoresTab = "stores" | "payments" | "announcements" | "audit" | "tickets" | "plans";
+
+const VALID_TABS = new Set<StoresTab>([
+  "stores",
+  "payments",
+  "announcements",
+  "audit",
+  "tickets",
+  "plans",
+]);
+
 const StoresManagementPage = lazy(() =>
   import("@/components/stores/StoresManagementPage").then((m) => ({
     default: m.StoresManagementPage,
@@ -8,6 +19,10 @@ const StoresManagementPage = lazy(() =>
 );
 
 export const Route = createFileRoute("/_app/stores")({
+  validateSearch: (search: Record<string, unknown>): { tab?: StoresTab } => {
+    const raw = typeof search.tab === "string" ? (search.tab as StoresTab) : undefined;
+    return raw && VALID_TABS.has(raw) ? { tab: raw } : {};
+  },
   component: StoresRouteWrapper,
 });
 

@@ -2,6 +2,7 @@
 // Token, X-Store-Id, umumiy fetch wrapper va Auth endpointlari.
 
 import type {
+  PlatformContactSettings,
   SaasAnnouncement,
   SaasPlanConfig,
   SaasTicket,
@@ -12,6 +13,7 @@ import type {
 const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:5001";
 
 let activeStoreIdOverride: string | null = null;
+let activeBranchOverride: string | null = null;
 
 export function getActiveStoreId(): string | null {
   return activeStoreIdOverride;
@@ -19,6 +21,14 @@ export function getActiveStoreId(): string | null {
 
 export function setActiveStoreId(storeId: string | null): void {
   activeStoreIdOverride = storeId;
+}
+
+export function getActiveBranch(): string | null {
+  return activeBranchOverride;
+}
+
+export function setActiveBranch(branch: string | null): void {
+  activeBranchOverride = branch && branch !== "all" ? branch : null;
 }
 
 export function getToken(): string | null {
@@ -47,6 +57,9 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
   }
   if (activeStoreIdOverride) {
     headers["X-Store-Id"] = activeStoreIdOverride;
+  }
+  if (activeBranchOverride) {
+    headers["X-Branch"] = activeBranchOverride;
   }
 
   const cleanBase = API_BASE.replace(/\/$/, "");
@@ -151,6 +164,10 @@ export async function apiGetActiveAnnouncements() {
 
 export async function apiGetAuthPlans() {
   return request<SaasPlanConfig[]>("/api/auth/plans");
+}
+
+export async function apiGetPlatformContact() {
+  return request<PlatformContactSettings>("/api/auth/platform-contact");
 }
 
 export async function apiGetStoreTickets() {
