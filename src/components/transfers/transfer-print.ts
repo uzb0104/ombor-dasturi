@@ -37,7 +37,7 @@ export function printTransferDocument(tr: StockTransfer, storeName?: string) {
     )
     .join("");
   const totalUnits = tr.items.reduce((s, it) => s + (Number(it.qty) || 0), 0);
-  const storeTitle = storeName || "OmborX";
+  const storeTitle = storeName || "ZapZap";
 
   win.document.write(`<!doctype html>
 <html>

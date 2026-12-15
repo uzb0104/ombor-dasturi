@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 64" fill="none">
+  <defs>
+    <linearGradient id="zz-logo-bg" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3B82F6" />
+      <stop offset="100%" stop-color="#1D4ED8" />
+    </linearGradient>
+  </defs>
+  <rect width="240" height="64" rx="14" fill="#0B1224" />
+  <rect x="8" y="8" width="48" height="48" rx="13" fill="url(#zz-logo-bg)" />
+  <path
+    d="M35.5 17L22.5 32.5H31L28.5 47L41.5 31.5H33L35.5 17Z"
+    fill="#FFFFFF"
+    stroke="#FFFFFF"
+    stroke-width="1"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M18 23.5H24M40 40.5H46"
+    stroke="#93C5FD"
+    stroke-width="2.2"
+    stroke-linecap="round"
+  />
+  <text
+    x="68"
+    y="37"
+    fill="#FFFFFF"
+    font-family="Inter, system-ui, -apple-system, sans-serif"
+    font-size="26"
+    font-weight="800"
+    letter-spacing="-0.6"
+  >Zap<tspan fill="#3B82F6">Zap</tspan></text>
+  <text
+    x="69"
+    y="51"
+    fill="#94A3B8"
+    font-family="Inter, system-ui, -apple-system, sans-serif"
+    font-size="9.5"
+    font-weight="600"
+    letter-spacing="1.2"
+  >AVTO EHTIYOT QISMLAR TIZIMI</text>
+</svg>

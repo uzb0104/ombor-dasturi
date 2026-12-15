@@ -17,7 +17,6 @@ import {
   Settings,
   FileClock,
   ChevronDown,
-  Car,
   X,
   Smartphone,
   BatteryCharging,
@@ -33,6 +32,7 @@ import {
   LifeBuoy,
   SlidersHorizontal,
 } from "lucide-react";
+import { BrandLogo } from "@/components/common/BrandLogo";
 import { useT } from "@/lib/i18n";
 import { NAV, hasRoutePermission } from "@/lib/constants";
 import type { SessionUser } from "@/lib/types";
@@ -98,19 +98,14 @@ export function AppSidebar({
   return (
     <aside className="flex h-full w-64 flex-col bg-sidebar text-sidebar-foreground">
       <div className="flex items-center gap-2 px-5 py-4 border-b border-sidebar-border">
-        <div className="grid h-9 w-9 place-items-center rounded-xl bg-primary text-primary-foreground">
-          <Car className="h-5 w-5" />
-        </div>
-        <div className="min-w-0">
-          <div className="text-base font-bold tracking-tight">
-            Ombor<span className="text-primary">X</span>
-          </div>
-          <div className="text-[10px] uppercase tracking-wider opacity-70 truncate max-w-[155px]">
-            {isSuperAdmin
+        <BrandLogo
+          subtitle={
+            isSuperAdmin
               ? activeStoreName || "SaaS Super Admin"
-              : user?.storeName || "Avto ehtiyot qismlar"}
-          </div>
-        </div>
+              : user?.storeName || "Avto ehtiyot qismlar"
+          }
+          subtitleClassName="max-w-[155px]"
+        />
         <button className="ml-auto md:hidden" onClick={onCloseMobile}>
           <X className="h-5 w-5" />
         </button>
@@ -273,7 +268,7 @@ export function AppSidebar({
       </nav>
 
       <div className="border-t border-sidebar-border p-3 text-xs opacity-70">
-        © {new Date().getFullYear()} OmborX
+        © {new Date().getFullYear()} ZapZap
       </div>
     </aside>
   );

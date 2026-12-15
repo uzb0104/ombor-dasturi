@@ -76,7 +76,7 @@ function LandingPage() {
         <LandingPricingAndDemo plans={plans} contact={contact} />
       </main>
       <footer className="border-t border-border/60 py-6 text-center text-xs text-muted-foreground">
-        © {new Date().getFullYear()} OmborX · Avto ehtiyot qismlar ombori va savdo boshqaruvi
+        © {new Date().getFullYear()} ZapZap · Avto ehtiyot qismlar ombori va savdo boshqaruvi
       </footer>
     </div>
   );

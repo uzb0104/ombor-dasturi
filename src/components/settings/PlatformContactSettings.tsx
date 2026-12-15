@@ -135,7 +135,7 @@ export function PlatformContactSettings() {
               id="plat-telegram"
               value={form.supportTelegram}
               onChange={(e) => setForm((p) => ({ ...p, supportTelegram: e.target.value }))}
-              placeholder="@omborx_support yoki https://t.me/omborx_support"
+              placeholder="@zapzap_support yoki https://t.me/zapzap_support"
               className="h-9 text-sm"
             />
           </div>

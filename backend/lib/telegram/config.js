@@ -228,7 +228,7 @@ export async function getPlatformBotInfo(forceRefresh = false) {
   return {
     hasPlatformBot: true,
     botUsername: envUsername,
-    botName: envUsername || "OmborX Bot",
+    botName: envUsername || "ZapZap Bot",
   };
 }
 

@@ -115,7 +115,7 @@ const uz: Dict = {
   "login.serverError": "Server bilan bog'lanishda xatolik",
   "login.tagline": "Do'kon va omboringiz uchun aqlli boshqaruv tizimi",
   "login.taglineDesc":
-    "OmborX bilan savdo, kassa, qoldiq va foydani istalgan joydan nazorat qiling.",
+    "ZapZap bilan savdo, kassa, qoldiq va foydani istalgan joydan nazorat qiling.",
 
   "dashboard.title": "Dashboard",
   "dashboard.subtitleAll": "Omborxona va savdo umumiy ko'rsatkichlari",
@@ -508,7 +508,7 @@ const ruCore: Dict = {
   "login.fail": "Неверный email или пароль",
   "login.serverError": "Ошибка связи с сервером",
   "login.tagline": "Умная система управления складом и магазином",
-  "login.taglineDesc": "Контролируйте продажи, кассу, остатки и прибыль из любой точки с OmborX.",
+  "login.taglineDesc": "Контролируйте продажи, кассу, остатки и прибыль из любой точки с ZapZap.",
 
   "dashboard.title": "Dashboard",
   "dashboard.subtitleAll": "Общие показатели склада и продаж",

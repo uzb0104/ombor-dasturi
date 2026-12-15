@@ -104,7 +104,7 @@ export function LandingHeroAndFeatures({ onScrollToDemo }: LandingHeroAndFeature
             </h1>
 
             <p className="max-w-xl text-base text-muted-foreground sm:text-lg">
-              OmborX — avtomobil ehtiyot qismlari, akkumulyator, shina va aksessuar do&apos;konlari
+              ZapZap — avtomobil ehtiyot qismlari, akkumulyator, shina va aksessuar do&apos;konlari
               uchun yaratilgan bulutli boshqaruv tizimi. Istalgan joydan telefon yoki kompyuter
               orqali nazorat qiling.
             </p>

@@ -960,7 +960,7 @@ describe("SaaS multi-tenant isolation & SuperAdmin management", () => {
       .set("Authorization", `Bearer ${superToken}`)
       .send({
         supportPhone: "+998 90 555 44 33",
-        supportTelegram: "@omborx_support",
+        supportTelegram: "@zapzap_support",
         workingHours: "Dushanba-Shanba 09:00-20:00",
         paymentCardNumber: "8600 1234 5678 9012",
         paymentCardHolder: "ABBOSOV A.",
@@ -973,7 +973,7 @@ describe("SaaS multi-tenant isolation & SuperAdmin management", () => {
 
     const publicPlatRes = await request(app).get("/api/auth/platform-contact");
     expect(publicPlatRes.status).toBe(200);
-    expect(publicPlatRes.body.supportTelegram).toBe("@omborx_support");
+    expect(publicPlatRes.body.supportTelegram).toBe("@zapzap_support");
     expect(publicPlatRes.body.paymentCardHolder).toBe("ABBOSOV A.");
 
     // 21. Public landing endpoints: plans + demo request submission & SuperAdmin management

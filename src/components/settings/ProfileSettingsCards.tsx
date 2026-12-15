@@ -104,7 +104,7 @@ export function ProfileSettingsCards({
             <Input
               value={profileEmail}
               onChange={(e) => setProfileEmail(e.target.value)}
-              placeholder="admin@omborx.uz yoki login"
+              placeholder="admin@zapzap.uz yoki login"
               className="h-9 text-xs sm:text-sm mt-1"
             />
           </div>

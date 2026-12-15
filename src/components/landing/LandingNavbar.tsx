@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { Car, Moon, Sun } from "lucide-react";
+import { Moon, Sun } from "lucide-react";
+import { BrandLogo } from "@/components/common/BrandLogo";
 import { Button } from "@/components/ui/button";
 
 interface LandingNavbarProps {
@@ -12,19 +13,7 @@ export function LandingNavbar({ theme, onToggleTheme, onScrollTo }: LandingNavba
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/85 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-        <div className="flex items-center gap-2.5">
-          <div className="grid h-9 w-9 place-items-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-            <Car className="h-5 w-5" />
-          </div>
-          <div>
-            <div className="text-base font-bold tracking-tight">
-              Ombor<span className="text-primary">X</span>
-            </div>
-            <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
-              Avto ehtiyot qismlar ERP
-            </div>
-          </div>
-        </div>
+        <BrandLogo subtitle="Avto ehtiyot qismlar ERP" />
 
         <nav className="hidden md:flex items-center gap-6 text-sm text-muted-foreground">
           <button

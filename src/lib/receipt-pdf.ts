@@ -22,7 +22,7 @@ export type ReceiptLabels = {
 };
 
 const defaultLabels: ReceiptLabels = {
-  title: "OmborX",
+  title: "ZapZap",
   receipt: "Sotuv cheki",
   date: "Sana",
   seller: "Sotuvchi",

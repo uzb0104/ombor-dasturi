@@ -9,7 +9,6 @@ import {
   AlertTriangle,
   ArrowLeft,
   BarChart3,
-  Car,
   CreditCard,
   Eye,
   EyeOff,
@@ -18,6 +17,7 @@ import {
   Send,
   Warehouse,
 } from "lucide-react";
+import { BrandLogo, BrandMark } from "@/components/common/BrandLogo";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useT } from "@/lib/i18n";
@@ -102,17 +102,7 @@ function LoginPage() {
   return (
     <div className="min-h-screen grid lg:grid-cols-2 bg-background">
       <div className="hidden lg:flex relative overflow-hidden bg-sidebar text-sidebar-foreground p-12 flex-col justify-between">
-        <div className="flex items-center gap-3">
-          <div className="grid h-11 w-11 place-items-center rounded-2xl bg-primary text-primary-foreground">
-            <Car className="h-6 w-6" />
-          </div>
-          <div>
-            <div className="text-xl font-bold">
-              Ombor<span className="text-primary">X</span>
-            </div>
-            <div className="text-xs opacity-70">{t("login.brandSubtitle")}</div>
-          </div>
-        </div>
+        <BrandLogo size="lg" subtitle={t("login.brandSubtitle")} />
         <div className="space-y-4 max-w-md relative z-10">
           <h2 className="text-4xl font-bold leading-tight">{t("login.tagline")}</h2>
           <p className="text-sm opacity-80">{t("login.taglineDesc")}</p>
@@ -146,15 +136,13 @@ function LoginPage() {
           </div>
         </div>
         <div className="absolute -bottom-32 -right-32 h-96 w-96 rounded-full bg-primary/30 blur-3xl" />
-        <div className="text-xs opacity-50 relative z-10">© {new Date().getFullYear()} OmborX</div>
+        <div className="text-xs opacity-50 relative z-10">© {new Date().getFullYear()} ZapZap</div>
       </div>
 
       <div className="flex items-center justify-center p-6">
         <Card className="w-full max-w-md p-8 card-elevated rounded-2xl">
           <div className="text-center mb-6">
-            <div className="lg:hidden grid h-12 w-12 place-items-center rounded-2xl bg-primary text-primary-foreground mx-auto mb-3">
-              <Car className="h-6 w-6" />
-            </div>
+            <BrandMark className="lg:hidden h-12 w-12 mx-auto mb-3" />
             <h1 className="text-2xl font-bold tracking-tight">{t("login.title")}</h1>
             <p className="text-sm text-muted-foreground mt-1">{t("login.subtitle")}</p>
           </div>
@@ -167,7 +155,7 @@ function LoginPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@omborx.uz yoki login"
+                placeholder="admin@zapzap.uz yoki login"
               />
             </div>
             <div className="space-y-1.5">
