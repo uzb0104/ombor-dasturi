@@ -17,7 +17,7 @@ export function SalesPage() {
   }).length;
 
   return (
-    <div className="space-y-5 animate-fade-in pb-10">
+    <div className="space-y-5 pb-10">
       {/* Page Header with Tabs Switcher */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-border/60 pb-4">
         <div>
@@ -27,7 +27,7 @@ export function SalesPage() {
               variant="outline"
               className="text-xs bg-primary/5 text-primary border-primary/20"
             >
-              POS v2.0
+              POS v3.0
             </Badge>
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">

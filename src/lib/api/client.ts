@@ -149,6 +149,14 @@ export async function apiLogin(email: string, password: string) {
   return data;
 }
 
+export async function apiDemoLogin() {
+  const data = await request<{ token: string; user: SessionUser }>("/api/auth/demo-login", {
+    method: "POST",
+  });
+  setToken(data.token);
+  return data;
+}
+
 export async function apiGetMe() {
   return request<{ user: SessionUser }>("/api/auth/me");
 }

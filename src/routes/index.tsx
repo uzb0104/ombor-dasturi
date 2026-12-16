@@ -6,6 +6,7 @@ import { useStore } from "@/lib/store";
 import type { PlatformContactSettings, SaasPlanConfig } from "@/lib/types";
 import { LandingNavbar } from "@/components/landing/LandingNavbar";
 import { LandingHeroAndFeatures } from "@/components/landing/LandingHeroAndFeatures";
+import { LandingWorkflowAndFaq } from "@/components/landing/LandingWorkflowAndFaq";
 import { LandingPricingAndDemo } from "@/components/landing/LandingPricingAndDemo";
 
 const FALLBACK_PLANS: SaasPlanConfig[] = Object.entries(SAAS_PLANS).map(([id, p]) => ({
@@ -73,6 +74,7 @@ function LandingPage() {
       <LandingNavbar theme={theme} onToggleTheme={toggleTheme} onScrollTo={scrollTo} />
       <main>
         <LandingHeroAndFeatures onScrollToDemo={() => scrollTo("demo-form")} />
+        <LandingWorkflowAndFaq />
         <LandingPricingAndDemo plans={plans} contact={contact} />
       </main>
       <footer className="border-t border-border/60 py-6 text-center text-xs text-muted-foreground">

@@ -18,6 +18,7 @@ import {
   DEFAULT_STORE_ID,
 } from "../lib/tenant.js";
 import { isBranchColMissing } from "../lib/branchDb.js";
+import { isDemoProtectedUser } from "../lib/demoStore.js";
 import { validate, userSchema } from "../lib/validators.js";
 import { authenticateToken, requireRole } from "../middleware/auth.js";
 
@@ -192,6 +193,11 @@ router.put("/:id", authenticateToken, validate(userSchema.partial()), async (req
     updates.email = updates.email.trim().toLowerCase();
   }
 
+  if (req.user.role !== "SuperAdmin" && isDemoProtectedUser(id)) {
+    return res
+      .status(403)
+      .json({ error: "Demo akkaunt logini va parolini o'zgartirish mumkin emas." });
+  }
   if (req.user.role !== "SuperAdmin" && req.user.role !== "Admin" && req.user.id !== id) {
     return res.status(403).json({ error: "Faqat o'zingizning profilingizni o'zgartira olasiz" });
   }
@@ -344,6 +350,9 @@ router.delete("/:id", authenticateToken, requireRole("Admin"), async (req, res) 
   const { id } = req.params;
   const storeId = getStoreId(req);
   const callerBranch = getUserBranch(req);
+  if (req.user.role !== "SuperAdmin" && isDemoProtectedUser(id)) {
+    return res.status(403).json({ error: "Demo akkauntni o'chirib bo'lmaydi." });
+  }
   if (id === req.user.id) {
     return res.status(400).json({ error: "O'zingizning hisobingizni o'chira olmaysiz" });
   }

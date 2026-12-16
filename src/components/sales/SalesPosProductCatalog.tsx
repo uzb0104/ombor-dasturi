@@ -24,6 +24,8 @@ interface SalesPosProductCatalogProps {
   setSelectedVehicle: (v: string) => void;
   selectedCategory: string;
   setSelectedCategory: (c: string) => void;
+  inStockOnly: boolean;
+  setInStockOnly: (v: boolean) => void;
   viewMode: "list" | "grid";
   setViewMode: (m: "list" | "grid") => void;
   vehicleBrands: string[];
@@ -42,6 +44,8 @@ export function SalesPosProductCatalog({
   setSelectedVehicle,
   selectedCategory,
   setSelectedCategory,
+  inStockOnly,
+  setInStockOnly,
   viewMode,
   setViewMode,
   vehicleBrands,
@@ -60,7 +64,11 @@ export function SalesPosProductCatalog({
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
           <Input
             ref={searchInputRef}
-            placeholder={lang === "ru" ? "Поиск..." : "Qidirish..."}
+            placeholder={
+              lang === "ru"
+                ? "F2 · Штрих-код, название, SKU или марка..."
+                : "F2 · Shtrix-kod, tovar nomi, SKU yoki brend..."
+            }
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             onKeyDown={onSearchKeyDown}
@@ -120,12 +128,25 @@ export function SalesPosProductCatalog({
 
       {/* Product Cards / List View */}
       <div className="space-y-2">
-        <div className="flex items-center justify-between text-xs text-muted-foreground px-1">
-          <span>
-            {lang === "ru" ? "Найдено товаров:" : "Topilgan mahsulotlar:"}{" "}
-            <strong className="text-foreground">{filteredProducts.length}</strong>{" "}
-            {lang === "ru" ? "шт." : "ta"}
-          </span>
+        <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground px-1 flex-wrap">
+          <div className="flex items-center gap-2">
+            <span>
+              {lang === "ru" ? "Найдено:" : "Topildi:"}{" "}
+              <strong className="text-foreground">{filteredProducts.length}</strong>{" "}
+              {lang === "ru" ? "шт." : "ta"}
+            </span>
+            <button
+              type="button"
+              onClick={() => setInStockOnly(!inStockOnly)}
+              className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border transition ${
+                inStockOnly
+                  ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40"
+                  : "bg-muted/40 text-muted-foreground border-border/60 hover:text-foreground"
+              }`}
+            >
+              {lang === "ru" ? "В наличии" : "Omborda bor"}
+            </button>
+          </div>
 
           {/* View Mode Switcher */}
           <div className="flex items-center gap-1 bg-muted/50 p-0.5 rounded-lg border border-border/60">
@@ -172,7 +193,7 @@ export function SalesPosProductCatalog({
           </Card>
         ) : viewMode === "list" ? (
           /* ── RO'YXAT (LIST) SHAKLI ── */
-          <div className="space-y-1.5 max-h-[calc(100vh-280px)] overflow-y-auto pr-1 pb-2">
+          <div className="space-y-1.5 lg:max-h-[calc(100vh-280px)] lg:overflow-y-auto pr-1 pb-2">
             {filteredProducts.map((p) => {
               const inCart = cart.find((item) => item.productId === p.id);
               const isOutOfStock = p.quantity <= 0;
@@ -267,7 +288,7 @@ export function SalesPosProductCatalog({
           </div>
         ) : (
           /* ── KATAKLAR (GRID) SHAKLI ── */
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-[calc(100vh-280px)] overflow-y-auto pr-1 pb-2">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3 lg:max-h-[calc(100vh-280px)] lg:overflow-y-auto pr-1 pb-2">
             {filteredProducts.map((p) => {
               const inCart = cart.find((item) => item.productId === p.id);
               const isOutOfStock = p.quantity <= 0;

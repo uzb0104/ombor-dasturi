@@ -10,6 +10,7 @@ import {
   fetchAllSupabaseRows,
 } from "../lib/db.js";
 import { toFeProduct, toDbProduct } from "../lib/mappers.js";
+import { applyBranchStockDelta, getStoreBranchNames } from "../lib/branchDb.js";
 import {
   getStoreId,
   getUserBranch,
@@ -196,6 +197,16 @@ router.post(
           );
           if (uErr) throw uErr;
 
+          if (addedQty !== 0) {
+            const storeBranches = await getStoreBranchNames(storeId);
+            await applyBranchStockDelta(
+              storeId,
+              storeBranches[0] || "Asosiy ombor",
+              { [existing.id]: addedQty },
+              { alreadyAdjustedTotal: true },
+            );
+          }
+
           await recordPriceChanges(
             existing.id,
             existing.name,
@@ -205,7 +216,12 @@ router.post(
             storeId,
           );
           await clearCached(storeCacheKey(storeId, "products"));
-          return res.json(toFeProduct(updated));
+          const { data: freshUpdated } = await supabaseClient
+            .from("products")
+            .select("*")
+            .eq("id", existing.id)
+            .maybeSingle();
+          return res.json(toFeProduct(freshUpdated || updated));
         }
 
         const { data, error } = await safeSupabaseProductUpsert("insert", null, dbObj);
@@ -236,17 +252,32 @@ router.post(
 
         if (existingIdx !== -1) {
           const ext = db.products[existingIdx];
-          const oldQty = Number(ext.quantity) || 0;
           const addedQty = Number(p.quantity) || 0;
-          ext.quantity = oldQty + addedQty;
           if (p.buyPrice > 0) ext.buyPrice = p.buyPrice;
           if (p.buyPriceUsd > 0) ext.buyPriceUsd = p.buyPriceUsd;
           if (p.sellPrice > 0) ext.sellPrice = p.sellPrice;
           if (p.sellPriceUsd > 0) ext.sellPriceUsd = p.sellPriceUsd;
+          if (addedQty !== 0) {
+            const storeBranches = await getStoreBranchNames(storeId);
+            await applyBranchStockDelta(
+              storeId,
+              storeBranches[0] || "Asosiy ombor",
+              { [ext.id]: addedQty },
+              { alreadyAdjustedTotal: false, localDb: db },
+            );
+          }
+          const updatedLocal = db.products[existingIdx];
           writeLocalDb(db);
-          await recordPriceChanges(ext.id, ext.name, null, toDbProduct(ext), req.user, storeId);
+          await recordPriceChanges(
+            updatedLocal.id,
+            updatedLocal.name,
+            null,
+            toDbProduct(updatedLocal),
+            req.user,
+            storeId,
+          );
           await clearCached(storeCacheKey(storeId, "products"));
-          return res.json(ext);
+          return res.json(updatedLocal);
         }
 
         const storedProduct = withStoreId(p, storeId);

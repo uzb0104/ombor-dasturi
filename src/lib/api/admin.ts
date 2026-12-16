@@ -217,6 +217,10 @@ export const storesApi = {
     request<{ success: boolean }>(`/api/stores/${id}`, {
       method: "DELETE",
     }),
+  resetDemo: () =>
+    request<{ success: boolean; storeId: string }>("/api/stores/demo/reset", {
+      method: "POST",
+    }),
 };
 
 export const telegramApi = {

@@ -15,6 +15,7 @@ import {
   Loader2,
   Phone,
   Send,
+  Sparkles,
   Warehouse,
 } from "lucide-react";
 import { BrandLogo, BrandMark } from "@/components/common/BrandLogo";
@@ -35,11 +36,13 @@ function LoginPage() {
   const t = useT();
   const navigate = useNavigate();
   const login = useStore((s) => s.login);
+  const demoLogin = useStore((s) => s.demoLogin);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(true);
   const [loading, setLoading] = useState(false);
+  const [demoLoading, setDemoLoading] = useState(false);
   const [blockedError, setBlockedError] = useState<string | null>(null);
   const [platformContact, setPlatformContact] = useState<PlatformContactSettings | null>(null);
 
@@ -97,6 +100,20 @@ function LoginPage() {
       }
     }
     setLoading(false);
+  };
+
+  const handleDemoLogin = async () => {
+    setDemoLoading(true);
+    setBlockedError(null);
+    try {
+      await demoLogin();
+      toast.success("Demo do'konga muvaffaqiyatli kirdingiz!");
+      navigate({ to: "/dashboard" });
+    } catch {
+      toast.error("Demo do'konga kirishda xatolik. Birozdan so'ng qayta urinib ko'ring.");
+    } finally {
+      setDemoLoading(false);
+    }
   };
 
   return (
@@ -185,10 +202,31 @@ function LoginPage() {
                 {t("login.remember")}
               </label>
             </div>
-            <Button type="submit" className="w-full h-11" disabled={loading}>
+            <Button type="submit" className="w-full h-11" disabled={loading || demoLoading}>
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : t("login.submit")}
             </Button>
           </form>
+
+          <div className="mt-4 pt-4 border-t border-border/60 space-y-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void handleDemoLogin()}
+              disabled={loading || demoLoading}
+              className="w-full h-10 gap-2 border-primary/40 bg-primary/5 hover:bg-primary/10 text-primary font-semibold"
+            >
+              {demoLoading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Sparkles className="h-4 w-4" />
+              )}
+              Demo do&apos;konni ko&apos;rish (1 bosishda)
+            </Button>
+            <p className="text-[11px] text-center text-muted-foreground">
+              Demo kirish: <span className="font-mono text-foreground">demo@zapzap.uz</span> /{" "}
+              <span className="font-mono text-foreground">demo123</span>
+            </p>
+          </div>
 
           <div className="mt-3 text-center">
             <Link

@@ -1,8 +1,32 @@
 import { DEFAULT_BRANCHES, DEFAULT_CATEGORIES } from "../constants";
 import { auditApi, employeesApi, expensesApi, incomingApi, transfersApi } from "../api";
+import { normalizeBranchStock } from "../branch-stock";
 import { syncApi } from "../api-sync";
-import type { AuditEntry, IncomingStock } from "../types";
+import type { AuditEntry, IncomingStock, Product } from "../types";
 import type { OpsSlice, SliceCreator } from "./types";
+
+function adjustProductBranchStock(
+  products: Product[],
+  productId: string,
+  delta: number,
+  branch: string,
+  branches: readonly string[],
+): Product[] {
+  if (!delta) return products;
+  const targetBranch = branch || branches[0] || "Asosiy ombor";
+  return products.map((p) => {
+    if (p.id !== productId) return p;
+    const nextStock = normalizeBranchStock(p, branches);
+    const nextBranchQty = Math.max(0, (Number(nextStock[targetBranch]) || 0) + delta);
+    if (nextBranchQty > 0) nextStock[targetBranch] = nextBranchQty;
+    else delete nextStock[targetBranch];
+    return {
+      ...p,
+      quantity: Math.max(0, (Number(p.quantity) || 0) + delta),
+      branchStock: nextStock,
+    };
+  });
+}
 
 export const createOpsSlice: SliceCreator<OpsSlice> = (set, get) => {
   const resync = () => {
@@ -89,13 +113,21 @@ export const createOpsSlice: SliceCreator<OpsSlice> = (set, get) => {
 
     // ─── KIRIMLAR ───
     addIncoming: (i) => {
+      const branches = get().branches;
+      const activeBr = get().activeBranch;
+      const incBranch =
+        i.branch || (activeBr && activeBr !== "all" ? activeBr : branches[0] || "Asosiy ombor");
       const itemStatus = i.status || "pending";
-      const fullItem: IncomingStock = { ...i, status: itemStatus };
+      const fullItem: IncomingStock = { ...i, branch: incBranch, status: itemStatus };
 
       let products = get().products;
       if (itemStatus === "applied") {
-        products = products.map((p) =>
-          p.id === fullItem.productId ? { ...p, quantity: p.quantity + fullItem.qty } : p,
+        products = adjustProductBranchStock(
+          products,
+          fullItem.productId,
+          fullItem.qty,
+          incBranch,
+          branches,
         );
       }
 
@@ -118,32 +150,54 @@ export const createOpsSlice: SliceCreator<OpsSlice> = (set, get) => {
       const oldInc = get().incoming.find((x) => x.id === id);
       if (!oldInc) return;
 
+      const branches = get().branches;
       const newInc = { ...oldInc, ...updates };
+      const oldBranch = oldInc.branch || branches[0] || "Asosiy ombor";
+      const newBranch = newInc.branch || oldBranch;
       let products = get().products;
       const oldIsApplied = oldInc.status !== "pending";
       const newIsApplied = newInc.status !== "pending";
 
       if (oldIsApplied && newIsApplied) {
-        if (oldInc.productId === newInc.productId) {
-          const qtyDiff = newInc.qty - oldInc.qty;
-          products = products.map((p) =>
-            p.id === newInc.productId ? { ...p, quantity: Math.max(0, p.quantity + qtyDiff) } : p,
+        if (oldInc.productId === newInc.productId && oldBranch === newBranch) {
+          products = adjustProductBranchStock(
+            products,
+            newInc.productId,
+            newInc.qty - oldInc.qty,
+            newBranch,
+            branches,
           );
         } else {
-          products = products.map((p) => {
-            if (p.id === oldInc.productId)
-              return { ...p, quantity: Math.max(0, p.quantity - oldInc.qty) };
-            if (p.id === newInc.productId) return { ...p, quantity: p.quantity + newInc.qty };
-            return p;
-          });
+          products = adjustProductBranchStock(
+            products,
+            oldInc.productId,
+            -oldInc.qty,
+            oldBranch,
+            branches,
+          );
+          products = adjustProductBranchStock(
+            products,
+            newInc.productId,
+            newInc.qty,
+            newBranch,
+            branches,
+          );
         }
       } else if (!oldIsApplied && newIsApplied) {
-        products = products.map((p) =>
-          p.id === newInc.productId ? { ...p, quantity: p.quantity + newInc.qty } : p,
+        products = adjustProductBranchStock(
+          products,
+          newInc.productId,
+          newInc.qty,
+          newBranch,
+          branches,
         );
       } else if (oldIsApplied && !newIsApplied) {
-        products = products.map((p) =>
-          p.id === oldInc.productId ? { ...p, quantity: Math.max(0, p.quantity - oldInc.qty) } : p,
+        products = adjustProductBranchStock(
+          products,
+          oldInc.productId,
+          -oldInc.qty,
+          oldBranch,
+          branches,
         );
       }
 
@@ -165,10 +219,15 @@ export const createOpsSlice: SliceCreator<OpsSlice> = (set, get) => {
       const inc = get().incoming.find((x) => x.id === id);
       if (!inc) return;
 
+      const branches = get().branches;
       let products = get().products;
       if (inc.status !== "pending") {
-        products = products.map((p) =>
-          p.id === inc.productId ? { ...p, quantity: Math.max(0, p.quantity - inc.qty) } : p,
+        products = adjustProductBranchStock(
+          products,
+          inc.productId,
+          -inc.qty,
+          inc.branch || branches[0] || "Asosiy ombor",
+          branches,
         );
       }
 
@@ -185,22 +244,28 @@ export const createOpsSlice: SliceCreator<OpsSlice> = (set, get) => {
     applyIncomingToProducts: (ids) => {
       if (!ids || ids.length === 0) return;
       const idSet = new Set(ids);
+      const branches = get().branches;
       const currentIncoming = get().incoming;
-      const currentProducts = get().products;
+      let updatedProducts = get().products;
 
       const toApply = currentIncoming.filter(
         (inc) => idSet.has(inc.id) && inc.status === "pending",
       );
       if (toApply.length === 0) return;
 
-      const qtyDeltas: Record<string, number> = {};
       const priceUpdates: Record<
         string,
         { buyPrice: number; buyPriceUsd?: number; currency?: "UZS" | "USD" }
       > = {};
 
       toApply.forEach((inc) => {
-        qtyDeltas[inc.productId] = (qtyDeltas[inc.productId] || 0) + inc.qty;
+        updatedProducts = adjustProductBranchStock(
+          updatedProducts,
+          inc.productId,
+          inc.qty,
+          inc.branch || branches[0] || "Asosiy ombor",
+          branches,
+        );
         if (inc.buyPrice > 0) {
           priceUpdates[inc.productId] = {
             buyPrice: inc.buyPrice,
@@ -210,25 +275,15 @@ export const createOpsSlice: SliceCreator<OpsSlice> = (set, get) => {
         }
       });
 
-      const updatedProducts = currentProducts.map((p) => {
-        const addQty = qtyDeltas[p.id];
+      updatedProducts = updatedProducts.map((p) => {
         const priceInfo = priceUpdates[p.id];
-        if (addQty !== undefined || priceInfo !== undefined) {
-          return {
-            ...p,
-            quantity: (p.quantity || 0) + (addQty || 0),
-            ...(priceInfo
-              ? {
-                  buyPrice: priceInfo.buyPrice,
-                  ...(priceInfo.buyPriceUsd !== undefined
-                    ? { buyPriceUsd: priceInfo.buyPriceUsd }
-                    : {}),
-                  ...(priceInfo.currency ? { currency: priceInfo.currency } : {}),
-                }
-              : {}),
-          };
-        }
-        return p;
+        if (!priceInfo) return p;
+        return {
+          ...p,
+          buyPrice: priceInfo.buyPrice,
+          ...(priceInfo.buyPriceUsd !== undefined ? { buyPriceUsd: priceInfo.buyPriceUsd } : {}),
+          ...(priceInfo.currency ? { currency: priceInfo.currency } : {}),
+        };
       });
 
       const updatedIncoming = currentIncoming.map((inc) => {

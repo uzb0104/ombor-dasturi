@@ -4,23 +4,34 @@ import jwt from "jsonwebtoken";
 import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockUsers } = vi.hoisted(() => ({
-  mockUsers: [],
+const { mockState } = vi.hoisted(() => ({
+  mockState: {
+    stores: [],
+    app_users: [],
+    products: [{ id: "p1" }, { id: "p2" }],
+    customers: [{ id: "c1" }],
+    suppliers: [],
+    employees: [],
+    sales: [],
+    expenses: [],
+    incoming: [],
+    debt_payments: [],
+    sale_returns: [],
+    stock_transfers: [],
+    stock_checks: [],
+    cash_shifts: [],
+    store_constants: {},
+    vehicle_brands: ["Chevrolet", "Toyota"],
+  },
 }));
 
 vi.mock("../lib/db.js", () => ({
   isSupabaseConfigured: false,
   supabaseClient: null,
-  readLocalDb: () => ({
-    app_users: structuredClone(mockUsers),
-    products: [{ id: "p1" }, { id: "p2" }],
-    customers: [{ id: "c1" }],
-    vehicle_brands: ["Chevrolet", "Toyota"],
-  }),
+  readLocalDb: () => structuredClone(mockState),
   writeLocalDb: (next) => {
-    if (Array.isArray(next.app_users)) {
-      mockUsers.length = 0;
-      mockUsers.push(...next.app_users);
+    for (const [k, v] of Object.entries(next)) {
+      mockState[k] = v;
     }
   },
   getCached: async () => null,
@@ -36,16 +47,26 @@ const adminToken = jwt.sign({ id: "u_admin", role: "Admin", permissions: [] }, s
 
 describe("auth & user login normalization", () => {
   beforeEach(() => {
-    mockUsers.length = 0;
-    mockUsers.push({
-      id: "u1",
-      name: "Ali",
-      email: "ali_seller",
-      password: bcrypt.hashSync("pass1234", 10),
-      role: "Sotuvchi",
-      permissions: ["/sales"],
-      active: true,
-    });
+    mockState.stores = [];
+    mockState.products = [{ id: "p1" }, { id: "p2" }];
+    mockState.customers = [{ id: "c1" }];
+    mockState.suppliers = [];
+    mockState.employees = [];
+    mockState.sales = [];
+    mockState.expenses = [];
+    mockState.store_constants = {};
+    mockState.vehicle_brands = ["Chevrolet", "Toyota"];
+    mockState.app_users = [
+      {
+        id: "u1",
+        name: "Ali",
+        email: "ali_seller",
+        password: bcrypt.hashSync("pass1234", 10),
+        role: "Sotuvchi",
+        permissions: ["/sales"],
+        active: true,
+      },
+    ];
   });
 
   it("logs in case-insensitively and trims whitespace from login", async () => {
@@ -108,5 +129,27 @@ describe("auth & user login normalization", () => {
       customers: 1,
       vehicleBrands: 2,
     });
+  });
+
+  it("seeds Demo Avto Zapchast via demo-login and protects demo admin credentials", async () => {
+    const app = express();
+    app.use(express.json());
+    app.use("/api/auth", authRouter);
+    app.use("/api/users", usersRouter);
+
+    const demoRes = await request(app).post("/api/auth/demo-login");
+    expect(demoRes.status).toBe(200);
+    expect(demoRes.body.token).toBeTruthy();
+    expect(demoRes.body.user.email).toBe("demo@zapzap.uz");
+    expect(demoRes.body.user.storeId).toBe("store_demo_zapzap");
+    expect(
+      mockState.products.filter((p) => p.storeId === "store_demo_zapzap").length,
+    ).toBeGreaterThanOrEqual(8);
+
+    const passChangeAttempt = await request(app)
+      .put("/api/users/u_demo_admin")
+      .set("Authorization", `Bearer ${demoRes.body.token}`)
+      .send({ password: "hacked_password" });
+    expect(passChangeAttempt.status).toBe(403);
   });
 });

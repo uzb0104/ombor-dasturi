@@ -43,6 +43,7 @@ import { AppSidebar } from "./AppSidebar";
 import { AppCommandSearch } from "./AppCommandSearch";
 import { AppTopBanners } from "./AppTopBanners";
 import { LangSwitcher } from "./LangSwitcher";
+import { MobileBottomNav } from "./MobileBottomNav";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate();
@@ -194,6 +195,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             />
           </div>
 
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="md:hidden"
+            onClick={() => setSearchOpen(true)}
+            aria-label={t("nav.search")}
+          >
+            <Search className="h-4 w-4" />
+          </Button>
+
           <div className="ml-auto flex items-center gap-2">
             <div className="hidden lg:block text-xs text-muted-foreground tabular-nums px-2">
               {now.toLocaleString("uz-UZ", { dateStyle: "medium", timeStyle: "short" })}
@@ -337,6 +349,54 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
+        {/* Mobile quick branch / store switcher bar */}
+        {((!isSuperAdmin && !user?.branch && branches.length > 0) ||
+          (isInspectingStore && (branches.length > 0 || stores.length > 0))) && (
+          <div className="flex sm:hidden items-center gap-2 border-b border-border/60 bg-muted/20 px-3 py-1.5 overflow-x-auto">
+            {isInspectingStore && stores.length > 0 && (
+              <Select
+                value={activeStoreId || undefined}
+                onValueChange={(v) => {
+                  void switchActiveStore(v);
+                }}
+              >
+                <SelectTrigger className="h-8 flex-1 min-w-[140px] text-xs">
+                  <Store className="h-3.5 w-3.5 mr-1 text-primary shrink-0" />
+                  <SelectValue placeholder="Do'kon" />
+                </SelectTrigger>
+                <SelectContent>
+                  {stores.map((st) => (
+                    <SelectItem key={st.id} value={st.id}>
+                      {st.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+            {!user?.branch && branches.length > 0 && (
+              <Select
+                value={activeBranch}
+                onValueChange={(v) => {
+                  void switchActiveBranch(v);
+                }}
+              >
+                <SelectTrigger className="h-8 flex-1 min-w-[140px] text-xs">
+                  <Building2 className="h-3.5 w-3.5 mr-1 text-primary shrink-0" />
+                  <SelectValue placeholder="Filial" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Barcha filiallar</SelectItem>
+                  {branches.map((br) => (
+                    <SelectItem key={br} value={br}>
+                      {br}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          </div>
+        )}
+
         <AppTopBanners
           isInspectingStore={isInspectingStore}
           activeStoreName={activeStoreObj?.name || activeStoreId || ""}
@@ -361,9 +421,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         />
 
         <main className="flex-1 overflow-y-auto scrollbar-thin">
-          <div className="mx-auto max-w-300 p-4 md:p-6 animate-fade-in">{children}</div>
+          <div className="mx-auto max-w-300 p-3 sm:p-4 md:p-6 pb-20 md:pb-6 animate-fade-in">
+            {children}
+          </div>
         </main>
       </div>
+
+      <MobileBottomNav
+        user={user}
+        activeStoreId={activeStoreId}
+        onOpenMenu={() => setMobileOpen(true)}
+      />
 
       <AppCommandSearch
         open={searchOpen}

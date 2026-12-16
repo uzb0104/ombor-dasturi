@@ -100,11 +100,25 @@ export const createCatalogSlice: SliceCreator<CatalogSlice> = (set, get) => {
       syncApi(productsApi.create(p), {
         onFail: resync,
         onSuccess: (savedProduct: Product) => {
-          set({
-            products: get().products.map((product) =>
-              product.id === savedProduct.id ? savedProduct : product,
-            ),
-          });
+          const current = get().products;
+          if (savedProduct.id !== p.id) {
+            // Backend mavjud (name, vehicle) tovarga qo'shib yubordi — vaqtinchalik dublikatni olib tashlaymiz
+            const withoutTemp = current.filter((product) => product.id !== p.id);
+            const hasSaved = withoutTemp.some((product) => product.id === savedProduct.id);
+            set({
+              products: hasSaved
+                ? withoutTemp.map((product) =>
+                    product.id === savedProduct.id ? savedProduct : product,
+                  )
+                : [savedProduct, ...withoutTemp],
+            });
+          } else {
+            set({
+              products: current.map((product) =>
+                product.id === savedProduct.id ? savedProduct : product,
+              ),
+            });
+          }
         },
       });
       get().logAudit({

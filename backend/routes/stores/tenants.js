@@ -16,6 +16,7 @@ import {
 } from "../../lib/tenant.js";
 import { authenticateToken, requireRole } from "../../middleware/auth.js";
 import { recordSaasAudit } from "../../lib/saasAudit.js";
+import { isDemoStore } from "../../lib/demoStore.js";
 import { toFePayment } from "./helpers.js";
 
 const router = express.Router();
@@ -224,6 +225,9 @@ router.delete("/:id", authenticateToken, requireRole("SuperAdmin"), async (req, 
   const { id } = req.params;
   if (id === DEFAULT_STORE_ID) {
     return res.status(400).json({ error: "Asosiy do'konni o'chirib bo'lmaydi" });
+  }
+  if (isDemoStore(id)) {
+    return res.status(400).json({ error: "Umumiy Demo do'konni o'chirib bo'lmaydi" });
   }
   try {
     if (isSupabaseConfigured) {

@@ -36,6 +36,7 @@ export interface AuthSlice {
   updateStore: (id: string, updates: Partial<StoreTenant>) => Promise<StoreTenant>;
   deleteStore: (id: string) => Promise<void>;
   login: (email: string, password: string, remember?: boolean) => Promise<boolean>;
+  demoLogin: () => Promise<boolean>;
   logout: () => void;
   restoreSession: () => Promise<void>;
   loadFromBackend: () => Promise<void>;

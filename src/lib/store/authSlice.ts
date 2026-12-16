@@ -1,6 +1,7 @@
 import { toast } from "sonner";
 import { ALL_PERMISSIONS, fetchCbuRate, hasRoutePermission } from "../constants";
 import {
+  apiDemoLogin,
   apiGetMe,
   apiLogin,
   apiLogout,
@@ -158,6 +159,20 @@ export const createAuthSlice: SliceCreator<AuthSlice> = (set, get) => {
         }
         return false;
       }
+    },
+
+    demoLogin: async () => {
+      setActiveStoreId(null);
+      const data = await apiDemoLogin();
+      const perms = ALL_PERMISSIONS;
+      setActiveBranch(null);
+      set({
+        user: { ...data.user, permissions: perms },
+        activeStoreId: null,
+        activeBranch: "all",
+      });
+      await get().loadFromBackend();
+      return true;
     },
 
     logout: () => {

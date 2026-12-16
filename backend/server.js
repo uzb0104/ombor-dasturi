@@ -35,6 +35,7 @@ import telegramRouter from "./routes/telegram.js";
 import stockChecksRouter from "./routes/stockChecks.js";
 import shiftsRouter from "./routes/shifts.js";
 import { runDailyTelegramCron, startTelegramBotPoller } from "./lib/telegram.js";
+import { ensureDemoStoreSeeded } from "./lib/demoStore.js";
 
 dotenv.config();
 
@@ -273,6 +274,7 @@ if (process.env.NODE_ENV !== "test" && !process.env.VERCEL) {
     console.log(`🔗 API manzili: http://localhost:${PORT}`);
     console.log(`🩺 Health: http://localhost:${PORT}/api/health`);
     await ensureDefaultAdmin();
+    await ensureDemoStoreSeeded().catch((err) => console.warn("⚠️ Demo seed xatosi:", err.message));
     startTelegramBotPoller();
     // Har 15 daqiqada Business do'konlar uchun kunlik Telegram hisobotini tekshirish
     setInterval(
@@ -280,6 +282,13 @@ if (process.env.NODE_ENV !== "test" && !process.env.VERCEL) {
         void runDailyTelegramCron();
       },
       15 * 60 * 1000,
+    );
+    // Har 6 soatda Demo do'konni toza namuna holatiga qaytarish
+    setInterval(
+      () => {
+        void ensureDemoStoreSeeded({ reset: true }).catch(() => undefined);
+      },
+      6 * 60 * 60 * 1000,
     );
   });
 } else {

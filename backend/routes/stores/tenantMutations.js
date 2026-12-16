@@ -25,8 +25,27 @@ import {
 } from "../../lib/validators.js";
 import { authenticateToken, requireRole } from "../../middleware/auth.js";
 import { recordSaasAudit } from "../../lib/saasAudit.js";
+import { ensureDemoStoreSeeded } from "../../lib/demoStore.js";
 
 const router = express.Router();
+
+// DEMO DO'KON MA'LUMOTLARINI QAYTA TIKLASH (SUPER ADMIN)
+router.post("/demo/reset", authenticateToken, requireRole("SuperAdmin"), async (req, res) => {
+  try {
+    const result = await ensureDemoStoreSeeded({ reset: true });
+    await recordSaasAudit({
+      actorId: req.user.id,
+      actorName: req.user.name,
+      action: "demo_reset",
+      targetStoreId: result.storeId,
+      targetStoreName: "Demo Avto Zapchast",
+      summary: "Demo do'kon namuna ma'lumotlari qayta tiklandi",
+    });
+    return res.json({ success: true, storeId: result.storeId });
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+});
 
 // YANGI DO'KON VA UNING ADMININI YARATISH
 router.post(

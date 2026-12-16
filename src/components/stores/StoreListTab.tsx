@@ -310,7 +310,7 @@ export function StoreListTab({
                         >
                           <Edit className="h-4 w-4" />
                         </Button>
-                        {s.id !== "store_default" && (
+                        {s.id !== "store_default" && s.id !== "store_demo_zapzap" && (
                           <Button
                             size="icon"
                             variant="ghost"

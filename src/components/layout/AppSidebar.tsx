@@ -28,12 +28,14 @@ import {
   ClipboardCheck,
   Calculator,
   CreditCard,
+  Download,
   Megaphone,
   LifeBuoy,
   SlidersHorizontal,
 } from "lucide-react";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { useT } from "@/lib/i18n";
+import { usePwaInstall } from "@/lib/usePwaInstall";
 import { NAV, hasRoutePermission } from "@/lib/constants";
 import type { SessionUser } from "@/lib/types";
 
@@ -87,6 +89,7 @@ export function AppSidebar({
   onCloseMobile,
 }: AppSidebarProps) {
   const t = useT();
+  const { canInstall, promptInstall } = usePwaInstall();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const searchTab = useRouterState({
     select: (s) => (s.location.search as { tab?: string } | undefined)?.tab || "stores",
@@ -267,8 +270,18 @@ export function AppSidebar({
         )}
       </nav>
 
-      <div className="border-t border-sidebar-border p-3 text-xs opacity-70">
-        © {new Date().getFullYear()} ZapZap
+      <div className="border-t border-sidebar-border p-3 space-y-2">
+        {canInstall && (
+          <button
+            type="button"
+            onClick={() => void promptInstall()}
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-primary/40 bg-primary/15 px-3 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/25 transition cursor-pointer"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span>Ilovani o&apos;rnatish</span>
+          </button>
+        )}
+        <div className="text-xs opacity-70">© {new Date().getFullYear()} ZapZap</div>
       </div>
     </aside>
   );

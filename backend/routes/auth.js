@@ -16,9 +16,63 @@ import { recordSaasAudit } from "../lib/saasAudit.js";
 import { getSaasPlans, toFeTicket } from "../lib/saasPlans.js";
 import { getPlatformContact, DEFAULT_PLATFORM_CONTACT } from "../lib/platformSettings.js";
 import { createDemoRequest } from "../lib/demoRequests.js";
+import { DEMO_EMAIL, DEMO_USER_ID, ensureDemoStoreSeeded } from "../lib/demoStore.js";
 
 const router = express.Router();
 const JWT_SECRET = process.env.JWT_SECRET;
+
+async function buildAuthSessionResponse(user) {
+  let storeId = null;
+  let storeName = "SaaS Boshqaruvi";
+  let storeExpiresAt = null;
+  let storeAllowedModules = null;
+
+  if (user.role !== "SuperAdmin") {
+    storeId = user.store_id || user.storeId || DEFAULT_STORE_ID;
+    const store = await getStoreById(storeId);
+    if (!store) {
+      return { status: 403, error: "Do'kon topilmadi yoki o'chirilgan" };
+    }
+    if (!store.active) {
+      return {
+        status: 403,
+        error: "Do'kon faoliyati vaqtincha to'xtatilgan. Administratorga murojaat qiling.",
+      };
+    }
+    if (isStoreExpired(store)) {
+      return {
+        status: 403,
+        error: "Do'kon obuna muddati tugagan. Administratorga murojaat qiling.",
+      };
+    }
+    storeName = store.name;
+    storeExpiresAt = store.expiresAt || null;
+    storeAllowedModules = store.allowedModules ?? null;
+  } else {
+    await recordSaasAudit({
+      actorId: user.id,
+      actorName: user.name,
+      action: "login",
+      summary: `${user.name} Super Admin paneliga kirdi`,
+    });
+  }
+
+  const payload = {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    permissions: user.permissions || [],
+    storeId,
+    storeName,
+    storeExpiresAt,
+    storeAllowedModules,
+    branch: user.role === "SuperAdmin" ? null : user.branch || null,
+  };
+
+  const token = jwt.sign(payload, JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN || "8h" });
+  return { status: 200, data: { token, user: payload } };
+}
 
 // TIZIMGA KIRISH (LOGIN)
 router.post("/login", authLimiter, validate(loginSchema), async (req, res) => {
@@ -26,6 +80,9 @@ router.post("/login", authLimiter, validate(loginSchema), async (req, res) => {
   const loginId = email.trim().toLowerCase();
 
   try {
+    if (loginId === DEMO_EMAIL) {
+      await ensureDemoStoreSeeded().catch(() => undefined);
+    }
     let user = null;
 
     if (isSupabaseConfigured) {
@@ -51,57 +108,41 @@ router.post("/login", authLimiter, validate(loginSchema), async (req, res) => {
       return res.status(400).json({ error: "Email yoki parol noto'g'ri" });
     }
 
-    let storeId = null;
-    let storeName = "SaaS Boshqaruvi";
-    let storeExpiresAt = null;
-    let storeAllowedModules = null;
-
-    if (user.role !== "SuperAdmin") {
-      storeId = user.store_id || user.storeId || DEFAULT_STORE_ID;
-      const store = await getStoreById(storeId);
-      if (!store) {
-        return res.status(403).json({ error: "Do'kon topilmadi yoki o'chirilgan" });
-      }
-      if (!store.active) {
-        return res.status(403).json({
-          error: "Do'kon faoliyati vaqtincha to'xtatilgan. Administratorga murojaat qiling.",
-        });
-      }
-      if (isStoreExpired(store)) {
-        return res.status(403).json({
-          error: "Do'kon obuna muddati tugagan. Administratorga murojaat qiling.",
-        });
-      }
-      storeName = store.name;
-      storeExpiresAt = store.expiresAt || null;
-      storeAllowedModules = store.allowedModules ?? null;
-    } else {
-      await recordSaasAudit({
-        actorId: user.id,
-        actorName: user.name,
-        action: "login",
-        summary: `${user.name} Super Admin paneliga kirdi`,
-      });
-    }
-
-    const payload = {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-      permissions: user.permissions || [],
-      storeId,
-      storeName,
-      storeExpiresAt,
-      storeAllowedModules,
-      branch: user.role === "SuperAdmin" ? null : user.branch || null,
-    };
-
-    const token = jwt.sign(payload, JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN || "8h" });
-
-    res.json({ token, user: payload });
+    const session = await buildAuthSessionResponse(user);
+    if (session.error) return res.status(session.status).json({ error: session.error });
+    res.json(session.data);
   } catch (error) {
     res.status(500).json({ error: error.message });
+  }
+});
+
+// 1 BOSISHDA JONLI DEMO DO'KONGA KIRISH (OCHIQ)
+router.post("/demo-login", authLimiter, async (_req, res) => {
+  try {
+    await ensureDemoStoreSeeded();
+    let user = null;
+    if (isSupabaseConfigured) {
+      const { data } = await supabaseClient
+        .from("app_users")
+        .select("*")
+        .eq("id", DEMO_USER_ID)
+        .eq("active", true)
+        .maybeSingle();
+      user = data;
+    } else {
+      const db = readLocalDb();
+      user = (db.app_users || []).find((u) => u.id === DEMO_USER_ID && u.active);
+    }
+
+    if (!user) {
+      return res.status(404).json({ error: "Demo akkaunt topilmadi" });
+    }
+
+    const session = await buildAuthSessionResponse(user);
+    if (session.error) return res.status(session.status).json({ error: session.error });
+    return res.json(session.data);
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
   }
 });
 

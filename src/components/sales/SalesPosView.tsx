@@ -1,4 +1,18 @@
-import { useState, useMemo, useRef, useEffect } from "react";
+import { useState, useMemo, useRef, useEffect, useCallback } from "react";
+import { createPortal } from "react-dom";
+import {
+  ArrowRight,
+  Maximize2,
+  Minimize2,
+  Package,
+  PauseCircle,
+  ShoppingCart,
+  Volume2,
+  VolumeX,
+  X,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { formatSom } from "@/lib/constants";
 import { getProductBranchQty } from "@/lib/branch-stock";
 import { useStore } from "@/lib/store";
@@ -8,6 +22,7 @@ import { ReceiptModal } from "./ReceiptModal";
 import { SalesPosDebtDialog } from "./SalesPosDebtDialog";
 import { SalesPosProductCatalog } from "./SalesPosProductCatalog";
 import { SalesPosCart } from "./SalesPosCart";
+import { playPosBeep } from "./pos-audio";
 import { toast } from "sonner";
 
 export interface CartItem {
@@ -19,6 +34,16 @@ export interface CartItem {
   qty: number;
   price: number;
   buyPrice: number;
+}
+
+interface HeldCart {
+  id: string;
+  createdAt: string;
+  items: CartItem[];
+  customerId: string;
+  discountMode: "som" | "pct";
+  discountInput: number;
+  paymentType: "Naqd" | "Karta" | "O'tkazma";
 }
 
 export function SalesPosView() {
@@ -47,16 +72,28 @@ export function SalesPosView() {
     [rawProducts, activeBranch, branches],
   );
 
-  // Search & Filters
+  // Search, Filters & View Mode
   const [search, setSearch] = useState("");
   const [selectedVehicle, setSelectedVehicle] = useState("all");
   const [selectedCategory, setSelectedCategory] = useState("all");
+  const [inStockOnly, setInStockOnly] = useState(false);
   const [viewMode, setViewMode] = useState<"list" | "grid">("list");
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [mobilePane, setMobilePane] = useState<"catalog" | "cart">("catalog");
+  const [soundEnabled, setSoundEnabled] = useState(() => {
+    if (typeof window === "undefined") return true;
+    return window.localStorage.getItem("zapzap-pos-sound") !== "off";
+  });
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  // Cart state
+  // Active Cart & Checkout State
   const [cart, setCart] = useState<CartItem[]>([]);
+  const [heldCarts, setHeldCarts] = useState<HeldCart[]>([]);
   const [paymentType, setPaymentType] = useState<"Naqd" | "Karta" | "O'tkazma">("Naqd");
+  const [selectedCustomerId, setSelectedCustomerId] = useState<string>("none");
+  const [discountMode, setDiscountMode] = useState<"som" | "pct">("pct");
+  const [discountInput, setDiscountInput] = useState<number>(0);
+  const [receivedCash, setReceivedCash] = useState<number>(0);
 
   // Debt Sale Dialog State
   const [debtDialogOpen, setDebtDialogOpen] = useState(false);
@@ -66,19 +103,28 @@ export function SalesPosView() {
   const [newDebtCustPhone, setNewDebtCustPhone] = useState("");
   const [debtInitialPaid, setDebtInitialPaid] = useState<number>(0);
 
-  // Dialogs
+  // Receipt Modal State
   const [receiptOpen, setReceiptOpen] = useState(false);
   const [lastSale, setLastSale] = useState<Sale | null>(null);
+  const [lastSaleReceivedCash, setLastSaleReceivedCash] = useState<number>(0);
 
-  // Auto focus search input on mount
   useEffect(() => {
     searchInputRef.current?.focus();
-  }, []);
+  }, [isFullscreen]);
+
+  const toggleSound = () => {
+    const next = !soundEnabled;
+    setSoundEnabled(next);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("zapzap-pos-sound", next ? "on" : "off");
+    }
+  };
 
   // Filtered Products
   const filteredProducts = useMemo(() => {
     const q = search.trim().toLowerCase();
     return products.filter((p) => {
+      if (inStockOnly && p.quantity <= 0) return false;
       const matchVeh =
         selectedVehicle === "all" ||
         p.vehicle === selectedVehicle ||
@@ -88,65 +134,73 @@ export function SalesPosView() {
         p.vehicle === "Universal";
 
       const matchCat = selectedCategory === "all" || p.category === selectedCategory;
-
       if (!matchVeh || !matchCat) return false;
       if (!q) return true;
 
-      const matchName = p.name.toLowerCase().includes(q);
-      const matchBarcode = p.barcode ? p.barcode.toLowerCase().includes(q) : false;
-      const matchSku = p.sku ? p.sku.toLowerCase().includes(q) : false;
-      const matchBrand = p.vehicle ? p.vehicle.toLowerCase().includes(q) : false;
-
-      return matchName || matchBarcode || matchSku || matchBrand;
+      return (
+        p.name.toLowerCase().includes(q) ||
+        Boolean(p.barcode && p.barcode.toLowerCase().includes(q)) ||
+        Boolean(p.sku && p.sku.toLowerCase().includes(q)) ||
+        Boolean(p.vehicle && p.vehicle.toLowerCase().includes(q))
+      );
     });
-  }, [products, search, selectedVehicle, selectedCategory]);
+  }, [products, search, selectedVehicle, selectedCategory, inStockOnly]);
 
   // Cart operations
-  const addToCart = (product: Product) => {
-    if (product.quantity <= 0) {
-      toast.error(
-        lang === "ru" ? `«${product.name}» нет на складе!` : `"${product.name}" omborda qolmagan!`,
-      );
-      return;
-    }
-
-    setCart((prev) => {
-      const existing = prev.find((item) => item.productId === product.id);
-      if (existing) {
-        if (existing.qty >= product.quantity) {
-          toast.warning(
-            lang === "ru"
-              ? `На складе только ${product.quantity} шт.!`
-              : `Omborda faqat ${product.quantity} ta mavjud!`,
-          );
-          return prev;
-        }
-        return prev.map((item) =>
-          item.productId === product.id ? { ...item, qty: item.qty + 1 } : item,
+  const addToCart = useCallback(
+    (product: Product) => {
+      if (product.quantity <= 0) {
+        toast.error(
+          lang === "ru"
+            ? `«${product.name}» нет на складе!`
+            : `"${product.name}" omborda qolmagan!`,
         );
+        return;
       }
-      return [
-        ...prev,
-        {
-          productId: product.id,
-          productName: product.name,
-          vehicle: String(product.vehicle || "Universal"),
-          category: String(product.category || ""),
-          availableStock: product.quantity,
-          qty: 1,
-          price: product.sellPrice,
-          buyPrice: product.buyPrice || 0,
-        },
-      ];
-    });
 
-    toast.success(
-      lang === "ru"
-        ? `«${product.name}» добавлено в корзину`
-        : `"${product.name}" savatga qo'shildi`,
-      { duration: 1500 },
-    );
-  };
+      const existing = cart.find((item) => item.productId === product.id);
+      if (existing && existing.qty >= product.quantity) {
+        toast.warning(
+          lang === "ru"
+            ? `На складе только ${product.quantity} шт.!`
+            : `Omborda faqat ${product.quantity} ta mavjud!`,
+        );
+        return;
+      }
+
+      setCart((prev) => {
+        const cur = prev.find((item) => item.productId === product.id);
+        if (cur) {
+          if (cur.qty >= product.quantity) return prev;
+          return prev.map((item) =>
+            item.productId === product.id ? { ...item, qty: item.qty + 1 } : item,
+          );
+        }
+        return [
+          ...prev,
+          {
+            productId: product.id,
+            productName: product.name,
+            vehicle: String(product.vehicle || "Universal"),
+            category: String(product.category || ""),
+            availableStock: product.quantity,
+            qty: 1,
+            price: product.sellPrice,
+            buyPrice: product.buyPrice || 0,
+          },
+        ];
+      });
+
+      if (soundEnabled) playPosBeep();
+      toast.success(
+        lang === "ru"
+          ? `«${product.name}» добавлено в корзину`
+          : `"${product.name}" savatga qo'shildi`,
+        { duration: 1300 },
+      );
+    },
+    [cart, lang, soundEnabled],
+  );
 
   const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && search.trim()) {
@@ -157,11 +211,9 @@ export function SalesPosView() {
         setSearch("");
         return;
       }
-
       if (filteredProducts.length === 1) {
         addToCart(filteredProducts[0]);
         setSearch("");
-        return;
       }
     }
   };
@@ -209,22 +261,96 @@ export function SalesPosView() {
     setCart((prev) => prev.filter((item) => item.productId !== productId));
   };
 
-  const clearCart = () => {
+  const resetCartState = useCallback(() => {
     setCart([]);
+    setDiscountInput(0);
+    setReceivedCash(0);
+    setSelectedCustomerId("none");
+    setMobilePane("catalog");
+    searchInputRef.current?.focus();
+  }, []);
+
+  // Held Carts
+  const handleHoldCart = () => {
+    if (cart.length === 0) return;
+    if (heldCarts.length >= 4) {
+      toast.warning("Ko'pi bilan 4 ta savatni kutishga olib turish mumkin");
+      return;
+    }
+    const nextHold: HeldCart = {
+      id: `hold_${Date.now()}`,
+      createdAt: new Date().toLocaleTimeString("uz-UZ", { hour: "2-digit", minute: "2-digit" }),
+      items: cart,
+      customerId: selectedCustomerId,
+      discountMode,
+      discountInput,
+      paymentType,
+    };
+    setHeldCarts((prev) => [...prev, nextHold]);
+    resetCartState();
+    toast.info("Chek kutishga olib qo'yildi");
+  };
+
+  const handleRestoreHeldCart = (hold: HeldCart) => {
+    setHeldCarts((prev) => {
+      const remaining = prev.filter((h) => h.id !== hold.id);
+      if (cart.length > 0 && remaining.length < 4) {
+        remaining.push({
+          id: `hold_${Date.now()}`,
+          createdAt: new Date().toLocaleTimeString("uz-UZ", { hour: "2-digit", minute: "2-digit" }),
+          items: cart,
+          customerId: selectedCustomerId,
+          discountMode,
+          discountInput,
+          paymentType,
+        });
+      }
+      return remaining;
+    });
+    setCart(hold.items);
+    setSelectedCustomerId(hold.customerId || "none");
+    setDiscountMode(hold.discountMode);
+    setDiscountInput(hold.discountInput);
+    setPaymentType(hold.paymentType);
+    setReceivedCash(0);
     searchInputRef.current?.focus();
   };
 
   // Calculations
-  const subtotal = useMemo(() => {
-    return cart.reduce((sum, item) => sum + item.qty * item.price, 0);
-  }, [cart]);
+  const subtotal = useMemo(
+    () => cart.reduce((sum, item) => sum + item.qty * item.price, 0),
+    [cart],
+  );
+
+  const discountAmount = useMemo(() => {
+    if (subtotal <= 0 || discountInput <= 0) return 0;
+    const raw =
+      discountMode === "pct"
+        ? Math.round((subtotal * Math.min(100, discountInput)) / 100)
+        : Math.round(discountInput);
+    return Math.min(subtotal, Math.max(0, raw));
+  }, [subtotal, discountMode, discountInput]);
+
+  const finalTotal = Math.max(0, subtotal - discountAmount);
 
   const totalProfit = useMemo(() => {
-    return cart.reduce((sum, item) => sum + (item.price - item.buyPrice) * item.qty, 0);
-  }, [cart]);
+    const grossProfit = cart.reduce(
+      (sum, item) => sum + (item.price - item.buyPrice) * item.qty,
+      0,
+    );
+    return grossProfit - discountAmount;
+  }, [cart, discountAmount]);
+
+  const resolveSellerId = useCallback(() => {
+    const seller =
+      employees.find((e) => e.id === user?.id) ||
+      employees.find((e) => e.role === "Sotuvchi") ||
+      employees[0];
+    return seller?.id || "";
+  }, [employees, user?.id]);
 
   // Submit Sale
-  const handleCheckout = () => {
+  const handleCheckout = useCallback(() => {
     if (cart.length === 0) {
       toast.error(
         lang === "ru"
@@ -234,16 +360,11 @@ export function SalesPosView() {
       return;
     }
 
-    const seller =
-      employees.find((e) => e.id === user?.id) ||
-      employees.find((e) => e.role === "Sotuvchi") ||
-      employees[0];
-
     const salePayload: Sale = {
       id: `sale_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       date: new Date().toISOString(),
-      customerId: null,
-      sellerId: seller?.id || "",
+      customerId: selectedCustomerId !== "none" ? selectedCustomerId : null,
+      sellerId: resolveSellerId(),
       vehicle: selectedVehicle !== "all" ? selectedVehicle : "",
       items: cart.map((item) => ({
         productId: item.productId,
@@ -252,33 +373,56 @@ export function SalesPosView() {
         price: item.price,
         buyPrice: item.buyPrice,
       })),
-      discount: 0,
+      discount: discountAmount,
       paymentType,
-      total: subtotal,
+      total: finalTotal,
       profit: totalProfit,
-      paid: subtotal,
+      paid: finalTotal,
       branch: activeBranch !== "all" ? activeBranch : branches[0] || "Asosiy ombor",
     };
 
+    const cashForReceipt = paymentType === "Naqd" ? receivedCash : 0;
     addSale(salePayload);
     setLastSale(salePayload);
+    setLastSaleReceivedCash(cashForReceipt);
     setReceiptOpen(true);
-    clearCart();
+    resetCartState();
     toast.success(
       lang === "ru" ? "Продажа успешно завершена!" : "Savdo muvaffaqiyatli yakunlandi!",
     );
-  };
+  }, [
+    cart,
+    lang,
+    selectedCustomerId,
+    resolveSellerId,
+    selectedVehicle,
+    discountAmount,
+    paymentType,
+    finalTotal,
+    totalProfit,
+    activeBranch,
+    branches,
+    receivedCash,
+    addSale,
+    resetCartState,
+  ]);
 
-  // Selected existing debt customer
-  const selectedDebtCust = useMemo(() => {
-    return customers.find((c) => c.id === selectedDebtCustId) || null;
-  }, [customers, selectedDebtCustId]);
+  const selectedDebtCust = useMemo(
+    () => customers.find((c) => c.id === selectedDebtCustId) || null,
+    [customers, selectedDebtCustId],
+  );
 
-  const handleOpenDebtDialog = () => {
+  const handleOpenDebtDialog = useCallback(() => {
+    if (cart.length === 0) {
+      toast.error(lang === "ru" ? "Корзина пуста!" : "Savat bo'sh!");
+      return;
+    }
     setDebtInitialPaid(0);
     const hasCustomers = customers.length > 0;
     setCustomerMode(hasCustomers ? "existing" : "new");
-    if (hasCustomers) {
+    if (selectedCustomerId !== "none" && customers.some((c) => c.id === selectedCustomerId)) {
+      setSelectedDebtCustId(selectedCustomerId);
+    } else if (hasCustomers) {
       setSelectedDebtCustId(customers[0].id);
     } else {
       setSelectedDebtCustId("");
@@ -286,7 +430,7 @@ export function SalesPosView() {
     setNewDebtCustName("");
     setNewDebtCustPhone("");
     setDebtDialogOpen(true);
-  };
+  }, [cart.length, customers, lang, selectedCustomerId]);
 
   const handleConfirmDebtSale = () => {
     if (cart.length === 0) {
@@ -295,19 +439,14 @@ export function SalesPosView() {
     }
 
     let targetCustId = "";
-
     if (customerMode === "existing") {
-      if (!selectedDebtCustId) {
+      const found = customers.find((c) => c.id === selectedDebtCustId);
+      if (!found) {
         toast.error(
           lang === "ru"
             ? "Пожалуйста, выберите клиента из списка!"
             : "Iltimos, ro'yxatdan mijozni tanlang!",
         );
-        return;
-      }
-      const found = customers.find((c) => c.id === selectedDebtCustId);
-      if (!found) {
-        toast.error(lang === "ru" ? "Выбранный клиент не найден!" : "Tanlangan mijoz topilmadi!");
         return;
       }
       targetCustId = found.id;
@@ -333,19 +472,14 @@ export function SalesPosView() {
       addCustomer(newCust);
     }
 
-    const seller =
-      employees.find((e) => e.id === user?.id) ||
-      employees.find((e) => e.role === "Sotuvchi") ||
-      employees[0];
-
-    const paidVal = Math.min(subtotal, Math.max(0, Number(debtInitialPaid) || 0));
-    const remainingDebt = Math.max(0, subtotal - paidVal);
+    const paidVal = Math.min(finalTotal, Math.max(0, Number(debtInitialPaid) || 0));
+    const remainingDebt = Math.max(0, finalTotal - paidVal);
 
     const salePayload: Sale = {
       id: `sale_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       date: new Date().toISOString(),
       customerId: targetCustId,
-      sellerId: seller?.id || "",
+      sellerId: resolveSellerId(),
       vehicle: selectedVehicle !== "all" ? selectedVehicle : "",
       items: cart.map((item) => ({
         productId: item.productId,
@@ -354,9 +488,9 @@ export function SalesPosView() {
         price: item.price,
         buyPrice: item.buyPrice,
       })),
-      discount: 0,
+      discount: discountAmount,
       paymentType: "Qarz",
-      total: subtotal,
+      total: finalTotal,
       profit: totalProfit,
       paid: paidVal,
       branch: activeBranch !== "all" ? activeBranch : branches[0] || "Asosiy ombor",
@@ -364,8 +498,9 @@ export function SalesPosView() {
 
     addSale(salePayload);
     setLastSale(salePayload);
+    setLastSaleReceivedCash(0);
     setReceiptOpen(true);
-    clearCart();
+    resetCartState();
     setDebtDialogOpen(false);
     toast.success(
       lang === "ru"
@@ -375,50 +510,241 @@ export function SalesPosView() {
     );
   };
 
-  return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-      {/* ──────────────── LEFT PANEL: PRODUCT CATALOG (7 COLS) ──────────────── */}
-      <div className="lg:col-span-7">
-        <SalesPosProductCatalog
-          search={search}
-          setSearch={setSearch}
-          searchInputRef={searchInputRef}
-          onSearchKeyDown={handleSearchKeyDown}
-          selectedVehicle={selectedVehicle}
-          setSelectedVehicle={setSelectedVehicle}
-          selectedCategory={selectedCategory}
-          setSelectedCategory={setSelectedCategory}
-          viewMode={viewMode}
-          setViewMode={setViewMode}
-          vehicleBrands={vehicleBrands}
-          categories={categories}
-          filteredProducts={filteredProducts}
-          cart={cart}
-          addToCart={addToCart}
-        />
+  // Global keyboard shortcuts for POS speed
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "F2") {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        searchInputRef.current?.select();
+        return;
+      }
+      if (debtDialogOpen || receiptOpen) return;
+      if (e.key === "F4" && cart.length > 0) {
+        e.preventDefault();
+        handleOpenDebtDialog();
+      } else if (e.key === "F9" && cart.length > 0) {
+        e.preventDefault();
+        handleCheckout();
+      } else if (e.key === "Escape" && isFullscreen) {
+        setIsFullscreen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [
+    cart.length,
+    debtDialogOpen,
+    receiptOpen,
+    isFullscreen,
+    handleCheckout,
+    handleOpenDebtDialog,
+  ]);
+
+  const posContent = (
+    <div
+      className={
+        isFullscreen
+          ? "fixed inset-0 z-40 bg-background p-4 sm:p-6 overflow-y-auto space-y-4"
+          : "space-y-4"
+      }
+    >
+      {/* POS Top Control Bar (Held Carts + Sound + Shortcuts + Fullscreen) */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border/70 bg-card/70 px-3.5 py-2.5">
+        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+          {heldCarts.length === 0 ? (
+            <span className="text-xs text-muted-foreground">
+              <span className="hidden sm:inline">
+                <strong className="text-foreground">Tez tugmalar:</strong>{" "}
+                <kbd className="px-1.5 py-0.5 rounded bg-muted text-[10px] font-mono">F2</kbd>{" "}
+                Qidiruv
+                {" · "}
+                <kbd className="px-1.5 py-0.5 rounded bg-muted text-[10px] font-mono">F4</kbd> Qarz
+                {" · "}
+                <kbd className="px-1.5 py-0.5 rounded bg-muted text-[10px] font-mono">F9</kbd>{" "}
+                Sotish
+              </span>
+              <span className="sm:hidden font-medium text-foreground">Tezkor kassa</span>
+            </span>
+          ) : (
+            heldCarts.map((hold, idx) => {
+              const holdTotal = hold.items.reduce((s, it) => s + it.qty * it.price, 0);
+              return (
+                <div
+                  key={hold.id}
+                  className="inline-flex items-center gap-1 rounded-xl border border-primary/30 bg-primary/10 px-2.5 py-1 text-xs"
+                >
+                  <button
+                    type="button"
+                    onClick={() => handleRestoreHeldCart(hold)}
+                    className="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline cursor-pointer"
+                  >
+                    <PauseCircle className="h-3.5 w-3.5" />
+                    <span>
+                      #{idx + 1} ({hold.items.length} ta · {formatSom(holdTotal)})
+                    </span>
+                    <Badge variant="outline" className="text-[9px] px-1 py-0 border-primary/30">
+                      {hold.createdAt}
+                    </Badge>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setHeldCarts((prev) => prev.filter((h) => h.id !== hold.id))}
+                    className="ml-0.5 text-muted-foreground hover:text-destructive"
+                    title="O'chirish"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={toggleSound}
+            className="h-8 px-2.5 text-xs gap-1.5"
+            title="Shtrix-kod skaner ovozi"
+          >
+            {soundEnabled ? (
+              <Volume2 className="h-3.5 w-3.5 text-emerald-500" />
+            ) : (
+              <VolumeX className="h-3.5 w-3.5 text-muted-foreground" />
+            )}
+            <span className="hidden sm:inline">{soundEnabled ? "Ovoz yoniq" : "Ovoz o'chiq"}</span>
+          </Button>
+          <Button
+            type="button"
+            variant={isFullscreen ? "default" : "outline"}
+            size="sm"
+            onClick={() => setIsFullscreen((v) => !v)}
+            className="h-8 px-2.5 text-xs gap-1.5"
+          >
+            {isFullscreen ? (
+              <>
+                <Minimize2 className="h-3.5 w-3.5" />
+                <span>Chiqish</span>
+              </>
+            ) : (
+              <>
+                <Maximize2 className="h-3.5 w-3.5" />
+                <span>To&apos;liq ekran</span>
+              </>
+            )}
+          </Button>
+        </div>
       </div>
 
-      {/* ──────────────── RIGHT PANEL: ACTIVE CART & CHECKOUT (5 COLS) ──────────────── */}
-      <div className="lg:col-span-5">
-        <SalesPosCart
-          cart={cart}
-          subtotal={subtotal}
-          paymentType={paymentType}
-          setPaymentType={setPaymentType}
-          updateItemQty={updateItemQty}
-          setItemExactQty={setItemExactQty}
-          removeFromCart={removeFromCart}
-          clearCart={clearCart}
-          onOpenDebtDialog={handleOpenDebtDialog}
-          onCheckout={handleCheckout}
-        />
+      {/* Mobile POS View Switcher (Catalog vs Cart) */}
+      <div className="grid grid-cols-2 gap-2 lg:hidden">
+        <button
+          type="button"
+          onClick={() => setMobilePane("catalog")}
+          className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition ${
+            mobilePane === "catalog"
+              ? "bg-primary text-primary-foreground border-primary shadow-xs"
+              : "bg-card text-muted-foreground border-border/70"
+          }`}
+        >
+          <Package className="h-4 w-4" />
+          <span>Tovarlar ({filteredProducts.length})</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobilePane("cart")}
+          className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition ${
+            mobilePane === "cart"
+              ? "bg-primary text-primary-foreground border-primary shadow-xs"
+              : "bg-card text-muted-foreground border-border/70"
+          }`}
+        >
+          <ShoppingCart className="h-4 w-4" />
+          <span>Savat ({cart.reduce((s, it) => s + it.qty, 0)} ta)</span>
+        </button>
       </div>
 
-      {/* ──────────────── DIALOG: QARZGA SOTUV ──────────────── */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div className={`lg:col-span-7 ${mobilePane === "catalog" ? "block" : "hidden lg:block"}`}>
+          <SalesPosProductCatalog
+            search={search}
+            setSearch={setSearch}
+            searchInputRef={searchInputRef}
+            onSearchKeyDown={handleSearchKeyDown}
+            selectedVehicle={selectedVehicle}
+            setSelectedVehicle={setSelectedVehicle}
+            selectedCategory={selectedCategory}
+            setSelectedCategory={setSelectedCategory}
+            inStockOnly={inStockOnly}
+            setInStockOnly={setInStockOnly}
+            viewMode={viewMode}
+            setViewMode={setViewMode}
+            vehicleBrands={vehicleBrands}
+            categories={categories}
+            filteredProducts={filteredProducts}
+            cart={cart}
+            addToCart={addToCart}
+          />
+        </div>
+
+        <div className={`lg:col-span-5 ${mobilePane === "cart" ? "block" : "hidden lg:block"}`}>
+          <SalesPosCart
+            cart={cart}
+            subtotal={subtotal}
+            discountAmount={discountAmount}
+            discountMode={discountMode}
+            setDiscountMode={setDiscountMode}
+            discountInput={discountInput}
+            setDiscountInput={setDiscountInput}
+            finalTotal={finalTotal}
+            paymentType={paymentType}
+            setPaymentType={setPaymentType}
+            receivedCash={receivedCash}
+            setReceivedCash={setReceivedCash}
+            customers={customers}
+            selectedCustomerId={selectedCustomerId}
+            setSelectedCustomerId={setSelectedCustomerId}
+            updateItemQty={updateItemQty}
+            setItemExactQty={setItemExactQty}
+            removeFromCart={removeFromCart}
+            clearCart={resetCartState}
+            onHoldCart={handleHoldCart}
+            onOpenDebtDialog={handleOpenDebtDialog}
+            onCheckout={handleCheckout}
+          />
+        </div>
+      </div>
+
+      {mobilePane === "catalog" && cart.length > 0 && (
+        <div
+          className={`lg:hidden fixed left-3 right-3 z-30 ${
+            isFullscreen ? "bottom-3" : "bottom-16"
+          }`}
+        >
+          <button
+            type="button"
+            onClick={() => setMobilePane("cart")}
+            className="flex w-full items-center justify-between gap-3 rounded-2xl bg-emerald-600 px-4 py-3 text-white shadow-xl active:scale-[0.99] transition cursor-pointer"
+          >
+            <div className="flex items-center gap-2 text-xs font-bold">
+              <ShoppingCart className="h-4 w-4" />
+              <span>Savatda {cart.reduce((s, it) => s + it.qty, 0)} ta tovar</span>
+            </div>
+            <div className="flex items-center gap-1.5 text-sm font-black tabular-nums">
+              <span>{formatSom(finalTotal)}</span>
+              <ArrowRight className="h-4 w-4" />
+            </div>
+          </button>
+        </div>
+      )}
+
       <SalesPosDebtDialog
         open={debtDialogOpen}
         onOpenChange={setDebtDialogOpen}
-        subtotal={subtotal}
+        subtotal={finalTotal}
         cartCount={cart.length}
         customers={customers}
         customerMode={customerMode}
@@ -435,11 +761,11 @@ export function SalesPosView() {
         onConfirm={handleConfirmDebtSale}
       />
 
-      {/* Receipt Modal */}
       <ReceiptModal
         open={receiptOpen}
         onOpenChange={setReceiptOpen}
         sale={lastSale}
+        receivedCash={lastSaleReceivedCash}
         isNewSaleSuccess={true}
         onNewSale={() => {
           searchInputRef.current?.focus();
@@ -447,4 +773,9 @@ export function SalesPosView() {
       />
     </div>
   );
+
+  if (isFullscreen && typeof document !== "undefined") {
+    return createPortal(posContent, document.body);
+  }
+  return posContent;
 }

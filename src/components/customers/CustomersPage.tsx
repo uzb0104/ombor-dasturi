@@ -5,11 +5,12 @@ import { useConfirm, useSelection, useSortableData } from "@/lib/ui-hooks";
 import { exportToCSV, exportToExcel } from "@/lib/export";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/i18n";
-import { Plus, Download } from "lucide-react";
+import { Plus, Download, Users, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
 import { CustomerFormDialog, type CustomerFormData } from "./CustomerFormDialog";
 import { CustomerPaymentDialog } from "./CustomerPaymentDialog";
 import { CustomersTable } from "./CustomersTable";
+import { CustomerPurchaseHistoryTab } from "./CustomerPurchaseHistoryTab";
 import type { Customer } from "@/lib/types";
 
 const emptyForm = (firstBrand: string): CustomerFormData => ({
@@ -27,6 +28,8 @@ export function CustomersPage() {
   const [editing, setEditing] = useState<string | null>(null);
   const [form, setForm] = useState<CustomerFormData>(emptyForm(vehicleBrands[0] || ""));
   const [search, setSearch] = useState("");
+  const [activeTab, setActiveTab] = useState<"list" | "history">("list");
+  const [historyCustomerId, setHistoryCustomerId] = useState<string>("all");
   const { confirm, confirmNode } = useConfirm();
   const sel = useSelection();
 
@@ -183,15 +186,29 @@ export function CustomersPage() {
         title={t("crm.title")}
         subtitle={`${customers.length} ${t("crm.count")}`}
         actions={
-          <>
-            <Button variant="outline" size="sm" onClick={handleExportCSV}>
-              <Download className="h-4 w-4 mr-1" />
-              CSV
-            </Button>
-            <Button variant="outline" size="sm" onClick={handleExportExcel}>
-              <Download className="h-4 w-4 mr-1" />
-              Excel
-            </Button>
+          activeTab === "list" ? (
+            <>
+              <Button variant="outline" size="sm" onClick={handleExportCSV}>
+                <Download className="h-4 w-4 mr-1" />
+                CSV
+              </Button>
+              <Button variant="outline" size="sm" onClick={handleExportExcel}>
+                <Download className="h-4 w-4 mr-1" />
+                Excel
+              </Button>
+              <Button
+                size="sm"
+                onClick={() => {
+                  setEditing(null);
+                  setForm(emptyForm(vehicleBrands[0] || ""));
+                  setOpen(true);
+                }}
+              >
+                <Plus className="h-4 w-4 mr-1" />
+                {t("crm.new")}
+              </Button>
+            </>
+          ) : (
             <Button
               size="sm"
               onClick={() => {
@@ -203,22 +220,63 @@ export function CustomersPage() {
               <Plus className="h-4 w-4 mr-1" />
               {t("crm.new")}
             </Button>
-          </>
+          )
         }
       />
 
-      <CustomersTable
-        customers={sortedCustomers}
-        search={search}
-        setSearch={setSearch}
-        sel={sel}
-        sortConfig={sortConfig}
-        requestSort={requestSort}
-        onOpenPayment={handleOpenPayment}
-        onEdit={startEdit}
-        onDeleteOne={removeOne}
-        onDeleteBulk={removeBulk}
-      />
+      <div className="inline-flex items-center gap-1 rounded-xl border border-border/80 bg-muted/40 p-1">
+        <button
+          type="button"
+          onClick={() => setActiveTab("list")}
+          className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+            activeTab === "list"
+              ? "bg-background text-foreground shadow-xs ring-1 ring-border/50"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <Users className="h-3.5 w-3.5 text-primary" />
+          <span>Mijozlar ro&apos;yxati</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setHistoryCustomerId("all");
+            setActiveTab("history");
+          }}
+          className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+            activeTab === "history"
+              ? "bg-background text-foreground shadow-xs ring-1 ring-border/50"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <ShoppingBag className="h-3.5 w-3.5 text-emerald-500" />
+          <span>Olingan tovarlar tarixi</span>
+        </button>
+      </div>
+
+      {activeTab === "list" ? (
+        <CustomersTable
+          customers={sortedCustomers}
+          search={search}
+          setSearch={setSearch}
+          sel={sel}
+          sortConfig={sortConfig}
+          requestSort={requestSort}
+          onOpenPayment={handleOpenPayment}
+          onViewHistory={(id) => {
+            setHistoryCustomerId(id);
+            setActiveTab("history");
+          }}
+          onEdit={startEdit}
+          onDeleteOne={removeOne}
+          onDeleteBulk={removeBulk}
+        />
+      ) : (
+        <CustomerPurchaseHistoryTab
+          selectedCustomerId={historyCustomerId}
+          setSelectedCustomerId={setHistoryCustomerId}
+        />
+      )}
 
       <CustomerFormDialog
         open={open}

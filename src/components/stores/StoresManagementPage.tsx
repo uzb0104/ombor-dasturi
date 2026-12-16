@@ -1,5 +1,18 @@
+import { useState } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
-import { Ban, Banknote, CheckCircle2, Megaphone, Plus, Store, Users } from "lucide-react";
+import {
+  Ban,
+  Banknote,
+  CheckCircle2,
+  Megaphone,
+  Plus,
+  RotateCcw,
+  Store,
+  Users,
+} from "lucide-react";
+import { toast } from "sonner";
+import { storesApi } from "@/lib/api";
+import { formatApiError } from "@/lib/api-sync";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { PageHeader, StatCard } from "@/components/ui-kit";
@@ -70,8 +83,30 @@ export function StoresManagementPage() {
     activeStoreId,
   } = useStore();
   const { confirm, confirmNode } = useConfirm();
+  const [resettingDemo, setResettingDemo] = useState(false);
 
   const saas = useSaasResources({ stores, loadStores, confirm });
+
+  const handleResetDemo = async () => {
+    const ok = await confirm({
+      title: "Demo do'konni tiklash",
+      description:
+        "Demo Avto Zapchast do'konidagi vaqtinchalik o'zgarishlar tozalanib, boshlang'ich namuna tovarlar va sotuvlar qayta tiklanadi. Davom etasizmi?",
+      confirmText: "Tiklash",
+      cancelText: "Bekor qilish",
+    });
+    if (!ok) return;
+    setResettingDemo(true);
+    try {
+      await storesApi.resetDemo();
+      await saas.refreshAll();
+      toast.success("Demo do'kon ma'lumotlari boshlang'ich holatiga qaytarildi!");
+    } catch (err) {
+      toast.error(formatApiError(err));
+    } finally {
+      setResettingDemo(false);
+    }
+  };
   const crud = useStoreCrud({
     stores,
     createStore,
@@ -96,6 +131,19 @@ export function StoresManagementPage() {
             <Button variant="outline" size="sm" onClick={saas.refreshAll}>
               Yangilash
             </Button>
+            {stores.some((s) => s.id === "store_demo_zapzap") && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void handleResetDemo()}
+                disabled={resettingDemo}
+                className="gap-1.5"
+                title="Demo do'kon ma'lumotlarini boshlang'ich holatga qaytarish"
+              >
+                <RotateCcw className={`h-3.5 w-3.5 ${resettingDemo ? "animate-spin" : ""}`} />
+                Demo tiklash
+              </Button>
+            )}
             <Button
               variant="outline"
               size="sm"

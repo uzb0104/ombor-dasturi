@@ -1,14 +1,5 @@
 import { useRef } from "react";
-import {
-  Printer,
-  Download,
-  CheckCircle2,
-  User,
-  Phone,
-  Calendar,
-  ShoppingBag,
-  X,
-} from "lucide-react";
+import { Printer, Download, CheckCircle2, ShoppingBag } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -20,10 +11,11 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { formatSom } from "@/lib/constants";
 import { useStore } from "@/lib/store";
-import { useT, useLang } from "@/lib/i18n";
+import { useLang } from "@/lib/i18n";
 import { downloadSaleReceiptPdf } from "@/lib/receipt-pdf";
 import type { Sale } from "@/lib/types";
 import { toast } from "sonner";
+import { getPaymentLabel, printThermalReceipt } from "./thermal-receipt";
 
 interface ReceiptModalProps {
   open: boolean;
@@ -31,6 +23,7 @@ interface ReceiptModalProps {
   sale: Sale | null;
   onNewSale?: () => void;
   isNewSaleSuccess?: boolean;
+  receivedCash?: number;
 }
 
 export function ReceiptModal({
@@ -39,48 +32,56 @@ export function ReceiptModal({
   sale,
   onNewSale,
   isNewSaleSuccess = false,
+  receivedCash,
 }: ReceiptModalProps) {
-  const t = useT();
   const { lang } = useLang();
-  const { products, customers, employees } = useStore();
+  const { products, customers, employees, user } = useStore();
   const receiptRef = useRef<HTMLDivElement>(null);
 
   if (!sale) return null;
 
   const customer = customers.find((c) => c.id === sale.customerId);
   const seller = employees.find((e) => e.id === sale.sellerId);
+  const storeName = user?.storeName || "ZapZap";
 
   const subtotal = sale.items.reduce((sum, item) => sum + item.qty * item.price, 0);
   const discount = sale.discount || 0;
   const isDebt = sale.paymentType === "Qarz";
   const paidAmount = isDebt ? (sale.paid ?? 0) : sale.total;
   const remainingDebt = isDebt ? Math.max(0, sale.total - paidAmount) : 0;
+  const validReceivedCash =
+    sale.paymentType === "Naqd" && receivedCash && receivedCash >= sale.total ? receivedCash : 0;
+  const changeAmount = validReceivedCash > 0 ? validReceivedCash - sale.total : 0;
 
-  const handlePrint = () => {
-    window.print();
+  const handleThermalPrint = (widthMm: 80 | 58) => {
+    const ok = printThermalReceipt(sale, {
+      widthMm,
+      storeName,
+      branchName: sale.branch,
+      customerName: customer?.name,
+      customerPhone: customer?.phone,
+      sellerName: seller?.name || user?.name,
+      lang,
+      products,
+      receivedCash: validReceivedCash || undefined,
+    });
+    if (!ok) {
+      toast.error(
+        lang === "ru" ? "Браузер заблокировал окно печати" : "Brauzer chop etish oynasini blokladi",
+      );
+    }
   };
 
   const handleDownloadPdf = async () => {
     try {
       await downloadSaleReceiptPdf(sale, { products, customers, employees });
       toast.success(lang === "ru" ? "Чек загружен в формате PDF" : "Chek PDF formatida yuklandi");
-    } catch (err) {
+    } catch {
       toast.error(lang === "ru" ? "Ошибка при загрузке PDF" : "PDF yuklashda xatolik yuz berdi");
     }
   };
 
-  const paymentLabel =
-    sale.paymentType === "Qarz"
-      ? lang === "ru"
-        ? "Долг"
-        : "Qarz"
-      : sale.paymentType === "Karta"
-        ? lang === "ru"
-          ? "Карта"
-          : "Karta"
-        : lang === "ru"
-          ? "Наличные"
-          : "Naqd";
+  const paymentLabel = getPaymentLabel(sale.paymentType, lang);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -136,12 +137,13 @@ export function ReceiptModal({
             {/* Header */}
             <div className="text-center space-y-1 border-b border-dashed border-border/80 pb-3">
               <h2 className="text-base font-black tracking-tight text-foreground uppercase">
-                ZapZap
+                {storeName}
               </h2>
               <p className="text-[11px] text-muted-foreground">
-                {lang === "ru"
-                  ? "Автозапчасти и аккумуляторы"
-                  : "Avto ehtiyot qismlari & Akkumulyatorlar"}
+                {sale.branch ||
+                  (lang === "ru"
+                    ? "Автозапчасти и аккумуляторы"
+                    : "Avto ehtiyot qismlari & Akkumulyatorlar")}
               </p>
               <div className="text-[10px] text-muted-foreground flex items-center justify-center gap-2 pt-1">
                 <span>
@@ -222,6 +224,21 @@ export function ReceiptModal({
                 <span className="tabular-nums text-primary">{formatSom(sale.total)}</span>
               </div>
 
+              {validReceivedCash > 0 && (
+                <div className="pt-1.5 border-t border-dashed border-border/80 space-y-1">
+                  <div className="flex justify-between text-muted-foreground">
+                    <span>{lang === "ru" ? "Получено наличными:" : "Qabul qilingan naqd:"}</span>
+                    <span className="font-semibold text-foreground tabular-nums">
+                      {formatSom(validReceivedCash)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-emerald-600 dark:text-emerald-400 font-bold">
+                    <span>{lang === "ru" ? "Сдача:" : "Qaytim:"}</span>
+                    <span className="tabular-nums">{formatSom(changeAmount)}</span>
+                  </div>
+                </div>
+              )}
+
               {isDebt && (
                 <div className="pt-2 border-t border-dashed border-border/80 space-y-1">
                   <div className="flex justify-between text-muted-foreground">
@@ -253,7 +270,7 @@ export function ReceiptModal({
         </div>
 
         <DialogFooter className="p-4 bg-muted/30 border-t border-border/60 flex flex-col sm:flex-row gap-2 sm:justify-between items-center">
-          <div className="flex gap-2 w-full sm:w-auto">
+          <div className="flex flex-wrap gap-1.5 w-full sm:w-auto">
             <Button
               variant="outline"
               size="sm"
@@ -264,13 +281,24 @@ export function ReceiptModal({
               PDF
             </Button>
             <Button
+              variant="outline"
+              size="sm"
+              onClick={() => handleThermalPrint(58)}
+              className="flex-1 sm:flex-initial"
+              title="58mm termo-printer"
+            >
+              <Printer className="h-3.5 w-3.5 mr-1" />
+              58mm
+            </Button>
+            <Button
               variant="default"
               size="sm"
-              onClick={handlePrint}
+              onClick={() => handleThermalPrint(80)}
               className="flex-1 sm:flex-initial"
+              title="80mm Xprinter termo-chek"
             >
               <Printer className="h-4 w-4 mr-1.5" />
-              {lang === "ru" ? "Печать" : "Chop etish"}
+              80mm (Xprinter)
             </Button>
           </div>
 
