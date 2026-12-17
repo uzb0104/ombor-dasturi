@@ -267,6 +267,8 @@ export async function bindStoreToChat(storeId, chatId, chatLabel) {
 export function normalizeButtonToCommand(text) {
   const t = text.trim();
   if (t.startsWith("📊") || t === "/hisobot" || t === "/bugun") return "/hisobot";
+  if (t.startsWith("📅") || t === "/hafta") return "/hafta";
+  if (t === "/kecha") return "/kecha";
   if (t.startsWith("💰") || t === "/kassa") return "/kassa";
   if (t.startsWith("📦") || t === "/ombor") return "/ombor";
   if (t.startsWith("💳") || t === "/qarzlar") return "/qarzlar";

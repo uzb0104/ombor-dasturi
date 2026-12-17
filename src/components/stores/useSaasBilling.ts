@@ -87,6 +87,8 @@ export function useSaasBilling({
   const [tgBotUsername, setTgBotUsername] = useState("");
   const [tgHasBot, setTgHasBot] = useState(false);
   const [tgActiveWebhook, setTgActiveWebhook] = useState("");
+  const [tgWebhookLastError, setTgWebhookLastError] = useState("");
+  const [tgSuggestedWebhookUrl, setTgSuggestedWebhookUrl] = useState("");
   const [savingTgPlatform, setSavingTgPlatform] = useState(false);
 
   const loadPayments = async () => {
@@ -119,7 +121,13 @@ export function useSaasBilling({
       setTgBotUsername(res.botUsername || "");
       setTgBotToken(res.botToken || "");
       setTgActiveWebhook(res.webhookUrl || "");
-      if (res.webhookUrl) setTgWebhookUrl(res.webhookUrl);
+      setTgWebhookLastError(res.webhookLastError || "");
+      setTgSuggestedWebhookUrl(res.suggestedWebhookUrl || "");
+      if (res.webhookUrl) {
+        setTgWebhookUrl(res.webhookUrl);
+      } else if (res.suggestedWebhookUrl) {
+        setTgWebhookUrl(res.suggestedWebhookUrl);
+      }
     } catch {
       // silent fallback
     }
@@ -284,22 +292,31 @@ export function useSaasBilling({
     }
   };
 
-  const handleSavePlatformTelegram = async () => {
+  const applyPlatformTelegramUpdate = async (options?: { disableWebhook?: boolean }) => {
     setSavingTgPlatform(true);
     try {
       const res = await storesApi.updatePlatformTelegram({
         botToken: tgBotToken,
-        webhookBaseUrl: tgWebhookUrl.trim() || undefined,
+        webhookBaseUrl: options?.disableWebhook ? undefined : tgWebhookUrl.trim() || undefined,
+        disableWebhook: options?.disableWebhook,
       });
       setTgHasBot(Boolean(res.hasPlatformBot));
       setTgBotUsername(res.botUsername || "");
       setTgBotToken(res.botToken || "");
       setTgActiveWebhook(res.webhookUrl || "");
-      toast.success(
-        res.botUsername
-          ? `Platforma boti saqlandi: @${res.botUsername}`
-          : "Platforma Telegram boti saqlandi",
-      );
+      setTgWebhookLastError(res.webhookLastError || "");
+      if (res.suggestedWebhookUrl) setTgSuggestedWebhookUrl(res.suggestedWebhookUrl);
+      if (options?.disableWebhook) {
+        toast.success("Webhook o'chirildi — bot faqat lokal polling rejimida ishlaydi");
+      } else if (res.webhookUrl) {
+        toast.success("Bot va 24/7 Webhook muvaffaqiyatli saqlandi!");
+      } else {
+        toast.success(
+          res.botUsername
+            ? `Platforma boti saqlandi: @${res.botUsername}`
+            : "Platforma Telegram boti saqlandi",
+        );
+      }
       void loadAuditLogs();
     } catch (err) {
       toast.error(formatApiError(err));
@@ -307,6 +324,9 @@ export function useSaasBilling({
       setSavingTgPlatform(false);
     }
   };
+
+  const handleSavePlatformTelegram = () => applyPlatformTelegramUpdate();
+  const handleDisablePlatformWebhook = () => applyPlatformTelegramUpdate({ disableWebhook: true });
 
   return {
     loadPayments,
@@ -345,7 +365,10 @@ export function useSaasBilling({
     tgBotUsername,
     tgHasBot,
     tgActiveWebhook,
+    tgWebhookLastError,
+    tgSuggestedWebhookUrl,
     savingTgPlatform,
     handleSavePlatformTelegram,
+    handleDisablePlatformWebhook,
   };
 }

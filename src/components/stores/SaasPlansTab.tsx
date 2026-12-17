@@ -19,8 +19,11 @@ interface SaasPlansTabProps {
   tgWebhookUrl: string;
   onTgWebhookUrlChange: (value: string) => void;
   tgActiveWebhook: string;
+  tgWebhookLastError: string;
+  tgSuggestedWebhookUrl: string;
   savingTgPlatform: boolean;
   onSavePlatformTelegram: () => void;
+  onDisablePlatformWebhook: () => void;
   t: (k: string) => string;
 }
 
@@ -36,8 +39,11 @@ export function SaasPlansTab({
   tgWebhookUrl,
   onTgWebhookUrlChange,
   tgActiveWebhook,
+  tgWebhookLastError,
+  tgSuggestedWebhookUrl,
   savingTgPlatform,
   onSavePlatformTelegram,
+  onDisablePlatformWebhook,
   t,
 }: SaasPlansTabProps) {
   return (
@@ -131,11 +137,23 @@ export function SaasPlansTab({
               shu botga ulanadi va har biri faqat o&apos;z hisobotlarini oladi.
             </p>
           </div>
-          {tgHasBot && (
-            <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-none text-xs w-fit">
-              {tgBotUsername ? `@${tgBotUsername} faol` : "Bot ulangan"}
-            </Badge>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {tgHasBot && (
+              <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-none text-xs w-fit">
+                {tgBotUsername ? `@${tgBotUsername} faol` : "Bot ulangan"}
+              </Badge>
+            )}
+            {tgHasBot &&
+              (tgActiveWebhook ? (
+                <Badge className="bg-sky-500/15 text-sky-700 dark:text-sky-300 border-none text-xs w-fit">
+                  24/7 Webhook faol
+                </Badge>
+              ) : (
+                <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-300 border-none text-xs w-fit">
+                  Faqat lokal (dastur yoniq bo&apos;lsa)
+                </Badge>
+              ))}
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -149,22 +167,49 @@ export function SaasPlansTab({
             />
           </div>
           <div>
-            <Label className="text-xs">Backend Webhook URL (ixtiyoriy — Vercel/HTTPS uchun)</Label>
+            <Label className="text-xs">24/7 Backend HTTPS URL (Vercel/Render/VPS)</Label>
             <Input
               value={tgWebhookUrl}
               onChange={(e) => onTgWebhookUrlChange(e.target.value)}
-              placeholder="https://api.yourdomain.com (bo'sh qolsa avtomatik sync ishlaydi)"
+              placeholder={tgSuggestedWebhookUrl || "https://sizning-saytingiz.vercel.app"}
               className="mt-1 h-9 text-xs font-mono"
             />
-            {tgActiveWebhook && (
+            {tgActiveWebhook ? (
               <p className="text-[11px] text-emerald-600 dark:text-emerald-400 mt-1 truncate">
-                Faol webhook: {tgActiveWebhook}
+                24/7 Faol webhook: {tgActiveWebhook}
+              </p>
+            ) : (
+              <p className="text-[11px] text-amber-600 dark:text-amber-400 mt-1">
+                Webhook yoqilmagan — kompyuter o&apos;chsa bot ham to&apos;xtaydi. 24/7 ishlashi
+                uchun saytning public <code className="font-mono">https://...</code> manzilini
+                saqlang.
+              </p>
+            )}
+            {tgWebhookLastError && (
+              <p className="text-[11px] text-red-600 dark:text-red-400 mt-1">
+                Telegram webhook xatosi: {tgWebhookLastError}
               </p>
             )}
           </div>
         </div>
 
-        <div className="flex justify-end">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {tgActiveWebhook ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onDisablePlatformWebhook}
+              disabled={savingTgPlatform}
+              className="text-xs"
+            >
+              Webhook ni uzish (lokal polling)
+            </Button>
+          ) : (
+            <span className="text-[11px] text-muted-foreground">
+              Avto-hisobot cron manzili: <code className="font-mono">/api/telegram/cron</code>
+            </span>
+          )}
           <Button
             size="sm"
             onClick={onSavePlatformTelegram}

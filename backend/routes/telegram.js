@@ -5,6 +5,7 @@ import {
   buildDailyReportMessage,
   checkStoreConnectUpdates,
   disconnectStoreTelegram,
+  ensurePlatformWebhookOnVercel,
   escapeTgHtml,
   generateConnectCodeForStore,
   getPlatformBotInfo,
@@ -71,6 +72,7 @@ router.post(
   async (req, res) => {
     const storeId = getStoreId(req);
     try {
+      await ensurePlatformWebhookOnVercel(req).catch(() => undefined);
       const result = await generateConnectCodeForStore(storeId);
       if (!result.ok) {
         return res.status(400).json({ error: result.error });
@@ -234,6 +236,10 @@ router.post("/send-daily", authenticateToken, requirePermission("/telegram"), as
 });
 
 // ─────────────── TELEGRAM BOT WEBHOOK (SHARED BOT) ───────────────
+router.get("/webhook", (_req, res) => {
+  res.json({ ok: true, mode: "webhook" });
+});
+
 router.post("/webhook", async (req, res) => {
   const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
   if (secret) {
@@ -251,21 +257,29 @@ router.post("/webhook", async (req, res) => {
 });
 
 // ─────────────── VERCEL / EXTERNAL CRON TRIGGER ───────────────
-router.post("/cron", async (req, res) => {
+async function handleTelegramCron(req, res) {
   const cronSecret = process.env.CRON_SECRET;
   if (cronSecret) {
-    const authHeader = req.headers["authorization"] || "";
-    const token = authHeader.replace(/^Bearer\s+/i, "").trim();
-    if (token !== cronSecret) {
+    const authHeader = String(req.headers["authorization"] || "");
+    const bearerToken = authHeader.replace(/^Bearer\s+/i, "").trim();
+    const querySecret = String(req.query?.secret || "").trim();
+    if (bearerToken !== cronSecret && querySecret !== cronSecret) {
       return res.status(401).json({ error: "Ruxsat yo'q" });
     }
   }
   try {
+    const webhookEnsured = await ensurePlatformWebhookOnVercel(req).catch(() => ({
+      ensured: false,
+      webhookUrl: "",
+    }));
     const sentStores = await runDailyTelegramCron();
-    return res.json({ ok: true, sentStores });
+    return res.json({ ok: true, sentStores, webhookEnsured });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
-});
+}
+
+router.get("/cron", handleTelegramCron);
+router.post("/cron", handleTelegramCron);
 
 export default router;

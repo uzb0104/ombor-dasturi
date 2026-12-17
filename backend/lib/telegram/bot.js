@@ -3,12 +3,14 @@ import { getStoreById } from "../tenant.js";
 import {
   CONNECTED_KEYBOARD,
   PLATFORM_TG_STORE_ID,
+  REPORT_QUICK_INLINE,
   UNLINKED_KEYBOARD,
   appendTelegramLog,
   escapeTgHtml,
   getPlatformBotToken,
   getRawTelegramConfig,
   getTashkentDateTime,
+  getTashkentOffsetDateStr,
   pollerState,
   sendRawTelegramApi,
   sendTelegramMessage,
@@ -21,6 +23,7 @@ import {
   buildDailyReportMessage,
   buildDebtorsMessages,
   buildLowStockMessages,
+  buildPeriodReportMessage,
   buildReturnsSummaryMessage,
 } from "./reports.js";
 import {
@@ -32,6 +35,55 @@ import {
   normalizeButtonToCommand,
   setChatLoginState,
 } from "./chatBinding.js";
+
+async function buildMessagesForReportCmd(storeId, cmd) {
+  if (cmd === "/ombor") return { messages: await buildLowStockMessages(storeId), inline: false };
+  if (cmd === "/qarzlar") return { messages: await buildDebtorsMessages(storeId), inline: false };
+  if (cmd === "/kassa") return { messages: [await buildCashboxMessage(storeId)], inline: true };
+  if (cmd === "/vozvrat")
+    return { messages: [await buildReturnsSummaryMessage(storeId)], inline: false };
+  if (cmd === "/filiallar")
+    return { messages: [await buildBranchesStockMessage(storeId)], inline: false };
+  if (cmd === "/kecha") {
+    return {
+      messages: [await buildDailyReportMessage(storeId, getTashkentOffsetDateStr(-1))],
+      inline: true,
+    };
+  }
+  if (cmd === "/hafta") {
+    return { messages: [await buildPeriodReportMessage(storeId, 7)], inline: true };
+  }
+  return { messages: [await buildDailyReportMessage(storeId)], inline: true };
+}
+
+async function dispatchReportCommand(platformToken, chatId, cmd) {
+  await setChatLoginState(chatId, "");
+  const storeIds = await findStoresByChatId(chatId);
+  if (storeIds.length === 0) {
+    if (platformToken) {
+      await setChatLoginState(chatId, "step:login");
+      await sendRawTelegramApi(
+        platformToken,
+        chatId,
+        `Siz hali do'koningizga ulanmagansiz.\nDo'kon Admin <b>Login</b> ingizni kiriting:`,
+        { reply_markup: UNLINKED_KEYBOARD },
+      );
+    }
+    return;
+  }
+
+  for (const sid of storeIds) {
+    if (!platformToken) continue;
+    const { messages, inline } = await buildMessagesForReportCmd(sid, cmd);
+    for (let i = 0; i < messages.length; i += 1) {
+      const isLast = i === messages.length - 1;
+      const markup = isLast
+        ? { reply_markup: inline ? REPORT_QUICK_INLINE : CONNECTED_KEYBOARD }
+        : {};
+      await sendRawTelegramApi(platformToken, chatId, messages[i], markup);
+    }
+  }
+}
 
 export async function handleIncomingTelegramUpdate(update) {
   const platformToken = await getPlatformBotToken();
@@ -53,6 +105,16 @@ export async function handleIncomingTelegramUpdate(update) {
         chatId,
         `🔐 Do'koningiz <b>Login</b> (yoki Email) ini yuboring:\n<i>Masalan: admin@zapzap.uz yoki do'kon logini</i>\n\nBekor qilish uchun /start yuboring.`,
       );
+      return { handled: true };
+    }
+    const callbackMap = {
+      "rep:today": "/hisobot",
+      "rep:yesterday": "/kecha",
+      "rep:weekly": "/hafta",
+      "rep:cashbox": "/kassa",
+    };
+    if (cq.data && callbackMap[cq.data] && chatId && platformToken) {
+      await dispatchReportCommand(platformToken, chatId, callbackMap[cq.data]);
       return { handled: true };
     }
   }
@@ -187,41 +249,19 @@ export async function handleIncomingTelegramUpdate(update) {
     return { handled: true };
   }
 
-  if (["/hisobot", "/kassa", "/ombor", "/qarzlar", "/vozvrat", "/filiallar"].includes(cmd)) {
-    await setChatLoginState(chatId, "");
-    const storeIds = await findStoresByChatId(chatId);
-    if (storeIds.length === 0) {
-      if (platformToken) {
-        await setChatLoginState(chatId, "step:login");
-        await sendRawTelegramApi(
-          platformToken,
-          chatId,
-          `Siz hali do'koningizga ulanmagansiz.\nDo'kon Admin <b>Login</b> ingizni kiriting:`,
-          { reply_markup: UNLINKED_KEYBOARD },
-        );
-      }
-      return { handled: true };
-    }
-    for (const sid of storeIds) {
-      if (!platformToken) continue;
-      let messages = [];
-      if (cmd === "/ombor") messages = await buildLowStockMessages(sid);
-      else if (cmd === "/qarzlar") messages = await buildDebtorsMessages(sid);
-      else if (cmd === "/kassa") messages = [await buildCashboxMessage(sid)];
-      else if (cmd === "/vozvrat") messages = [await buildReturnsSummaryMessage(sid)];
-      else if (cmd === "/filiallar") messages = [await buildBranchesStockMessage(sid)];
-      else messages = [await buildDailyReportMessage(sid)];
-
-      for (let i = 0; i < messages.length; i += 1) {
-        const isLast = i === messages.length - 1;
-        await sendRawTelegramApi(
-          platformToken,
-          chatId,
-          messages[i],
-          isLast ? { reply_markup: CONNECTED_KEYBOARD } : {},
-        );
-      }
-    }
+  if (
+    [
+      "/hisobot",
+      "/kecha",
+      "/hafta",
+      "/kassa",
+      "/ombor",
+      "/qarzlar",
+      "/vozvrat",
+      "/filiallar",
+    ].includes(cmd)
+  ) {
+    await dispatchReportCommand(platformToken, chatId, cmd);
     return { handled: true };
   }
 

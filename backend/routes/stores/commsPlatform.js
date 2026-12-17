@@ -4,47 +4,54 @@ import { authenticateToken, requireRole } from "../../middleware/auth.js";
 import { recordSaasAudit } from "../../lib/saasAudit.js";
 import { getPlatformContact, savePlatformContact } from "../../lib/platformSettings.js";
 import {
+  deletePlatformWebhook,
   getPlatformBotInfo,
   getPlatformBotToken,
+  getPlatformWebhookStatus,
+  isPublicHttpsUrl,
   maskBotToken,
+  registerPlatformWebhook,
+  resolvePublicWebhookBaseUrl,
   savePlatformBotToken,
+  syncPlatformBotCommands,
 } from "../../lib/telegram.js";
 
 const router = express.Router();
 
 // PLATFORMA UMUMIY TELEGRAM BOTI SOZLAMALARI
-router.get(
-  "/telegram-platform",
-  authenticateToken,
-  requireRole("SuperAdmin"),
-  async (_req, res) => {
-    try {
-      const [token, info] = await Promise.all([getPlatformBotToken(), getPlatformBotInfo(true)]);
-      let webhookUrl = "";
-      if (token) {
-        try {
-          const whRes = await fetch(`https://api.telegram.org/bot${token}/getWebhookInfo`);
-          const whBody = await whRes.json().catch(() => ({}));
-          if (whBody?.ok) webhookUrl = whBody.result?.url || "";
-        } catch {
-          // ignore
-        }
+router.get("/telegram-platform", authenticateToken, requireRole("SuperAdmin"), async (req, res) => {
+  try {
+    const [token, info] = await Promise.all([getPlatformBotToken(), getPlatformBotInfo(true)]);
+    const suggestedWebhookUrl = resolvePublicWebhookBaseUrl(req);
+    let status = token
+      ? await getPlatformWebhookStatus(token)
+      : { url: "", pendingCount: 0, lastError: "" };
+
+    // Vercel serverless muhitida webhook hali yoqilmagan bo'lsa, avtomatik yoqib beramiz
+    if (process.env.VERCEL && token && !status.url && suggestedWebhookUrl) {
+      const reg = await registerPlatformWebhook(token, suggestedWebhookUrl);
+      if (reg.ok) {
+        status = await getPlatformWebhookStatus(token);
       }
-      return res.json({
-        hasPlatformBot: info.hasPlatformBot,
-        botToken: maskBotToken(token),
-        botUsername: info.botUsername,
-        botName: info.botName,
-        webhookUrl,
-      });
-    } catch (error) {
-      res.status(500).json({ error: error.message });
     }
-  },
-);
+
+    return res.json({
+      hasPlatformBot: info.hasPlatformBot,
+      botToken: maskBotToken(token),
+      botUsername: info.botUsername,
+      botName: info.botName,
+      webhookUrl: status.url,
+      webhookLastError: status.lastError,
+      webhookPendingCount: status.pendingCount,
+      suggestedWebhookUrl,
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
 
 router.put("/telegram-platform", authenticateToken, requireRole("SuperAdmin"), async (req, res) => {
-  const { botToken, webhookBaseUrl } = req.body || {};
+  const { botToken, webhookBaseUrl, disableWebhook } = req.body || {};
   try {
     const current = await getPlatformBotToken();
     const incoming = typeof botToken === "string" ? botToken.trim() : "";
@@ -55,28 +62,49 @@ router.put("/telegram-platform", authenticateToken, requireRole("SuperAdmin"), a
       return res.status(400).json({ error: saved.error || "Bot Token saqlanmadi" });
     }
 
+    const suggestedWebhookUrl = resolvePublicWebhookBaseUrl(req);
     let webhookUrl = "";
-    if (tokenToSave && typeof webhookBaseUrl === "string" && webhookBaseUrl.trim()) {
-      const cleanBase = webhookBaseUrl.trim().replace(/\/+$/, "");
-      const targetUrl = cleanBase.endsWith("/api/telegram/webhook")
-        ? cleanBase
-        : `${cleanBase}/api/telegram/webhook`;
-      const whPayload = { url: targetUrl };
-      if (process.env.TELEGRAM_WEBHOOK_SECRET) {
-        whPayload.secret_token = process.env.TELEGRAM_WEBHOOK_SECRET;
-      }
-      const whResp = await fetch(`https://api.telegram.org/bot${tokenToSave}/setWebhook`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(whPayload),
-      });
-      const whBody = await whResp.json().catch(() => ({}));
-      if (!whResp.ok || !whBody.ok) {
+    let webhookLastError = "";
+    let webhookPendingCount = 0;
+
+    if (tokenToSave && disableWebhook) {
+      const del = await deletePlatformWebhook(tokenToSave);
+      if (!del.ok) {
         return res.status(400).json({
-          error: `Bot saqlandi, lekin Webhook xatosi: ${whBody?.description || "nomalum xato"}`,
+          error: `Bot saqlandi, lekin Webhook o'chirilmadi: ${del.error}`,
         });
       }
-      webhookUrl = targetUrl;
+      await syncPlatformBotCommands(tokenToSave);
+    } else if (tokenToSave) {
+      const explicitBase = typeof webhookBaseUrl === "string" ? webhookBaseUrl.trim() : "";
+      const targetBase = explicitBase || suggestedWebhookUrl;
+
+      if (targetBase) {
+        if (explicitBase && !isPublicHttpsUrl(explicitBase)) {
+          return res.status(400).json({
+            error:
+              "Bot saqlandi, lekin Webhook uchun faqat public HTTPS manzil kerak (masalan: https://sizning-sayt.vercel.app)",
+          });
+        }
+        if (isPublicHttpsUrl(targetBase)) {
+          const whReg = await registerPlatformWebhook(tokenToSave, targetBase);
+          if (!whReg.ok) {
+            return res.status(400).json({
+              error: `Bot saqlandi, lekin Webhook xatosi: ${whReg.error}`,
+            });
+          }
+          const st = await getPlatformWebhookStatus(tokenToSave);
+          webhookUrl = st.url || whReg.webhookUrl;
+          webhookLastError = st.lastError;
+          webhookPendingCount = st.pendingCount;
+        }
+      } else {
+        await syncPlatformBotCommands(tokenToSave);
+        const st = await getPlatformWebhookStatus(tokenToSave);
+        webhookUrl = st.url;
+        webhookLastError = st.lastError;
+        webhookPendingCount = st.pendingCount;
+      }
     }
 
     await recordSaasAudit({
@@ -84,7 +112,7 @@ router.put("/telegram-platform", authenticateToken, requireRole("SuperAdmin"), a
       actorName: req.user?.name,
       action: "update_telegram_platform",
       summary: saved.botUsername
-        ? `Platforma Telegram boti yangilandi: @${saved.botUsername}`
+        ? `Platforma Telegram boti yangilandi: @${saved.botUsername}${webhookUrl ? " (24/7 Webhook)" : ""}`
         : "Platforma Telegram boti sozlamalari yangilandi",
     });
 
@@ -94,6 +122,9 @@ router.put("/telegram-platform", authenticateToken, requireRole("SuperAdmin"), a
       botUsername: saved.botUsername,
       botName: saved.botName,
       webhookUrl,
+      webhookLastError,
+      webhookPendingCount,
+      suggestedWebhookUrl,
     });
   } catch (error) {
     res.status(500).json({ error: error.message });

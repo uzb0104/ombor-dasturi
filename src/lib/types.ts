@@ -475,6 +475,9 @@ export type TelegramPlatformInfo = {
   botName: string;
   botToken?: string;
   webhookUrl?: string;
+  webhookLastError?: string;
+  webhookPendingCount?: number;
+  suggestedWebhookUrl?: string;
 };
 
 export type TelegramLog = {

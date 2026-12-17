@@ -21,10 +21,11 @@ export const DEFAULT_TELEGRAM_CONFIG = {
 
 export const CONNECTED_KEYBOARD = {
   keyboard: [
-    [{ text: "📊 Bugungi hisobot" }, { text: "💰 Kassa va Foyda" }],
-    [{ text: "📦 Kam qolgan tovarlar" }, { text: "💳 Qarzlar" }],
-    [{ text: "↩️ Vozvratlar" }, { text: "🔄 Filiallar holati" }],
-    [{ text: "🏪 Boshqa do'kon ulash" }, { text: "🔓 Chiqish (Uzish)" }],
+    [{ text: "📊 Bugungi hisobot" }, { text: "📅 Kechagi / Haftalik" }],
+    [{ text: "💰 Kassa va Foyda" }, { text: "📦 Kam qolgan tovarlar" }],
+    [{ text: "💳 Qarzlar" }, { text: "↩️ Vozvratlar" }],
+    [{ text: "🔄 Filiallar holati" }, { text: "🏪 Boshqa do'kon ulash" }],
+    [{ text: "🔓 Chiqish (Uzish)" }],
   ],
   resize_keyboard: true,
 };
@@ -33,9 +34,22 @@ export const UNLINKED_KEYBOARD = {
   inline_keyboard: [[{ text: "🔐 Login orqali ulash", callback_data: "tg_login_start" }]],
 };
 
+export const REPORT_QUICK_INLINE = {
+  inline_keyboard: [
+    [
+      { text: "📊 Bugungi", callback_data: "rep:today" },
+      { text: "⬅️ Kechagi", callback_data: "rep:yesterday" },
+      { text: "📅 7 kunlik", callback_data: "rep:weekly" },
+    ],
+    [{ text: "💰 Kassa tafsiloti", callback_data: "rep:cashbox" }],
+  ],
+};
+
 export const BOT_COMMANDS = [
   { command: "start", description: "Botni ishga tushirish / asosiy menyu" },
   { command: "hisobot", description: "Bugungi sotuv, kassa va foyda hisoboti" },
+  { command: "kecha", description: "Kechagi kunlik hisobot" },
+  { command: "hafta", description: "Oxirgi 7 kunlik jamlanma hisobot" },
   { command: "kassa", description: "Kassa va foyda tafsiloti" },
   { command: "ombor", description: "Kam qolgan va tugagan tovarlar" },
   { command: "qarzlar", description: "Qarzdor mijozlar ro'yxati" },
@@ -76,6 +90,25 @@ export function getTashkentDateTime(date = new Date()) {
     dateStr: `${y}-${m}-${d}`,
     hour: tz.getHours(),
   };
+}
+
+export function getTashkentOffsetDateStr(daysOffset = 0) {
+  const base = new Date(Date.now() + daysOffset * 86400000);
+  return getTashkentDateTime(base).dateStr;
+}
+
+export function toTashkentDateStr(rawDate) {
+  const raw = String(rawDate || "").trim();
+  if (!raw) return "";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return raw.slice(0, 10);
+  return getTashkentDateTime(parsed).dateStr;
+}
+
+export function formatDisplayDate(dateStr) {
+  const m = String(dateStr || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : String(dateStr || "");
 }
 
 export function isTelegramTableMissing(err) {
@@ -183,6 +216,171 @@ export async function syncPlatformBotCommands(token) {
   } catch {
     // ignore
   }
+}
+
+export function isPublicHttpsUrl(rawUrl) {
+  const s = String(rawUrl || "").trim();
+  if (!s) return false;
+  try {
+    const parsed = new URL(s);
+    if (parsed.protocol !== "https:") return false;
+    const host = parsed.hostname.toLowerCase();
+    if (
+      !host ||
+      host === "localhost" ||
+      host === "127.0.0.1" ||
+      host === "0.0.0.0" ||
+      host === "::1"
+    ) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function normalizeBaseUrl(raw) {
+  return String(raw || "")
+    .trim()
+    .replace(/\/api\/telegram\/webhook\/?$/i, "")
+    .replace(/\/+$/, "");
+}
+
+export function resolvePublicWebhookBaseUrl(req) {
+  const candidates = [];
+  if (process.env.TELEGRAM_WEBHOOK_BASE_URL) {
+    candidates.push(process.env.TELEGRAM_WEBHOOK_BASE_URL);
+  }
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+    const raw = process.env.VERCEL_PROJECT_PRODUCTION_URL.trim().replace(/^https?:\/\//i, "");
+    if (raw) candidates.push(`https://${raw}`);
+  }
+  if (req) {
+    const fwdProto = String(req.headers?.["x-forwarded-proto"] || "")
+      .split(",")[0]
+      .trim()
+      .toLowerCase();
+    const proto = fwdProto || (req.secure ? "https" : "");
+    const fwdHost = String(req.headers?.["x-forwarded-host"] || req.get?.("host") || "")
+      .split(",")[0]
+      .trim();
+    if (proto === "https" && fwdHost) {
+      candidates.push(`https://${fwdHost}`);
+    }
+  }
+  if (process.env.VERCEL_URL) {
+    const raw = process.env.VERCEL_URL.trim().replace(/^https?:\/\//i, "");
+    if (raw) candidates.push(`https://${raw}`);
+  }
+  if (process.env.FRONTEND_URL) {
+    candidates.push(process.env.FRONTEND_URL);
+  }
+
+  for (const cand of candidates) {
+    const base = normalizeBaseUrl(cand);
+    if (isPublicHttpsUrl(base)) return base;
+  }
+  return "";
+}
+
+export async function getPlatformWebhookStatus(token) {
+  if (!token) return { url: "", pendingCount: 0, lastError: "" };
+  try {
+    const resp = await fetch(`https://api.telegram.org/bot${token}/getWebhookInfo`);
+    const body = await resp.json().catch(() => ({}));
+    if (resp.ok && body?.ok && body.result) {
+      return {
+        url: body.result.url || "",
+        pendingCount: Number(body.result.pending_update_count || 0),
+        lastError: body.result.last_error_message || "",
+      };
+    }
+  } catch {
+    // ignore network error
+  }
+  return { url: "", pendingCount: 0, lastError: "" };
+}
+
+export async function registerPlatformWebhook(token, baseUrl) {
+  const cleanBase = normalizeBaseUrl(baseUrl);
+  if (!token) return { ok: false, webhookUrl: "", error: "Bot token topilmadi" };
+  if (!isPublicHttpsUrl(cleanBase)) {
+    return {
+      ok: false,
+      webhookUrl: "",
+      error:
+        "Webhook uchun faqat public HTTPS manzil (masalan https://sizning-sayt.vercel.app) kerak",
+    };
+  }
+  const targetUrl = `${cleanBase}/api/telegram/webhook`;
+  const payload = {
+    url: targetUrl,
+    allowed_updates: ["message", "edited_message", "callback_query"],
+  };
+  if (process.env.TELEGRAM_WEBHOOK_SECRET) {
+    payload.secret_token = process.env.TELEGRAM_WEBHOOK_SECRET;
+  }
+  try {
+    const resp = await fetch(`https://api.telegram.org/bot${token}/setWebhook`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const body = await resp.json().catch(() => ({}));
+    if (!resp.ok || !body.ok) {
+      return {
+        ok: false,
+        webhookUrl: "",
+        error: body?.description || "Webhook o'rnatib bo'lmadi",
+      };
+    }
+    await syncPlatformBotCommands(token);
+    return { ok: true, webhookUrl: targetUrl };
+  } catch (err) {
+    return { ok: false, webhookUrl: "", error: err.message || "Tarmoq xatosi" };
+  }
+}
+
+export async function deletePlatformWebhook(token) {
+  if (!token) return { ok: true };
+  try {
+    const resp = await fetch(`https://api.telegram.org/bot${token}/deleteWebhook`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ drop_pending_updates: false }),
+    });
+    const body = await resp.json().catch(() => ({}));
+    if (!resp.ok || !body.ok) {
+      return { ok: false, error: body?.description || "Webhook o'chirib bo'lmadi" };
+    }
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err.message || "Tarmoq xatosi" };
+  }
+}
+
+let lastVercelWebhookCheckAt = 0;
+
+export async function ensurePlatformWebhookOnVercel(req) {
+  if (!process.env.VERCEL) return { ensured: false, webhookUrl: "" };
+  const now = Date.now();
+  if (now - lastVercelWebhookCheckAt < 60 * 1000) {
+    return { ensured: false, webhookUrl: "" };
+  }
+  lastVercelWebhookCheckAt = now;
+
+  const token = await getPlatformBotToken();
+  if (!token) return { ensured: false, webhookUrl: "" };
+
+  const status = await getPlatformWebhookStatus(token);
+  if (status.url) return { ensured: false, webhookUrl: status.url };
+
+  const baseUrl = resolvePublicWebhookBaseUrl(req);
+  if (!baseUrl) return { ensured: false, webhookUrl: "" };
+
+  const res = await registerPlatformWebhook(token, baseUrl);
+  return { ensured: res.ok, webhookUrl: res.webhookUrl || "" };
 }
 
 export async function getPlatformBotInfo(forceRefresh = false) {

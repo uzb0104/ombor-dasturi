@@ -187,7 +187,11 @@ export const storesApi = {
       method: "DELETE",
     }),
   getPlatformTelegram: () => request<TelegramPlatformInfo>("/api/stores/telegram-platform"),
-  updatePlatformTelegram: (payload: { botToken?: string; webhookBaseUrl?: string }) =>
+  updatePlatformTelegram: (payload: {
+    botToken?: string;
+    webhookBaseUrl?: string;
+    disableWebhook?: boolean;
+  }) =>
     request<TelegramPlatformInfo>("/api/stores/telegram-platform", {
       method: "PUT",
       body: JSON.stringify(payload),

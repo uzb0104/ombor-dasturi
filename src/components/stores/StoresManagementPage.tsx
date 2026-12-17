@@ -309,8 +309,11 @@ export function StoresManagementPage() {
             tgWebhookUrl={saas.tgWebhookUrl}
             onTgWebhookUrlChange={saas.setTgWebhookUrl}
             tgActiveWebhook={saas.tgActiveWebhook}
+            tgWebhookLastError={saas.tgWebhookLastError}
+            tgSuggestedWebhookUrl={saas.tgSuggestedWebhookUrl}
             savingTgPlatform={saas.savingTgPlatform}
             onSavePlatformTelegram={() => void saas.handleSavePlatformTelegram()}
+            onDisablePlatformWebhook={() => void saas.handleDisablePlatformWebhook()}
             t={t}
           />
         </TabsContent>
