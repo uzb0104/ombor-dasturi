@@ -351,6 +351,7 @@ export const telegramConfigSchema = z.object({
   bigDiscountPercent: z.coerce.number().int().min(1).max(100).optional().default(15),
   alertOnProductDelete: z.boolean().optional().default(true),
   alertOnAnyDelete: z.boolean().optional().default(true),
+  alertOnBranchActions: z.boolean().optional().default(true),
   alertOnOperations: z.boolean().optional().default(false),
   alertOnEverySale: z.boolean().optional().default(false),
 });

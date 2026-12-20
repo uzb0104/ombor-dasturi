@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   hasRoutePermission,
+  hasSaasPermission,
   getEffectiveSellPrice,
   getEffectiveBuyPrice,
   daysUntilExpiry,
+  canAccessCostAndExport,
 } from "./constants";
 
 describe("route permissions & USD pricing", () => {
@@ -77,5 +79,29 @@ describe("route permissions & USD pricing", () => {
     expect(hasRoutePermission(startAdmin, "/reports")).toBe(false);
     expect(hasRoutePermission(startAdmin, "/report-day/2026-12-11")).toBe(false);
     expect(hasRoutePermission(startAdmin, "/audit")).toBe(false);
+  });
+
+  it("supports full and scoped SuperAdmin SaaS permissions", () => {
+    expect(hasSaasPermission({ role: "Admin", permissions: [] }, "saas:dashboard")).toBe(false);
+    expect(hasSaasPermission({ role: "SuperAdmin", permissions: [] }, "saas:settings")).toBe(true);
+    expect(hasSaasPermission({ role: "SuperAdmin", permissions: [] }, "saas:payments")).toBe(true);
+
+    const helperSuper = {
+      role: "SuperAdmin",
+      permissions: ["saas:dashboard", "saas:stores"],
+    };
+    expect(hasSaasPermission(helperSuper, "saas:dashboard")).toBe(true);
+    expect(hasSaasPermission(helperSuper, "saas:stores")).toBe(true);
+    expect(hasSaasPermission(helperSuper, "saas:payments")).toBe(false);
+    expect(hasSaasPermission(helperSuper, "saas:settings")).toBe(false);
+  });
+
+  it("allows cost price & export only for Head Store Admin and SuperAdmin", () => {
+    expect(canAccessCostAndExport(null)).toBe(false);
+    expect(canAccessCostAndExport({ role: "Admin", branch: null })).toBe(true);
+    expect(canAccessCostAndExport({ role: "SuperAdmin", branch: null })).toBe(true);
+    expect(canAccessCostAndExport({ role: "Admin", branch: "Chilonzor" })).toBe(false);
+    expect(canAccessCostAndExport({ role: "Sotuvchi", branch: null })).toBe(false);
+    expect(canAccessCostAndExport({ role: "Omborchi", branch: "Filial 1" })).toBe(false);
   });
 });

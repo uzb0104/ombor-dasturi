@@ -43,6 +43,10 @@ export function getUserBranch(req) {
   return typeof b === "string" && b.trim() ? b.trim() : null;
 }
 
+export function isHeadStorePrivileged(user) {
+  return user?.role === "SuperAdmin" || (user?.role === "Admin" && !user?.branch);
+}
+
 export function getRequestBranch(req) {
   const locked = getUserBranch(req);
   if (locked) return locked;

@@ -21,6 +21,7 @@ import { formatDate, formatSom } from "@/lib/constants";
 import type { SaasPayment, SaasPaymentStatus, SaasPlanConfig, StoreTenant } from "@/lib/types";
 import { formatMonthShortUz, getPaymentStatusBadgeMeta } from "./payment-schedule";
 import { SaasPaymentScheduleCard } from "./SaasPaymentScheduleCard";
+import { SaasExpiryReminderCard } from "./SaasExpiryReminderCard";
 
 interface SaasPaymentsTabProps {
   stores: StoreTenant[];
@@ -240,6 +241,8 @@ export function SaasPaymentsTab({
           </Table>
         </div>
       </Card>
+
+      <SaasExpiryReminderCard />
     </div>
   );
 }

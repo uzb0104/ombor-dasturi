@@ -1091,5 +1091,74 @@ describe("SaaS multi-tenant isolation & SuperAdmin management", () => {
     expect(markPaidRes.status).toBe(200);
     expect(markPaidRes.body.payment.status).toBe("To'langan");
     expect(markPaidRes.body.store.graceUntil).toBeNull();
+
+    // 24. SuperAdmin team management (scoped permissions) & 3-day SaaS expiry Telegram reminders
+    const addHelperRes = await request(app)
+      .post("/api/users")
+      .set("Authorization", `Bearer ${superToken}`)
+      .send({
+        name: "Sardor Helper",
+        email: "sardor_super",
+        password: "pass1234",
+        role: "SuperAdmin",
+        permissions: ["saas:dashboard", "saas:stores"],
+        active: true,
+      });
+    expect(addHelperRes.status).toBe(200);
+    expect(addHelperRes.body.role).toBe("SuperAdmin");
+    expect(addHelperRes.body.permissions).toEqual(["saas:dashboard", "saas:stores"]);
+
+    const listSuperRes = await request(app)
+      .get("/api/users/superadmins")
+      .set("Authorization", `Bearer ${superToken}`);
+    expect(listSuperRes.status).toBe(200);
+    expect(listSuperRes.body.some((u) => u.email === "sardor_super")).toBe(true);
+
+    const helperLoginRes = await request(app)
+      .post("/api/auth/login")
+      .send({ email: "sardor_super", password: "pass1234" });
+    expect(helperLoginRes.status).toBe(200);
+    expect(helperLoginRes.body.user.permissions).toEqual(["saas:dashboard", "saas:stores"]);
+
+    const blockedHelperSettings = await request(app)
+      .get("/api/users/superadmins")
+      .set("Authorization", `Bearer ${helperLoginRes.body.token}`);
+    expect(blockedHelperSettings.status).toBe(403);
+
+    const threeDaysMs = Date.now() + 5 * 3600000 + 3 * 86400000;
+    const inThreeDays = new Date(threeDaysMs).toISOString().slice(0, 10);
+    await request(app)
+      .put(`/api/stores/${store2Id}`)
+      .set("Authorization", `Bearer ${superToken}`)
+      .send({ expiresAt: inThreeDays });
+
+    const saveRemCfg = await request(app)
+      .put("/api/stores/expiry-reminders")
+      .set("Authorization", `Bearer ${superToken}`)
+      .send({ enabled: true, days: 3 });
+    expect(saveRemCfg.status).toBe(200);
+    expect(saveRemCfg.body.enabled).toBe(true);
+    expect(saveRemCfg.body.days).toBe(3);
+    expect(saveRemCfg.body.stores.some((s) => s.storeId === store2Id && s.daysLeft === 3)).toBe(
+      true,
+    );
+
+    const prevFetch = globalThis.fetch;
+    globalThis.fetch = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ ok: true }),
+    }));
+    try {
+      const sendRemRes = await request(app)
+        .post("/api/stores/expiry-reminders/send")
+        .set("Authorization", `Bearer ${superToken}`)
+        .send({});
+      expect(sendRemRes.status).toBe(200);
+      expect(sendRemRes.body.sentCount).toBeGreaterThanOrEqual(1);
+      expect(sendRemRes.body.sent.some((s) => s.storeId === store2Id)).toBe(true);
+    } finally {
+      globalThis.fetch = prevFetch;
+    }
   });
 });

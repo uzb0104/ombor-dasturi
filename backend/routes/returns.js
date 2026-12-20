@@ -2,7 +2,12 @@ import express from "express";
 import { getRequestBranch, getStoreId, getUserBranch } from "../lib/tenant.js";
 import { validate, createReturnSchema } from "../lib/validators.js";
 import { authenticateToken, requirePermission } from "../middleware/auth.js";
-import { recordDeleteAuditAndAlert, requireDeleteReason } from "../lib/storeActivity.js";
+import {
+  formatSomPlain,
+  notifyStoreOperation,
+  recordDeleteAuditAndAlert,
+  requireDeleteReason,
+} from "../lib/storeActivity.js";
 import {
   createReturnDoc,
   deleteReturnDoc,
@@ -32,6 +37,17 @@ router.post(
     try {
       const result = await createReturnDoc(getStoreId(req), req.user, req.body, getUserBranch(req));
       if (result.error) return res.status(result.status).json({ error: result.error });
+      if (req.user?.branch) {
+        notifyStoreOperation(getStoreId(req), req.user, {
+          icon: "↩️",
+          title: "Vozvrat (Tovar qaytarildi)",
+          branch: result.data?.branch || req.user.branch,
+          lines: [
+            `💰 Qaytarildi: <b>${formatSomPlain(result.data?.totalRefund || 0)}</b>`,
+            `🧾 Sotuv: <code>${result.data?.saleId || ""}</code>`,
+          ],
+        });
+      }
       return res.json(result.data);
     } catch (error) {
       return res.status(500).json({ error: error.message });

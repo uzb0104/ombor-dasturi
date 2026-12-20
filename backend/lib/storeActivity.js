@@ -88,6 +88,7 @@ export function recordDeleteAuditAndAlert(
 ) {
   const reason = req.deleteReason || extractDeleteReason(req) || "Ko'rsatilmagan";
   const actor = req.user?.name || req.user?.email || "Xodim";
+  const branchName = req.user?.branch || branch;
   const summary = `${label} o'chirildi — Sabab: ${reason}`;
 
   void appendStoreAuditEntry(storeId, req, {
@@ -95,14 +96,14 @@ export function recordDeleteAuditAndAlert(
     entity,
     entityId,
     summary,
-    branch,
+    branch: branchName,
   });
 
   const lines = [
     `🚨 <b>O'chirish: ${escapeTgHtml(label)}</b>`,
     `👤 O'chirdi: <b>${escapeTgHtml(actor)}</b>`,
   ];
-  if (branch) lines.push(`🏢 Filial: <b>${escapeTgHtml(branch)}</b>`);
+  if (branchName) lines.push(`🏢 Filial: <b>${escapeTgHtml(branchName)}</b>`);
   if (amount !== null && amount !== undefined && Number(amount) > 0) {
     lines.push(`💰 Summa: <b>${formatSomPlain(amount)}</b>`);
   }
@@ -111,7 +112,9 @@ export function recordDeleteAuditAndAlert(
   }
   lines.push(`📝 <b>Sabab (izoh):</b> <i>${escapeTgHtml(reason)}</i>`);
 
-  void notifyStoreAlert(storeId, alertKind, lines.join("\n"));
+  void notifyStoreAlert(storeId, alertKind, lines.join("\n"), {
+    forceBranchActivity: Boolean(req.user?.branch),
+  });
 }
 
 export function notifyStoreOperation(
@@ -120,13 +123,18 @@ export function notifyStoreOperation(
   { icon = "📌", title, branch = "", lines = [], alertKind = "operation" },
 ) {
   const actor = user?.name || user?.email || "Xodim";
+  const branchName = user?.branch || branch;
+  const isBranchActor = Boolean(user?.branch);
+  const fullTitle = isBranchActor ? `Filial (${user.branch}): ${title}` : title;
   const msgLines = [
-    `${icon} <b>${escapeTgHtml(title)}</b>`,
+    `${icon} <b>${escapeTgHtml(fullTitle)}</b>`,
     `👤 Xodim: <b>${escapeTgHtml(actor)}</b>`,
   ];
-  if (branch) msgLines.push(`🏢 Filial: <b>${escapeTgHtml(branch)}</b>`);
+  if (branchName) msgLines.push(`🏢 Filial: <b>${escapeTgHtml(branchName)}</b>`);
   for (const line of lines) {
     if (line) msgLines.push(line);
   }
-  void notifyStoreAlert(storeId, alertKind, msgLines.join("\n"));
+  void notifyStoreAlert(storeId, alertKind, msgLines.join("\n"), {
+    forceBranchActivity: isBranchActor,
+  });
 }

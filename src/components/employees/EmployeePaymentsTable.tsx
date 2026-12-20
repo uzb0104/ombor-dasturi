@@ -23,7 +23,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { PaginationBar } from "@/components/ui-kit";
 import { usePagination } from "@/lib/ui-hooks";
 import { exportToExcel } from "@/lib/export";
-import { formatSom, formatDate } from "@/lib/constants";
+import { formatSom, formatDate, canAccessCostAndExport } from "@/lib/constants";
+import { useStore } from "@/lib/store";
 import { Search, History, Calendar, CalendarDays, Download, X } from "lucide-react";
 import { toast } from "sonner";
 import type { EmployeePayment } from "@/lib/types";
@@ -34,6 +35,8 @@ interface EmployeePaymentsTableProps {
 }
 
 export function EmployeePaymentsTable({ payments, employeeName }: EmployeePaymentsTableProps) {
+  const user = useStore((s) => s.user);
+  const canExport = canAccessCostAndExport(user);
   const [search, setSearch] = useState("");
   const [filterType, setFilterType] = useState<"ALL" | "Avans" | "Oylik">("ALL");
 
@@ -314,15 +317,17 @@ export function EmployeePaymentsTable({ payments, employeeName }: EmployeePaymen
             </PopoverContent>
           </Popover>
 
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-9 text-xs"
-            onClick={handleExportExcel}
-            disabled={filteredPayments.length === 0}
-          >
-            <Download className="h-3.5 w-3.5 mr-1" /> Excel
-          </Button>
+          {canExport && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-9 text-xs"
+              onClick={handleExportExcel}
+              disabled={filteredPayments.length === 0}
+            >
+              <Download className="h-3.5 w-3.5 mr-1" /> Excel
+            </Button>
+          )}
         </div>
       </div>
 

@@ -180,26 +180,30 @@ export async function computeShiftMetrics(
 export function notifyShiftClosed(storeId, closedFe) {
   const diff = closedFe.actualCash - closedFe.expectedCash;
   const fmt = (n) => Math.round(Number(n || 0)).toLocaleString("ru-RU");
-  notifyStoreAlert(
-    storeId,
-    "daily_report_enabled",
-    [
-      `🧾 <b>Z-OTCHET: Kassa smenasi yopildi</b>`,
-      `📍 Filial: <b>${escapeTgHtml(closedFe.branch)}</b>`,
-      `👤 Yopuvchi: <b>${escapeTgHtml(closedFe.closedByName || "Admin")}</b>`,
-      `📊 Cheklar soni: <b>${closedFe.salesCount} ta</b>`,
-      ``,
-      `💵 Boshlang'ich kassa: <b>${fmt(closedFe.openingCash)} so'm</b>`,
-      `💰 Naqd savdo: <b>+${fmt(closedFe.cashSales)} so'm</b>`,
-      `💳 Karta savdo: <b>${fmt(closedFe.cardSales)} so'm</b>`,
-      `🏦 O'tkazma: <b>${fmt(closedFe.transferSales)} so'm</b>`,
-      `📥 Naqd qarz to'lovi: <b>+${fmt(closedFe.debtCash)} so'm</b>`,
-      `↩️ Naqd vozvrat: <b>-${fmt(closedFe.cashReturns)} so'm</b>`,
-      `💸 Xarajatlar: <b>-${fmt(closedFe.cashExpenses)} so'm</b>`,
-      ``,
-      `🧮 Kutilgan naqd: <b>${fmt(closedFe.expectedCash)} so'm</b>`,
-      `✅ Haqiqiy naqd: <b>${fmt(closedFe.actualCash)} so'm</b>`,
-      `${diff === 0 ? "✨" : diff > 0 ? "🟢" : "🔴"} Tafovut: <b>${diff > 0 ? "+" : ""}${fmt(diff)} so'm</b>`,
-    ].join("\n"),
-  ).catch(() => {});
+  const lines = [
+    diff !== 0
+      ? `🚨 <b>DIQQAT! Kassa smenasida ${diff < 0 ? "KAMOMAD" : "TAFOVUT"}</b>`
+      : `🧾 <b>Z-OTCHET: Kassa smenasi yopildi</b>`,
+    `📍 Filial: <b>${escapeTgHtml(closedFe.branch)}</b>`,
+    `👤 Yopuvchi: <b>${escapeTgHtml(closedFe.closedByName || "Admin")}</b>`,
+    `📊 Cheklar soni: <b>${closedFe.salesCount} ta</b>`,
+    ``,
+    `💵 Boshlang'ich kassa: <b>${fmt(closedFe.openingCash)} so'm</b>`,
+    `💰 Naqd savdo: <b>+${fmt(closedFe.cashSales)} so'm</b>`,
+    `💳 Karta savdo: <b>${fmt(closedFe.cardSales)} so'm</b>`,
+    `🏦 O'tkazma: <b>${fmt(closedFe.transferSales)} so'm</b>`,
+    `📥 Naqd qarz to'lovi: <b>+${fmt(closedFe.debtCash)} so'm</b>`,
+    `↩️ Naqd vozvrat: <b>-${fmt(closedFe.cashReturns)} so'm</b>`,
+    `💸 Xarajatlar: <b>-${fmt(closedFe.cashExpenses)} so'm</b>`,
+    ``,
+    `🧮 Kutilgan naqd: <b>${fmt(closedFe.expectedCash)} so'm</b>`,
+    `✅ Haqiqiy naqd: <b>${fmt(closedFe.actualCash)} so'm</b>`,
+    `${diff === 0 ? "✨" : diff > 0 ? "🟢" : "🔴"} Tafovut: <b>${diff > 0 ? "+" : ""}${fmt(diff)} so'm</b>`,
+  ];
+  if (closedFe.note) {
+    lines.push(`📝 Izoh / Sabab: <i>${escapeTgHtml(closedFe.note)}</i>`);
+  }
+  notifyStoreAlert(storeId, "daily_report_enabled", lines.join("\n"), {
+    forceBranchActivity: diff !== 0,
+  }).catch(() => {});
 }

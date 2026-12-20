@@ -48,6 +48,7 @@ interface ProductsTableProps {
   };
   usdRate: number;
   canManage?: boolean;
+  canSeeCost?: boolean;
   t: (k: string, vars?: Record<string, string | number>) => string;
   onEdit: (id: string) => void;
   onDelete: (id: string, name: string) => void;
@@ -71,6 +72,7 @@ export function ProductsTable({
   pg,
   usdRate,
   canManage = true,
+  canSeeCost = true,
   t,
   onEdit,
   onDelete,
@@ -170,14 +172,16 @@ export function ProductsTable({
                   onSort={requestSort}
                 />
               </TableHead>
-              <TableHead className="text-right">
-                <SortButton
-                  label={t("products.buyPrice")}
-                  sortKey="buyPrice"
-                  sortConfig={sortConfig}
-                  onSort={requestSort}
-                />
-              </TableHead>
+              {canSeeCost && (
+                <TableHead className="text-right">
+                  <SortButton
+                    label={t("products.buyPrice")}
+                    sortKey="buyPrice"
+                    sortConfig={sortConfig}
+                    onSort={requestSort}
+                  />
+                </TableHead>
+              )}
               <TableHead className="hidden sm:table-cell text-center">
                 {t("common.status")}
               </TableHead>
@@ -189,7 +193,10 @@ export function ProductsTable({
           <TableBody>
             {pg.paged.length === 0 && (
               <TableRow>
-                <TableCell colSpan={8} className="text-center py-10 text-muted-foreground">
+                <TableCell
+                  colSpan={canSeeCost ? 8 : 7}
+                  className="text-center py-10 text-muted-foreground"
+                >
                   {t("products.notFound")}
                 </TableCell>
               </TableRow>
@@ -264,9 +271,11 @@ export function ProductsTable({
                 <TableCell className="text-right tabular-nums font-semibold">
                   {p.quantity}
                 </TableCell>
-                <TableCell className="text-right tabular-nums text-xs font-semibold whitespace-nowrap">
-                  {formatPriceBoth(p.buyPrice, p.buyPriceUsd, usdRate, p.currency)}
-                </TableCell>
+                {canSeeCost && (
+                  <TableCell className="text-right tabular-nums text-xs font-semibold whitespace-nowrap">
+                    {formatPriceBoth(p.buyPrice, p.buyPriceUsd, usdRate, p.currency)}
+                  </TableCell>
+                )}
                 <TableCell className="hidden sm:table-cell text-center">
                   <StatusBadge qty={p.quantity} min={p.minQty} />
                 </TableCell>

@@ -33,7 +33,7 @@ import {
 } from "@/components/ui/table";
 import { StatCard, PaginationBar } from "@/components/ui-kit";
 import { usePagination, useConfirm } from "@/lib/ui-hooks";
-import { formatSom, formatDate, hasRoutePermission } from "@/lib/constants";
+import { formatSom, formatDate, hasRoutePermission, canAccessCostAndExport } from "@/lib/constants";
 import { useStore } from "@/lib/store";
 import type { Sale } from "@/lib/types";
 import { ReceiptModal } from "./ReceiptModal";
@@ -43,6 +43,7 @@ export function SalesHistoryView() {
   const navigate = useNavigate();
   const { sales, products, deleteSale, user, activeStoreId } = useStore();
   const canReturn = hasRoutePermission(user, "/returns", activeStoreId);
+  const canSeeProfitAndExport = canAccessCostAndExport(user);
   const { confirmWithReason, confirmNode } = useConfirm();
 
   // Filters
@@ -188,14 +189,23 @@ export function SalesHistoryView() {
   return (
     <div className="space-y-5 animate-fade-in">
       {/* Stat Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div
+        className={`grid grid-cols-1 ${canSeeProfitAndExport ? "md:grid-cols-3" : "md:grid-cols-2"} gap-4`}
+      >
         <StatCard
           label="Jami tushum"
           value={formatSom(total)}
           icon={ShoppingCart}
           accent="primary"
         />
-        <StatCard label="Sof foyda" value={formatSom(profit)} icon={CreditCard} accent="success" />
+        {canSeeProfitAndExport && (
+          <StatCard
+            label="Sof foyda"
+            value={formatSom(profit)}
+            icon={CreditCard}
+            accent="success"
+          />
+        )}
         <StatCard
           label="Tranzaksiyalar soni"
           value={`${filtered.length} ta`}
@@ -257,15 +267,17 @@ export function SalesHistoryView() {
               </SelectContent>
             </Select>
 
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={exportExcel}
-              className="h-10 rounded-xl text-xs font-semibold border-emerald-600/30 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800 transition-colors shadow-xs"
-            >
-              <FileSpreadsheet className="h-4 w-4 mr-1.5 text-emerald-600 dark:text-emerald-400" />
-              Excel (.xlsx)
-            </Button>
+            {canSeeProfitAndExport && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={exportExcel}
+                className="h-10 rounded-xl text-xs font-semibold border-emerald-600/30 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800 transition-colors shadow-xs"
+              >
+                <FileSpreadsheet className="h-4 w-4 mr-1.5 text-emerald-600 dark:text-emerald-400" />
+                Excel (.xlsx)
+              </Button>
+            )}
           </div>
         </div>
 

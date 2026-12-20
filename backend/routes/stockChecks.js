@@ -65,6 +65,12 @@ router.post(
         getUserBranch(req),
       );
       if (result.error) return res.status(result.status).json({ error: result.error });
+      notifyStoreOperation(getStoreId(req), req.user, {
+        icon: "✅",
+        title: "Reviziya tasdiqlandi",
+        branch: result.data?.branch || "",
+        lines: [`🆔 Hujjat: <code>${req.params.id}</code>`],
+      });
       return res.json(result.data);
     } catch (error) {
       return res.status(500).json({ error: error.message });

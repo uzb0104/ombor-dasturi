@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/ui-kit";
 import { useConfirm, useSelection, useSortableData } from "@/lib/ui-hooks";
 import { exportToCSV, exportToExcel } from "@/lib/export";
 import { useStore } from "@/lib/store";
+import { canAccessCostAndExport } from "@/lib/constants";
 import { useT } from "@/lib/i18n";
 import { Plus, Download, Users, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
@@ -21,8 +22,16 @@ const emptyForm = (firstBrand: string): CustomerFormData => ({
 });
 
 export function CustomersPage() {
-  const { customers, vehicleBrands, addCustomer, updateCustomer, deleteCustomer, addDebtPayment } =
-    useStore();
+  const {
+    customers,
+    vehicleBrands,
+    user,
+    addCustomer,
+    updateCustomer,
+    deleteCustomer,
+    addDebtPayment,
+  } = useStore();
+  const canExport = canAccessCostAndExport(user);
   const t = useT();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
@@ -186,14 +195,18 @@ export function CustomersPage() {
         actions={
           activeTab === "list" ? (
             <>
-              <Button variant="outline" size="sm" onClick={handleExportCSV}>
-                <Download className="h-4 w-4 mr-1" />
-                CSV
-              </Button>
-              <Button variant="outline" size="sm" onClick={handleExportExcel}>
-                <Download className="h-4 w-4 mr-1" />
-                Excel
-              </Button>
+              {canExport && (
+                <>
+                  <Button variant="outline" size="sm" onClick={handleExportCSV}>
+                    <Download className="h-4 w-4 mr-1" />
+                    CSV
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={handleExportExcel}>
+                    <Download className="h-4 w-4 mr-1" />
+                    Excel
+                  </Button>
+                </>
+              )}
               <Button
                 size="sm"
                 onClick={() => {

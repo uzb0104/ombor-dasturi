@@ -18,6 +18,45 @@ import { getSaasPlans, toFeTicket } from "../lib/saasPlans.js";
 import { getPlatformContact, DEFAULT_PLATFORM_CONTACT } from "../lib/platformSettings.js";
 import { createDemoRequest } from "../lib/demoRequests.js";
 import { DEMO_EMAIL, DEMO_USER_ID, ensureDemoStoreSeeded } from "../lib/demoStore.js";
+import { escapeTgHtml, notifyStoreAlert } from "../lib/telegram.js";
+
+function notifyStoreLoginAlert(loggedUser) {
+  try {
+    if (!loggedUser || loggedUser.role === "SuperAdmin" || !loggedUser.storeId) return;
+    const parts = Object.fromEntries(
+      new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Asia/Tashkent",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+      })
+        .formatToParts(new Date())
+        .map((p) => [p.type, p.value]),
+    );
+    const hour = Number(parts.hour ?? 12);
+    const isAfterHours = hour >= 21 || hour < 8;
+    const isBranchOrStaff = Boolean(loggedUser.branch) || loggedUser.role !== "Admin";
+    const stamp = `${parts.day}.${parts.month}.${parts.year} ${parts.hour}:${parts.minute}`;
+    const branchLabel = loggedUser.branch || "Bosh do'kon";
+    const header = isAfterHours
+      ? "🌙 <b>Ish vaqtidan tashqari tizimga kirish!</b>"
+      : "🔐 <b>Tizimga kirildi</b>";
+    const lines = [
+      header,
+      `👤 Xodim: <b>${escapeTgHtml(loggedUser.name || loggedUser.email || "Xodim")}</b> (${escapeTgHtml(loggedUser.role)})`,
+      `🏢 Filial: <b>${escapeTgHtml(branchLabel)}</b>`,
+      `🕒 Vaqt (Toshkent): <b>${stamp}</b>`,
+    ];
+    void notifyStoreAlert(loggedUser.storeId, "operation", lines.join("\n"), {
+      forceBranchActivity: isAfterHours || isBranchOrStaff,
+    });
+  } catch {
+    // Login alert never blocks authentication
+  }
+}
 
 const router = express.Router();
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -114,6 +153,7 @@ router.post("/login", authLimiter, validate(loginSchema), async (req, res) => {
 
     const session = await buildAuthSessionResponse(user);
     if (session.error) return res.status(session.status).json({ error: session.error });
+    notifyStoreLoginAlert(session.data.user);
     res.json(session.data);
   } catch (error) {
     res.status(500).json({ error: error.message });

@@ -158,6 +158,15 @@ router.put("/:id", authenticateToken, validate(expenseSchema.partial()), async (
       }
       if (error) throw error;
       await clearCached(storeCacheKey(storeId, "expenses"));
+      notifyStoreOperation(storeId, req.user, {
+        icon: "✏️",
+        title: "Xarajat tahrirlandi",
+        branch: data.branch || callerBranch || "",
+        lines: [
+          `📂 Kategoriya: <b>${escapeTgHtml(data.category)}</b>`,
+          `💰 Summa: <b>${formatSomPlain(data.amount)}</b>`,
+        ],
+      });
       res.json(data);
     } else {
       const db = readLocalDb();
@@ -170,7 +179,17 @@ router.put("/:id", authenticateToken, validate(expenseSchema.partial()), async (
       );
       writeLocalDb(db);
       await clearCached(storeCacheKey(storeId, "expenses"));
-      res.json(db.expenses.find((x) => x.id === id && belongsToStore(x, storeId)));
+      const updatedExp = db.expenses.find((x) => x.id === id && belongsToStore(x, storeId));
+      notifyStoreOperation(storeId, req.user, {
+        icon: "✏️",
+        title: "Xarajat tahrirlandi",
+        branch: updatedExp?.branch || callerBranch || "",
+        lines: [
+          `📂 Kategoriya: <b>${escapeTgHtml(updatedExp?.category || "")}</b>`,
+          `💰 Summa: <b>${formatSomPlain(updatedExp?.amount || 0)}</b>`,
+        ],
+      });
+      res.json(updatedExp);
     }
   } catch (error) {
     res.status(500).json({ error: error.message });

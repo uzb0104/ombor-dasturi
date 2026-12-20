@@ -26,6 +26,7 @@ const EMPTY_CONFIG: TelegramConfig = {
   bigDiscountPercent: 15,
   alertOnProductDelete: true,
   alertOnAnyDelete: true,
+  alertOnBranchActions: true,
   alertOnOperations: false,
   alertOnEverySale: false,
   lastDailyReportDate: "",
@@ -172,6 +173,7 @@ export function TelegramPage() {
         bigDiscountPercent: Math.max(1, Math.min(100, Number(config.bigDiscountPercent) || 15)),
         alertOnProductDelete: config.alertOnProductDelete,
         alertOnAnyDelete: config.alertOnAnyDelete ?? true,
+        alertOnBranchActions: config.alertOnBranchActions ?? true,
         alertOnOperations: config.alertOnOperations ?? false,
         alertOnEverySale: config.alertOnEverySale ?? false,
       });

@@ -14,6 +14,7 @@ import {
   getRequestBranch,
   getWriteBranch,
   getUserBranch,
+  isHeadStorePrivileged,
   belongsToStore,
   belongsToBranch,
   withStoreId,
@@ -40,14 +41,98 @@ import {
 
 const router = express.Router();
 
+function applySalesCostVisibility(sales, canSeeCost) {
+  if (canSeeCost) return sales;
+  return (sales || []).map((sale) => ({
+    ...sale,
+    profit: 0,
+    items: (sale.items || []).map((it) => ({ ...it, buyPrice: 0 })),
+  }));
+}
+
+async function loadStoreProductsCostMap(storeId, items) {
+  const ids = [...new Set((items || []).map((i) => i.productId).filter(Boolean))];
+  const map = new Map();
+  if (ids.length === 0) return map;
+
+  if (isSupabaseConfigured) {
+    try {
+      const { data } = await supabaseClient
+        .from("products")
+        .select("id, name, buy_price")
+        .eq("store_id", storeId)
+        .in("id", ids);
+      for (const row of data || []) {
+        map.set(row.id, { name: row.name, buyPrice: Number(row.buy_price || 0) });
+      }
+    } catch {
+      // keep empty map on lookup error
+    }
+  } else {
+    const db = readLocalDb();
+    for (const p of db.products || []) {
+      if (belongsToStore(p, storeId) && ids.includes(p.id)) {
+        map.set(p.id, { name: p.name, buyPrice: Number(p.buyPrice || p.buy_price || 0) });
+      }
+    }
+  }
+  return map;
+}
+
+async function applySaleCostGuard(storeId, user, sale, items) {
+  if (isHeadStorePrivileged(user)) {
+    return { items, sale };
+  }
+  const costMap = await loadStoreProductsCostMap(storeId, items);
+  let resolvedAny = false;
+  const guardedItems = (items || []).map((item) => {
+    const entry = costMap.get(item.productId);
+    if (!entry || entry.buyPrice <= 0) return item;
+    resolvedAny = true;
+    return { ...item, buyPrice: entry.buyPrice };
+  });
+
+  for (const item of guardedItems) {
+    const entry = costMap.get(item.productId);
+    if (entry && entry.buyPrice > 0 && Number(item.price || 0) < entry.buyPrice) {
+      return {
+        error: `"${item.productName || entry.name || item.productId}" tovarini tan narxidan (${formatSomPlain(entry.buyPrice)}) past narxda (${formatSomPlain(item.price)}) sotish taqiqlangan!`,
+      };
+    }
+  }
+
+  const totalCost = guardedItems.reduce(
+    (sum, it) => sum + (Number(it.qty) || 0) * (Number(it.buyPrice) || 0),
+    0,
+  );
+  if (totalCost > 0 && Number(sale.total || 0) < totalCost) {
+    return {
+      error: `Chegirmadan keyingi jami summa (${formatSomPlain(sale.total)}) tan narxidan (${formatSomPlain(totalCost)}) past! Zararga sotish taqiqlangan.`,
+    };
+  }
+
+  const nextSale = resolvedAny
+    ? { ...sale, profit: Math.round(Number(sale.total || 0) - totalCost) }
+    : sale;
+  return { items: guardedItems, sale: nextSale };
+}
+
 // GET ALL SALES
 router.get("/", authenticateToken, requirePermission("/sales"), async (req, res) => {
   const storeId = getStoreId(req);
   const activeBranch = getRequestBranch(req);
+  const canSeeCost = isHeadStorePrivileged(req.user);
   const cacheKey = storeCacheKey(storeId, "sales");
   try {
     const cached = await getCached(cacheKey);
-    if (cached) return res.json(cached.filter((x) => belongsToBranch(x, activeBranch)));
+    if (cached) {
+      return res.json(
+        applySalesCostVisibility(
+          cached.filter((x) => belongsToBranch(x, activeBranch)),
+          canSeeCost,
+        ),
+      );
+    }
 
     if (isSupabaseConfigured) {
       try {
@@ -84,7 +169,12 @@ router.get("/", authenticateToken, requirePermission("/sales"), async (req, res)
         );
 
         await setCached(cacheKey, fullSales);
-        return res.json(fullSales.filter((x) => belongsToBranch(x, activeBranch)));
+        return res.json(
+          applySalesCostVisibility(
+            fullSales.filter((x) => belongsToBranch(x, activeBranch)),
+            canSeeCost,
+          ),
+        );
       } catch (supabaseError) {
         console.warn(
           "⚠️ Supabase sales xatosi, mahalliy DB ga qaytilmoqda:",
@@ -98,7 +188,12 @@ router.get("/", authenticateToken, requirePermission("/sales"), async (req, res)
       .filter((s) => belongsToStore(s, storeId))
       .map((s) => ({ ...s, branch: s.branch || "Asosiy ombor" }));
     await setCached(cacheKey, localSales);
-    return res.json(localSales.filter((x) => belongsToBranch(x, activeBranch)));
+    return res.json(
+      applySalesCostVisibility(
+        localSales.filter((x) => belongsToBranch(x, activeBranch)),
+        canSeeCost,
+      ),
+    );
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -113,7 +208,7 @@ router.post(
   async (req, res) => {
     const storeId = getStoreId(req);
     const branch = getWriteBranch(req);
-    const sale = withStoreId(
+    const rawSale = withStoreId(
       {
         ...req.body,
         branch,
@@ -121,7 +216,13 @@ router.post(
       },
       storeId,
     );
-    const { items, ...saleMeta } = sale;
+    const guard = await applySaleCostGuard(storeId, req.user, rawSale, rawSale.items);
+    if (guard.error) {
+      return res.status(400).json({ error: guard.error });
+    }
+    const items = guard.items;
+    const sale = { ...guard.sale, items };
+    const { items: _ignoredItems, ...saleMeta } = sale;
 
     try {
       if (isSupabaseConfigured) {
@@ -186,7 +287,12 @@ router.post(
             sale.customerName ? `👤 Mijoz: <b>${sale.customerName}</b>` : "",
           ],
         });
-        return res.json(toFeSale(createdSale, createdItems || []));
+        return res.json(
+          applySalesCostVisibility(
+            [toFeSale(createdSale, createdItems || [])],
+            isHeadStorePrivileged(req.user),
+          )[0],
+        );
       }
 
       const db = readLocalDb();
@@ -212,7 +318,7 @@ router.post(
           sale.customerName ? `👤 Mijoz: <b>${sale.customerName}</b>` : "",
         ],
       });
-      return res.json(sale);
+      return res.json(applySalesCostVisibility([sale], isHeadStorePrivileged(req.user))[0]);
     } catch (error) {
       res.status(500).json({ error: error.message });
     }
@@ -226,6 +332,12 @@ router.put(
   requirePermission("/sales"),
   validate(saleSchema.partial()),
   async (req, res) => {
+    if (!isHeadStorePrivileged(req.user)) {
+      return res.status(403).json({
+        error:
+          "Sotuv chekini faqat Bosh do'kon Admini tahrirlashi mumkin. Qaytarish uchun Vozvrat bo'limidan foydalaning.",
+      });
+    }
     const { id } = req.params;
     const storeId = getStoreId(req);
     const callerBranch = getUserBranch(req);
@@ -328,7 +440,17 @@ router.put(
         }
 
         await clearSalesCaches(storeId);
-        return res.json(toFeSale(updatedSale, finalItems));
+        const feEdited = toFeSale(updatedSale, finalItems);
+        notifyStoreOperation(storeId, req.user, {
+          icon: "✏️",
+          title: "Sotuv tahrirlandi",
+          branch: feEdited.branch || oldSale.branch || "",
+          lines: [
+            `🧾 Chek: <code>${id}</code>`,
+            `💰 Yangi summa: <b>${formatSomPlain(feEdited.total)}</b>`,
+          ],
+        });
+        return res.json(feEdited);
       }
 
       const db = readLocalDb();
@@ -363,6 +485,15 @@ router.put(
       db.sales[oldIdx] = newSale;
       writeLocalDb(db);
       await clearSalesCaches(storeId);
+      notifyStoreOperation(storeId, req.user, {
+        icon: "✏️",
+        title: "Sotuv tahrirlandi",
+        branch: newSale.branch || "",
+        lines: [
+          `🧾 Chek: <code>${id}</code>`,
+          `💰 Yangi summa: <b>${formatSomPlain(newSale.total)}</b>`,
+        ],
+      });
       return res.json(newSale);
     } catch (error) {
       res.status(500).json({ error: error.message });

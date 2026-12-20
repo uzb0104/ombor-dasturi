@@ -17,6 +17,7 @@ export const DEFAULT_TELEGRAM_CONFIG = {
   bigDiscountPercent: 15,
   alertOnProductDelete: true,
   alertOnAnyDelete: true,
+  alertOnBranchActions: true,
   alertOnOperations: false,
   alertOnEverySale: false,
   lastDailyReportDate: "",
@@ -144,6 +145,7 @@ export function isActivityColsMissing(err) {
     err.code === "42703" ||
     err.code === "PGRST204" ||
     msg.includes("alert_on_any_delete") ||
+    msg.includes("alert_on_branch_actions") ||
     msg.includes("alert_on_operations") ||
     msg.includes("alert_on_every_sale")
   );
@@ -166,6 +168,7 @@ export function toFeTelegramConfig(row, { maskToken = true } = {}) {
     bigDiscountPercent: Number(row?.big_discount_percent ?? row?.bigDiscountPercent ?? 15),
     alertOnProductDelete: (row?.alert_on_product_delete ?? row?.alertOnProductDelete) !== false,
     alertOnAnyDelete: (row?.alert_on_any_delete ?? row?.alertOnAnyDelete) !== false,
+    alertOnBranchActions: (row?.alert_on_branch_actions ?? row?.alertOnBranchActions) !== false,
     alertOnOperations: Boolean(row?.alert_on_operations ?? row?.alertOnOperations),
     alertOnEverySale: Boolean(row?.alert_on_every_sale ?? row?.alertOnEverySale),
     lastDailyReportDate: row?.last_daily_report_date ?? row?.lastDailyReportDate ?? "",
@@ -651,7 +654,7 @@ export async function sendTelegramMessage(storeId, text, type = "manual", overri
   return { ok: true };
 }
 
-export async function notifyStoreAlert(storeId, alertKind, text) {
+export async function notifyStoreAlert(storeId, alertKind, text, options = {}) {
   try {
     const store = await getStoreById(storeId).catch(() => null);
     if (Array.isArray(store?.allowedModules) && !store.allowedModules.includes("/telegram")) {
@@ -659,6 +662,10 @@ export async function notifyStoreAlert(storeId, alertKind, text) {
     }
     const { config } = await getRawTelegramConfig(storeId);
     if (!config.enabled) return { ok: false, skipped: true };
+
+    if (options.forceBranchActivity && config.alertOnBranchActions !== false) {
+      return await sendTelegramMessage(storeId, text, alertKind);
+    }
 
     if (alertKind === "sale_delete" && !config.alertOnSaleDelete)
       return { ok: false, skipped: true };

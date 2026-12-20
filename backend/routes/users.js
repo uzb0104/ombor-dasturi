@@ -20,7 +20,13 @@ import {
 import { isBranchColMissing } from "../lib/branchDb.js";
 import { isDemoProtectedUser } from "../lib/demoStore.js";
 import { validate, userSchema } from "../lib/validators.js";
-import { authenticateToken, requireRole } from "../middleware/auth.js";
+import {
+  authenticateToken,
+  hasSaasPermission,
+  requireRole,
+  requireSaasPermission,
+} from "../middleware/auth.js";
+import { recordSaasAudit } from "../lib/saasAudit.js";
 import { recordDeleteAuditAndAlert, requireDeleteReason } from "../lib/storeActivity.js";
 
 const router = express.Router();
@@ -34,6 +40,38 @@ function toFeUser(u) {
     branch: u.role === "SuperAdmin" ? null : u.branch || null,
   };
 }
+
+const SUPERADMIN_CACHE_KEY = "saas:superadmins";
+
+router.get(
+  "/superadmins",
+  authenticateToken,
+  requireRole("SuperAdmin"),
+  requireSaasPermission("saas:settings"),
+  async (_req, res) => {
+    try {
+      let users = await getCached(SUPERADMIN_CACHE_KEY);
+      if (!users) {
+        if (isSupabaseConfigured) {
+          const { data, error } = await supabaseClient
+            .from("app_users")
+            .select("id, name, email, role, permissions, active, store_id")
+            .eq("role", "SuperAdmin")
+            .order("created_at", { ascending: false });
+          if (error) throw error;
+          users = (data || []).map(toFeUser);
+        } else {
+          const db = readLocalDb();
+          users = (db.app_users || []).filter((u) => u.role === "SuperAdmin").map(toFeUser);
+        }
+        await setCached(SUPERADMIN_CACHE_KEY, users);
+      }
+      res.json(users);
+    } catch (error) {
+      res.status(500).json({ error: error.message });
+    }
+  },
+);
 
 router.get("/", authenticateToken, requireRole("Admin"), async (req, res) => {
   const storeId = getStoreId(req);
@@ -85,7 +123,7 @@ router.post(
   requireRole("Admin"),
   validate(userSchema),
   async (req, res) => {
-    if (req.body.role === "SuperAdmin" && req.user.role !== "SuperAdmin") {
+    if (req.body.role === "SuperAdmin" && !hasSaasPermission(req.user, "saas:settings")) {
       return res.status(403).json({ error: "SuperAdmin yaratish taqiqlangan" });
     }
     const storeId = getStoreId(req);
@@ -166,7 +204,17 @@ router.post(
           error = retry.error;
         }
         if (error) throw error;
-        await clearCached(storeCacheKey(storeId, "users"));
+        if (u.role === "SuperAdmin") {
+          await clearCached(SUPERADMIN_CACHE_KEY);
+          await recordSaasAudit({
+            actorId: req.user?.id,
+            actorName: req.user?.name,
+            action: "create_superadmin",
+            summary: `SuperAdmin jamoasiga qo'shildi: ${u.name} (${u.email})`,
+          });
+        } else {
+          await clearCached(storeCacheKey(storeId, "users"));
+        }
         res.json(toFeUser(data));
       } else {
         const db = readLocalDb();
@@ -176,7 +224,17 @@ router.post(
         }
         db.app_users.unshift(u);
         writeLocalDb(db);
-        await clearCached(storeCacheKey(storeId, "users"));
+        if (u.role === "SuperAdmin") {
+          await clearCached(SUPERADMIN_CACHE_KEY);
+          await recordSaasAudit({
+            actorId: req.user?.id,
+            actorName: req.user?.name,
+            action: "create_superadmin",
+            summary: `SuperAdmin jamoasiga qo'shildi: ${u.name} (${u.email})`,
+          });
+        } else {
+          await clearCached(storeCacheKey(storeId, "users"));
+        }
         res.json(toFeUser(u));
       }
     } catch (error) {
@@ -205,6 +263,22 @@ router.put("/:id", authenticateToken, validate(userSchema.partial()), async (req
   if (req.user.role !== "SuperAdmin" && updates.role === "SuperAdmin") {
     return res.status(403).json({ error: "SuperAdmin roliga o'zgartirish taqiqlangan" });
   }
+  if (
+    req.user.role === "SuperAdmin" &&
+    id !== req.user.id &&
+    updates.role === "SuperAdmin" &&
+    !hasSaasPermission(req.user, "saas:settings")
+  ) {
+    return res.status(403).json({ error: "SuperAdmin jamoasini tahrirlash ruxsati yo'q" });
+  }
+  if (id === "u_superadmin" && req.user.id !== "u_superadmin") {
+    return res.status(403).json({ error: "Asosiy SuperAdmin hisobini o'zgartirish mumkin emas" });
+  }
+  if (req.user.role === "SuperAdmin" && !hasSaasPermission(req.user, "saas:settings")) {
+    delete updates.permissions;
+    delete updates.active;
+    delete updates.role;
+  }
   if (req.user.role !== "SuperAdmin" && req.user.role !== "Admin") {
     delete updates.role;
     delete updates.permissions;
@@ -212,6 +286,20 @@ router.put("/:id", authenticateToken, validate(userSchema.partial()), async (req
     delete updates.branch;
   }
   const callerBranch = getUserBranch(req);
+  if (callerBranch && req.user.role !== "SuperAdmin") {
+    const changingEmail =
+      typeof updates.email === "string" &&
+      updates.email !==
+        String(req.user.email || "")
+          .trim()
+          .toLowerCase();
+    if (updates.password || (id === req.user.id && changingEmail)) {
+      return res.status(403).json({
+        error:
+          "Filial hisobining login va parolini o'zgartirish taqiqlangan. Faqat Bosh do'kon Admini o'zgartira oladi.",
+      });
+    }
+  }
   if (callerBranch && req.user.role === "Admin") {
     updates.branch = callerBranch;
   } else if (updates.branch !== undefined) {
@@ -332,14 +420,22 @@ router.put("/:id", authenticateToken, validate(userSchema.partial()), async (req
         error = retry.error;
       }
       if (error) throw error;
-      await clearCached(storeCacheKey(data.store_id || storeId, "users"));
+      if (data.role === "SuperAdmin") {
+        await clearCached(SUPERADMIN_CACHE_KEY);
+      } else {
+        await clearCached(storeCacheKey(data.store_id || storeId, "users"));
+      }
       res.json(toFeUser(data));
     } else {
       const db = readLocalDb();
       db.app_users = (db.app_users || []).map((x) => (x.id === id ? { ...x, ...updates } : x));
       writeLocalDb(db);
       const user = db.app_users.find((x) => x.id === id);
-      await clearCached(storeCacheKey(user?.storeId || storeId, "users"));
+      if (user?.role === "SuperAdmin") {
+        await clearCached(SUPERADMIN_CACHE_KEY);
+      } else {
+        await clearCached(storeCacheKey(user?.storeId || storeId, "users"));
+      }
       res.json(toFeUser(user));
     }
   } catch (error) {
@@ -359,6 +455,9 @@ router.delete(
     if (req.user.role !== "SuperAdmin" && isDemoProtectedUser(id)) {
       return res.status(403).json({ error: "Demo akkauntni o'chirib bo'lmaydi." });
     }
+    if (id === "u_superadmin") {
+      return res.status(403).json({ error: "Asosiy SuperAdmin hisobini o'chirib bo'lmaydi" });
+    }
     if (id === req.user.id) {
       return res.status(400).json({ error: "O'zingizning hisobingizni o'chira olmaysiz" });
     }
@@ -369,36 +468,51 @@ router.delete(
           .select("id, name, email, role, branch, store_id")
           .eq("id", id)
           .maybeSingle();
-        let query = supabaseClient
-          .from("app_users")
-          .delete()
-          .eq("id", id)
-          .neq("role", "SuperAdmin");
+        if (targetRow?.role === "SuperAdmin" && !hasSaasPermission(req.user, "saas:settings")) {
+          return res
+            .status(403)
+            .json({ error: "SuperAdmin foydalanuvchisini o'chirish ruxsati yo'q" });
+        }
+        let query = supabaseClient.from("app_users").delete().eq("id", id);
         if (req.user.role !== "SuperAdmin") {
-          query = query.eq("store_id", storeId);
+          query = query.neq("role", "SuperAdmin").eq("store_id", storeId);
+        } else if (targetRow?.role !== "SuperAdmin") {
+          query = query.eq("store_id", targetRow?.store_id || storeId);
         }
         if (callerBranch) {
           query = query.eq("branch", callerBranch);
         }
         const { error } = await query;
         if (error) throw error;
-        await clearCached(storeCacheKey(targetRow?.store_id || storeId, "users"));
-        recordDeleteAuditAndAlert(req, {
-          storeId: targetRow?.store_id || storeId,
-          entity: "user",
-          entityId: id,
-          label: targetRow?.name
-            ? `Foydalanuvchi: ${targetRow.name} (${targetRow.role || ""})`
-            : `Foydalanuvchi (${id})`,
-          branch: targetRow?.branch || "",
-        });
+        if (targetRow?.role === "SuperAdmin") {
+          await clearCached(SUPERADMIN_CACHE_KEY);
+          await recordSaasAudit({
+            actorId: req.user?.id,
+            actorName: req.user?.name,
+            action: "delete_superadmin",
+            summary: `SuperAdmin o'chirildi: ${targetRow.name} (Sabab: ${req.deleteReason || ""})`,
+          });
+        } else {
+          await clearCached(storeCacheKey(targetRow?.store_id || storeId, "users"));
+          recordDeleteAuditAndAlert(req, {
+            storeId: targetRow?.store_id || storeId,
+            entity: "user",
+            entityId: id,
+            label: targetRow?.name
+              ? `Foydalanuvchi: ${targetRow.name} (${targetRow.role || ""})`
+              : `Foydalanuvchi (${id})`,
+            branch: targetRow?.branch || "",
+          });
+        }
         res.json({ success: true });
       } else {
         const db = readLocalDb();
         const target = (db.app_users || []).find((x) => x.id === id);
+        const canDeleteSuper =
+          target?.role === "SuperAdmin" && hasSaasPermission(req.user, "saas:settings");
         if (
           !target ||
-          target.role === "SuperAdmin" ||
+          (target.role === "SuperAdmin" && !canDeleteSuper) ||
           (req.user.role !== "SuperAdmin" && !belongsToStore(target, storeId)) ||
           (callerBranch && (target.branch || null) !== callerBranch)
         ) {
@@ -406,15 +520,25 @@ router.delete(
         }
         db.app_users = (db.app_users || []).filter((x) => x.id !== id);
         writeLocalDb(db);
-        const sid = target.storeId || storeId;
-        await clearCached(storeCacheKey(sid, "users"));
-        recordDeleteAuditAndAlert(req, {
-          storeId: sid,
-          entity: "user",
-          entityId: id,
-          label: `Foydalanuvchi: ${target.name} (${target.role || ""})`,
-          branch: target.branch || "",
-        });
+        if (target.role === "SuperAdmin") {
+          await clearCached(SUPERADMIN_CACHE_KEY);
+          await recordSaasAudit({
+            actorId: req.user?.id,
+            actorName: req.user?.name,
+            action: "delete_superadmin",
+            summary: `SuperAdmin o'chirildi: ${target.name} (Sabab: ${req.deleteReason || ""})`,
+          });
+        } else {
+          const sid = target.storeId || storeId;
+          await clearCached(storeCacheKey(sid, "users"));
+          recordDeleteAuditAndAlert(req, {
+            storeId: sid,
+            entity: "user",
+            entityId: id,
+            label: `Foydalanuvchi: ${target.name} (${target.role || ""})`,
+            branch: target.branch || "",
+          });
+        }
         res.json({ success: true });
       }
     } catch (error) {

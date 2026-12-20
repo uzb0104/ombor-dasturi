@@ -35,3 +35,8 @@ export {
   startTelegramBotPoller,
   runDailyTelegramCron,
 } from "./telegram/bot.js";
+
+export {
+  listExpiringStoresForReminder,
+  runSaasExpiryReminders,
+} from "./telegram/expiryReminders.js";

@@ -487,6 +487,7 @@ export type TelegramConfig = {
   bigDiscountPercent: number;
   alertOnProductDelete: boolean;
   alertOnAnyDelete?: boolean;
+  alertOnBranchActions?: boolean;
   alertOnOperations?: boolean;
   alertOnEverySale?: boolean;
   lastDailyReportDate: string;
@@ -518,6 +519,30 @@ export type TelegramConfigResponse = {
   logs: TelegramLog[];
   tableMissing?: boolean;
   platformBot?: TelegramPlatformInfo;
+};
+
+export type SaasExpiryReminderStore = {
+  storeId: string;
+  storeName: string;
+  ownerName: string;
+  phone: string;
+  plan: string;
+  monthlyPrice: number;
+  expiresAt: string;
+  daysLeft: number;
+  inGrace: boolean;
+  graceUntil: string | null;
+  hasTelegram: boolean;
+  chatId: string;
+  chatLabel: string;
+  remindedToday: boolean;
+  lastRemindedDate: string;
+};
+
+export type SaasExpiryRemindersResponse = {
+  enabled: boolean;
+  days: number;
+  stores: SaasExpiryReminderStore[];
 };
 
 export type StockCheckStatus = "Qoralama" | "Tasdiqlangan";

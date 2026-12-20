@@ -14,6 +14,7 @@ import {
   getRequestBranch,
   getWriteBranch,
   getUserBranch,
+  isHeadStorePrivileged,
   belongsToStore,
   belongsToBranch,
   withStoreId,
@@ -117,6 +118,14 @@ router.put("/:id", authenticateToken, validate(customerSchema.partial()), async 
   const storeId = getStoreId(req);
   const callerBranch = getUserBranch(req);
   const updates = { ...req.body };
+  if (
+    !isHeadStorePrivileged(req.user) &&
+    (updates.debt !== undefined || updates.totalPurchases !== undefined)
+  ) {
+    return res.status(403).json({
+      error: "Mijoz qarzdorligini qo'lda o'zgartirish faqat Bosh do'kon Adminiga ruxsat etiladi",
+    });
+  }
   if (callerBranch) updates.branch = callerBranch;
   try {
     if (isSupabaseConfigured) {
@@ -154,7 +163,14 @@ router.put("/:id", authenticateToken, validate(customerSchema.partial()), async 
       if (error) throw error;
 
       await clearCached(storeCacheKey(storeId, "customers"));
-      res.json(toFeCustomer(data));
+      const feUpdated = toFeCustomer(data);
+      notifyStoreOperation(storeId, req.user, {
+        icon: "✏️",
+        title: "Mijoz ma'lumoti tahrirlandi",
+        branch: feUpdated.branch || callerBranch || "",
+        lines: [`🧑 Mijoz: <b>${escapeTgHtml(feUpdated.name)}</b>`],
+      });
+      res.json(feUpdated);
     } else {
       const db = readLocalDb();
       const target = (db.customers || []).find((x) => x.id === id && belongsToStore(x, storeId));
@@ -166,7 +182,14 @@ router.put("/:id", authenticateToken, validate(customerSchema.partial()), async 
       );
       writeLocalDb(db);
       await clearCached(storeCacheKey(storeId, "customers"));
-      res.json(db.customers.find((x) => x.id === id && belongsToStore(x, storeId)));
+      const updatedCust = db.customers.find((x) => x.id === id && belongsToStore(x, storeId));
+      notifyStoreOperation(storeId, req.user, {
+        icon: "✏️",
+        title: "Mijoz ma'lumoti tahrirlandi",
+        branch: updatedCust?.branch || callerBranch || "",
+        lines: [`🧑 Mijoz: <b>${escapeTgHtml(updatedCust?.name || "")}</b>`],
+      });
+      res.json(updatedCust);
     }
   } catch (error) {
     res.status(500).json({ error: error.message });

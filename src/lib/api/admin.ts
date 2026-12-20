@@ -11,6 +11,7 @@ import type {
   SaasAnnouncement,
   SaasAnnouncementsResponse,
   SaasAuditLogsResponse,
+  SaasExpiryRemindersResponse,
   SaasPayment,
   SaasPaymentStatus,
   SaasPaymentsResponse,
@@ -33,6 +34,7 @@ export const expensesApi = createCrudApi<Expense>("expenses");
 
 export const usersApi = {
   getAll: () => request<AppUser[]>("/api/users"),
+  getSuperAdmins: () => request<AppUser[]>("/api/users/superadmins"),
   create: (user: Omit<AppUser, "id">) =>
     request<AppUser>("/api/users", {
       method: "POST",
@@ -233,6 +235,26 @@ export const storesApi = {
     request<PlatformContactResponse>("/api/stores/platform-contact", {
       method: "PUT",
       body: JSON.stringify(payload),
+    }),
+  getExpiryReminders: (days?: number) =>
+    request<SaasExpiryRemindersResponse>(
+      days ? `/api/stores/expiry-reminders?days=${days}` : "/api/stores/expiry-reminders",
+    ),
+  updateExpiryReminders: (payload: { enabled: boolean; days: number }) =>
+    request<SaasExpiryRemindersResponse>("/api/stores/expiry-reminders", {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+  sendExpiryReminders: (storeId?: string) =>
+    request<{
+      ok: boolean;
+      sentCount: number;
+      skippedCount: number;
+      sent: Array<{ storeId: string; storeName: string; daysLeft: number }>;
+      skipped: Array<{ storeId: string; storeName: string; reason: string }>;
+    }>("/api/stores/expiry-reminders/send", {
+      method: "POST",
+      body: JSON.stringify(storeId ? { storeId } : {}),
     }),
   create: (payload: CreateStorePayload) =>
     request<StoreTenant>("/api/stores", {

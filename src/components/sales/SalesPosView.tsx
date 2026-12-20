@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { formatSom } from "@/lib/constants";
+import { formatSom, canAccessCostAndExport } from "@/lib/constants";
 import { getProductBranchQty } from "@/lib/branch-stock";
 import { useStore } from "@/lib/store";
 import { useLang } from "@/lib/i18n";
@@ -359,6 +359,16 @@ export function SalesPosView() {
       );
       return;
     }
+    const canBypassCost = canAccessCostAndExport(user);
+    const totalCartCost = cart.reduce((s, it) => s + (it.buyPrice || 0) * it.qty, 0);
+    if (
+      !canBypassCost &&
+      (cart.some((it) => it.buyPrice > 0 && it.price < it.buyPrice) ||
+        (totalCartCost > 0 && finalTotal < totalCartCost))
+    ) {
+      toast.error("Tan narxidan past narxda yoki zararga sotish taqiqlangan!");
+      return;
+    }
 
     const salePayload: Sale = {
       id: `sale_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
@@ -405,6 +415,7 @@ export function SalesPosView() {
     receivedCash,
     addSale,
     resetCartState,
+    user,
   ]);
 
   const selectedDebtCust = useMemo(
@@ -435,6 +446,16 @@ export function SalesPosView() {
   const handleConfirmDebtSale = () => {
     if (cart.length === 0) {
       toast.error(lang === "ru" ? "Корзина пуста!" : "Savat bo'sh!");
+      return;
+    }
+    const canBypassCost = canAccessCostAndExport(user);
+    const totalCartCost = cart.reduce((s, it) => s + (it.buyPrice || 0) * it.qty, 0);
+    if (
+      !canBypassCost &&
+      (cart.some((it) => it.buyPrice > 0 && it.price < it.buyPrice) ||
+        (totalCartCost > 0 && finalTotal < totalCartCost))
+    ) {
+      toast.error("Tan narxidan past narxda yoki zararga sotish taqiqlangan!");
       return;
     }
 

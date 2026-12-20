@@ -7,7 +7,7 @@ import { exportToCSV, exportToExcel } from "@/lib/export";
 import { useStore } from "@/lib/store";
 import { getProductBranchQty } from "@/lib/branch-stock";
 import { productsApi } from "@/lib/api";
-import { formatSom } from "@/lib/constants";
+import { formatSom, canAccessCostAndExport } from "@/lib/constants";
 import { Plus, Download, ShoppingCart } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { ProductImportDialog } from "@/components/ProductImportDialog";
@@ -16,7 +16,7 @@ import { toast } from "sonner";
 import { ProductFormDialog } from "./ProductFormDialog";
 import { ProductsTable } from "./ProductsTable";
 
-function matchProductSearch(p: Product, query: string): boolean {
+function matchProductSearch(p: Product, query: string, includeBuyPrice = true): boolean {
   if (!query || !query.trim()) return true;
   const q = query.toLowerCase().trim();
   const searchables: (string | number | undefined | null)[] = [
@@ -31,7 +31,7 @@ function matchProductSearch(p: Product, query: string): boolean {
     p.attributes?.voltage,
     p.attributes?.tireSize,
     p.attributes?.tireSeason,
-    p.buyPrice != null ? String(p.buyPrice) : undefined,
+    includeBuyPrice && p.buyPrice != null ? String(p.buyPrice) : undefined,
     p.sellPrice != null ? String(p.sellPrice) : undefined,
   ];
   return searchables.some((val) => val != null && String(val).toLowerCase().includes(q));
@@ -51,6 +51,7 @@ export function ProductsPage() {
     usdRate,
   } = useStore();
   const canManageCatalog = !user?.branch;
+  const canSeeCostAndExport = canAccessCostAndExport(user);
   const products = useMemo(
     () =>
       activeBranch === "all"
@@ -119,7 +120,7 @@ export function ProductsPage() {
             p.vehicle === serverVehicle ||
             (p.vehicles && p.vehicles.includes(serverVehicle)) ||
             (p.vehicle && p.vehicle.includes(serverVehicle));
-          const matchSearch = matchProductSearch(p, search);
+          const matchSearch = matchProductSearch(p, search, canSeeCostAndExport);
           return matchCat && matchVeh && matchSearch;
         });
         const total = filtered.length;
@@ -132,7 +133,16 @@ export function ProductsPage() {
     return () => {
       active = false;
     };
-  }, [products, activeBranch, branches, serverPage, search, cat, serverVehicle]);
+  }, [
+    products,
+    activeBranch,
+    branches,
+    serverPage,
+    search,
+    cat,
+    serverVehicle,
+    canSeeCostAndExport,
+  ]);
 
   useEffect(() => {
     setServerPage(1);
@@ -146,10 +156,10 @@ export function ProductsPage() {
         p.vehicle === serverVehicle ||
         (p.vehicles && p.vehicles.includes(serverVehicle)) ||
         (p.vehicle && p.vehicle.includes(serverVehicle));
-      const matchSearch = matchProductSearch(p, search);
+      const matchSearch = matchProductSearch(p, search, canSeeCostAndExport);
       return matchCat && matchVeh && matchSearch;
     });
-  }, [products, cat, serverVehicle, search]);
+  }, [products, cat, serverVehicle, search, canSeeCostAndExport]);
 
   const { items: sortedProducts, sortConfig, requestSort } = useSortableData(pageItems);
 
@@ -251,14 +261,18 @@ export function ProductsPage() {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {canManageCatalog && <ProductImportDialog />}
-            <Button variant="outline" size="sm" onClick={handleExportCSV}>
-              <Download className="h-4 w-4 mr-1" />
-              CSV
-            </Button>
-            <Button variant="outline" size="sm" onClick={handleExportExcel}>
-              <Download className="h-4 w-4 mr-1" />
-              Excel
-            </Button>
+            {canSeeCostAndExport && (
+              <>
+                <Button variant="outline" size="sm" onClick={handleExportCSV}>
+                  <Download className="h-4 w-4 mr-1" />
+                  CSV
+                </Button>
+                <Button variant="outline" size="sm" onClick={handleExportExcel}>
+                  <Download className="h-4 w-4 mr-1" />
+                  Excel
+                </Button>
+              </>
+            )}
             {canManageCatalog && (
               <Button size="sm" onClick={openNew}>
                 <Plus className="h-4 w-4 mr-1" />
@@ -269,41 +283,43 @@ export function ProductsPage() {
         }
       />
 
-      {/* Warehouse Total Buy Cost Card */}
-      <Card className="p-5 rounded-2xl border bg-gradient-to-br from-amber-500/5 to-orange-500/5 shadow-sm">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="p-3 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
-              <ShoppingCart className="w-6 h-6" />
-            </div>
-            <div>
-              <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-0.5">
-                Omborning umumiy qiymati (sotib olish narxi)
+      {/* Warehouse Total Buy Cost Card (Head Admin only) */}
+      {canSeeCostAndExport && (
+        <Card className="p-5 rounded-2xl border bg-gradient-to-br from-amber-500/5 to-orange-500/5 shadow-sm">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="p-3 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
+                <ShoppingCart className="w-6 h-6" />
               </div>
-              <div className="text-2xl font-bold tracking-tight text-foreground">
-                {formatSom(totalBuyCost)}
-              </div>
-              {usdRate > 0 && (
-                <div className="text-sm text-amber-600 dark:text-amber-400 font-mono font-semibold mt-0.5">
-                  ≈ $
-                  {(totalBuyCost / usdRate).toLocaleString("en-US", {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}{" "}
-                  USD
+              <div>
+                <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-0.5">
+                  Omborning umumiy qiymati (sotib olish narxi)
                 </div>
-              )}
+                <div className="text-2xl font-bold tracking-tight text-foreground">
+                  {formatSom(totalBuyCost)}
+                </div>
+                {usdRate > 0 && (
+                  <div className="text-sm text-amber-600 dark:text-amber-400 font-mono font-semibold mt-0.5">
+                    ≈ $
+                    {(totalBuyCost / usdRate).toLocaleString("en-US", {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}{" "}
+                    USD
+                  </div>
+                )}
+              </div>
+            </div>
+            <div className="text-right hidden sm:block">
+              <div className="text-xs text-muted-foreground">Jami tovarlar</div>
+              <div className="text-2xl font-bold text-foreground">
+                {serverTotal || products.length}
+              </div>
+              <div className="text-xs text-muted-foreground">ta mahsulot</div>
             </div>
           </div>
-          <div className="text-right hidden sm:block">
-            <div className="text-xs text-muted-foreground">Jami tovarlar</div>
-            <div className="text-2xl font-bold text-foreground">
-              {serverTotal || products.length}
-            </div>
-            <div className="text-xs text-muted-foreground">ta mahsulot</div>
-          </div>
-        </div>
-      </Card>
+        </Card>
+      )}
 
       {/* Table */}
       <ProductsTable
@@ -323,6 +339,7 @@ export function ProductsPage() {
         pg={pg}
         usdRate={usdRate}
         canManage={canManageCatalog}
+        canSeeCost={canSeeCostAndExport}
         t={t}
         onEdit={startEdit}
         onDelete={removeOne}

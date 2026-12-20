@@ -128,8 +128,7 @@ export const createAuthSlice: SliceCreator<AuthSlice> = (set, get) => {
       try {
         setActiveStoreId(null);
         const data = await apiLogin(email, password);
-        const isPrivileged = data.user.role === "Admin" || data.user.role === "SuperAdmin";
-        const perms = isPrivileged ? ALL_PERMISSIONS : data.user.permissions || [];
+        const perms = data.user.role === "Admin" ? ALL_PERMISSIONS : data.user.permissions || [];
         const lockedBranch = data.user.branch || null;
         setActiveBranch(lockedBranch);
         set({
@@ -197,8 +196,8 @@ export const createAuthSlice: SliceCreator<AuthSlice> = (set, get) => {
             const currentActiveStore = get().activeStoreId;
             setActiveStoreId(currentActiveStore);
             const data = await apiGetMe();
-            const isPrivileged = data.user.role === "Admin" || data.user.role === "SuperAdmin";
-            const perms = isPrivileged ? ALL_PERMISSIONS : data.user.permissions || [];
+            const perms =
+              data.user.role === "Admin" ? ALL_PERMISSIONS : data.user.permissions || [];
             const lockedBranch = data.user.branch || null;
             const nextBranch = lockedBranch || get().activeBranch || "all";
             setActiveBranch(nextBranch === "all" ? null : nextBranch);
@@ -387,12 +386,12 @@ export const createAuthSlice: SliceCreator<AuthSlice> = (set, get) => {
       const u = get().user;
       if (!u) return;
       const name = data.name;
-      const email = (data.email || u.email).trim().toLowerCase();
+      const email = u.branch ? u.email : (data.email || u.email).trim().toLowerCase();
       set({ user: { ...u, name, email } });
       set({
         appUsers: get().appUsers.map((x) => (x.id === u.id ? { ...x, name, email } : x)),
       });
-      syncApi(usersApi.update(u.id, { name, email }), { onFail: resync });
+      syncApi(usersApi.update(u.id, u.branch ? { name } : { name, email }), { onFail: resync });
       get().logAudit({
         action: "update",
         entity: "profile",

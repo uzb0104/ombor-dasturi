@@ -15,7 +15,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader, StatCard, PaginationBar } from "@/components/ui-kit";
 import { usePagination } from "@/lib/ui-hooks";
 import { exportToExcel } from "@/lib/export";
-import { formatSom, formatUsd, formatDate, formatDateTime } from "@/lib/constants";
+import {
+  formatSom,
+  formatUsd,
+  formatDate,
+  formatDateTime,
+  canAccessCostAndExport,
+} from "@/lib/constants";
 import { useT } from "@/lib/i18n";
 import { paymentLabel } from "@/lib/i18n/helpers";
 import { useStore } from "@/lib/store";
@@ -26,7 +32,8 @@ type Period = "today" | "week" | "month" | "all";
 
 export function ReportsPage({ hideHeader }: { hideHeader?: boolean } = {}) {
   const t = useT();
-  const { sales, expenses, products, customers, usdRate } = useStore();
+  const { sales, expenses, products, customers, usdRate, user } = useStore();
+  const canExport = canAccessCostAndExport(user);
   const activeRate = usdRate > 0 ? usdRate : 12835;
 
   const [period, setPeriod] = useState<Period>("today");
@@ -179,10 +186,12 @@ export function ReportsPage({ hideHeader }: { hideHeader?: boolean } = {}) {
       >
         1 $ = {formatSom(activeRate)}
       </Badge>
-      <Button variant="outline" size="sm" onClick={exportExcel}>
-        <Download className="h-4 w-4 mr-1.5" />
-        Excel
-      </Button>
+      {canExport && (
+        <Button variant="outline" size="sm" onClick={exportExcel}>
+          <Download className="h-4 w-4 mr-1.5" />
+          Excel
+        </Button>
+      )}
       <Button variant="outline" size="sm" onClick={() => setPrintDialogOpen(true)}>
         <FileText className="h-4 w-4 mr-1.5" />
         Chop etish / PDF

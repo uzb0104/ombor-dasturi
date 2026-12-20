@@ -145,8 +145,11 @@ export function CloseShiftDialog({
   if (!shift) return null;
   const actualNum = Math.max(0, Number(actualCash) || 0);
   const diff = actualNum - expected;
+  const needsReason = diff !== 0;
+  const isReasonInvalid = needsReason && note.trim().length < 3;
 
   const handleClose = async () => {
+    if (isReasonInvalid) return;
     const ok = await onSubmit(shift.id, { actualCash: actualNum, note: note.trim() });
     if (ok) onOpenChange(false);
   };
@@ -229,12 +232,18 @@ export function CloseShiftDialog({
           </div>
 
           <div className="space-y-1.5">
-            <Label>Yopish izohi (masalan: inkassatsiya yoki kamomad sababi)</Label>
+            <Label
+              className={needsReason ? "text-amber-600 dark:text-amber-400 font-semibold" : ""}
+            >
+              {needsReason
+                ? "Tafovut sababi / izoh (majburiy, kamida 3 ta belgi) *"
+                : "Yopish izohi (masalan: inkassatsiya yoki kamomad sababi)"}
+            </Label>
             <Input
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="Izoh..."
-              className="rounded-xl"
+              placeholder={needsReason ? "Kamomad yoki ortiqcha sababini yozing..." : "Izoh..."}
+              className={`rounded-xl ${isReasonInvalid ? "border-amber-500/70 focus-visible:ring-amber-500/30" : ""}`}
             />
           </div>
         </div>
@@ -243,7 +252,11 @@ export function CloseShiftDialog({
           <Button variant="outline" className="rounded-xl" onClick={() => onOpenChange(false)}>
             Bekor qilish
           </Button>
-          <Button disabled={saving} className="rounded-xl gap-1.5" onClick={handleClose}>
+          <Button
+            disabled={saving || isReasonInvalid}
+            className="rounded-xl gap-1.5"
+            onClick={handleClose}
+          >
             <Calculator className="h-4 w-4" />
             {saving ? "Yopilmoqda..." : "Smenani yopish"}
           </Button>

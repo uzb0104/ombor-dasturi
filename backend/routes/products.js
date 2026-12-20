@@ -14,6 +14,7 @@ import { applyBranchStockDelta, getStoreBranchNames } from "../lib/branchDb.js";
 import {
   getStoreId,
   getUserBranch,
+  isHeadStorePrivileged,
   belongsToStore,
   withStoreId,
   storeCacheKey,
@@ -36,9 +37,20 @@ import {
 
 const router = express.Router();
 
+function stripCostFromProduct(p) {
+  if (!p) return p;
+  return { ...p, buyPrice: 0, buyPriceUsd: 0 };
+}
+
+function applyCostVisibility(items, canSeeCost) {
+  if (canSeeCost) return items;
+  return (items || []).map(stripCostFromProduct);
+}
+
 // ─────────────── GET PRODUCTS (with pagination & filters) ───────────────
 router.get("/", authenticateToken, requirePermission("/products"), async (req, res) => {
   const storeId = getStoreId(req);
+  const canSeeCost = isHeadStorePrivileged(req.user);
   const page = Math.max(Number(req.query.page) || 1, 1);
   const limit = Math.min(Math.max(Number(req.query.limit) || 50, 1), 200);
   const search = String(req.query.search || "").trim();
@@ -51,7 +63,10 @@ router.get("/", authenticateToken, requirePermission("/products"), async (req, r
   try {
     if (cacheKey) {
       const cached = await getCached(cacheKey);
-      if (cached) return res.json(Array.isArray(cached) ? cached : cached.items || []);
+      if (cached) {
+        const list = Array.isArray(cached) ? cached : cached.items || [];
+        return res.json(applyCostVisibility(list, canSeeCost));
+      }
     }
 
     if (isSupabaseConfigured) {
@@ -89,15 +104,16 @@ router.get("/", authenticateToken, requirePermission("/products"), async (req, r
       }
 
       const mapped = (data || []).map(toFeProduct);
+      const visibleItems = applyCostVisibility(mapped, canSeeCost);
       const result = {
-        items: mapped,
+        items: visibleItems,
         page,
         limit,
         total: count || 0,
         pages: Math.ceil((count || 0) / limit),
       };
       if (cacheKey) await setCached(cacheKey, mapped);
-      res.json(pagedRequest ? result : mapped);
+      res.json(pagedRequest ? result : visibleItems);
     } else {
       const db = readLocalDb();
       const storeProducts = (Array.isArray(db.products) ? db.products : []).filter((p) =>
@@ -119,7 +135,7 @@ router.get("/", authenticateToken, requirePermission("/products"), async (req, r
               p.attributes?.voltage,
               p.attributes?.tireSize,
               p.attributes?.tireSeason,
-              p.buyPrice != null ? String(p.buyPrice) : "",
+              canSeeCost && p.buyPrice != null ? String(p.buyPrice) : "",
               p.sellPrice != null ? String(p.sellPrice) : "",
             ].some((v) =>
               String(v || "")
@@ -133,15 +149,16 @@ router.get("/", authenticateToken, requirePermission("/products"), async (req, r
             (Array.isArray(p.vehicles) && p.vehicles.includes(vehicle))),
       );
       const start = (page - 1) * limit;
+      const visibleSlice = applyCostVisibility(filtered.slice(start, start + limit), canSeeCost);
       const result = {
-        items: filtered.slice(start, start + limit),
+        items: visibleSlice,
         page,
         limit,
         total: filtered.length,
         pages: Math.ceil(filtered.length / limit),
       };
       if (cacheKey) await setCached(cacheKey, filtered);
-      res.json(pagedRequest ? result : filtered);
+      res.json(pagedRequest ? result : applyCostVisibility(filtered, canSeeCost));
     }
   } catch (error) {
     res.status(500).json({ error: error.message });

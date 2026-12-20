@@ -143,6 +143,22 @@ export function TelegramAlertsCard({ config, setConfig }: TelegramAlertsCardProp
 
         <div className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
           <div>
+            <p className="text-xs font-semibold">
+              Filiallar (Shogirtlar) barcha amallari darhol kelsin
+            </p>
+            <p className="text-[11px] text-muted-foreground">
+              Filial xodimi sotuv, kirim, xarajat, tahrir, smena yoki o&apos;chirish qilsa darhol
+              Bosh do&apos;kon botiga boradi
+            </p>
+          </div>
+          <Switch
+            checked={config.alertOnBranchActions !== false}
+            onCheckedChange={(v) => setConfig({ ...config, alertOnBranchActions: v })}
+          />
+        </div>
+
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
+          <div>
             <p className="text-xs font-semibold">Qo&apos;shish va operatsiyalar (Real-vaqt)</p>
             <p className="text-[11px] text-muted-foreground">
               Yangi tovar, kirim, xarajat, qarz to&apos;lovi, smena va ko&apos;chirishlar darhol

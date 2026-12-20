@@ -1,15 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { DollarSign, Headset, Shield, Sun, User as UserIcon } from "lucide-react";
+import { DollarSign, Headset, Shield, Sun, User as UserIcon, Users } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui-kit";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { hasSaasPermission } from "@/lib/constants";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/i18n";
 import { UsersManagement } from "@/components/settings/UsersManagement";
 import { PlatformContactSettings } from "@/components/settings/PlatformContactSettings";
 import { ProfileSettingsCards } from "@/components/settings/ProfileSettingsCards";
 import { CurrencySettingsCard } from "@/components/settings/CurrencySettingsCard";
+import { SuperAdminTeamCard } from "@/components/settings/SuperAdminTeamCard";
 
 export const Route = createFileRoute("/_app/settings")({ component: SettingsPage });
 
@@ -36,6 +38,7 @@ function SettingsPage() {
 
   const isPureSuperAdmin = user?.role === "SuperAdmin" && !activeStoreId;
   const isSuperAdmin = user?.role === "SuperAdmin";
+  const canManageSuperAdminSettings = hasSaasPermission(user, "saas:settings");
   const showStoreSettings = !isPureSuperAdmin;
   const isAdmin = user?.role === "Admin" || user?.role === "SuperAdmin";
 
@@ -61,7 +64,13 @@ function SettingsPage() {
               {t("settings.tab.users")}
             </TabsTrigger>
           )}
-          {isSuperAdmin && (
+          {isSuperAdmin && canManageSuperAdminSettings && (
+            <TabsTrigger value="superadmin-team">
+              <Users className="h-4 w-4 mr-1.5 text-primary" />
+              SuperAdmin jamoasi
+            </TabsTrigger>
+          )}
+          {isSuperAdmin && canManageSuperAdminSettings && (
             <TabsTrigger value="platform">
               <Headset className="h-4 w-4 mr-1.5 text-primary" />
               {t("settings.tab.platform")}
@@ -106,7 +115,13 @@ function SettingsPage() {
           </TabsContent>
         )}
 
-        {isSuperAdmin && (
+        {isSuperAdmin && canManageSuperAdminSettings && (
+          <TabsContent value="superadmin-team" className="mt-5">
+            <SuperAdminTeamCard />
+          </TabsContent>
+        )}
+
+        {isSuperAdmin && canManageSuperAdminSettings && (
           <TabsContent value="platform" className="mt-5">
             <PlatformContactSettings />
           </TabsContent>

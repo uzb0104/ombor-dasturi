@@ -1,5 +1,6 @@
 import { isSupabaseConfigured, supabaseClient, readLocalDb, writeLocalDb } from "../db.js";
 import { getStoreById } from "../tenant.js";
+import { runSaasExpiryReminders } from "./expiryReminders.js";
 import {
   CONNECTED_KEYBOARD,
   PLATFORM_TG_STORE_ID,
@@ -549,6 +550,10 @@ export async function runDailyTelegramCron() {
         }
       }
     }
+  }
+
+  if (hour >= 9) {
+    await runSaasExpiryReminders().catch(() => undefined);
   }
 
   return sentStores;

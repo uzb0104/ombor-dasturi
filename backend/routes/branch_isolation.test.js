@@ -3,7 +3,7 @@ import jwt from "jsonwebtoken";
 import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockDb, clearedKeys } = vi.hoisted(() => ({
+const { mockDb, clearedKeys, branchAlerts } = vi.hoisted(() => ({
   mockDb: {
     stores: [],
     app_users: [],
@@ -23,6 +23,7 @@ const { mockDb, clearedKeys } = vi.hoisted(() => ({
     store_constants: {},
   },
   clearedKeys: [],
+  branchAlerts: [],
 }));
 
 vi.mock("../lib/db.js", () => ({
@@ -43,7 +44,10 @@ vi.mock("../lib/db.js", () => ({
 vi.mock("../lib/telegram.js", () => ({
   escapeTgHtml: (s) => String(s || ""),
   getRawTelegramConfig: async () => ({ config: { enabled: false } }),
-  notifyStoreAlert: async () => ({ ok: true }),
+  notifyStoreAlert: async (_sid, kind, text, opts) => {
+    branchAlerts.push({ kind, text, opts });
+    return { ok: true };
+  },
 }));
 
 import branchesRouter from "./branches.js";
@@ -170,6 +174,7 @@ describe("multi-branch store isolation, shared catalog, and SuperAdmin maxBranch
       },
     };
     clearedKeys.length = 0;
+    branchAlerts.length = 0;
   });
 
   it("enforces maxBranches, locks branch admin away from catalog edits, and isolates branch accounting", async () => {
@@ -303,5 +308,31 @@ describe("multi-branch store isolation, shared catalog, and SuperAdmin maxBranch
       .set("Authorization", `Bearer ${headAdminToken}`)
       .set("X-Branch", "Sergeli");
     expect(onlySergeliCusts.body.length).toBe(1);
+
+    // 9. Filial (shogirt) o'z parolini/loginini o'zgartira olmaydi (403); Bosh do'kon Admini o'zgartira oladi
+    const branchSelfPass = await request(app)
+      .put("/api/users/u_sergeli_admin")
+      .set("Authorization", `Bearer ${sergeliAdminToken}`)
+      .send({ password: "hacked99" });
+    expect(branchSelfPass.status).toBe(403);
+
+    const branchSelfEmail = await request(app)
+      .put("/api/users/u_sergeli_admin")
+      .set("Authorization", `Bearer ${sergeliAdminToken}`)
+      .send({ email: "new_login" });
+    expect(branchSelfEmail.status).toBe(403);
+
+    const headUpdatesBranchPass = await request(app)
+      .put("/api/users/u_sergeli_admin")
+      .set("Authorization", `Bearer ${headAdminToken}`)
+      .send({ password: "approved99" });
+    expect(headUpdatesBranchPass.status).toBe(200);
+
+    // 10. Filial amallari Bosh do'kon Telegram botiga forceBranchActivity: true bilan boradi
+    expect(
+      branchAlerts.some(
+        (a) => a.opts?.forceBranchActivity === true && a.text.includes("Filial (Sergeli)"),
+      ),
+    ).toBe(true);
   });
 });

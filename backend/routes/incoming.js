@@ -268,6 +268,15 @@ router.put(
         const newFe = toFeIncoming(updatedInc);
         await syncAppliedIncomingEdit(storeId, oldFe, newFe);
         await clearIncomingCaches(storeId);
+        notifyStoreOperation(storeId, req.user, {
+          icon: "✏️",
+          title: "Kirim tahrirlandi",
+          branch: newFe.branch || "",
+          lines: [
+            `🔢 Miqdor: <b>${Number(newFe.qty || 0)} dona</b>`,
+            `💰 Summa: <b>${formatSomPlain(Number(newFe.qty || 0) * Number(newFe.buyPrice || 0))}</b>`,
+          ],
+        });
         return res.json(newFe);
       }
 
@@ -292,6 +301,15 @@ router.put(
       db.incoming[oldIdx] = newFe;
       writeLocalDb(db);
       await clearIncomingCaches(storeId);
+      notifyStoreOperation(storeId, req.user, {
+        icon: "✏️",
+        title: "Kirim tahrirlandi",
+        branch: newFe.branch || "",
+        lines: [
+          `🔢 Miqdor: <b>${Number(newFe.qty || 0)} dona</b>`,
+          `💰 Summa: <b>${formatSomPlain(Number(newFe.qty || 0) * Number(newFe.buyPrice || 0))}</b>`,
+        ],
+      });
       return res.json(newFe);
     } catch (error) {
       res.status(500).json({ error: error.message });

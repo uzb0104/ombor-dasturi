@@ -1,6 +1,6 @@
 import express from "express";
 import { validate, platformContactSchema } from "../../lib/validators.js";
-import { authenticateToken, requireRole } from "../../middleware/auth.js";
+import { authenticateToken, requireRole, requireSaasPermission } from "../../middleware/auth.js";
 import { recordSaasAudit } from "../../lib/saasAudit.js";
 import { getPlatformContact, savePlatformContact } from "../../lib/platformSettings.js";
 import {
@@ -9,9 +9,11 @@ import {
   getPlatformBotToken,
   getPlatformWebhookStatus,
   isPublicHttpsUrl,
+  listExpiringStoresForReminder,
   maskBotToken,
   registerPlatformWebhook,
   resolvePublicWebhookBaseUrl,
+  runSaasExpiryReminders,
   savePlatformBotToken,
   syncPlatformBotCommands,
 } from "../../lib/telegram.js";
@@ -162,6 +164,85 @@ router.put(
         action: "update_platform_contact",
         summary: "Platforma aloqa va to'lov rekvizitlari yangilandi",
       });
+      return res.json(result);
+    } catch (error) {
+      res.status(500).json({ error: error.message });
+    }
+  },
+);
+
+// OBUNA MUDDATI ESLATMASI (SUPER ADMIN)
+router.get(
+  "/expiry-reminders",
+  authenticateToken,
+  requireRole("SuperAdmin"),
+  requireSaasPermission("saas:payments"),
+  async (req, res) => {
+    try {
+      const daysParam = req.query?.days ? Number(req.query.days) : null;
+      const result = await listExpiringStoresForReminder(daysParam);
+      return res.json(result);
+    } catch (error) {
+      res.status(500).json({ error: error.message });
+    }
+  },
+);
+
+router.put(
+  "/expiry-reminders",
+  authenticateToken,
+  requireRole("SuperAdmin"),
+  requireSaasPermission("saas:payments"),
+  async (req, res) => {
+    const enabled = req.body?.enabled !== false;
+    const rawDays = Number(req.body?.days ?? 3);
+    const days = Number.isFinite(rawDays) ? Math.max(1, Math.min(30, Math.round(rawDays))) : 3;
+    try {
+      const saved = await savePlatformContact(
+        { expiryReminderEnabled: enabled, expiryReminderDays: days },
+        req.user?.name || "SuperAdmin",
+      );
+      if (saved.tableMissing) {
+        return res.status(503).json({
+          error:
+            "Supabase'da saas_platform_settings jadvali topilmadi. backend/migrations/14_platform_contact_settings.sql ni ishga tushiring.",
+          tableMissing: true,
+        });
+      }
+      await recordSaasAudit({
+        actorId: req.user?.id,
+        actorName: req.user?.name,
+        action: "update_expiry_reminders",
+        summary: `Obuna eslatma sozlamasi yangilandi: ${enabled ? "Yoqilgan" : "O'chiq"} (${days} kun oldin)`,
+      });
+      const preview = await listExpiringStoresForReminder(days);
+      return res.json({
+        enabled: saved.contact.expiryReminderEnabled,
+        days: saved.contact.expiryReminderDays,
+        stores: preview.stores,
+      });
+    } catch (error) {
+      res.status(500).json({ error: error.message });
+    }
+  },
+);
+
+router.post(
+  "/expiry-reminders/send",
+  authenticateToken,
+  requireRole("SuperAdmin"),
+  requireSaasPermission("saas:payments"),
+  async (req, res) => {
+    const storeId = typeof req.body?.storeId === "string" ? req.body.storeId.trim() : null;
+    try {
+      const result = await runSaasExpiryReminders({
+        forceStoreId: storeId || null,
+        manual: true,
+        actorName: req.user?.name || "SuperAdmin",
+      });
+      if (!result.ok) {
+        return res.status(400).json({ error: result.error || "Eslatma yuborib bo'lmadi" });
+      }
       return res.json(result);
     } catch (error) {
       res.status(500).json({ error: error.message });

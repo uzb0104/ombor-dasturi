@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/ui-kit";
 import { useConfirm } from "@/lib/ui-hooks";
 import { useT } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
+import { hasSaasPermission } from "@/lib/constants";
 import type { StoresTab } from "@/routes/_app.stores";
 import { SaasDashboardTab } from "./SaasDashboardTab";
 import { StoreListTab } from "./StoreListTab";
@@ -67,9 +68,8 @@ export function StoresManagementPage() {
   const rawTab = useRouterState({
     select: (s) => (s.location.search as { tab?: string } | undefined)?.tab,
   });
-  const activeTab: StoresTab = rawTab && rawTab in TAB_META ? (rawTab as StoresTab) : "dashboard";
-  const pageMeta = TAB_META[activeTab];
   const {
+    user,
     stores,
     loadStores,
     createStore,
@@ -78,6 +78,18 @@ export function StoresManagementPage() {
     switchActiveStore,
     activeStoreId,
   } = useStore();
+  const allowedTabs = (Object.keys(TAB_META) as StoresTab[]).filter((tab) =>
+    hasSaasPermission(user, `saas:${tab}`),
+  );
+  const requestedTab: StoresTab =
+    rawTab && rawTab in TAB_META ? (rawTab as StoresTab) : "dashboard";
+  const activeTab: StoresTab = allowedTabs.includes(requestedTab)
+    ? requestedTab
+    : allowedTabs[0] || "dashboard";
+  const pageMeta = TAB_META[activeTab];
+  const canStores = hasSaasPermission(user, "saas:stores");
+  const canPayments = hasSaasPermission(user, "saas:payments");
+  const canAnnouncements = hasSaasPermission(user, "saas:announcements");
   const { confirm, confirmNode } = useConfirm();
   const [resettingDemo, setResettingDemo] = useState(false);
 
@@ -141,29 +153,35 @@ export function StoresManagementPage() {
                 Demo tiklash
               </Button>
             )}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={saas.openCreateAnnouncement}
-              className="gap-1.5"
-            >
-              <Megaphone className="h-4 w-4 text-primary" />
-              E&apos;lon yuborish
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => saas.openPaymentModal()}
-              className="gap-1.5"
-              disabled={stores.length === 0}
-            >
-              <Banknote className="h-4 w-4 text-emerald-500" />
-              To&apos;lov qabul qilish
-            </Button>
-            <Button size="sm" onClick={crud.openCreateModal} className="gap-1.5">
-              <Plus className="h-4 w-4" />
-              Yangi do&apos;kon ochish
-            </Button>
+            {canAnnouncements && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={saas.openCreateAnnouncement}
+                className="gap-1.5"
+              >
+                <Megaphone className="h-4 w-4 text-primary" />
+                E&apos;lon yuborish
+              </Button>
+            )}
+            {canPayments && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => saas.openPaymentModal()}
+                className="gap-1.5"
+                disabled={stores.length === 0}
+              >
+                <Banknote className="h-4 w-4 text-emerald-500" />
+                To&apos;lov qabul qilish
+              </Button>
+            )}
+            {canStores && (
+              <Button size="sm" onClick={crud.openCreateModal} className="gap-1.5">
+                <Plus className="h-4 w-4" />
+                Yangi do&apos;kon ochish
+              </Button>
+            )}
           </div>
         }
       />

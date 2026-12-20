@@ -149,6 +149,7 @@ router.put(
         big_discount_percent: req.body.bigDiscountPercent ?? current.bigDiscountPercent,
         alert_on_product_delete: req.body.alertOnProductDelete ?? current.alertOnProductDelete,
         alert_on_any_delete: req.body.alertOnAnyDelete ?? current.alertOnAnyDelete,
+        alert_on_branch_actions: req.body.alertOnBranchActions ?? current.alertOnBranchActions,
         alert_on_operations: req.body.alertOnOperations ?? current.alertOnOperations,
         alert_on_every_sale: req.body.alertOnEverySale ?? current.alertOnEverySale,
         updated_at: new Date().toISOString(),
@@ -162,6 +163,7 @@ router.put(
           .single();
         if (error && isActivityColsMissing(error)) {
           delete nextPayload.alert_on_any_delete;
+          delete nextPayload.alert_on_branch_actions;
           delete nextPayload.alert_on_operations;
           delete nextPayload.alert_on_every_sale;
           const retry = await supabaseClient
@@ -198,6 +200,7 @@ router.put(
           bigDiscountPercent: nextPayload.big_discount_percent,
           alertOnProductDelete: nextPayload.alert_on_product_delete,
           alertOnAnyDelete: nextPayload.alert_on_any_delete,
+          alertOnBranchActions: nextPayload.alert_on_branch_actions,
           alertOnOperations: nextPayload.alert_on_operations,
           alertOnEverySale: nextPayload.alert_on_every_sale,
         };

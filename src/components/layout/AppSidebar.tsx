@@ -36,7 +36,7 @@ import {
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { useT } from "@/lib/i18n";
 import { usePwaInstall } from "@/lib/usePwaInstall";
-import { NAV, hasRoutePermission } from "@/lib/constants";
+import { NAV, hasRoutePermission, hasSaasPermission } from "@/lib/constants";
 import type { SessionUser } from "@/lib/types";
 
 export const NAV_ICONS = {
@@ -121,26 +121,28 @@ export function AppSidebar({
         </div>
         {isPureSuperAdmin ? (
           <>
-            {SAAS_SIDEBAR_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const isItemActive = path === "/stores" && searchTab === item.tab;
-              return (
-                <Link
-                  key={item.tab}
-                  to="/stores"
-                  search={item.tab === "dashboard" ? {} : { tab: item.tab }}
-                  onClick={onCloseMobile}
-                  className={`flex items-center gap-3 rounded-lg px-3 py-2 my-0.5 text-sm transition ${
-                    isItemActive
-                      ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium"
-                      : "hover:bg-sidebar-accent/40"
-                  }`}
-                >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span>{item.label}</span>
-                </Link>
-              );
-            })}
+            {SAAS_SIDEBAR_ITEMS.filter((item) => hasSaasPermission(user, `saas:${item.tab}`)).map(
+              (item) => {
+                const Icon = item.icon;
+                const isItemActive = path === "/stores" && searchTab === item.tab;
+                return (
+                  <Link
+                    key={item.tab}
+                    to="/stores"
+                    search={item.tab === "dashboard" ? {} : { tab: item.tab }}
+                    onClick={onCloseMobile}
+                    className={`flex items-center gap-3 rounded-lg px-3 py-2 my-0.5 text-sm transition ${
+                      isItemActive
+                        ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium"
+                        : "hover:bg-sidebar-accent/40"
+                    }`}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              },
+            )}
             <Link
               to="/settings"
               onClick={onCloseMobile}

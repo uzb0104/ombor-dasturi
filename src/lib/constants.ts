@@ -168,6 +168,30 @@ export const PERMISSION_MODULES = flatNavItems
   }));
 export const ALL_PERMISSIONS = PERMISSION_MODULES.map((m) => m.path);
 
+export const SAAS_PERMISSION_MODULES = [
+  { key: "saas:dashboard", label: "Dashboard (Statistika)" },
+  { key: "saas:stores", label: "Do'konlar boshqaruvi" },
+  { key: "saas:payments", label: "Obuna to'lovlari va Eslatmalar" },
+  { key: "saas:announcements", label: "E'lonlar" },
+  { key: "saas:audit", label: "SaaS Audit jurnali" },
+  { key: "saas:tickets", label: "Murojaatlar va Demo arizalar" },
+  { key: "saas:plans", label: "Tariflar va Telegram bot" },
+  { key: "saas:settings", label: "Sozlamalar (Jamoa va Rekvizitlar)" },
+] as const;
+
+export const ALL_SAAS_PERMISSIONS = SAAS_PERMISSION_MODULES.map((m) => m.key);
+
+export function hasSaasPermission(
+  user: { role?: string; permissions?: string[] } | null | undefined,
+  perm: string,
+): boolean {
+  if (!user || user.role !== "SuperAdmin") return false;
+  const perms = Array.isArray(user.permissions) ? user.permissions : [];
+  const hasScopedSaas = perms.some((p) => p.startsWith("saas:"));
+  if (!hasScopedSaas) return true;
+  return perms.includes(perm);
+}
+
 function matchRouteList(list: string[], routePath: string): boolean {
   if (routePath.startsWith("/report-day")) {
     return list.includes("/reports");
@@ -296,6 +320,13 @@ export function getEffectiveBuyPrice(
     return Math.round(p.buyPriceUsd * activeRate);
   }
   return p.buyPrice || 0;
+}
+
+export function canAccessCostAndExport(
+  user: { role?: string; branch?: string | null } | null | undefined,
+): boolean {
+  if (!user) return false;
+  return user.role === "SuperAdmin" || (user.role === "Admin" && !user.branch);
 }
 
 export async function fetchCbuRate(): Promise<number | null> {

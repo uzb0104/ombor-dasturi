@@ -76,3 +76,20 @@ export function requirePermission(permission) {
     return res.status(403).json({ error: "Bu amal uchun ruxsat yetarli emas" });
   };
 }
+
+export function hasSaasPermission(user, perm) {
+  if (!user || user.role !== "SuperAdmin") return false;
+  const perms = Array.isArray(user.permissions) ? user.permissions : [];
+  const hasScoped = perms.some((p) => typeof p === "string" && p.startsWith("saas:"));
+  if (!hasScoped) return true;
+  return perms.includes(perm);
+}
+
+export function requireSaasPermission(perm) {
+  return (req, res, next) => {
+    if (!hasSaasPermission(req.user, perm)) {
+      return res.status(403).json({ error: "Bu SaaS bo'limi uchun ruxsat berilmagan" });
+    }
+    return next();
+  };
+}

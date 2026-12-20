@@ -64,6 +64,17 @@ router.post(
         getUserBranch(req),
       );
       if (result.error) return res.status(result.status).json({ error: result.error });
+      if (req.user?.branch) {
+        notifyStoreOperation(getStoreId(req), req.user, {
+          icon: "🔒",
+          title: "Kassa smenasi yopildi (Z-otchet)",
+          branch: result.data?.branch || req.user.branch,
+          lines: [
+            `🧾 Cheklar: <b>${Number(result.data?.salesCount || 0)} ta</b>`,
+            `✅ Haqiqiy naqd: <b>${formatSomPlain(result.data?.actualCash || 0)}</b>`,
+          ],
+        });
+      }
       return res.json(result.data);
     } catch (error) {
       return res.status(500).json({ error: error.message });

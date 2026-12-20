@@ -166,6 +166,14 @@ export async function closeShiftDoc(storeId, user, id, payload, callerBranch = n
     existing.branch,
   );
   const actualCash = Number(payload.actualCash || 0);
+  const diff = actualCash - metrics.expectedCash;
+  if (diff !== 0 && String(payload.note || "").trim().length < 3) {
+    return {
+      status: 400,
+      error:
+        "Kassada tafovut (kamomad yoki ortiqcha) mavjud — yopish sababini kamida 3 ta belgi bilan yozish majburiy",
+    };
+  }
   const mergedNote = payload.note ? payload.note : existing.note || "";
 
   const updateFields = {

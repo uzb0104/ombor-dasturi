@@ -74,6 +74,11 @@ router.post(
         getUserBranch(req),
       );
       if (result.error) return res.status(result.status).json({ error: result.error });
+      notifyStoreOperation(getStoreId(req), req.user, {
+        icon: "✅",
+        title: "Ko'chirish tasdiqlandi",
+        lines: [`🆔 Hujjat: <code>${req.params.id}</code>`],
+      });
       return res.json(result.data);
     } catch (error) {
       return res.status(500).json({ error: error.message });
@@ -85,6 +90,11 @@ router.post("/:id/cancel", authenticateToken, requirePermission("/transfers"), a
   try {
     const result = await cancelTransferDoc(getStoreId(req), req.params.id, getUserBranch(req));
     if (result.error) return res.status(result.status).json({ error: result.error });
+    notifyStoreOperation(getStoreId(req), req.user, {
+      icon: "🚫",
+      title: "Ko'chirish bekor qilindi",
+      lines: [`🆔 Hujjat: <code>${req.params.id}</code>`],
+    });
     return res.json(result.data);
   } catch (error) {
     return res.status(500).json({ error: error.message });

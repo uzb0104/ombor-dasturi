@@ -21,6 +21,7 @@ export function ProfileSettingsCards({
   changePassword,
 }: ProfileSettingsCardsProps) {
   const t = useT();
+  const isBranchAccount = Boolean(user?.branch);
   const [profileName, setProfileName] = useState(user?.name || "");
   const [profileEmail, setProfileEmail] = useState(user?.email || "");
   const [passwords, setPasswords] = useState({ current: "", new: "", confirm: "" });
@@ -103,10 +104,16 @@ export function ProfileSettingsCards({
             <Label className="text-xs text-muted-foreground">Email / Login</Label>
             <Input
               value={profileEmail}
+              disabled={isBranchAccount}
               onChange={(e) => setProfileEmail(e.target.value)}
               placeholder="admin@zapzap.uz yoki login"
-              className="h-9 text-xs sm:text-sm mt-1"
+              className={`h-9 text-xs sm:text-sm mt-1 ${isBranchAccount ? "bg-muted/40" : ""}`}
             />
+            {isBranchAccount && (
+              <p className="text-[11px] text-muted-foreground mt-1">
+                Filial logini faqat Bosh do&apos;kon Admini tomonidan o&apos;zgartiriladi.
+              </p>
+            )}
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
@@ -139,48 +146,63 @@ export function ProfileSettingsCards({
           <Lock className="h-4 w-4 text-primary" />
           {t("settings.changePassword")}
         </h3>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void handlePasswordChange();
-          }}
-          className="space-y-2.5"
-        >
-          {passwordFields.map((field) => {
-            const isShown = visiblePass[field.key];
-            return (
-              <div key={field.key}>
-                <Label className="text-xs text-muted-foreground">{field.label}</Label>
-                <div className="relative mt-1">
-                  <Input
-                    type={isShown ? "text" : "password"}
-                    value={passwords[field.key]}
-                    onChange={(e) =>
-                      setPasswords((prev) => ({ ...prev, [field.key]: e.target.value }))
-                    }
-                    className="h-9 text-xs sm:text-sm pr-9"
-                    autoComplete={field.autoComplete}
-                  />
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setVisiblePass((prev) => ({ ...prev, [field.key]: !prev[field.key] }))
-                    }
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors p-0.5"
-                    tabIndex={-1}
-                  >
-                    {isShown ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-          <div className="pt-1">
-            <Button size="sm" type="submit" className="h-8 px-4 text-xs font-semibold">
-              {t("common.change")}
-            </Button>
+        {isBranchAccount ? (
+          <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-800 dark:text-amber-200 space-y-1">
+            <p className="font-semibold">🔒 Filial paroli himoyalangan</p>
+            <p className="leading-relaxed">
+              Filial hisobining kirish paroli (kodi) Bosh do&apos;kon tomonidan belgilanadi va
+              filial ichidan o&apos;zgartirib bo&apos;lmaydi. Parolni yangilash uchun Bosh
+              do&apos;kon Adminiga murojaat qiling.
+            </p>
           </div>
-        </form>
+        ) : (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void handlePasswordChange();
+            }}
+            className="space-y-2.5"
+          >
+            {passwordFields.map((field) => {
+              const isShown = visiblePass[field.key];
+              return (
+                <div key={field.key}>
+                  <Label className="text-xs text-muted-foreground">{field.label}</Label>
+                  <div className="relative mt-1">
+                    <Input
+                      type={isShown ? "text" : "password"}
+                      value={passwords[field.key]}
+                      onChange={(e) =>
+                        setPasswords((prev) => ({ ...prev, [field.key]: e.target.value }))
+                      }
+                      className="h-9 text-xs sm:text-sm pr-9"
+                      autoComplete={field.autoComplete}
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setVisiblePass((prev) => ({ ...prev, [field.key]: !prev[field.key] }))
+                      }
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors p-0.5"
+                      tabIndex={-1}
+                    >
+                      {isShown ? (
+                        <EyeOff className="h-3.5 w-3.5" />
+                      ) : (
+                        <Eye className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+            <div className="pt-1">
+              <Button size="sm" type="submit" className="h-8 px-4 text-xs font-semibold">
+                {t("common.change")}
+              </Button>
+            </div>
+          </form>
+        )}
       </Card>
     </div>
   );
