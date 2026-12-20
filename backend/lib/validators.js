@@ -350,6 +350,9 @@ export const telegramConfigSchema = z.object({
   alertOnBigDiscount: z.boolean().optional().default(true),
   bigDiscountPercent: z.coerce.number().int().min(1).max(100).optional().default(15),
   alertOnProductDelete: z.boolean().optional().default(true),
+  alertOnAnyDelete: z.boolean().optional().default(true),
+  alertOnOperations: z.boolean().optional().default(false),
+  alertOnEverySale: z.boolean().optional().default(false),
 });
 
 export const stockCheckItemSchema = z.object({

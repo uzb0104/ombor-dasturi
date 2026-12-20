@@ -43,7 +43,7 @@ export function SalesHistoryView() {
   const navigate = useNavigate();
   const { sales, products, deleteSale, user, activeStoreId } = useStore();
   const canReturn = hasRoutePermission(user, "/returns", activeStoreId);
-  const { confirm, confirmNode } = useConfirm();
+  const { confirmWithReason, confirmNode } = useConfirm();
 
   // Filters
   const [search, setSearch] = useState("");
@@ -104,15 +104,14 @@ export function SalesHistoryView() {
   const profit = useMemo(() => filtered.reduce((sum, s) => sum + s.profit, 0), [filtered]);
 
   const handleDelete = async (id: string) => {
-    const ok = await confirm({
+    const reason = await confirmWithReason({
       title: "Sotuvni bekor qilish",
-      description: "Ushbu sotuv bekor qilinsa, tovarlar omborga qaytariladi. Davom etasizmi?",
+      description: "Ushbu sotuv bekor qilinsa, tovarlar omborga qaytariladi. Sababini kiriting:",
       confirmText: "Bekor qilish",
       cancelText: "Ortga",
-      destructive: true,
     });
-    if (ok) {
-      deleteSale(id);
+    if (reason) {
+      deleteSale(id, reason);
       toast.success("Sotuv bekor qilindi");
     }
   };

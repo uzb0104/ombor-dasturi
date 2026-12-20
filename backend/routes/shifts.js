@@ -3,6 +3,12 @@ import { getRequestBranch, getStoreId, getUserBranch } from "../lib/tenant.js";
 import { validate, openShiftSchema, closeShiftSchema } from "../lib/validators.js";
 import { authenticateToken, requirePermission } from "../middleware/auth.js";
 import {
+  formatSomPlain,
+  notifyStoreOperation,
+  recordDeleteAuditAndAlert,
+  requireDeleteReason,
+} from "../lib/storeActivity.js";
+import {
   closeShiftDoc,
   deleteShiftDoc,
   listShifts,
@@ -27,8 +33,15 @@ router.post(
   validate(openShiftSchema),
   async (req, res) => {
     try {
-      const result = await openShiftDoc(getStoreId(req), req.user, req.body, getUserBranch(req));
+      const storeId = getStoreId(req);
+      const result = await openShiftDoc(storeId, req.user, req.body, getUserBranch(req));
       if (result.error) return res.status(result.status).json({ error: result.error });
+      notifyStoreOperation(storeId, req.user, {
+        icon: "🔓",
+        title: "Kassa smenasi ochildi",
+        branch: result.data?.branch || req.body.branch || "",
+        lines: [`💵 Boshlang'ich naqd: <b>${formatSomPlain(req.body.openingCash || 0)}</b>`],
+      });
       return res.json(result.data);
     } catch (error) {
       return res.status(500).json({ error: error.message });
@@ -58,14 +71,27 @@ router.post(
   },
 );
 
-router.delete("/:id", authenticateToken, requirePermission("/shifts"), async (req, res) => {
-  try {
-    const result = await deleteShiftDoc(getStoreId(req), req.params.id, getUserBranch(req));
-    if (result.error) return res.status(result.status).json({ error: result.error });
-    return res.json(result.data);
-  } catch (error) {
-    return res.status(500).json({ error: error.message });
-  }
-});
+router.delete(
+  "/:id",
+  authenticateToken,
+  requirePermission("/shifts"),
+  requireDeleteReason,
+  async (req, res) => {
+    try {
+      const storeId = getStoreId(req);
+      const result = await deleteShiftDoc(storeId, req.params.id, getUserBranch(req));
+      if (result.error) return res.status(result.status).json({ error: result.error });
+      recordDeleteAuditAndAlert(req, {
+        storeId,
+        entity: "shift",
+        entityId: req.params.id,
+        label: `Kassa smenasi (${req.params.id})`,
+      });
+      return res.json(result.data);
+    } catch (error) {
+      return res.status(500).json({ error: error.message });
+    }
+  },
+);
 
 export default router;

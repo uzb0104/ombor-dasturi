@@ -17,7 +17,7 @@ export function CategoriesPage() {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [name, setName] = useState("");
-  const { confirm, confirmNode } = useConfirm();
+  const { confirmWithReason, confirmNode } = useConfirm();
 
   const sortedCategories = useMemo(
     () => [...categories].sort((a, b) => a.localeCompare(b, "uz", { sensitivity: "base" })),
@@ -62,14 +62,13 @@ export function CategoriesPage() {
       count > 0
         ? t("categories.deleteWithProducts", { n: count })
         : t("categories.deleteSimple", { name: c });
-    const ok = await confirm({
+    const reason = await confirmWithReason({
       title: t("common.delete"),
       description: desc,
-      destructive: true,
       confirmText: t("common.delete"),
     });
-    if (!ok) return;
-    deleteCategory(c);
+    if (!reason) return;
+    deleteCategory(c, reason);
     toast.success(t("toast.deleted"));
   };
 

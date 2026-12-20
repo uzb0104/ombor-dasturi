@@ -119,12 +119,52 @@ export function TelegramAlertsCard({ config, setConfig }: TelegramAlertsCardProp
           <div>
             <p className="text-xs font-semibold">Tovar bazadan o&apos;chirilganda</p>
             <p className="text-[11px] text-muted-foreground">
-              Mahsulot o&apos;chirilsa xabar yuborish
+              Mahsulot o&apos;chirilsa izohi bilan xabar yuborish
             </p>
           </div>
           <Switch
             checked={config.alertOnProductDelete}
             onCheckedChange={(v) => setConfig({ ...config, alertOnProductDelete: v })}
+          />
+        </div>
+
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
+          <div>
+            <p className="text-xs font-semibold">Barcha boshqa o&apos;chirishlar (Majburiy izoh)</p>
+            <p className="text-[11px] text-muted-foreground">
+              Kirim, xarajat, mijoz, ta&apos;minotchi, smena, vozvrat va transfer o&apos;chirilsa
+            </p>
+          </div>
+          <Switch
+            checked={config.alertOnAnyDelete !== false}
+            onCheckedChange={(v) => setConfig({ ...config, alertOnAnyDelete: v })}
+          />
+        </div>
+
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
+          <div>
+            <p className="text-xs font-semibold">Qo&apos;shish va operatsiyalar (Real-vaqt)</p>
+            <p className="text-[11px] text-muted-foreground">
+              Yangi tovar, kirim, xarajat, qarz to&apos;lovi, smena va ko&apos;chirishlar darhol
+              keladi
+            </p>
+          </div>
+          <Switch
+            checked={Boolean(config.alertOnOperations)}
+            onCheckedChange={(v) => setConfig({ ...config, alertOnOperations: v })}
+          />
+        </div>
+
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
+          <div>
+            <p className="text-xs font-semibold">Har bir sotuv (Kassa cheki) darhol kelsin</p>
+            <p className="text-[11px] text-muted-foreground">
+              Yoqilsa, kassadagi har bir yangi sotuv cheki ham real-vaqtda Telegram&apos;ga boradi
+            </p>
+          </div>
+          <Switch
+            checked={Boolean(config.alertOnEverySale)}
+            onCheckedChange={(v) => setConfig({ ...config, alertOnEverySale: v })}
           />
         </div>
       </div>

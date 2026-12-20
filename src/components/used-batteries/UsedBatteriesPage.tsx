@@ -14,7 +14,7 @@ import { UsedBatteriesTable } from "./UsedBatteriesTable";
 export function UsedBatteriesPage() {
   const { usedBatteries, addUsedBattery, updateUsedBattery, deleteUsedBattery, customers } =
     useStore();
-  const { confirm, confirmNode } = useConfirm();
+  const { confirmWithReason, confirmNode } = useConfirm();
 
   const [activeTab, setActiveTab] = useState<"ALL" | "kirim" | "chiqim">("ALL");
   const [search, setSearch] = useState("");
@@ -198,14 +198,13 @@ export function UsedBatteriesPage() {
   };
 
   const handleRemove = async (id: string) => {
-    const ok = await confirm({
+    const reason = await confirmWithReason({
       title: "Yozuvni o'chirish",
-      description: "Ushbu yozuvni o'chirib tashlamoqchimisiz? Qoldiqlar qayta hisoblanadi.",
-      destructive: true,
+      description: "Ushbu yozuvni o'chirish sababini kiriting. Qoldiqlar qayta hisoblanadi.",
       confirmText: "O'chirish",
     });
-    if (ok) {
-      deleteUsedBattery(id);
+    if (reason) {
+      deleteUsedBattery(id, reason);
       toast.success("Muvaffaqiyatli o'chirildi");
     }
   };

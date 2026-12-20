@@ -40,7 +40,7 @@ export function IncomingPage({ initialRegion, initialTab }: IncomingPageProps) {
     usdRate,
   } = useStore();
 
-  const { confirm, confirmNode } = useConfirm();
+  const { confirm, confirmWithReason, confirmNode } = useConfirm();
   const sel = useSelection();
 
   // Active tab: "incoming" | "price-comparison"
@@ -137,28 +137,26 @@ export function IncomingPage({ initialRegion, initialTab }: IncomingPageProps) {
   };
 
   const removeOneIncoming = async (id: string) => {
-    const ok = await confirm({
+    const reason = await confirmWithReason({
       title: t("incoming.deleteTitle"),
       description: t("incoming.deleteDesc"),
-      destructive: true,
       confirmText: t("common.delete"),
     });
-    if (ok) {
-      deleteIncoming(id);
+    if (reason) {
+      deleteIncoming(id, reason);
       toast.success(t("toast.deleted"));
     }
   };
 
   const removeBulkIncoming = async () => {
-    const ok = await confirm({
+    const reason = await confirmWithReason({
       title: t("common.bulkDelete"),
       description: t("incoming.bulkDeleteDesc", { n: sel.count }),
-      destructive: true,
       confirmText: t("common.delete"),
     });
-    if (!ok) return;
+    if (!reason) return;
     const n = sel.count;
-    sel.selected.forEach((id) => deleteIncoming(id));
+    sel.selected.forEach((id) => deleteIncoming(id, reason));
     sel.clear();
     toast.success(t("incoming.bulkDeleted", { n }));
   };

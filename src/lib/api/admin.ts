@@ -43,9 +43,10 @@ export const usersApi = {
       method: "PUT",
       body: JSON.stringify(updates),
     }),
-  delete: (id: string) =>
+  delete: (id: string, reason?: string) =>
     request<{ success: boolean }>(`/api/users/${id}`, {
       method: "DELETE",
+      ...(reason ? { body: JSON.stringify({ reason }) } : {}),
     }),
 };
 
@@ -56,9 +57,10 @@ export const auditApi = {
       method: "POST",
       body: JSON.stringify(entry),
     }),
-  clear: () =>
+  clear: (reason?: string) =>
     request<{ success: boolean }>("/api/audit-logs", {
       method: "DELETE",
+      ...(reason ? { body: JSON.stringify({ reason }) } : {}),
     }),
 };
 

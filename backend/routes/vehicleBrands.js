@@ -16,6 +16,7 @@ import {
   storeCacheKey,
 } from "../lib/tenant.js";
 import { authenticateToken } from "../middleware/auth.js";
+import { recordDeleteAuditAndAlert, requireDeleteReason } from "../lib/storeActivity.js";
 
 const router = express.Router();
 
@@ -152,7 +153,7 @@ router.put("/:oldName", authenticateToken, async (req, res) => {
 });
 
 // DELETE VEHICLE BRAND
-router.delete("/:name", authenticateToken, async (req, res) => {
+router.delete("/:name", authenticateToken, requireDeleteReason, async (req, res) => {
   const storeId = getStoreId(req);
   const name = decodeURIComponent(req.params.name);
   try {
@@ -181,6 +182,12 @@ router.delete("/:name", authenticateToken, async (req, res) => {
       clearCached(storeCacheKey(storeId, "constants")),
     ]);
 
+    recordDeleteAuditAndAlert(req, {
+      storeId,
+      entity: "vehicle_brand",
+      entityId: name,
+      label: `Avto brend: ${name}`,
+    });
     res.json({ success: true });
   } catch (error) {
     res.status(500).json({ error: error.message });

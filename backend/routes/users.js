@@ -21,6 +21,7 @@ import { isBranchColMissing } from "../lib/branchDb.js";
 import { isDemoProtectedUser } from "../lib/demoStore.js";
 import { validate, userSchema } from "../lib/validators.js";
 import { authenticateToken, requireRole } from "../middleware/auth.js";
+import { recordDeleteAuditAndAlert, requireDeleteReason } from "../lib/storeActivity.js";
 
 const router = express.Router();
 
@@ -346,48 +347,80 @@ router.put("/:id", authenticateToken, validate(userSchema.partial()), async (req
   }
 });
 
-router.delete("/:id", authenticateToken, requireRole("Admin"), async (req, res) => {
-  const { id } = req.params;
-  const storeId = getStoreId(req);
-  const callerBranch = getUserBranch(req);
-  if (req.user.role !== "SuperAdmin" && isDemoProtectedUser(id)) {
-    return res.status(403).json({ error: "Demo akkauntni o'chirib bo'lmaydi." });
-  }
-  if (id === req.user.id) {
-    return res.status(400).json({ error: "O'zingizning hisobingizni o'chira olmaysiz" });
-  }
-  try {
-    if (isSupabaseConfigured) {
-      let query = supabaseClient.from("app_users").delete().eq("id", id).neq("role", "SuperAdmin");
-      if (req.user.role !== "SuperAdmin") {
-        query = query.eq("store_id", storeId);
-      }
-      if (callerBranch) {
-        query = query.eq("branch", callerBranch);
-      }
-      const { error } = await query;
-      if (error) throw error;
-      await clearCached(storeCacheKey(storeId, "users"));
-      res.json({ success: true });
-    } else {
-      const db = readLocalDb();
-      const target = (db.app_users || []).find((x) => x.id === id);
-      if (
-        !target ||
-        target.role === "SuperAdmin" ||
-        (req.user.role !== "SuperAdmin" && !belongsToStore(target, storeId)) ||
-        (callerBranch && (target.branch || null) !== callerBranch)
-      ) {
-        return res.status(403).json({ error: "Bu foydalanuvchini o'chirish ruxsati yo'q" });
-      }
-      db.app_users = (db.app_users || []).filter((x) => x.id !== id);
-      writeLocalDb(db);
-      await clearCached(storeCacheKey(target.storeId || storeId, "users"));
-      res.json({ success: true });
+router.delete(
+  "/:id",
+  authenticateToken,
+  requireRole("Admin"),
+  requireDeleteReason,
+  async (req, res) => {
+    const { id } = req.params;
+    const storeId = getStoreId(req);
+    const callerBranch = getUserBranch(req);
+    if (req.user.role !== "SuperAdmin" && isDemoProtectedUser(id)) {
+      return res.status(403).json({ error: "Demo akkauntni o'chirib bo'lmaydi." });
     }
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
+    if (id === req.user.id) {
+      return res.status(400).json({ error: "O'zingizning hisobingizni o'chira olmaysiz" });
+    }
+    try {
+      if (isSupabaseConfigured) {
+        const { data: targetRow } = await supabaseClient
+          .from("app_users")
+          .select("id, name, email, role, branch, store_id")
+          .eq("id", id)
+          .maybeSingle();
+        let query = supabaseClient
+          .from("app_users")
+          .delete()
+          .eq("id", id)
+          .neq("role", "SuperAdmin");
+        if (req.user.role !== "SuperAdmin") {
+          query = query.eq("store_id", storeId);
+        }
+        if (callerBranch) {
+          query = query.eq("branch", callerBranch);
+        }
+        const { error } = await query;
+        if (error) throw error;
+        await clearCached(storeCacheKey(targetRow?.store_id || storeId, "users"));
+        recordDeleteAuditAndAlert(req, {
+          storeId: targetRow?.store_id || storeId,
+          entity: "user",
+          entityId: id,
+          label: targetRow?.name
+            ? `Foydalanuvchi: ${targetRow.name} (${targetRow.role || ""})`
+            : `Foydalanuvchi (${id})`,
+          branch: targetRow?.branch || "",
+        });
+        res.json({ success: true });
+      } else {
+        const db = readLocalDb();
+        const target = (db.app_users || []).find((x) => x.id === id);
+        if (
+          !target ||
+          target.role === "SuperAdmin" ||
+          (req.user.role !== "SuperAdmin" && !belongsToStore(target, storeId)) ||
+          (callerBranch && (target.branch || null) !== callerBranch)
+        ) {
+          return res.status(403).json({ error: "Bu foydalanuvchini o'chirish ruxsati yo'q" });
+        }
+        db.app_users = (db.app_users || []).filter((x) => x.id !== id);
+        writeLocalDb(db);
+        const sid = target.storeId || storeId;
+        await clearCached(storeCacheKey(sid, "users"));
+        recordDeleteAuditAndAlert(req, {
+          storeId: sid,
+          entity: "user",
+          entityId: id,
+          label: `Foydalanuvchi: ${target.name} (${target.role || ""})`,
+          branch: target.branch || "",
+        });
+        res.json({ success: true });
+      }
+    } catch (error) {
+      res.status(500).json({ error: error.message });
+    }
+  },
+);
 
 export default router;

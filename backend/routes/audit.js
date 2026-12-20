@@ -21,6 +21,7 @@ import {
 } from "../lib/tenant.js";
 import { safeSupabaseInsertWithBranch } from "../lib/branchDb.js";
 import { authenticateToken, requireRole } from "../middleware/auth.js";
+import { recordDeleteAuditAndAlert, requireDeleteReason } from "../lib/storeActivity.js";
 
 const router = express.Router();
 
@@ -93,31 +94,49 @@ router.post("/", authenticateToken, async (req, res) => {
   }
 });
 
-router.delete("/", authenticateToken, requireRole("Admin"), async (req, res) => {
-  if (req.user.role === "SuperAdmin" && !req.headers["x-store-id"]) {
-    return res.status(400).json({ error: "Tekshirish rejimi faol emas" });
-  }
-  if (getUserBranch(req)) {
-    return res
-      .status(403)
-      .json({ error: "Audit jurnalini faqat Bosh do'kon Admini tozalay oladi" });
-  }
-  const storeId = getStoreId(req);
-  try {
-    if (isSupabaseConfigured) {
-      await supabaseClient.from("audit_logs").delete().eq("store_id", storeId);
-      await clearCached(storeCacheKey(storeId, "audit_logs"));
-      res.json({ success: true });
-    } else {
-      const db = readLocalDb();
-      db.audit_logs = (db.audit_logs || []).filter((x) => !belongsToStore(x, storeId));
-      writeLocalDb(db);
-      await clearCached(storeCacheKey(storeId, "audit_logs"));
-      res.json({ success: true });
+router.delete(
+  "/",
+  authenticateToken,
+  requireRole("Admin"),
+  requireDeleteReason,
+  async (req, res) => {
+    if (req.user.role === "SuperAdmin" && !req.headers["x-store-id"]) {
+      return res.status(400).json({ error: "Tekshirish rejimi faol emas" });
     }
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
+    if (getUserBranch(req)) {
+      return res
+        .status(403)
+        .json({ error: "Audit jurnalini faqat Bosh do'kon Admini tozalay oladi" });
+    }
+    const storeId = getStoreId(req);
+    try {
+      if (isSupabaseConfigured) {
+        await supabaseClient.from("audit_logs").delete().eq("store_id", storeId);
+        await clearCached(storeCacheKey(storeId, "audit_logs"));
+        recordDeleteAuditAndAlert(req, {
+          storeId,
+          entity: "audit_logs",
+          entityId: storeId,
+          label: "Audit jurnali tozalandi",
+        });
+        res.json({ success: true });
+      } else {
+        const db = readLocalDb();
+        db.audit_logs = (db.audit_logs || []).filter((x) => !belongsToStore(x, storeId));
+        writeLocalDb(db);
+        await clearCached(storeCacheKey(storeId, "audit_logs"));
+        recordDeleteAuditAndAlert(req, {
+          storeId,
+          entity: "audit_logs",
+          entityId: storeId,
+          label: "Audit jurnali tozalandi",
+        });
+        res.json({ success: true });
+      }
+    } catch (error) {
+      res.status(500).json({ error: error.message });
+    }
+  },
+);
 
 export default router;

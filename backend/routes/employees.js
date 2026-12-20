@@ -12,6 +12,12 @@ import { toFeEmployee, toDbEmployee } from "../lib/mappers.js";
 import { getStoreId, belongsToStore, withStoreId, storeCacheKey } from "../lib/tenant.js";
 import { validate, employeeSchema } from "../lib/validators.js";
 import { authenticateToken } from "../middleware/auth.js";
+import {
+  notifyStoreOperation,
+  recordDeleteAuditAndAlert,
+  requireDeleteReason,
+} from "../lib/storeActivity.js";
+import { escapeTgHtml } from "../lib/telegram.js";
 
 const router = express.Router();
 
@@ -64,13 +70,30 @@ router.post("/", authenticateToken, validate(employeeSchema), async (req, res) =
       if (error) throw error;
 
       await clearCached(storeCacheKey(storeId, "employees"));
-      res.json(toFeEmployee(data));
+      const feEmp = toFeEmployee(data);
+      notifyStoreOperation(storeId, req.user, {
+        icon: "👷",
+        title: "Yangi xodim qo'shildi",
+        lines: [
+          `🧑 Ism: <b>${escapeTgHtml(feEmp.name)}</b>`,
+          `💼 Lavozim: <b>${escapeTgHtml(feEmp.role)}</b>`,
+        ],
+      });
+      res.json(feEmp);
     } else {
       const db = readLocalDb();
       if (!db.employees) db.employees = [];
       db.employees.unshift(e);
       writeLocalDb(db);
       await clearCached(storeCacheKey(storeId, "employees"));
+      notifyStoreOperation(storeId, req.user, {
+        icon: "👷",
+        title: "Yangi xodim qo'shildi",
+        lines: [
+          `🧑 Ism: <b>${escapeTgHtml(e.name)}</b>`,
+          `💼 Lavozim: <b>${escapeTgHtml(e.role)}</b>`,
+        ],
+      });
       res.json(e);
     }
   } catch (error) {
@@ -110,11 +133,17 @@ router.put("/:id", authenticateToken, validate(employeeSchema.partial()), async 
   }
 });
 
-router.delete("/:id", authenticateToken, async (req, res) => {
+router.delete("/:id", authenticateToken, requireDeleteReason, async (req, res) => {
   const { id } = req.params;
   const storeId = getStoreId(req);
   try {
     if (isSupabaseConfigured) {
+      const { data: existing } = await supabaseClient
+        .from("employees")
+        .select("id, name, role")
+        .eq("id", id)
+        .eq("store_id", storeId)
+        .maybeSingle();
       const { error } = await supabaseClient
         .from("employees")
         .delete()
@@ -122,14 +151,27 @@ router.delete("/:id", authenticateToken, async (req, res) => {
         .eq("store_id", storeId);
       if (error) throw error;
       await clearCached(storeCacheKey(storeId, "employees"));
+      recordDeleteAuditAndAlert(req, {
+        storeId,
+        entity: "employee",
+        entityId: id,
+        label: existing?.name ? `Xodim: ${existing.name}` : `Xodim (${id})`,
+      });
       res.json({ success: true });
     } else {
       const db = readLocalDb();
+      const target = (db.employees || []).find((x) => x.id === id && belongsToStore(x, storeId));
       db.employees = (db.employees || []).filter(
         (x) => !(x.id === id && belongsToStore(x, storeId)),
       );
       writeLocalDb(db);
       await clearCached(storeCacheKey(storeId, "employees"));
+      recordDeleteAuditAndAlert(req, {
+        storeId,
+        entity: "employee",
+        entityId: id,
+        label: target?.name ? `Xodim: ${target.name}` : `Xodim (${id})`,
+      });
       res.json({ success: true });
     }
   } catch (error) {

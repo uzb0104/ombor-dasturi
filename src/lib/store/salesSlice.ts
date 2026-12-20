@@ -40,15 +40,15 @@ export const createSalesSlice: SliceCreator<SalesSlice> = (set, get) => {
       });
     },
 
-    deleteCustomer: (id) => {
+    deleteCustomer: (id, reason) => {
       const prev = get().customers.find((x) => x.id === id);
       set({ customers: get().customers.filter((x) => x.id !== id) });
-      syncApi(customersApi.delete(id), { onFail: resync });
+      syncApi(customersApi.delete(id, reason), { onFail: resync });
       get().logAudit({
         action: "delete",
         entity: "customer",
         entityId: id,
-        summary: `Mijoz o'chirildi: ${prev?.name}`,
+        summary: `Mijoz o'chirildi: ${prev?.name}${reason ? ` (Sabab: ${reason})` : ""}`,
       });
     },
 
@@ -75,15 +75,15 @@ export const createSalesSlice: SliceCreator<SalesSlice> = (set, get) => {
       });
     },
 
-    deleteSupplier: (id) => {
+    deleteSupplier: (id, reason) => {
       const prev = get().suppliers.find((x) => x.id === id);
       set({ suppliers: get().suppliers.filter((x) => x.id !== id) });
-      syncApi(suppliersApi.delete(id), { onFail: resync });
+      syncApi(suppliersApi.delete(id, reason), { onFail: resync });
       get().logAudit({
         action: "delete",
         entity: "supplier",
         entityId: id,
-        summary: `Yetkazib beruvchi o'chirildi: ${prev?.name}`,
+        summary: `Yetkazib beruvchi o'chirildi: ${prev?.name}${reason ? ` (Sabab: ${reason})` : ""}`,
       });
     },
 
@@ -188,7 +188,7 @@ export const createSalesSlice: SliceCreator<SalesSlice> = (set, get) => {
       });
     },
 
-    deleteSale: (id) => {
+    deleteSale: (id, reason) => {
       const s = get().sales.find((x) => x.id === id);
       if (!s) return;
       const branches = get().branches;
@@ -210,12 +210,12 @@ export const createSalesSlice: SliceCreator<SalesSlice> = (set, get) => {
         };
       });
       set({ sales: get().sales.filter((x) => x.id !== id), products, customers });
-      syncApi(salesApi.delete(id), { onFail: resync });
+      syncApi(salesApi.delete(id, reason), { onFail: resync });
       get().logAudit({
         action: "delete",
         entity: "sale",
         entityId: id,
-        summary: `Sotuv bekor qilindi: ${s.total.toLocaleString()} so'm`,
+        summary: `Sotuv bekor qilindi: ${s.total.toLocaleString()} so'm${reason ? ` (Sabab: ${reason})` : ""}`,
       });
     },
 
@@ -293,9 +293,9 @@ export const createSalesSlice: SliceCreator<SalesSlice> = (set, get) => {
       return res.ret;
     },
 
-    deleteReturn: async (id) => {
+    deleteReturn: async (id, reason) => {
       const prev = get().returns.find((r) => r.id === id);
-      const res = await returnsApi.delete(id);
+      const res = await returnsApi.delete(id, reason);
       const updatedMap = new Map((res.updatedProducts || []).map((p) => [p.id, p]));
       set({
         returns: get().returns.filter((r) => r.id !== id),
@@ -317,7 +317,7 @@ export const createSalesSlice: SliceCreator<SalesSlice> = (set, get) => {
           action: "delete",
           entity: "return",
           entityId: id,
-          summary: `Vozvrat bekor qilindi/o'chirildi: ${prev.id} (${prev.saleId})`,
+          summary: `Vozvrat bekor qilindi/o'chirildi: ${prev.id} (${prev.saleId})${reason ? ` (Sabab: ${reason})` : ""}`,
         });
       }
     },

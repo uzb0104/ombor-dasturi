@@ -25,7 +25,7 @@ export function ExpensesPage() {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [form, setForm] = useState<ExpenseFormData>(emptyForm());
-  const { confirm, confirmNode } = useConfirm();
+  const { confirmWithReason, confirmNode } = useConfirm();
   const sel = useSelection();
 
   // Search and Filters
@@ -104,30 +104,28 @@ export function ExpensesPage() {
   };
 
   const removeOne = async (id: string) => {
-    const ok = await confirm({
+    const reason = await confirmWithReason({
       title: t("expenses.deleteTitle"),
       description: t("expenses.deleteDesc"),
-      destructive: true,
       confirmText: t("common.delete"),
     });
-    if (!ok) return;
+    if (!reason) return;
     const snap = expenses.find((e) => e.id === id);
-    deleteExpense(id);
+    deleteExpense(id, reason);
     toast.success(t("toast.deleted"), {
       action: snap ? { label: t("common.undo"), onClick: () => addExpense(snap) } : undefined,
     });
   };
 
   const removeBulk = async () => {
-    const ok = await confirm({
+    const reason = await confirmWithReason({
       title: t("common.bulkDelete"),
       description: t("expenses.bulkDeleteDesc", { n: sel.count }),
-      destructive: true,
       confirmText: t("common.delete"),
     });
-    if (!ok) return;
+    if (!reason) return;
     const snaps = expenses.filter((e) => sel.has(e.id));
-    snaps.forEach((e) => deleteExpense(e.id));
+    snaps.forEach((e) => deleteExpense(e.id, reason));
     sel.clear();
     toast.success(t("toast.deletedMany", { n: snaps.length }), {
       description: snaps

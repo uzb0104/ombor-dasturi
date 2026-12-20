@@ -22,6 +22,12 @@ import {
 import { safeSupabaseInsertWithBranch, isBranchColMissing } from "../lib/branchDb.js";
 import { validate, customerSchema } from "../lib/validators.js";
 import { authenticateToken } from "../middleware/auth.js";
+import {
+  notifyStoreOperation,
+  recordDeleteAuditAndAlert,
+  requireDeleteReason,
+} from "../lib/storeActivity.js";
+import { escapeTgHtml } from "../lib/telegram.js";
 
 const router = express.Router();
 
@@ -73,13 +79,32 @@ router.post("/", authenticateToken, validate(customerSchema), async (req, res) =
       const data = await safeSupabaseInsertWithBranch("customers", dbObj);
 
       await clearCached(storeCacheKey(storeId, "customers"));
-      res.json(toFeCustomer(data));
+      const feCust = toFeCustomer(data);
+      notifyStoreOperation(storeId, req.user, {
+        icon: "👤",
+        title: "Yangi mijoz qo'shildi",
+        branch: feCust.branch || branch,
+        lines: [
+          `🧑 Ism: <b>${escapeTgHtml(feCust.name)}</b>`,
+          feCust.phone ? `📞 Tel: ${escapeTgHtml(feCust.phone)}` : "",
+        ],
+      });
+      res.json(feCust);
     } else {
       const db = readLocalDb();
       if (!db.customers) db.customers = [];
       db.customers.unshift(c);
       writeLocalDb(db);
       await clearCached(storeCacheKey(storeId, "customers"));
+      notifyStoreOperation(storeId, req.user, {
+        icon: "👤",
+        title: "Yangi mijoz qo'shildi",
+        branch: c.branch || branch,
+        lines: [
+          `🧑 Ism: <b>${escapeTgHtml(c.name)}</b>`,
+          c.phone ? `📞 Tel: ${escapeTgHtml(c.phone)}` : "",
+        ],
+      });
       res.json(c);
     }
   } catch (error) {
@@ -148,22 +173,20 @@ router.put("/:id", authenticateToken, validate(customerSchema.partial()), async 
   }
 });
 
-router.delete("/:id", authenticateToken, async (req, res) => {
+router.delete("/:id", authenticateToken, requireDeleteReason, async (req, res) => {
   const { id } = req.params;
   const storeId = getStoreId(req);
   const callerBranch = getUserBranch(req);
   try {
     if (isSupabaseConfigured) {
-      if (callerBranch) {
-        const { data: existing } = await supabaseClient
-          .from("customers")
-          .select("id, branch")
-          .eq("id", id)
-          .eq("store_id", storeId)
-          .maybeSingle();
-        if (existing && (existing.branch || "Asosiy ombor") !== callerBranch) {
-          return res.status(403).json({ error: "Boshqa filial mijozini o'chirish ruxsati yo'q" });
-        }
+      const { data: existing } = await supabaseClient
+        .from("customers")
+        .select("id, name, debt, branch")
+        .eq("id", id)
+        .eq("store_id", storeId)
+        .maybeSingle();
+      if (callerBranch && existing && (existing.branch || "Asosiy ombor") !== callerBranch) {
+        return res.status(403).json({ error: "Boshqa filial mijozini o'chirish ruxsati yo'q" });
       }
       const { error } = await supabaseClient
         .from("customers")
@@ -172,6 +195,14 @@ router.delete("/:id", authenticateToken, async (req, res) => {
         .eq("store_id", storeId);
       if (error) throw error;
       await clearCached(storeCacheKey(storeId, "customers"));
+      recordDeleteAuditAndAlert(req, {
+        storeId,
+        entity: "customer",
+        entityId: id,
+        label: existing?.name ? `Mijoz: ${existing.name}` : `Mijoz (${id})`,
+        amount: existing?.debt,
+        branch: existing?.branch || "",
+      });
       res.json({ success: true });
     } else {
       const db = readLocalDb();
@@ -184,6 +215,14 @@ router.delete("/:id", authenticateToken, async (req, res) => {
       );
       writeLocalDb(db);
       await clearCached(storeCacheKey(storeId, "customers"));
+      recordDeleteAuditAndAlert(req, {
+        storeId,
+        entity: "customer",
+        entityId: id,
+        label: target?.name ? `Mijoz: ${target.name}` : `Mijoz (${id})`,
+        amount: target?.debt,
+        branch: target?.branch || "",
+      });
       res.json({ success: true });
     }
   } catch (error) {

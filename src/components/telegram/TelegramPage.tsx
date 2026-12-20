@@ -25,6 +25,9 @@ const EMPTY_CONFIG: TelegramConfig = {
   alertOnBigDiscount: true,
   bigDiscountPercent: 15,
   alertOnProductDelete: true,
+  alertOnAnyDelete: true,
+  alertOnOperations: false,
+  alertOnEverySale: false,
   lastDailyReportDate: "",
 };
 
@@ -168,6 +171,9 @@ export function TelegramPage() {
         alertOnBigDiscount: config.alertOnBigDiscount,
         bigDiscountPercent: Math.max(1, Math.min(100, Number(config.bigDiscountPercent) || 15)),
         alertOnProductDelete: config.alertOnProductDelete,
+        alertOnAnyDelete: config.alertOnAnyDelete ?? true,
+        alertOnOperations: config.alertOnOperations ?? false,
+        alertOnEverySale: config.alertOnEverySale ?? false,
       });
       setConfig(res.config);
       toast.success("Telegram sozlamalari saqlandi");

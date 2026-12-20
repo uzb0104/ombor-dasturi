@@ -11,6 +11,7 @@ import {
   getPlatformBotInfo,
   getRawTelegramConfig,
   handleIncomingTelegramUpdate,
+  isActivityColsMissing,
   isTelegramTableMissing,
   runDailyTelegramCron,
   sendTelegramMessage,
@@ -147,15 +148,30 @@ router.put(
         alert_on_big_discount: req.body.alertOnBigDiscount ?? current.alertOnBigDiscount,
         big_discount_percent: req.body.bigDiscountPercent ?? current.bigDiscountPercent,
         alert_on_product_delete: req.body.alertOnProductDelete ?? current.alertOnProductDelete,
+        alert_on_any_delete: req.body.alertOnAnyDelete ?? current.alertOnAnyDelete,
+        alert_on_operations: req.body.alertOnOperations ?? current.alertOnOperations,
+        alert_on_every_sale: req.body.alertOnEverySale ?? current.alertOnEverySale,
         updated_at: new Date().toISOString(),
       };
 
       if (isSupabaseConfigured) {
-        const { data, error } = await supabaseClient
+        let { data, error } = await supabaseClient
           .from("telegram_configs")
           .upsert([nextPayload], { onConflict: "store_id" })
           .select()
           .single();
+        if (error && isActivityColsMissing(error)) {
+          delete nextPayload.alert_on_any_delete;
+          delete nextPayload.alert_on_operations;
+          delete nextPayload.alert_on_every_sale;
+          const retry = await supabaseClient
+            .from("telegram_configs")
+            .upsert([nextPayload], { onConflict: "store_id" })
+            .select()
+            .single();
+          data = retry.data;
+          error = retry.error;
+        }
         if (error) {
           if (isTelegramTableMissing(error)) {
             return res.status(400).json({
@@ -181,6 +197,9 @@ router.put(
           alertOnBigDiscount: nextPayload.alert_on_big_discount,
           bigDiscountPercent: nextPayload.big_discount_percent,
           alertOnProductDelete: nextPayload.alert_on_product_delete,
+          alertOnAnyDelete: nextPayload.alert_on_any_delete,
+          alertOnOperations: nextPayload.alert_on_operations,
+          alertOnEverySale: nextPayload.alert_on_every_sale,
         };
         db.telegram_configs[storeId] = saved;
         writeLocalDb(db);

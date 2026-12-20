@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Card } from "@/components/ui/card";
 
 import { PageHeader, PaginationBar } from "@/components/ui-kit";
-import { usePagination } from "@/lib/ui-hooks";
+import { useConfirm, usePagination } from "@/lib/ui-hooks";
 
 import { useStore } from "@/lib/store";
 
@@ -58,6 +58,7 @@ function AuditPage() {
   const t = useT();
 
   const { auditLog, clearAudit, user, appUsers } = useStore();
+  const { confirmWithReason, confirmNode } = useConfirm();
 
   const [q, setQ] = useState("");
 
@@ -104,15 +105,21 @@ function AuditPage() {
 
   return (
     <div className="space-y-5">
+      {confirmNode}
       <PageHeader
         title={t("audit.title")}
         subtitle={t("audit.subtitle", { n: auditLog.length })}
         actions={
           <Button
             variant="outline"
-            onClick={() => {
-              if (confirm(t("audit.clearConfirm"))) {
-                clearAudit();
+            onClick={async () => {
+              const reason = await confirmWithReason({
+                title: t("audit.clear"),
+                description: t("audit.clearConfirm"),
+                confirmText: t("audit.clear"),
+              });
+              if (reason) {
+                clearAudit(reason);
                 toast.success(t("toast.cleared"));
               }
             }}

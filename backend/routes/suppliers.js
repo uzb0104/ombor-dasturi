@@ -12,6 +12,12 @@ import { toDbSupplier, toFeSupplier } from "../lib/mappers.js";
 import { getStoreId, belongsToStore, withStoreId, storeCacheKey } from "../lib/tenant.js";
 import { validate, supplierSchema } from "../lib/validators.js";
 import { authenticateToken } from "../middleware/auth.js";
+import {
+  notifyStoreOperation,
+  recordDeleteAuditAndAlert,
+  requireDeleteReason,
+} from "../lib/storeActivity.js";
+import { escapeTgHtml } from "../lib/telegram.js";
 
 const router = express.Router();
 
@@ -63,13 +69,24 @@ router.post("/", authenticateToken, validate(supplierSchema), async (req, res) =
       if (error) throw error;
 
       await clearCached(storeCacheKey(storeId, "suppliers"));
-      res.json(toFeSupplier(data));
+      const feSup = toFeSupplier(data);
+      notifyStoreOperation(storeId, req.user, {
+        icon: "🚚",
+        title: "Yangi ta'minotchi qo'shildi",
+        lines: [`🏢 Nomi: <b>${escapeTgHtml(feSup.name)}</b>`],
+      });
+      res.json(feSup);
     } else {
       const db = readLocalDb();
       if (!db.suppliers) db.suppliers = [];
       db.suppliers.unshift(s);
       writeLocalDb(db);
       await clearCached(storeCacheKey(storeId, "suppliers"));
+      notifyStoreOperation(storeId, req.user, {
+        icon: "🚚",
+        title: "Yangi ta'minotchi qo'shildi",
+        lines: [`🏢 Nomi: <b>${escapeTgHtml(s.name)}</b>`],
+      });
       res.json(s);
     }
   } catch (error) {
@@ -108,11 +125,17 @@ router.put("/:id", authenticateToken, validate(supplierSchema.partial()), async 
   }
 });
 
-router.delete("/:id", authenticateToken, async (req, res) => {
+router.delete("/:id", authenticateToken, requireDeleteReason, async (req, res) => {
   const { id } = req.params;
   const storeId = getStoreId(req);
   try {
     if (isSupabaseConfigured) {
+      const { data: existing } = await supabaseClient
+        .from("suppliers")
+        .select("id, name, debt")
+        .eq("id", id)
+        .eq("store_id", storeId)
+        .maybeSingle();
       const { error } = await supabaseClient
         .from("suppliers")
         .delete()
@@ -120,14 +143,29 @@ router.delete("/:id", authenticateToken, async (req, res) => {
         .eq("store_id", storeId);
       if (error) throw error;
       await clearCached(storeCacheKey(storeId, "suppliers"));
+      recordDeleteAuditAndAlert(req, {
+        storeId,
+        entity: "supplier",
+        entityId: id,
+        label: existing?.name ? `Ta'minotchi: ${existing.name}` : `Ta'minotchi (${id})`,
+        amount: existing?.debt,
+      });
       res.json({ success: true });
     } else {
       const db = readLocalDb();
+      const target = (db.suppliers || []).find((x) => x.id === id && belongsToStore(x, storeId));
       db.suppliers = (db.suppliers || []).filter(
         (x) => !(x.id === id && belongsToStore(x, storeId)),
       );
       writeLocalDb(db);
       await clearCached(storeCacheKey(storeId, "suppliers"));
+      recordDeleteAuditAndAlert(req, {
+        storeId,
+        entity: "supplier",
+        entityId: id,
+        label: target?.name ? `Ta'minotchi: ${target.name}` : `Ta'minotchi (${id})`,
+        amount: target?.debt,
+      });
       res.json({ success: true });
     }
   } catch (error) {

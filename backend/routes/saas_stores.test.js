@@ -750,10 +750,16 @@ describe("SaaS multi-tenant isolation & SuperAdmin management", () => {
       expect(dailyRes.status).toBe(200);
       expect(dailyRes.body.preview).toContain("Farhod Avto");
 
-      // Delete sale triggers sale_delete alert cleanly
-      const delSaleRes = await request(app)
+      // Delete sale requires mandatory reason, then triggers sale_delete alert with reason
+      const delNoReasonRes = await request(app)
         .delete(`/api/sales/${saleId}`)
         .set("Authorization", `Bearer ${token2}`);
+      expect(delNoReasonRes.status).toBe(400);
+
+      const delSaleRes = await request(app)
+        .delete(`/api/sales/${saleId}`)
+        .set("Authorization", `Bearer ${token2}`)
+        .send({ reason: "Chek xato urilgan" });
       expect(delSaleRes.status).toBe(200);
 
       // Give fire-and-forget notification microtask a tick
@@ -763,7 +769,11 @@ describe("SaaS multi-tenant isolation & SuperAdmin management", () => {
         .set("Authorization", `Bearer ${token2}`);
       expect(tgCfgRes.status).toBe(200);
       expect(tgCfgRes.body.logs.some((l) => l.type === "daily")).toBe(true);
-      expect(tgCfgRes.body.logs.some((l) => l.type === "sale_delete")).toBe(true);
+      expect(
+        tgCfgRes.body.logs.some(
+          (l) => l.type === "sale_delete" && l.message.includes("Chek xato urilgan"),
+        ),
+      ).toBe(true);
 
       // 19. Shared single platform Telegram bot + 1-click deep-link connect + strict chat isolation
       const sentBodies = [];

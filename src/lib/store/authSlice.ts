@@ -371,15 +371,15 @@ export const createAuthSlice: SliceCreator<AuthSlice> = (set, get) => {
       });
     },
 
-    deleteAppUser: (id) => {
+    deleteAppUser: (id, reason) => {
       const prev = get().appUsers.find((x) => x.id === id);
       set({ appUsers: get().appUsers.filter((x) => x.id !== id) });
-      syncApi(usersApi.delete(id), { onFail: resync });
+      syncApi(usersApi.delete(id, reason), { onFail: resync });
       get().logAudit({
         action: "delete",
         entity: "user",
         entityId: id,
-        summary: `Foydalanuvchi o'chirildi: ${prev?.name}`,
+        summary: `Foydalanuvchi o'chirildi: ${prev?.name}${reason ? ` (Sabab: ${reason})` : ""}`,
       });
     },
 

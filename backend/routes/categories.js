@@ -17,6 +17,7 @@ import {
   storeCacheKey,
 } from "../lib/tenant.js";
 import { authenticateToken } from "../middleware/auth.js";
+import { recordDeleteAuditAndAlert, requireDeleteReason } from "../lib/storeActivity.js";
 
 const router = express.Router();
 
@@ -150,7 +151,7 @@ router.put("/:oldName", authenticateToken, async (req, res) => {
 });
 
 // DELETE CATEGORY
-router.delete("/:name", authenticateToken, async (req, res) => {
+router.delete("/:name", authenticateToken, requireDeleteReason, async (req, res) => {
   const storeId = getStoreId(req);
   const name = decodeURIComponent(req.params.name);
   try {
@@ -167,6 +168,12 @@ router.delete("/:name", authenticateToken, async (req, res) => {
         clearCached(storeCacheKey(storeId, "constants")),
       ]);
 
+      recordDeleteAuditAndAlert(req, {
+        storeId,
+        entity: "category",
+        entityId: name,
+        label: `Kategoriya: ${name}`,
+      });
       res.json({ success: true });
     } else {
       const db = readLocalDb();
@@ -182,6 +189,12 @@ router.delete("/:name", authenticateToken, async (req, res) => {
         clearCached(storeCacheKey(storeId, "categories")),
         clearCached(storeCacheKey(storeId, "constants")),
       ]);
+      recordDeleteAuditAndAlert(req, {
+        storeId,
+        entity: "category",
+        entityId: name,
+        label: `Kategoriya: ${name}`,
+      });
       res.json({ success: true });
     }
   } catch (error) {

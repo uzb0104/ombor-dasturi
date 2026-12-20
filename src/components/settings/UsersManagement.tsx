@@ -53,7 +53,7 @@ interface UsersManagementProps {
   appUsers: AppUser[];
   add: (u: Omit<AppUser, "id">) => void;
   update: (id: string, u: Partial<AppUser>) => void;
-  remove: (id: string) => void;
+  remove: (id: string, reason?: string) => void;
 }
 
 export function UsersManagement({ appUsers, add, update, remove }: UsersManagementProps) {
@@ -69,17 +69,16 @@ export function UsersManagement({ appUsers, add, update, remove }: UsersManageme
   const [editing, setEditing] = useState<string | null>(null);
   const [form, setForm] = useState<UserForm>(emptyUser());
   const [showUserPass, setShowUserPass] = useState(false);
-  const { confirm, confirmNode } = useConfirm();
+  const { confirmWithReason, confirmNode } = useConfirm();
 
   const removeUser = async (u: AppUser) => {
-    const ok = await confirm({
+    const reason = await confirmWithReason({
       title: t("settings.deleteUser"),
       description: t("common.deleteQuestion", { name: u.name }),
-      destructive: true,
       confirmText: t("common.delete"),
     });
-    if (ok) {
-      remove(u.id);
+    if (reason) {
+      remove(u.id, reason);
       toast.success(t("toast.deleted"));
     }
   };

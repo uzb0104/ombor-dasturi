@@ -42,7 +42,7 @@ import { CreateStockCheckDialog, StockCheckDetailsDialog } from "./StockCheckDia
 
 export function StockChecksPage() {
   const { products, branches, loadFromBackend } = useStore();
-  const { confirm, confirmNode } = useConfirm();
+  const { confirmWithReason, confirmNode } = useConfirm();
 
   const [checks, setChecks] = useState<StockCheck[]>([]);
   const [tableMissing, setTableMissing] = useState(false);
@@ -137,16 +137,15 @@ export function StockChecksPage() {
   };
 
   const handleDelete = async (c: StockCheck) => {
-    const ok = await confirm({
+    const reason = await confirmWithReason({
       title: "Reviziya hujjatini o'chirish",
       description: `${formatDate(c.date)} sanadagi "${c.branch}" reviziya hujjati o'chirilsinmi? (Ombordagi hozirgi qoldiq o'zgarmaydi)`,
       confirmText: "O'chirish",
-      destructive: true,
     });
-    if (!ok) return;
+    if (!reason) return;
     setBusyId(c.id);
     try {
-      await stockChecksApi.delete(c.id);
+      await stockChecksApi.delete(c.id, reason);
       setChecks((prev) => prev.filter((x) => x.id !== c.id));
       toast.success("Hujjat o'chirildi");
     } catch (err) {

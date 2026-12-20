@@ -27,7 +27,7 @@ export function ReturnsPage({ initialSaleId }: ReturnsPageProps) {
     createReturn,
     deleteReturn,
   } = useStore();
-  const { confirm, confirmNode } = useConfirm();
+  const { confirmWithReason, confirmNode } = useConfirm();
 
   const [search, setSearch] = useState("");
   const [branchFilter, setBranchFilter] = useState("all");
@@ -242,15 +242,14 @@ export function ReturnsPage({ initialSaleId }: ReturnsPageProps) {
   };
 
   const handleDeleteReturn = async (ret: SaleReturn) => {
-    const ok = await confirm({
+    const reason = await confirmWithReason({
       title: "Vozvratni bekor qilish",
-      description: `"${ret.id}" qaytarish hujjati o'chiriladi, ombor qoldig'i va sotuv summasi avvalgi holatiga qaytadi. Davom etasizmi?`,
-      destructive: true,
+      description: `"${ret.id}" qaytarish hujjati o'chiriladi, ombor qoldig'i va sotuv summasi avvalgi holatiga qaytadi. Sababini kiriting:`,
       confirmText: "O'chirish",
     });
-    if (!ok) return;
+    if (!reason) return;
     try {
-      await deleteReturn(ret.id);
+      await deleteReturn(ret.id, reason);
       toast.success("Vozvrat hujjati o'chirildi");
       if (viewingReturn?.id === ret.id) setViewingReturn(null);
     } catch (err) {

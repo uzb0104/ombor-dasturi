@@ -11,6 +11,13 @@ import {
 import { getStoreId, belongsToStore, withStoreId, storeCacheKey } from "../lib/tenant.js";
 import { validate, usedBatterySchema } from "../lib/validators.js";
 import { authenticateToken } from "../middleware/auth.js";
+import {
+  formatSomPlain,
+  notifyStoreOperation,
+  recordDeleteAuditAndAlert,
+  requireDeleteReason,
+} from "../lib/storeActivity.js";
+import { escapeTgHtml } from "../lib/telegram.js";
 
 const router = express.Router();
 
@@ -131,13 +138,30 @@ router.post("/", authenticateToken, validate(usedBatterySchema), async (req, res
 
       if (error) throw error;
       await clearCached(storeCacheKey(storeId, "used_batteries"));
-      res.json(toCamelCase(data));
+      const feBat = toCamelCase(data);
+      notifyStoreOperation(storeId, req.user, {
+        icon: "🔋",
+        title: "Eski akkumulyator qabul qilindi",
+        lines: [
+          `⚡ Turi: <b>${escapeTgHtml(feBat.batteryType || "")}</b> (${Number(feBat.weightKg || 0)} kg)`,
+          `💰 Narx: <b>${formatSomPlain(feBat.price || 0)}</b>`,
+        ],
+      });
+      res.json(feBat);
     } else {
       const db = readLocalDb();
       if (!db.used_batteries) db.used_batteries = [];
       db.used_batteries.unshift(body);
       writeLocalDb(db);
       await clearCached(storeCacheKey(storeId, "used_batteries"));
+      notifyStoreOperation(storeId, req.user, {
+        icon: "🔋",
+        title: "Eski akkumulyator qabul qilindi",
+        lines: [
+          `⚡ Turi: <b>${escapeTgHtml(body.batteryType || "")}</b> (${Number(body.weightKg || 0)} kg)`,
+          `💰 Narx: <b>${formatSomPlain(body.price || 0)}</b>`,
+        ],
+      });
       res.json(body);
     }
   } catch (error) {
@@ -180,11 +204,17 @@ router.put("/:id", authenticateToken, validate(usedBatterySchema.partial()), asy
 });
 
 // DELETE used battery entry
-router.delete("/:id", authenticateToken, async (req, res) => {
+router.delete("/:id", authenticateToken, requireDeleteReason, async (req, res) => {
   const { id } = req.params;
   const storeId = getStoreId(req);
   try {
     if (isSupabaseConfigured) {
+      const { data: existing } = await supabaseClient
+        .from("used_batteries")
+        .select("id, battery_type, customer_name, price")
+        .eq("id", id)
+        .eq("store_id", storeId)
+        .maybeSingle();
       const { error } = await supabaseClient
         .from("used_batteries")
         .delete()
@@ -192,15 +222,34 @@ router.delete("/:id", authenticateToken, async (req, res) => {
         .eq("store_id", storeId);
       if (error) throw error;
       await clearCached(storeCacheKey(storeId, "used_batteries"));
+      recordDeleteAuditAndAlert(req, {
+        storeId,
+        entity: "used_battery",
+        entityId: id,
+        label: existing?.battery_type
+          ? `Eski akkumulyator: ${existing.battery_type}`
+          : `Eski akkumulyator (${id})`,
+        amount: existing?.price,
+      });
       res.json({ success: true });
     } else {
       const db = readLocalDb();
       if (!db.used_batteries) db.used_batteries = [];
+      const target = db.used_batteries.find((x) => x.id === id && belongsToStore(x, storeId));
       db.used_batteries = db.used_batteries.filter(
         (x) => !(x.id === id && belongsToStore(x, storeId)),
       );
       writeLocalDb(db);
       await clearCached(storeCacheKey(storeId, "used_batteries"));
+      recordDeleteAuditAndAlert(req, {
+        storeId,
+        entity: "used_battery",
+        entityId: id,
+        label: target?.batteryType
+          ? `Eski akkumulyator: ${target.batteryType}`
+          : `Eski akkumulyator (${id})`,
+        amount: target?.price,
+      });
       res.json({ success: true });
     }
   } catch (error) {

@@ -51,7 +51,7 @@ function IncomingCategoriesPage() {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [name, setName] = useState("");
-  const { confirm, confirmNode } = useConfirm();
+  const { confirmWithReason, confirmNode } = useConfirm();
 
   const sortedCategories = useMemo(
     () => [...incomingCategories].sort((a, b) => a.localeCompare(b, "uz", { sensitivity: "base" })),
@@ -110,7 +110,7 @@ function IncomingCategoriesPage() {
 
   const remove = async (c: string) => {
     const usageCount = regionStats[c]?.count || 0;
-    const ok = await confirm({
+    const reason = await confirmWithReason({
       title: isRu ? "Удаление категории" : "Kategoriyani o'chirish",
       description:
         usageCount > 0
@@ -120,11 +120,10 @@ function IncomingCategoriesPage() {
           : isRu
             ? `Удалить категорию "${c}" из базы?`
             : `"${c}" kirim kategoriyasini bazadan o'chirishni tasdiqlaysizmi?`,
-      destructive: true,
       confirmText: t("common.delete"),
     });
-    if (!ok) return;
-    deleteIncomingCategory(c);
+    if (!reason) return;
+    deleteIncomingCategory(c, reason);
     toast.success(t("toast.deleted"));
   };
 

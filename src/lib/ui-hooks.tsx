@@ -1,7 +1,6 @@
 import { useState, useMemo, useCallback, useRef } from "react";
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -9,6 +8,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useT } from "@/lib/i18n";
 
 type ConfirmOpts = {
@@ -17,23 +19,46 @@ type ConfirmOpts = {
   confirmText?: string;
   cancelText?: string;
   destructive?: boolean;
+  requireReason?: boolean;
+  reasonLabel?: string;
+  reasonPlaceholder?: string;
 };
 
 export function useConfirm() {
   const t = useT();
   const [state, setState] = useState<(ConfirmOpts & { open: boolean }) | null>(null);
-  const resolver = useRef<((v: boolean) => void) | null>(null);
+  const [reason, setReason] = useState("");
+  const boolResolver = useRef<((v: boolean) => void) | null>(null);
+  const reasonResolver = useRef<((v: string | null) => void) | null>(null);
 
   const confirm = useCallback((opts: ConfirmOpts = {}) => {
-    setState({ ...opts, open: true });
+    setReason("");
+    setState({ ...opts, requireReason: false, open: true });
     return new Promise<boolean>((res) => {
-      resolver.current = res;
+      boolResolver.current = res;
+      reasonResolver.current = null;
     });
   }, []);
 
-  const close = (v: boolean) => {
-    resolver.current?.(v);
-    resolver.current = null;
+  const confirmWithReason = useCallback((opts: ConfirmOpts = {}) => {
+    setReason("");
+    setState({ ...opts, destructive: opts.destructive ?? true, requireReason: true, open: true });
+    return new Promise<string | null>((res) => {
+      reasonResolver.current = res;
+      boolResolver.current = null;
+    });
+  }, []);
+
+  const trimmedReason = reason.trim();
+  const reasonTooShort = Boolean(state?.requireReason && trimmedReason.length < 3);
+
+  const close = (confirmed: boolean) => {
+    if (confirmed && reasonTooShort) return;
+    const finalReason = confirmed ? trimmedReason : null;
+    boolResolver.current?.(confirmed);
+    reasonResolver.current?.(finalReason);
+    boolResolver.current = null;
+    reasonResolver.current = null;
     setState((s) => (s ? { ...s, open: false } : s));
   };
 
@@ -51,26 +76,51 @@ export function useConfirm() {
             <AlertDialogDescription>{state.description}</AlertDialogDescription>
           )}
         </AlertDialogHeader>
+        {state?.requireReason && (
+          <div className="space-y-1.5 py-1">
+            <Label htmlFor="confirm-delete-reason" className="text-xs font-medium">
+              {state.reasonLabel || "O'chirish sababi / izoh (majburiy)"}
+            </Label>
+            <Input
+              id="confirm-delete-reason"
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !reasonTooShort) {
+                  e.preventDefault();
+                  close(true);
+                }
+              }}
+              placeholder={
+                state.reasonPlaceholder || "Masalan: Xato kiritilgan / Mijoz bekor qildi..."
+              }
+              autoFocus
+            />
+            {trimmedReason.length > 0 && trimmedReason.length < 3 && (
+              <p className="text-[11px] text-amber-600 dark:text-amber-400">
+                Kamida 3 ta belgi kiriting
+              </p>
+            )}
+          </div>
+        )}
         <AlertDialogFooter>
           <AlertDialogCancel onClick={() => close(false)}>
             {state?.cancelText || t("common.cancel")}
           </AlertDialogCancel>
-          <AlertDialogAction
+          <Button
+            type="button"
+            variant={state?.destructive ? "destructive" : "default"}
+            disabled={reasonTooShort}
             onClick={() => close(true)}
-            className={
-              state?.destructive
-                ? "bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                : ""
-            }
           >
             {state?.confirmText || t("common.confirm")}
-          </AlertDialogAction>
+          </Button>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
   );
 
-  return { confirm, confirmNode: node };
+  return { confirm, confirmWithReason, confirmNode: node };
 }
 
 export function usePagination<T>(items: T[], pageSize = 50) {

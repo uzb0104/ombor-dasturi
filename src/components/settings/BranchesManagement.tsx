@@ -12,7 +12,7 @@ interface BranchesManagementProps {
   branches: string[];
   add: (b: string) => void;
   update: (oldName: string, newName: string) => void;
-  remove: (b: string) => void;
+  remove: (b: string, reason?: string) => void;
 }
 
 export function BranchesManagement({ branches, add, update, remove }: BranchesManagementProps) {
@@ -22,7 +22,7 @@ export function BranchesManagement({ branches, add, update, remove }: BranchesMa
   const [newBranch, setNewBranch] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
   const [editValue, setEditValue] = useState("");
-  const { confirm, confirmNode } = useConfirm();
+  const { confirmWithReason, confirmNode } = useConfirm();
 
   const addBranchFn = () => {
     const n = newBranch.trim();
@@ -56,14 +56,13 @@ export function BranchesManagement({ branches, add, update, remove }: BranchesMa
       toast.error(t("settings.branchMin"));
       return;
     }
-    const ok = await confirm({
+    const reason = await confirmWithReason({
       title: t("settings.deleteBranch"),
       description: t("settings.branchDelete", { name: b }),
-      destructive: true,
       confirmText: t("common.delete"),
     });
-    if (!ok) return;
-    remove(b);
+    if (!reason) return;
+    remove(b, reason);
     toast.success(t("toast.deleted"));
   };
 

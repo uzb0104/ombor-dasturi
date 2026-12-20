@@ -23,6 +23,13 @@ import { applyBranchStockDelta, isBranchColMissing } from "../lib/branchDb.js";
 import { validate, incomingSchema } from "../lib/validators.js";
 import { authenticateToken, requirePermission } from "../middleware/auth.js";
 import {
+  formatSomPlain,
+  notifyStoreOperation,
+  recordDeleteAuditAndAlert,
+  requireDeleteReason,
+} from "../lib/storeActivity.js";
+import { escapeTgHtml } from "../lib/telegram.js";
+import {
   applyIncomingBatch,
   clearIncomingCaches,
   syncAppliedIncomingEdit,
@@ -139,6 +146,16 @@ router.post(
         await clearIncomingCaches(storeId);
         const feItem = toFeIncoming(savedData);
         if (i.status) feItem.status = i.status;
+        notifyStoreOperation(storeId, req.user, {
+          icon: "📥",
+          title: "Yangi kirim kiritildi",
+          branch: feItem.branch || branch,
+          lines: [
+            `🔢 Miqdor: <b>${Number(feItem.qty || 0)} dona</b>`,
+            `💰 Summa: <b>${formatSomPlain(Number(feItem.qty || 0) * Number(feItem.buyPrice || 0))}</b>`,
+            feItem.invoice ? `🧾 Nakladnoy: <code>${escapeTgHtml(feItem.invoice)}</code>` : "",
+          ],
+        });
         return res.json(feItem);
       }
 
@@ -156,6 +173,16 @@ router.post(
       db.incoming.unshift(i);
       writeLocalDb(db);
       await clearIncomingCaches(storeId);
+      notifyStoreOperation(storeId, req.user, {
+        icon: "📥",
+        title: "Yangi kirim kiritildi",
+        branch: i.branch || branch,
+        lines: [
+          `🔢 Miqdor: <b>${Number(i.qty || 0)} dona</b>`,
+          `💰 Summa: <b>${formatSomPlain(Number(i.qty || 0) * Number(i.buyPrice || 0))}</b>`,
+          i.invoice ? `🧾 Nakladnoy: <code>${escapeTgHtml(i.invoice)}</code>` : "",
+        ],
+      });
       return res.json(i);
     } catch (error) {
       res.status(500).json({ error: error.message });
@@ -173,6 +200,12 @@ router.post("/apply-batch", authenticateToken, requirePermission("/incoming"), a
 
   try {
     const count = await applyIncomingBatch(ids, req.user, storeId, getUserBranch(req));
+    notifyStoreOperation(storeId, req.user, {
+      icon: "✅",
+      title: "Kirimlar omborga tasdiqlandi",
+      branch: getUserBranch(req) || "",
+      lines: [`📦 Tasdiqlangan kirimlar: <b>${count} ta</b>`],
+    });
     res.json({ success: true, count });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -267,65 +300,89 @@ router.put(
 );
 
 // DELETE INCOMING
-router.delete("/:id", authenticateToken, requirePermission("/incoming"), async (req, res) => {
-  const { id } = req.params;
-  const storeId = getStoreId(req);
-  const callerBranch = getUserBranch(req);
-  try {
-    if (isSupabaseConfigured) {
-      const { data: inc } = await supabaseClient
-        .from("incoming")
-        .select("*")
-        .eq("id", id)
-        .eq("store_id", storeId)
-        .maybeSingle();
+router.delete(
+  "/:id",
+  authenticateToken,
+  requirePermission("/incoming"),
+  requireDeleteReason,
+  async (req, res) => {
+    const { id } = req.params;
+    const storeId = getStoreId(req);
+    const callerBranch = getUserBranch(req);
+    try {
+      if (isSupabaseConfigured) {
+        const { data: inc } = await supabaseClient
+          .from("incoming")
+          .select("*")
+          .eq("id", id)
+          .eq("store_id", storeId)
+          .maybeSingle();
+        if (!inc) return res.status(404).json({ error: "Kirim topilmadi" });
+        if (callerBranch && (inc.branch || "Asosiy ombor") !== callerBranch) {
+          return res.status(403).json({ error: "Boshqa filial kirimini o'chirish ruxsati yo'q" });
+        }
+
+        const feInc = toFeIncoming(inc);
+        if (feInc.status !== "pending") {
+          await supabaseClient.rpc("decrement_product_qty", {
+            p_id: feInc.productId,
+            p_qty: feInc.qty,
+          });
+          await applyBranchStockDelta(
+            storeId,
+            feInc.branch || "Asosiy ombor",
+            { [feInc.productId]: -feInc.qty },
+            { alreadyAdjustedTotal: true },
+          );
+        }
+
+        await supabaseClient.from("incoming").delete().eq("id", id).eq("store_id", storeId);
+        await clearIncomingCaches(storeId);
+        recordDeleteAuditAndAlert(req, {
+          storeId,
+          entity: "incoming",
+          entityId: id,
+          label: feInc.invoice ? `Kirim (${feInc.invoice})` : `Kirim (${id})`,
+          amount: Number(feInc.qty || 0) * Number(feInc.buyPrice || 0),
+          branch: feInc.branch || "",
+          extraLines: [`🔢 Miqdor: <b>${feInc.qty} dona</b>`],
+        });
+        return res.json({ success: true });
+      }
+
+      const db = readLocalDb();
+      const inc = (db.incoming || []).find((x) => x.id === id && belongsToStore(x, storeId));
       if (!inc) return res.status(404).json({ error: "Kirim topilmadi" });
-      if (callerBranch && (inc.branch || "Asosiy ombor") !== callerBranch) {
+      if (callerBranch && !belongsToBranch(inc, callerBranch)) {
         return res.status(403).json({ error: "Boshqa filial kirimini o'chirish ruxsati yo'q" });
       }
 
-      const feInc = toFeIncoming(inc);
-      if (feInc.status !== "pending") {
-        await supabaseClient.rpc("decrement_product_qty", {
-          p_id: feInc.productId,
-          p_qty: feInc.qty,
-        });
+      if (inc.status !== "pending") {
         await applyBranchStockDelta(
           storeId,
-          feInc.branch || "Asosiy ombor",
-          { [feInc.productId]: -feInc.qty },
-          { alreadyAdjustedTotal: true },
+          inc.branch || "Asosiy ombor",
+          { [inc.productId]: -inc.qty },
+          { alreadyAdjustedTotal: false, localDb: db },
         );
       }
 
-      await supabaseClient.from("incoming").delete().eq("id", id).eq("store_id", storeId);
+      db.incoming = db.incoming.filter((x) => !(x.id === id && belongsToStore(x, storeId)));
+      writeLocalDb(db);
       await clearIncomingCaches(storeId);
-      return res.json({ success: true });
-    }
-
-    const db = readLocalDb();
-    const inc = (db.incoming || []).find((x) => x.id === id && belongsToStore(x, storeId));
-    if (!inc) return res.status(404).json({ error: "Kirim topilmadi" });
-    if (callerBranch && !belongsToBranch(inc, callerBranch)) {
-      return res.status(403).json({ error: "Boshqa filial kirimini o'chirish ruxsati yo'q" });
-    }
-
-    if (inc.status !== "pending") {
-      await applyBranchStockDelta(
+      recordDeleteAuditAndAlert(req, {
         storeId,
-        inc.branch || "Asosiy ombor",
-        { [inc.productId]: -inc.qty },
-        { alreadyAdjustedTotal: false, localDb: db },
-      );
+        entity: "incoming",
+        entityId: id,
+        label: inc.invoice ? `Kirim (${inc.invoice})` : `Kirim (${id})`,
+        amount: Number(inc.qty || 0) * Number(inc.buyPrice || 0),
+        branch: inc.branch || "",
+        extraLines: [`🔢 Miqdor: <b>${inc.qty} dona</b>`],
+      });
+      return res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: error.message });
     }
-
-    db.incoming = db.incoming.filter((x) => !(x.id === id && belongsToStore(x, storeId)));
-    writeLocalDb(db);
-    await clearIncomingCaches(storeId);
-    return res.json({ success: true });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
+  },
+);
 
 export default router;

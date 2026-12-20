@@ -486,6 +486,9 @@ export type TelegramConfig = {
   alertOnBigDiscount: boolean;
   bigDiscountPercent: number;
   alertOnProductDelete: boolean;
+  alertOnAnyDelete?: boolean;
+  alertOnOperations?: boolean;
+  alertOnEverySale?: boolean;
   lastDailyReportDate: string;
 };
 

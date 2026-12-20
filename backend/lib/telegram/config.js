@@ -16,6 +16,9 @@ export const DEFAULT_TELEGRAM_CONFIG = {
   alertOnBigDiscount: true,
   bigDiscountPercent: 15,
   alertOnProductDelete: true,
+  alertOnAnyDelete: true,
+  alertOnOperations: false,
+  alertOnEverySale: false,
   lastDailyReportDate: "",
 };
 
@@ -134,6 +137,18 @@ export function isSharedColsMissing(err) {
   );
 }
 
+export function isActivityColsMissing(err) {
+  if (!err) return false;
+  const msg = String(err.message || "");
+  return (
+    err.code === "42703" ||
+    err.code === "PGRST204" ||
+    msg.includes("alert_on_any_delete") ||
+    msg.includes("alert_on_operations") ||
+    msg.includes("alert_on_every_sale")
+  );
+}
+
 export function toFeTelegramConfig(row, { maskToken = true } = {}) {
   const rawToken = row?.bot_token ?? row?.botToken ?? "";
   return {
@@ -150,6 +165,9 @@ export function toFeTelegramConfig(row, { maskToken = true } = {}) {
     alertOnBigDiscount: (row?.alert_on_big_discount ?? row?.alertOnBigDiscount) !== false,
     bigDiscountPercent: Number(row?.big_discount_percent ?? row?.bigDiscountPercent ?? 15),
     alertOnProductDelete: (row?.alert_on_product_delete ?? row?.alertOnProductDelete) !== false,
+    alertOnAnyDelete: (row?.alert_on_any_delete ?? row?.alertOnAnyDelete) !== false,
+    alertOnOperations: Boolean(row?.alert_on_operations ?? row?.alertOnOperations),
+    alertOnEverySale: Boolean(row?.alert_on_every_sale ?? row?.alertOnEverySale),
     lastDailyReportDate: row?.last_daily_report_date ?? row?.lastDailyReportDate ?? "",
   };
 }
@@ -648,6 +666,11 @@ export async function notifyStoreAlert(storeId, alertKind, text) {
     if (alertKind === "big_discount" && !config.alertOnBigDiscount)
       return { ok: false, skipped: true };
     if (alertKind === "product_delete" && !config.alertOnProductDelete)
+      return { ok: false, skipped: true };
+    if (alertKind === "entity_delete" && !config.alertOnAnyDelete)
+      return { ok: false, skipped: true };
+    if (alertKind === "operation" && !config.alertOnOperations) return { ok: false, skipped: true };
+    if (alertKind === "sale_create" && !config.alertOnEverySale)
       return { ok: false, skipped: true };
 
     return await sendTelegramMessage(storeId, text, alertKind);

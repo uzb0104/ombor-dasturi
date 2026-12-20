@@ -37,7 +37,7 @@ import { printZReport } from "./shift-print";
 
 export function ShiftsPage() {
   const { branches, user } = useStore();
-  const { confirm, confirmNode } = useConfirm();
+  const { confirmWithReason, confirmNode } = useConfirm();
 
   const [shifts, setShifts] = useState<CashShift[]>([]);
   const [activeShift, setActiveShift] = useState<CashShift | null>(null);
@@ -109,15 +109,14 @@ export function ShiftsPage() {
   };
 
   const handleDeleteShift = async (shift: CashShift) => {
-    const ok = await confirm({
+    const reason = await confirmWithReason({
       title: "Smena yozuvini o'chirish",
       description: `${formatDateTime(shift.openedAt)} dagi smena yozuvi o'chirilsinmi?`,
       confirmText: "O'chirish",
-      destructive: true,
     });
-    if (!ok) return;
+    if (!reason) return;
     try {
-      await shiftsApi.delete(shift.id);
+      await shiftsApi.delete(shift.id, reason);
       toast.success("Smena yozuvi o'chirildi");
       await fetchShifts();
     } catch (err) {

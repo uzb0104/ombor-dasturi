@@ -42,7 +42,7 @@ export interface AuthSlice {
   loadFromBackend: () => Promise<void>;
   addAppUser: (u: Omit<AppUser, "id">) => void;
   updateAppUser: (id: string, u: Partial<AppUser>) => void;
-  deleteAppUser: (id: string) => void;
+  deleteAppUser: (id: string, reason?: string) => void;
   updateProfile: (data: { name: string; email?: string }) => void;
   changePassword: (currentPassword: string, newPassword: string) => Promise<boolean>;
 
@@ -72,27 +72,27 @@ export interface CatalogSlice {
 
   addProduct: (p: Product) => void;
   updateProduct: (id: string, p: Partial<Product>) => void;
-  deleteProduct: (id: string) => void;
+  deleteProduct: (id: string, reason?: string) => void;
 
   addCategory: (c: string) => void;
   updateCategory: (oldName: string, newName: string) => void;
-  deleteCategory: (c: string) => void;
+  deleteCategory: (c: string, reason?: string) => void;
 
   addIncomingCategory: (c: string) => void;
   updateIncomingCategory: (oldName: string, newName: string) => void;
-  deleteIncomingCategory: (c: string) => void;
+  deleteIncomingCategory: (c: string, reason?: string) => void;
 
   addVehicleBrand: (b: string) => void;
   updateVehicleBrand: (oldName: string, newName: string) => void;
-  deleteVehicleBrand: (b: string) => void;
+  deleteVehicleBrand: (b: string, reason?: string) => void;
 
   addBranch: (b: string) => void;
   updateBranch: (oldName: string, newName: string) => void;
-  deleteBranch: (b: string) => void;
+  deleteBranch: (b: string, reason?: string) => void;
 
   addUsedBattery: (b: UsedBatteryEntry) => void;
   updateUsedBattery: (id: string, b: Partial<UsedBatteryEntry>) => void;
-  deleteUsedBattery: (id: string) => void;
+  deleteUsedBattery: (id: string, reason?: string) => void;
 }
 
 export interface SalesSlice {
@@ -105,20 +105,20 @@ export interface SalesSlice {
 
   addCustomer: (c: Customer) => void;
   updateCustomer: (id: string, c: Partial<Customer>) => void;
-  deleteCustomer: (id: string) => void;
+  deleteCustomer: (id: string, reason?: string) => void;
 
   addSupplier: (s: Supplier) => void;
   updateSupplier: (id: string, s: Partial<Supplier>) => void;
-  deleteSupplier: (id: string) => void;
+  deleteSupplier: (id: string, reason?: string) => void;
 
   addSale: (s: Sale) => void;
   updateSale: (id: string, updates: Partial<Sale>) => void;
-  deleteSale: (id: string) => void;
+  deleteSale: (id: string, reason?: string) => void;
   addDebtPayment: (p: DebtPayment) => void;
 
   loadReturns: () => Promise<void>;
   createReturn: (payload: CreateReturnPayload) => Promise<SaleReturn>;
-  deleteReturn: (id: string) => Promise<void>;
+  deleteReturn: (id: string, reason?: string) => Promise<void>;
 }
 
 export interface OpsSlice {
@@ -131,25 +131,25 @@ export interface OpsSlice {
 
   addEmployee: (e: Employee) => void;
   updateEmployee: (id: string, e: Partial<Employee>) => void;
-  deleteEmployee: (id: string) => void;
+  deleteEmployee: (id: string, reason?: string) => void;
 
   addExpense: (e: Expense) => void;
   updateExpense: (id: string, e: Partial<Expense>) => void;
-  deleteExpense: (id: string) => void;
+  deleteExpense: (id: string, reason?: string) => void;
 
   addIncoming: (i: IncomingStock) => void;
   updateIncoming: (id: string, updates: Partial<IncomingStock>) => void;
-  deleteIncoming: (id: string) => void;
+  deleteIncoming: (id: string, reason?: string) => void;
   applyIncomingToProducts: (ids: string[]) => void;
 
   loadTransfers: () => Promise<void>;
   createTransfer: (payload: CreateTransferPayload) => Promise<StockTransfer>;
   confirmTransfer: (id: string) => Promise<StockTransfer>;
   cancelTransfer: (id: string) => Promise<StockTransfer>;
-  deleteTransfer: (id: string) => Promise<void>;
+  deleteTransfer: (id: string, reason?: string) => Promise<void>;
 
   logAudit: (e: Omit<AuditEntry, "id" | "ts" | "userId" | "userName">) => void;
-  clearAudit: () => void;
+  clearAudit: (reason?: string) => void;
   resetData: () => void;
 }
 

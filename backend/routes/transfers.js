@@ -3,6 +3,12 @@ import { getRequestBranch, getStoreId, getUserBranch } from "../lib/tenant.js";
 import { validate, createTransferSchema } from "../lib/validators.js";
 import { authenticateToken, requirePermission } from "../middleware/auth.js";
 import {
+  notifyStoreOperation,
+  recordDeleteAuditAndAlert,
+  requireDeleteReason,
+} from "../lib/storeActivity.js";
+import { escapeTgHtml } from "../lib/telegram.js";
+import {
   cancelTransferDoc,
   confirmTransferDoc,
   createTransferDoc,
@@ -40,6 +46,14 @@ router.post(
       }
       const result = await createTransferDoc(getStoreId(req), req.user, req.body);
       if (result.error) return res.status(result.status).json({ error: result.error });
+      notifyStoreOperation(getStoreId(req), req.user, {
+        icon: "🔄",
+        title: "Filialga ko'chirish (Transfer)",
+        lines: [
+          `📤 Qayerdan: <b>${escapeTgHtml(req.body.fromBranch)}</b> → <b>${escapeTgHtml(req.body.toBranch)}</b>`,
+          `📦 Tovarlar: <b>${req.body.items.length} xil</b> (${req.body.status || "Tasdiqlangan"})`,
+        ],
+      });
       return res.json(result.data);
     } catch (error) {
       return res.status(500).json({ error: error.message });
@@ -77,14 +91,27 @@ router.post("/:id/cancel", authenticateToken, requirePermission("/transfers"), a
   }
 });
 
-router.delete("/:id", authenticateToken, requirePermission("/transfers"), async (req, res) => {
-  try {
-    const result = await deleteTransferDoc(getStoreId(req), req.params.id, getUserBranch(req));
-    if (result.error) return res.status(result.status).json({ error: result.error });
-    return res.json(result.data);
-  } catch (error) {
-    return res.status(500).json({ error: error.message });
-  }
-});
+router.delete(
+  "/:id",
+  authenticateToken,
+  requirePermission("/transfers"),
+  requireDeleteReason,
+  async (req, res) => {
+    try {
+      const storeId = getStoreId(req);
+      const result = await deleteTransferDoc(storeId, req.params.id, getUserBranch(req));
+      if (result.error) return res.status(result.status).json({ error: result.error });
+      recordDeleteAuditAndAlert(req, {
+        storeId,
+        entity: "transfer",
+        entityId: req.params.id,
+        label: `Transfer (${req.params.id})`,
+      });
+      return res.json(result.data);
+    } catch (error) {
+      return res.status(500).json({ error: error.message });
+    }
+  },
+);
 
 export default router;

@@ -13,7 +13,7 @@ interface BrandsManagementProps {
   products: Product[];
   add: (b: string) => void;
   update: (oldName: string, newName: string) => void;
-  remove: (b: string) => void;
+  remove: (b: string, reason?: string) => void;
 }
 
 export function BrandsManagement({ brands, products, add, update, remove }: BrandsManagementProps) {
@@ -21,7 +21,7 @@ export function BrandsManagement({ brands, products, add, update, remove }: Bran
   const [newBrand, setNewBrand] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
   const [editValue, setEditValue] = useState("");
-  const { confirm, confirmNode } = useConfirm();
+  const { confirmWithReason, confirmNode } = useConfirm();
 
   const addBrand = () => {
     const n = newBrand.trim();
@@ -61,14 +61,13 @@ export function BrandsManagement({ brands, products, add, update, remove }: Bran
       count > 0
         ? t("settings.brandDeleteLinked", { name: b, n: count })
         : t("settings.brandDelete", { name: b });
-    const ok = await confirm({
+    const reason = await confirmWithReason({
       title: t("settings.deleteBrand"),
       description: desc,
-      destructive: true,
       confirmText: t("common.delete"),
     });
-    if (!ok) return;
-    remove(b);
+    if (!reason) return;
+    remove(b, reason);
     toast.success(t("toast.deleted"));
   };
 

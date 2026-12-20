@@ -8,7 +8,7 @@ interface BranchesManagementDialogProps {
   branches: string[];
   addBranch: (name: string) => void;
   updateBranch: (oldName: string, newName: string) => void;
-  deleteBranch: (name: string) => void;
+  deleteBranch: (name: string, reason?: string) => void;
 }
 
 export function BranchesManagementDialog({

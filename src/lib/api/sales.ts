@@ -27,9 +27,10 @@ export const salesApi = {
       method: "PUT",
       body: JSON.stringify(updates),
     }),
-  delete: (id: string) =>
+  delete: (id: string, reason?: string) =>
     request<{ success: boolean }>(`/api/sales/${id}`, {
       method: "DELETE",
+      ...(reason ? { body: JSON.stringify({ reason }) } : {}),
     }),
 };
 
@@ -45,7 +46,7 @@ export const returnsApi = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
-  delete: (id: string) =>
+  delete: (id: string, reason?: string) =>
     request<{
       success: boolean;
       updatedSale: Sale | null;
@@ -53,6 +54,7 @@ export const returnsApi = {
       updatedCustomer: Customer | null;
     }>(`/api/returns/${encodeURIComponent(id)}`, {
       method: "DELETE",
+      ...(reason ? { body: JSON.stringify({ reason }) } : {}),
     }),
 };
 
@@ -77,8 +79,9 @@ export const shiftsApi = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
-  delete: (id: string) =>
+  delete: (id: string, reason?: string) =>
     request<{ success: boolean }>(`/api/shifts/${encodeURIComponent(id)}`, {
       method: "DELETE",
+      ...(reason ? { body: JSON.stringify({ reason }) } : {}),
     }),
 };

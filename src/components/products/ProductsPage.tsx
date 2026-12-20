@@ -72,7 +72,7 @@ export function ProductsPage() {
     [categories],
   );
 
-  const { confirm, confirmNode } = useConfirm();
+  const { confirmWithReason, confirmNode } = useConfirm();
   const sel = useSelection();
 
   const totalBuyCost = useMemo(
@@ -176,31 +176,29 @@ export function ProductsPage() {
   };
 
   const removeOne = async (id: string, name: string) => {
-    const ok = await confirm({
+    const reason = await confirmWithReason({
       title: t("products.deleteTitle"),
       description: t("products.deleteDesc", { name }),
-      destructive: true,
       confirmText: t("common.delete"),
     });
-    if (!ok) return;
+    if (!reason) return;
     const snap = products.find((p) => p.id === id);
-    deleteProduct(id);
+    deleteProduct(id, reason);
     toast.success(`${t("toast.deleted")}: ${name}`, {
       action: snap ? { label: t("common.undo"), onClick: () => addProduct(snap) } : undefined,
     });
   };
 
   const removeBulk = async () => {
-    const ok = await confirm({
+    const reason = await confirmWithReason({
       title: t("common.bulkDelete"),
       description: t("products.bulkDeleteDesc", { n: sel.count }),
-      destructive: true,
       confirmText: t("common.delete"),
     });
-    if (!ok) return;
+    if (!reason) return;
     const snaps = products.filter((p) => sel.has(p.id));
     const names = snaps.map((p) => p.name);
-    snaps.forEach((p) => deleteProduct(p.id));
+    snaps.forEach((p) => deleteProduct(p.id, reason));
     sel.clear();
     toast.success(t("toast.deletedMany", { n: snaps.length }), {
       description: names.slice(0, 3).join(", ") + (names.length > 3 ? "..." : ""),

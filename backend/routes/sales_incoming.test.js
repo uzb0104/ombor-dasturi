@@ -10,6 +10,9 @@ const { mockDb, clearedKeys } = vi.hoisted(() => ({
     sales: [],
     incoming: [],
     price_history: [],
+    audit_logs: [],
+    telegram_configs: {},
+    telegram_logs: [],
   },
   clearedKeys: [],
 }));
@@ -97,15 +100,24 @@ describe("sales & incoming lifecycle in local DB mode", () => {
     expect(mockDb.products[0].quantity).toBe(7);
     expect(mockDb.customers[0].debt).toBe(140000);
 
-    // 3. Delete sale => reverts stock back to 10 and debt back to 0
-    const deleteRes = await request(app)
+    // 3. Delete without reason is rejected (400), delete with reason reverts stock and logs audit
+    const noReasonRes = await request(app)
       .delete("/api/sales/s_1")
       .set("Authorization", `Bearer ${adminToken}`);
+    expect(noReasonRes.status).toBe(400);
+
+    const deleteRes = await request(app)
+      .delete("/api/sales/s_1")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ reason: "Mijoz tovarni almashtirdi" });
 
     expect(deleteRes.status).toBe(200);
     expect(mockDb.products[0].quantity).toBe(10);
     expect(mockDb.customers[0].debt).toBe(0);
     expect(mockDb.customers[0].totalPurchases).toBe(0);
+    expect(mockDb.audit_logs.some((a) => a.summary.includes("Mijoz tovarni almashtirdi"))).toBe(
+      true,
+    );
   });
 
   it("applies pending incoming batch, updates stock/price, records price history, and clears caches", async () => {

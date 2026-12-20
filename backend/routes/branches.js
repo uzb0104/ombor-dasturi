@@ -19,6 +19,7 @@ import {
   storeCacheKey,
 } from "../lib/tenant.js";
 import { authenticateToken, requireRole } from "../middleware/auth.js";
+import { recordDeleteAuditAndAlert, requireDeleteReason } from "../lib/storeActivity.js";
 
 const router = express.Router();
 
@@ -238,46 +239,64 @@ router.put("/:oldName", authenticateToken, requireRole("Admin"), async (req, res
 });
 
 // DELETE BRANCH
-router.delete("/:name", authenticateToken, requireRole("Admin"), async (req, res) => {
-  if (getUserBranch(req)) {
-    return res.status(403).json({ error: "Filialni faqat Bosh do'kon Admini o'chira oladi" });
-  }
-  const storeId = getStoreId(req);
-  const name = decodeURIComponent(req.params.name);
-  try {
-    if (isSupabaseConfigured) {
-      const { error } = await supabaseClient
-        .from("branches")
-        .delete()
-        .eq("store_id", storeId)
-        .eq("name", name);
-      if (error) throw error;
-
-      await Promise.all([
-        clearCached(storeCacheKey(storeId, "branches")),
-        clearCached(storeCacheKey(storeId, "constants")),
-      ]);
-
-      res.json({ success: true });
-    } else {
-      const db = readLocalDb();
-      const list = getLocalStoreConstants(db, "branches", storeId, DEFAULT_STORE_BRANCHES);
-      setLocalStoreConstants(
-        db,
-        "branches",
-        storeId,
-        list.filter((b) => b !== name),
-      );
-      writeLocalDb(db);
-      await Promise.all([
-        clearCached(storeCacheKey(storeId, "branches")),
-        clearCached(storeCacheKey(storeId, "constants")),
-      ]);
-      res.json({ success: true });
+router.delete(
+  "/:name",
+  authenticateToken,
+  requireRole("Admin"),
+  requireDeleteReason,
+  async (req, res) => {
+    if (getUserBranch(req)) {
+      return res.status(403).json({ error: "Filialni faqat Bosh do'kon Admini o'chira oladi" });
     }
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
+    const storeId = getStoreId(req);
+    const name = decodeURIComponent(req.params.name);
+    try {
+      if (isSupabaseConfigured) {
+        const { error } = await supabaseClient
+          .from("branches")
+          .delete()
+          .eq("store_id", storeId)
+          .eq("name", name);
+        if (error) throw error;
+
+        await Promise.all([
+          clearCached(storeCacheKey(storeId, "branches")),
+          clearCached(storeCacheKey(storeId, "constants")),
+        ]);
+
+        recordDeleteAuditAndAlert(req, {
+          storeId,
+          entity: "branch",
+          entityId: name,
+          label: `Filial: ${name}`,
+        });
+        res.json({ success: true });
+      } else {
+        const db = readLocalDb();
+        const list = getLocalStoreConstants(db, "branches", storeId, DEFAULT_STORE_BRANCHES);
+        setLocalStoreConstants(
+          db,
+          "branches",
+          storeId,
+          list.filter((b) => b !== name),
+        );
+        writeLocalDb(db);
+        await Promise.all([
+          clearCached(storeCacheKey(storeId, "branches")),
+          clearCached(storeCacheKey(storeId, "constants")),
+        ]);
+        recordDeleteAuditAndAlert(req, {
+          storeId,
+          entity: "branch",
+          entityId: name,
+          label: `Filial: ${name}`,
+        });
+        res.json({ success: true });
+      }
+    } catch (error) {
+      res.status(500).json({ error: error.message });
+    }
+  },
+);
 
 export default router;

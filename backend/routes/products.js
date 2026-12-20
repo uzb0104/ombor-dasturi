@@ -26,22 +26,15 @@ import {
   findExistingProduct,
   bulkImportProducts,
 } from "../services/productService.js";
-import { escapeTgHtml, notifyStoreAlert } from "../lib/telegram.js";
+import { escapeTgHtml } from "../lib/telegram.js";
+import {
+  formatSomPlain,
+  notifyStoreOperation,
+  recordDeleteAuditAndAlert,
+  requireDeleteReason,
+} from "../lib/storeActivity.js";
 
 const router = express.Router();
-
-function notifyProductDeleted(storeId, user, prodRow) {
-  if (!prodRow) return;
-  void notifyStoreAlert(
-    storeId,
-    "product_delete",
-    [
-      `🗑 <b>Tovar o'chirildi</b>`,
-      `👤 O'chirdi: <b>${escapeTgHtml(user?.name || "Xodim")}</b>`,
-      `📦 Tovar: <b>${escapeTgHtml(prodRow.name)}</b> (Qoldiq: ${Number(prodRow.quantity || 0)} dona)`,
-    ].join("\n"),
-  );
-}
 
 // ─────────────── GET PRODUCTS (with pagination & filters) ───────────────
 router.get("/", authenticateToken, requirePermission("/products"), async (req, res) => {
@@ -237,7 +230,17 @@ router.post(
         }
         await recordPriceChanges(data.id, data.name, null, dbObj, req.user, storeId);
         await clearCached(storeCacheKey(storeId, "products"));
-        res.json(toFeProduct(data));
+        const feCreated = toFeProduct(data);
+        notifyStoreOperation(storeId, req.user, {
+          icon: "📦",
+          title: "Yangi tovar qo'shildi",
+          lines: [
+            `🏷 Nomi: <b>${escapeTgHtml(feCreated.name)}</b>`,
+            `🔢 Miqdor: <b>${Number(feCreated.quantity || 0)} dona</b>`,
+            `💵 Sotish narxi: <b>${formatSomPlain(feCreated.sellPrice || 0)}</b>`,
+          ],
+        });
+        res.json(feCreated);
       } else {
         const db = readLocalDb();
         if (!db.products) db.products = [];
@@ -366,42 +369,64 @@ router.put(
 );
 
 // ─────────────── DELETE PRODUCT ───────────────
-router.delete("/:id", authenticateToken, requirePermission("/products"), async (req, res) => {
-  if (getUserBranch(req)) {
-    return res.status(403).json({ error: "Tovarlarni faqat Bosh do'kon o'chira oladi" });
-  }
-  const { id } = req.params;
-  const storeId = getStoreId(req);
-  try {
-    if (isSupabaseConfigured) {
-      const { data: prodRow } = await supabaseClient
-        .from("products")
-        .select("id,name,quantity")
-        .eq("id", id)
-        .eq("store_id", storeId)
-        .maybeSingle();
-      const { error } = await supabaseClient
-        .from("products")
-        .delete()
-        .eq("id", id)
-        .eq("store_id", storeId);
-      if (error) throw error;
-      await clearCached(storeCacheKey(storeId, "products"));
-      notifyProductDeleted(storeId, req.user, prodRow);
-      res.json({ success: true });
-    } else {
-      const db = readLocalDb();
-      const prodRow = (db.products || []).find((x) => x.id === id && belongsToStore(x, storeId));
-      db.products = (db.products || []).filter((x) => !(x.id === id && belongsToStore(x, storeId)));
-      writeLocalDb(db);
-      await clearCached(storeCacheKey(storeId, "products"));
-      notifyProductDeleted(storeId, req.user, prodRow);
-      res.json({ success: true });
+router.delete(
+  "/:id",
+  authenticateToken,
+  requirePermission("/products"),
+  requireDeleteReason,
+  async (req, res) => {
+    if (getUserBranch(req)) {
+      return res.status(403).json({ error: "Tovarlarni faqat Bosh do'kon o'chira oladi" });
     }
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
+    const { id } = req.params;
+    const storeId = getStoreId(req);
+    try {
+      if (isSupabaseConfigured) {
+        const { data: prodRow } = await supabaseClient
+          .from("products")
+          .select("id,name,quantity")
+          .eq("id", id)
+          .eq("store_id", storeId)
+          .maybeSingle();
+        const { error } = await supabaseClient
+          .from("products")
+          .delete()
+          .eq("id", id)
+          .eq("store_id", storeId);
+        if (error) throw error;
+        await clearCached(storeCacheKey(storeId, "products"));
+        recordDeleteAuditAndAlert(req, {
+          storeId,
+          entity: "product",
+          entityId: id,
+          label: prodRow?.name ? `Tovar: ${prodRow.name}` : `Tovar (${id})`,
+          alertKind: "product_delete",
+          extraLines: prodRow ? [`📦 Qoldiq: <b>${Number(prodRow.quantity || 0)} dona</b>`] : [],
+        });
+        res.json({ success: true });
+      } else {
+        const db = readLocalDb();
+        const prodRow = (db.products || []).find((x) => x.id === id && belongsToStore(x, storeId));
+        db.products = (db.products || []).filter(
+          (x) => !(x.id === id && belongsToStore(x, storeId)),
+        );
+        writeLocalDb(db);
+        await clearCached(storeCacheKey(storeId, "products"));
+        recordDeleteAuditAndAlert(req, {
+          storeId,
+          entity: "product",
+          entityId: id,
+          label: prodRow?.name ? `Tovar: ${prodRow.name}` : `Tovar (${id})`,
+          alertKind: "product_delete",
+          extraLines: prodRow ? [`📦 Qoldiq: <b>${Number(prodRow.quantity || 0)} dona</b>`] : [],
+        });
+        res.json({ success: true });
+      }
+    } catch (error) {
+      res.status(500).json({ error: error.message });
+    }
+  },
+);
 
 // ─────────────── PRICE HISTORY ROUTES ───────────────
 router.get("/price-history", authenticateToken, async (req, res) => {

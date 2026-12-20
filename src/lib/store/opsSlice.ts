@@ -64,15 +64,15 @@ export const createOpsSlice: SliceCreator<OpsSlice> = (set, get) => {
       });
     },
 
-    deleteEmployee: (id) => {
+    deleteEmployee: (id, reason) => {
       const prev = get().employees.find((x) => x.id === id);
       set({ employees: get().employees.filter((x) => x.id !== id) });
-      syncApi(employeesApi.delete(id), { onFail: resync });
+      syncApi(employeesApi.delete(id, reason), { onFail: resync });
       get().logAudit({
         action: "delete",
         entity: "employee",
         entityId: id,
-        summary: `Xodim o'chirildi: ${prev?.name}`,
+        summary: `Xodim o'chirildi: ${prev?.name}${reason ? ` (Sabab: ${reason})` : ""}`,
       });
     },
 
@@ -99,15 +99,15 @@ export const createOpsSlice: SliceCreator<OpsSlice> = (set, get) => {
       });
     },
 
-    deleteExpense: (id) => {
+    deleteExpense: (id, reason) => {
       const prev = get().expenses.find((x) => x.id === id);
       set({ expenses: get().expenses.filter((x) => x.id !== id) });
-      syncApi(expensesApi.delete(id), { onFail: resync });
+      syncApi(expensesApi.delete(id, reason), { onFail: resync });
       get().logAudit({
         action: "delete",
         entity: "expense",
         entityId: id,
-        summary: `Xarajat o'chirildi: ${prev?.category}`,
+        summary: `Xarajat o'chirildi: ${prev?.category}${reason ? ` (Sabab: ${reason})` : ""}`,
       });
     },
 
@@ -215,7 +215,7 @@ export const createOpsSlice: SliceCreator<OpsSlice> = (set, get) => {
       });
     },
 
-    deleteIncoming: (id) => {
+    deleteIncoming: (id, reason) => {
       const inc = get().incoming.find((x) => x.id === id);
       if (!inc) return;
 
@@ -232,12 +232,12 @@ export const createOpsSlice: SliceCreator<OpsSlice> = (set, get) => {
       }
 
       set({ incoming: get().incoming.filter((x) => x.id !== id), products });
-      syncApi(incomingApi.delete(id), { onFail: resync });
+      syncApi(incomingApi.delete(id, reason), { onFail: resync });
       get().logAudit({
         action: "delete",
         entity: "incoming",
         entityId: id,
-        summary: `Kirim bekor qilindi`,
+        summary: `Kirim bekor qilindi${reason ? ` (Sabab: ${reason})` : ""}`,
       });
     },
 
@@ -374,9 +374,9 @@ export const createOpsSlice: SliceCreator<OpsSlice> = (set, get) => {
       return res.transfer;
     },
 
-    deleteTransfer: async (id) => {
+    deleteTransfer: async (id, reason) => {
       const prev = get().transfers.find((t) => t.id === id);
-      const res = await transfersApi.delete(id);
+      const res = await transfersApi.delete(id, reason);
       const updatedMap = new Map((res.updatedProducts || []).map((p) => [p.id, p]));
       set({
         transfers: get().transfers.filter((t) => t.id !== id),
@@ -390,7 +390,7 @@ export const createOpsSlice: SliceCreator<OpsSlice> = (set, get) => {
           action: "delete",
           entity: "transfer",
           entityId: id,
-          summary: `Ko'chirish hujjati o'chirildi: ${prev.fromBranch} → ${prev.toBranch}`,
+          summary: `Ko'chirish hujjati o'chirildi: ${prev.fromBranch} → ${prev.toBranch}${reason ? ` (Sabab: ${reason})` : ""}`,
         });
       }
     },
@@ -413,9 +413,9 @@ export const createOpsSlice: SliceCreator<OpsSlice> = (set, get) => {
       syncApi(auditApi.log(entry), { silent: true });
     },
 
-    clearAudit: () => {
+    clearAudit: (reason) => {
       set({ auditLog: [] });
-      syncApi(auditApi.clear(), { onFail: resync });
+      syncApi(auditApi.clear(reason), { onFail: resync });
     },
 
     resetData: () => {

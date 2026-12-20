@@ -21,6 +21,8 @@ import {
 import { safeSupabaseInsertWithBranch } from "../lib/branchDb.js";
 import { validate, debtPaymentSchema } from "../lib/validators.js";
 import { authenticateToken, requirePermission } from "../middleware/auth.js";
+import { formatSomPlain, notifyStoreOperation } from "../lib/storeActivity.js";
+import { escapeTgHtml } from "../lib/telegram.js";
 
 const router = express.Router();
 
@@ -92,7 +94,17 @@ router.post(
           clearCached(storeCacheKey(storeId, "suppliers")),
         ]);
 
-        res.json(toFeDebtPayment(data));
+        const fePay = toFeDebtPayment(data);
+        notifyStoreOperation(storeId, req.user, {
+          icon: "💳",
+          title: p.type === "supplier" ? "Ta'minotchiga qarz to'landi" : "Mijozdan qarz to'lovi",
+          branch: fePay.branch || branch,
+          lines: [
+            `👤 Shaxs: <b>${escapeTgHtml(fePay.targetName || p.targetId)}</b>`,
+            `💰 Summa: <b>${formatSomPlain(fePay.amount)}</b> (${fePay.paymentMethod || "Naqd"})`,
+          ],
+        });
+        res.json(fePay);
       } else {
         const db = readLocalDb();
         db.customers = (db.customers || []).map((c) => {
@@ -115,6 +127,15 @@ router.post(
           clearCached(storeCacheKey(storeId, "customers")),
           clearCached(storeCacheKey(storeId, "suppliers")),
         ]);
+        notifyStoreOperation(storeId, req.user, {
+          icon: "💳",
+          title: p.type === "supplier" ? "Ta'minotchiga qarz to'landi" : "Mijozdan qarz to'lovi",
+          branch: p.branch || branch,
+          lines: [
+            `👤 Shaxs: <b>${escapeTgHtml(p.targetName || p.targetId)}</b>`,
+            `💰 Summa: <b>${formatSomPlain(p.amount)}</b> (${p.paymentMethod || "Naqd"})`,
+          ],
+        });
         res.json(p);
       }
     } catch (error) {

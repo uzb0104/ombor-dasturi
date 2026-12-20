@@ -23,6 +23,12 @@ import { applyBranchStockDelta, isBranchColMissing } from "../lib/branchDb.js";
 import { validate, saleSchema } from "../lib/validators.js";
 import { authenticateToken, requirePermission } from "../middleware/auth.js";
 import {
+  formatSomPlain,
+  notifyStoreOperation,
+  recordDeleteAuditAndAlert,
+  requireDeleteReason,
+} from "../lib/storeActivity.js";
+import {
   applyLocalCustomerSaleDelta,
   clearSalesCaches,
   createSaleDirectFallback,
@@ -169,6 +175,17 @@ router.post(
 
         await clearSalesCaches(storeId);
         triggerBigDiscountAlert(storeId, req.user, sale, items);
+        notifyStoreOperation(storeId, req.user, {
+          icon: "🛒",
+          title: "Yangi sotuv (Kassa)",
+          branch,
+          alertKind: "sale_create",
+          lines: [
+            `💰 Summa: <b>${formatSomPlain(sale.total)}</b> (${sale.paymentType || "Naqd"})`,
+            `📦 Tovarlar: <b>${items.length} xil</b>`,
+            sale.customerName ? `👤 Mijoz: <b>${sale.customerName}</b>` : "",
+          ],
+        });
         return res.json(toFeSale(createdSale, createdItems || []));
       }
 
@@ -184,6 +201,17 @@ router.post(
       writeLocalDb(db);
       await clearSalesCaches(storeId);
       triggerBigDiscountAlert(storeId, req.user, sale, items);
+      notifyStoreOperation(storeId, req.user, {
+        icon: "🛒",
+        title: "Yangi sotuv (Kassa)",
+        branch,
+        alertKind: "sale_create",
+        lines: [
+          `💰 Summa: <b>${formatSomPlain(sale.total)}</b> (${sale.paymentType || "Naqd"})`,
+          `📦 Tovarlar: <b>${items.length} xil</b>`,
+          sale.customerName ? `👤 Mijoz: <b>${sale.customerName}</b>` : "",
+        ],
+      });
       return res.json(sale);
     } catch (error) {
       res.status(500).json({ error: error.message });
@@ -343,53 +371,78 @@ router.put(
 );
 
 // DELETE SALE
-router.delete("/:id", authenticateToken, requirePermission("/sales"), async (req, res) => {
-  const { id } = req.params;
-  const storeId = getStoreId(req);
-  const callerBranch = getUserBranch(req);
-  try {
-    if (isSupabaseConfigured) {
-      const { data: sale } = await supabaseClient
-        .from("sales")
-        .select("*")
-        .eq("id", id)
-        .eq("store_id", storeId)
-        .maybeSingle();
-      if (!sale) return res.status(404).json({ error: "Sotuv topilmadi" });
-      if (callerBranch && (sale.branch || "Asosiy ombor") !== callerBranch) {
+router.delete(
+  "/:id",
+  authenticateToken,
+  requirePermission("/sales"),
+  requireDeleteReason,
+  async (req, res) => {
+    const { id } = req.params;
+    const storeId = getStoreId(req);
+    const callerBranch = getUserBranch(req);
+    try {
+      if (isSupabaseConfigured) {
+        const { data: sale } = await supabaseClient
+          .from("sales")
+          .select("*")
+          .eq("id", id)
+          .eq("store_id", storeId)
+          .maybeSingle();
+        if (!sale) return res.status(404).json({ error: "Sotuv topilmadi" });
+        if (callerBranch && (sale.branch || "Asosiy ombor") !== callerBranch) {
+          return res.status(403).json({ error: "Boshqa filial sotuvini o'chirish ruxsati yo'q" });
+        }
+
+        const { data: items } = await supabaseClient
+          .from("sale_items")
+          .select("*")
+          .eq("sale_id", id);
+        await revertSaleInventoryAndDebt(sale, items);
+        await supabaseClient.from("sales").delete().eq("id", id).eq("store_id", storeId);
+
+        await clearSalesCaches(storeId);
+        recordDeleteAuditAndAlert(req, {
+          storeId,
+          entity: "sale",
+          entityId: id,
+          label: `Sotuv cheki (${id})`,
+          amount: sale.total,
+          branch: sale.branch || "",
+          alertKind: "sale_delete",
+        });
+        return res.json({ success: true });
+      }
+
+      const db = readLocalDb();
+      const s = (db.sales || []).find((x) => x.id === id && belongsToStore(x, storeId));
+      if (!s) return res.status(404).json({ error: "Sotuv topilmadi" });
+      if (callerBranch && !belongsToBranch(s, callerBranch)) {
         return res.status(403).json({ error: "Boshqa filial sotuvini o'chirish ruxsati yo'q" });
       }
 
-      const { data: items } = await supabaseClient.from("sale_items").select("*").eq("sale_id", id);
-      await revertSaleInventoryAndDebt(sale, items);
-      await supabaseClient.from("sales").delete().eq("id", id).eq("store_id", storeId);
+      await applyBranchStockDelta(storeId, s.branch || "Asosiy ombor", itemsToDeltas(s.items, +1), {
+        alreadyAdjustedTotal: false,
+        localDb: db,
+      });
+      applyLocalCustomerSaleDelta(db, storeId, s, -1);
 
+      db.sales = db.sales.filter((x) => !(x.id === id && belongsToStore(x, storeId)));
+      writeLocalDb(db);
       await clearSalesCaches(storeId);
-      triggerSaleDeleteAlert(storeId, req.user, id, sale.total);
+      recordDeleteAuditAndAlert(req, {
+        storeId,
+        entity: "sale",
+        entityId: id,
+        label: `Sotuv cheki (${id})`,
+        amount: s.total,
+        branch: s.branch || "",
+        alertKind: "sale_delete",
+      });
       return res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: error.message });
     }
-
-    const db = readLocalDb();
-    const s = (db.sales || []).find((x) => x.id === id && belongsToStore(x, storeId));
-    if (!s) return res.status(404).json({ error: "Sotuv topilmadi" });
-    if (callerBranch && !belongsToBranch(s, callerBranch)) {
-      return res.status(403).json({ error: "Boshqa filial sotuvini o'chirish ruxsati yo'q" });
-    }
-
-    await applyBranchStockDelta(storeId, s.branch || "Asosiy ombor", itemsToDeltas(s.items, +1), {
-      alreadyAdjustedTotal: false,
-      localDb: db,
-    });
-    applyLocalCustomerSaleDelta(db, storeId, s, -1);
-
-    db.sales = db.sales.filter((x) => !(x.id === id && belongsToStore(x, storeId)));
-    writeLocalDb(db);
-    await clearSalesCaches(storeId);
-    triggerSaleDeleteAlert(storeId, req.user, id, s.total);
-    return res.json({ success: true });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
+  },
+);
 
 export default router;

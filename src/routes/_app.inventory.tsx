@@ -53,7 +53,7 @@ function InventoryPage() {
   } = useStore();
   const [selected, setSelected] = useState<string | null>(null);
   const [search, setSearch] = useState("");
-  const { confirm, confirmNode } = useConfirm();
+  const { confirmWithReason, confirmNode } = useConfirm();
   const sel = useSelection();
 
   // Avto brendlarni boshqarish modal holatlari
@@ -103,27 +103,25 @@ function InventoryPage() {
   const allChecked = pageIds.length > 0 && pageIds.every((id) => sel.has(id));
 
   const removeOne = async (id: string, name: string) => {
-    const ok = await confirm({
+    const reason = await confirmWithReason({
       title: t("common.delete"),
       description: `"${name}"?`,
-      destructive: true,
       confirmText: t("common.delete"),
     });
-    if (ok) {
-      deleteProduct(id);
+    if (reason) {
+      deleteProduct(id, reason);
       toast.success(t("toast.deleted"));
     }
   };
   const removeBulk = async () => {
-    const ok = await confirm({
+    const reason = await confirmWithReason({
       title: t("common.delete"),
       description: `${sel.count}`,
-      destructive: true,
       confirmText: t("common.delete"),
     });
-    if (!ok) return;
+    if (!reason) return;
     const n = sel.count;
-    sel.selected.forEach((id) => deleteProduct(id));
+    sel.selected.forEach((id) => deleteProduct(id, reason));
     sel.clear();
     toast.success(t("toast.deletedMany", { n }));
   };
@@ -166,14 +164,13 @@ function InventoryPage() {
       count > 0
         ? `"${brandName}" avto modeliga ${count} ta tovar biriktirilgan. Rostdan ham o'chirilsinmi?`
         : `"${brandName}" rostdan ham o'chirilsinmi?`;
-    const ok = await confirm({
+    const reason = await confirmWithReason({
       title: "Avto modelni o'chirish",
       description: desc,
-      destructive: true,
       confirmText: t("common.delete"),
     });
-    if (!ok) return;
-    deleteVehicleBrand(brandName);
+    if (!reason) return;
+    deleteVehicleBrand(brandName, reason);
     toast.success("Avto model o'chirildi");
   };
 

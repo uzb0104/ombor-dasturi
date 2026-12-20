@@ -3,6 +3,12 @@ import { getRequestBranch, getStoreId, getUserBranch } from "../lib/tenant.js";
 import { validate, createStockCheckSchema } from "../lib/validators.js";
 import { authenticateToken, requirePermission } from "../middleware/auth.js";
 import {
+  formatSomPlain,
+  notifyStoreOperation,
+  recordDeleteAuditAndAlert,
+  requireDeleteReason,
+} from "../lib/storeActivity.js";
+import {
   confirmStockCheckDoc,
   createStockCheckDoc,
   deleteStockCheckDoc,
@@ -27,13 +33,18 @@ router.post(
   validate(createStockCheckSchema),
   async (req, res) => {
     try {
-      const result = await createStockCheckDoc(
-        getStoreId(req),
-        req.user,
-        req.body,
-        getUserBranch(req),
-      );
+      const storeId = getStoreId(req);
+      const result = await createStockCheckDoc(storeId, req.user, req.body, getUserBranch(req));
       if (result.error) return res.status(result.status).json({ error: result.error });
+      notifyStoreOperation(storeId, req.user, {
+        icon: "📋",
+        title: "Reviziya (Inventarizatsiya)",
+        branch: result.data?.branch || req.body.branch || "",
+        lines: [
+          `📦 Tekshirildi: <b>${req.body.items.length} xil</b> (${result.data?.status || "Tasdiqlangan"})`,
+          `📊 Tafovut summa: <b>${formatSomPlain(result.data?.totalDiffAmount || 0)}</b>`,
+        ],
+      });
       return res.json(result.data);
     } catch (error) {
       return res.status(500).json({ error: error.message });
@@ -65,10 +76,18 @@ router.delete(
   "/:id",
   authenticateToken,
   requirePermission("/inventory-check"),
+  requireDeleteReason,
   async (req, res) => {
     try {
-      const result = await deleteStockCheckDoc(getStoreId(req), req.params.id, getUserBranch(req));
+      const storeId = getStoreId(req);
+      const result = await deleteStockCheckDoc(storeId, req.params.id, getUserBranch(req));
       if (result.error) return res.status(result.status).json({ error: result.error });
+      recordDeleteAuditAndAlert(req, {
+        storeId,
+        entity: "stock_check",
+        entityId: req.params.id,
+        label: `Reviziya (${req.params.id})`,
+      });
       return res.json(result.data);
     } catch (error) {
       return res.status(500).json({ error: error.message });

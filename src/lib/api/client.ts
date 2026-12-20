@@ -112,9 +112,10 @@ export function createCrudApi<T>(resource: string) {
         method: "PUT",
         body: JSON.stringify(updates),
       }),
-    delete: (id: string) =>
+    delete: (id: string, reason?: string) =>
       request<{ success: boolean }>(`/api/${resource}/${id}`, {
         method: "DELETE",
+        ...(reason ? { body: JSON.stringify({ reason }) } : {}),
       }),
   };
 }
@@ -132,9 +133,10 @@ export function createStringCrudApi(resource: string) {
         method: "PUT",
         body: JSON.stringify({ name: newName }),
       }),
-    delete: (name: string) =>
+    delete: (name: string, reason?: string) =>
       request<{ success: boolean }>(`/api/${resource}/${encodeURIComponent(name)}`, {
         method: "DELETE",
+        ...(reason ? { body: JSON.stringify({ reason }) } : {}),
       }),
   };
 }

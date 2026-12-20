@@ -30,7 +30,7 @@ export function CustomersPage() {
   const [search, setSearch] = useState("");
   const [activeTab, setActiveTab] = useState<"list" | "history">("list");
   const [historyCustomerId, setHistoryCustomerId] = useState<string>("all");
-  const { confirm, confirmNode } = useConfirm();
+  const { confirmWithReason, confirmNode } = useConfirm();
   const sel = useSelection();
 
   // Payment dialog state
@@ -86,31 +86,29 @@ export function CustomersPage() {
   };
 
   const removeOne = async (id: string, name: string) => {
-    const ok = await confirm({
+    const reason = await confirmWithReason({
       title: `${name}`,
       description: t("common.delete") + "?",
-      destructive: true,
       confirmText: t("common.delete"),
     });
-    if (!ok) return;
+    if (!reason) return;
     const snapshot = customers.find((c) => c.id === id);
-    deleteCustomer(id);
+    deleteCustomer(id, reason);
     toast.success(t("crm.deleted_one") + `: ${name}`, {
       action: snapshot ? { label: t("crm.undo"), onClick: () => addCustomer(snapshot) } : undefined,
     });
   };
 
   const removeBulk = async () => {
-    const ok = await confirm({
+    const reason = await confirmWithReason({
       title: `${sel.count} ${t("crm.bulk.label")}`,
       description: t("common.delete") + "?",
-      destructive: true,
       confirmText: t("common.delete"),
     });
-    if (!ok) return;
+    if (!reason) return;
     const snapshots = customers.filter((c) => sel.has(c.id));
     const names = snapshots.map((s) => s.name);
-    snapshots.forEach((s) => deleteCustomer(s.id));
+    snapshots.forEach((s) => deleteCustomer(s.id, reason));
     sel.clear();
     toast.success(`${snapshots.length} ${t("crm.deleted")}`, {
       description: names.slice(0, 5).join(", ") + (names.length > 5 ? "…" : ""),

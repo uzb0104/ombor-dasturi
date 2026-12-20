@@ -21,6 +21,13 @@ import {
 import { safeSupabaseInsertWithBranch, isBranchColMissing } from "../lib/branchDb.js";
 import { validate, expenseSchema } from "../lib/validators.js";
 import { authenticateToken } from "../middleware/auth.js";
+import {
+  formatSomPlain,
+  notifyStoreOperation,
+  recordDeleteAuditAndAlert,
+  requireDeleteReason,
+} from "../lib/storeActivity.js";
+import { escapeTgHtml } from "../lib/telegram.js";
 
 const router = express.Router();
 
@@ -71,6 +78,16 @@ router.post("/", authenticateToken, validate(expenseSchema), async (req, res) =>
       const { storeId: _sid, ...cleanE } = e;
       const data = await safeSupabaseInsertWithBranch("expenses", { ...cleanE, store_id: storeId });
       await clearCached(storeCacheKey(storeId, "expenses"));
+      notifyStoreOperation(storeId, req.user, {
+        icon: "💸",
+        title: "Yangi xarajat kiritildi",
+        branch: data.branch || branch,
+        lines: [
+          `📂 Kategoriya: <b>${escapeTgHtml(e.category)}</b>`,
+          `💰 Summa: <b>${formatSomPlain(e.amount)}</b>`,
+          e.note ? `📝 Izoh: ${escapeTgHtml(e.note)}` : "",
+        ],
+      });
       res.json({ ...data, branch: data.branch || branch });
     } else {
       const db = readLocalDb();
@@ -82,6 +99,16 @@ router.post("/", authenticateToken, validate(expenseSchema), async (req, res) =>
       db.expenses.unshift(localExpense);
       writeLocalDb(db);
       await clearCached(storeCacheKey(storeId, "expenses"));
+      notifyStoreOperation(storeId, req.user, {
+        icon: "💸",
+        title: "Yangi xarajat kiritildi",
+        branch: localExpense.branch || branch,
+        lines: [
+          `📂 Kategoriya: <b>${escapeTgHtml(localExpense.category)}</b>`,
+          `💰 Summa: <b>${formatSomPlain(localExpense.amount)}</b>`,
+          localExpense.note ? `📝 Izoh: ${escapeTgHtml(localExpense.note)}` : "",
+        ],
+      });
       res.json(localExpense);
     }
   } catch (error) {
@@ -150,22 +177,20 @@ router.put("/:id", authenticateToken, validate(expenseSchema.partial()), async (
   }
 });
 
-router.delete("/:id", authenticateToken, async (req, res) => {
+router.delete("/:id", authenticateToken, requireDeleteReason, async (req, res) => {
   const { id } = req.params;
   const storeId = getStoreId(req);
   const callerBranch = getUserBranch(req);
   try {
     if (isSupabaseConfigured) {
-      if (callerBranch) {
-        const { data: existing } = await supabaseClient
-          .from("expenses")
-          .select("id, branch")
-          .eq("id", id)
-          .eq("store_id", storeId)
-          .maybeSingle();
-        if (existing && (existing.branch || "Asosiy ombor") !== callerBranch) {
-          return res.status(403).json({ error: "Boshqa filial xarajatini o'chirish ruxsati yo'q" });
-        }
+      const { data: existing } = await supabaseClient
+        .from("expenses")
+        .select("id, category, amount, branch")
+        .eq("id", id)
+        .eq("store_id", storeId)
+        .maybeSingle();
+      if (callerBranch && existing && (existing.branch || "Asosiy ombor") !== callerBranch) {
+        return res.status(403).json({ error: "Boshqa filial xarajatini o'chirish ruxsati yo'q" });
       }
       const { error } = await supabaseClient
         .from("expenses")
@@ -174,6 +199,14 @@ router.delete("/:id", authenticateToken, async (req, res) => {
         .eq("store_id", storeId);
       if (error) throw error;
       await clearCached(storeCacheKey(storeId, "expenses"));
+      recordDeleteAuditAndAlert(req, {
+        storeId,
+        entity: "expense",
+        entityId: id,
+        label: existing?.category ? `Xarajat: ${existing.category}` : `Xarajat (${id})`,
+        amount: existing?.amount,
+        branch: existing?.branch || "",
+      });
       res.json({ success: true });
     } else {
       const db = readLocalDb();
@@ -184,6 +217,14 @@ router.delete("/:id", authenticateToken, async (req, res) => {
       db.expenses = (db.expenses || []).filter((x) => !(x.id === id && belongsToStore(x, storeId)));
       writeLocalDb(db);
       await clearCached(storeCacheKey(storeId, "expenses"));
+      recordDeleteAuditAndAlert(req, {
+        storeId,
+        entity: "expense",
+        entityId: id,
+        label: target?.category ? `Xarajat: ${target.category}` : `Xarajat (${id})`,
+        amount: target?.amount,
+        branch: target?.branch || "",
+      });
       res.json({ success: true });
     }
   } catch (error) {

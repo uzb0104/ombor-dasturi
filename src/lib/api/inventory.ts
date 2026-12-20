@@ -65,9 +65,10 @@ export const incomingApi = {
       method: "PUT",
       body: JSON.stringify(updates),
     }),
-  delete: (id: string) =>
+  delete: (id: string, reason?: string) =>
     request<{ success: boolean }>(`/api/incoming/${id}`, {
       method: "DELETE",
+      ...(reason ? { body: JSON.stringify({ reason }) } : {}),
     }),
   applyBatch: (ids: string[]) =>
     request<{ success: boolean; count: number }>("/api/incoming/apply-batch", {
@@ -93,10 +94,13 @@ export const transfersApi = {
       `/api/transfers/${encodeURIComponent(id)}/cancel`,
       { method: "POST" },
     ),
-  delete: (id: string) =>
+  delete: (id: string, reason?: string) =>
     request<{ success: boolean; updatedProducts: Product[] }>(
       `/api/transfers/${encodeURIComponent(id)}`,
-      { method: "DELETE" },
+      {
+        method: "DELETE",
+        ...(reason ? { body: JSON.stringify({ reason }) } : {}),
+      },
     ),
 };
 
@@ -111,8 +115,9 @@ export const stockChecksApi = {
     request<StockCheck>(`/api/stock-checks/${encodeURIComponent(id)}/confirm`, {
       method: "POST",
     }),
-  delete: (id: string) =>
+  delete: (id: string, reason?: string) =>
     request<{ success: boolean }>(`/api/stock-checks/${encodeURIComponent(id)}`, {
       method: "DELETE",
+      ...(reason ? { body: JSON.stringify({ reason }) } : {}),
     }),
 };

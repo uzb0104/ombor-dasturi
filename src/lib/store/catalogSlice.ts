@@ -81,16 +81,16 @@ export const createCatalogSlice: SliceCreator<CatalogSlice> = (set, get) => {
       });
     },
 
-    deleteUsedBattery: (id) => {
+    deleteUsedBattery: (id, reason) => {
       set({
         usedBatteries: (get().usedBatteries || []).filter((x) => x.id !== id),
       });
-      syncApi(usedBatteriesApi.delete(id), { onFail: resync });
+      syncApi(usedBatteriesApi.delete(id, reason), { onFail: resync });
       get().logAudit({
         action: "delete",
         entity: "used_battery",
         entityId: id,
-        summary: `Eski akkumulyator yozuvi o'chirildi`,
+        summary: `Eski akkumulyator yozuvi o'chirildi${reason ? ` (Sabab: ${reason})` : ""}`,
       });
     },
 
@@ -141,15 +141,15 @@ export const createCatalogSlice: SliceCreator<CatalogSlice> = (set, get) => {
       });
     },
 
-    deleteProduct: (id) => {
+    deleteProduct: (id, reason) => {
       const prev = get().products.find((x) => x.id === id);
       set({ products: get().products.filter((x) => x.id !== id) });
-      syncApi(productsApi.delete(id), { onFail: resync });
+      syncApi(productsApi.delete(id, reason), { onFail: resync });
       get().logAudit({
         action: "delete",
         entity: "product",
         entityId: id,
-        summary: `Tovar o'chirildi: ${prev?.name}`,
+        summary: `Tovar o'chirildi: ${prev?.name}${reason ? ` (Sabab: ${reason})` : ""}`,
       });
     },
 
@@ -177,9 +177,9 @@ export const createCatalogSlice: SliceCreator<CatalogSlice> = (set, get) => {
       syncApi(categoriesApi.update(oldName, n), { onFail: resync });
     },
 
-    deleteCategory: (c) => {
+    deleteCategory: (c, reason) => {
       set({ categories: get().categories.filter((x) => x !== c) });
-      syncApi(categoriesApi.delete(c), { onFail: resync });
+      syncApi(categoriesApi.delete(c, reason), { onFail: resync });
     },
 
     // ─── KIRIM KATEGORIYALARI ───
@@ -203,9 +203,9 @@ export const createCatalogSlice: SliceCreator<CatalogSlice> = (set, get) => {
       syncApi(incomingCategoriesApi.update(oldName, n), { onFail: resync });
     },
 
-    deleteIncomingCategory: (c) => {
+    deleteIncomingCategory: (c, reason) => {
       set({ incomingCategories: get().incomingCategories.filter((x) => x !== c) });
-      syncApi(incomingCategoriesApi.delete(c), { onFail: resync });
+      syncApi(incomingCategoriesApi.delete(c, reason), { onFail: resync });
     },
 
     // ─── MASHINA BRENDLARI ───
@@ -240,7 +240,7 @@ export const createCatalogSlice: SliceCreator<CatalogSlice> = (set, get) => {
       syncApi(vehicleBrandsApi.update(oldName, n), { onFail: resync });
     },
 
-    deleteVehicleBrand: (b) => {
+    deleteVehicleBrand: (b, reason) => {
       set({
         vehicleBrands: get().vehicleBrands.filter((x) => x !== b),
         products: get().products.map((p) => {
@@ -258,7 +258,7 @@ export const createCatalogSlice: SliceCreator<CatalogSlice> = (set, get) => {
           };
         }),
       });
-      syncApi(vehicleBrandsApi.delete(b), { onFail: resync });
+      syncApi(vehicleBrandsApi.delete(b, reason), { onFail: resync });
     },
 
     // ─── FILIALLAR ───
@@ -286,11 +286,11 @@ export const createCatalogSlice: SliceCreator<CatalogSlice> = (set, get) => {
       syncApi(branchesApi.update(oldName, n), { onFail: resync });
     },
 
-    deleteBranch: (b) => {
+    deleteBranch: (b, reason) => {
       if (get().branches.length <= 1) return;
       set({ branches: get().branches.filter((x) => x !== b) });
       if (get().warehouse === b) set({ warehouse: get().branches[0] });
-      syncApi(branchesApi.delete(b), { onFail: resync });
+      syncApi(branchesApi.delete(b, reason), { onFail: resync });
     },
   };
 };

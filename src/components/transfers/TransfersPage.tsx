@@ -44,7 +44,7 @@ export function TransfersPage() {
     deleteTransfer,
     user,
   } = useStore();
-  const { confirm, confirmNode } = useConfirm();
+  const { confirm, confirmWithReason, confirmNode } = useConfirm();
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | StockTransferStatus>("all");
@@ -256,19 +256,18 @@ export function TransfersPage() {
   };
 
   const handleDelete = async (tr: StockTransfer) => {
-    const ok = await confirm({
+    const reason = await confirmWithReason({
       title: "Hujjatni o'chirish",
       description:
         tr.status === "Tasdiqlangan"
-          ? `"${tr.id}" hujjati o'chiriladi va ko'chirilgan tovarlar "${tr.fromBranch}" omboriga qaytariladi. Davom etasizmi?`
-          : `"${tr.id}" hujjatini o'chirasizmi?`,
-      destructive: true,
+          ? `"${tr.id}" hujjati o'chiriladi va ko'chirilgan tovarlar "${tr.fromBranch}" omboriga qaytariladi. Sababini kiriting:`
+          : `"${tr.id}" hujjatini o'chirish sababini kiriting:`,
       confirmText: "O'chirish",
     });
-    if (!ok) return;
+    if (!reason) return;
     setBusyId(tr.id);
     try {
-      await deleteTransfer(tr.id);
+      await deleteTransfer(tr.id, reason);
       toast.success("Ko'chirish hujjati o'chirildi");
       if (viewingTransfer?.id === tr.id) setViewingTransfer(null);
     } catch (err) {

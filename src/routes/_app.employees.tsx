@@ -54,7 +54,7 @@ function EmployeesPage() {
     salary: 4000000,
     hireDate: new Date().toISOString().slice(0, 10),
   });
-  const { confirm, confirmNode } = useConfirm();
+  const { confirmWithReason, confirmNode } = useConfirm();
   const sel = useSelection();
   const pg = usePagination(employees, 50);
   const pageIds = pg.paged.map((p) => p.id);
@@ -133,27 +133,25 @@ function EmployeesPage() {
   };
 
   const removeOne = async (id: string, name: string) => {
-    const ok = await confirm({
+    const reason = await confirmWithReason({
       title: "Xodimni o'chirish",
       description: `${name} o'chirilsinmi?`,
-      destructive: true,
       confirmText: "O'chirish",
     });
-    if (ok) {
-      deleteEmployee(id);
+    if (reason) {
+      deleteEmployee(id, reason);
       toast.success("O'chirildi");
     }
   };
   const removeBulk = async () => {
-    const ok = await confirm({
+    const reason = await confirmWithReason({
       title: "Tanlanganlarni o'chirish",
       description: `${sel.count} ta xodim o'chiriladi.`,
-      destructive: true,
       confirmText: "O'chirish",
     });
-    if (!ok) return;
+    if (!reason) return;
     const n = sel.count;
-    sel.selected.forEach((id) => deleteEmployee(id));
+    sel.selected.forEach((id) => deleteEmployee(id, reason));
     sel.clear();
     toast.success(`${n} ta xodim o'chirildi`);
   };
