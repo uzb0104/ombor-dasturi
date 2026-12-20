@@ -337,7 +337,7 @@ export async function getPlatformWebhookStatus(token) {
   return { url: "", pendingCount: 0, lastError: "" };
 }
 
-export async function registerPlatformWebhook(token, baseUrl) {
+export async function registerPlatformWebhook(token, baseUrl, { resetStale = false } = {}) {
   const cleanBase = normalizeBaseUrl(baseUrl);
   if (!token) return { ok: false, webhookUrl: "", error: "Bot token topilmadi" };
   if (!isPublicHttpsUrl(cleanBase)) {
@@ -357,6 +357,9 @@ export async function registerPlatformWebhook(token, baseUrl) {
     payload.secret_token = process.env.TELEGRAM_WEBHOOK_SECRET;
   }
   try {
+    if (resetStale) {
+      await deletePlatformWebhook(token).catch(() => undefined);
+    }
     const resp = await fetch(`https://api.telegram.org/bot${token}/setWebhook`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },

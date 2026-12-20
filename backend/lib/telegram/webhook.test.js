@@ -98,5 +98,9 @@ describe("Telegram 24/7 webhook and cron", () => {
     expect(postCron.status).toBe(200);
     expect(postCron.body.ok).toBe(true);
     expect(typeof commsPlatformRouter).toBe("function");
+
+    const postWhEmpty = await request(app).post("/api/telegram/webhook").send({});
+    expect(postWhEmpty.status).toBe(200);
+    expect(postWhEmpty.body.ok).toBe(true);
   });
 });

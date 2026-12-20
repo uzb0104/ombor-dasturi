@@ -94,6 +94,17 @@ const corsOptions = {
   ],
 };
 
+// Telegram webhook so'rovlarini CORS va rate-limiter dan oldin xavfsiz qabul qilish
+app.use("/api/telegram/webhook", (req, res, next) => {
+  express.json({ limit: "5mb" })(req, res, (err) => {
+    if (err) {
+      console.warn("⚠️ Telegram webhook JSON parse xatosi:", err.message);
+      req.body = {};
+    }
+    next();
+  });
+});
+
 app.use(cors(corsOptions));
 app.options("*", cors(corsOptions));
 
@@ -279,8 +290,11 @@ app.use("/api/stock-checks", stockChecksRouter);
 app.use("/api/shifts", shiftsRouter);
 
 // Global xatoliklarni ushlab, JSON va CORS bilan qaytarish
-app.use((err, _req, res, _next) => {
+app.use((err, req, res, _next) => {
   console.error("Global API Error:", err);
+  if (String(req?.originalUrl || req?.url || "").includes("/telegram/webhook")) {
+    return res.status(200).json({ ok: true });
+  }
   res.status(err.status || 500).json({ error: err.message || "Ichki server xatosi yuz berdi" });
 });
 

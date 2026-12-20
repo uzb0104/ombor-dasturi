@@ -262,6 +262,25 @@ router.get("/webhook", (_req, res) => {
   res.json({ ok: true, mode: "webhook" });
 });
 
+function parseWebhookBody(raw) {
+  if (!raw) return {};
+  if (Buffer.isBuffer(raw)) {
+    try {
+      return JSON.parse(raw.toString("utf-8"));
+    } catch {
+      return {};
+    }
+  }
+  if (typeof raw === "string") {
+    try {
+      return JSON.parse(raw);
+    } catch {
+      return {};
+    }
+  }
+  return typeof raw === "object" ? raw : {};
+}
+
 router.post("/webhook", async (req, res) => {
   const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
   if (secret) {
@@ -271,12 +290,17 @@ router.post("/webhook", async (req, res) => {
     }
   }
   try {
-    await handleIncomingTelegramUpdate(req.body);
+    const payload = parseWebhookBody(req.body);
+    if (payload && (payload.message || payload.edited_message || payload.callback_query)) {
+      await handleIncomingTelegramUpdate(payload);
+    }
   } catch (err) {
     console.error("❌ Telegram webhook xatosi:", err?.message || err);
     // Always return 200 to Telegram so it doesn't retry forever
   }
-  return res.json({ ok: true });
+  if (!res.headersSent) {
+    return res.status(200).json({ ok: true });
+  }
 });
 
 // ─────────────── VERCEL / EXTERNAL CRON TRIGGER ───────────────

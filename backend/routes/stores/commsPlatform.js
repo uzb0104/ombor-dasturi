@@ -89,7 +89,9 @@ router.put("/telegram-platform", authenticateToken, requireRole("SuperAdmin"), a
           });
         }
         if (isPublicHttpsUrl(targetBase)) {
-          const whReg = await registerPlatformWebhook(tokenToSave, targetBase);
+          const whReg = await registerPlatformWebhook(tokenToSave, targetBase, {
+            resetStale: true,
+          });
           if (!whReg.ok) {
             return res.status(400).json({
               error: `Bot saqlandi, lekin Webhook xatosi: ${whReg.error}`,
