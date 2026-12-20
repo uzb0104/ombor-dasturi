@@ -1013,5 +1013,19 @@ describe("SaaS multi-tenant isolation & SuperAdmin management", () => {
       .send({ status: "Bog'lanildi" });
     expect(demoUpdate.status).toBe(200);
     expect(demoUpdate.body.status).toBe("Bog'lanildi");
+
+    // 22. Store list returns branch names and per-branch details for expandable tree view
+    expect(Array.isArray(s1Res.body.branches)).toBe(true);
+    expect(s1Res.body.branches).toContain("Asosiy ombor");
+
+    const listStoresRes = await request(app)
+      .get("/api/stores")
+      .set("Authorization", `Bearer ${superToken}`);
+    expect(listStoresRes.status).toBe(200);
+    const listed1 = listStoresRes.body.find((x) => x.id === store1Id);
+    expect(listed1).toBeTruthy();
+    expect(Array.isArray(listed1.branches)).toBe(true);
+    expect(Array.isArray(listed1.branchDetails)).toBe(true);
+    expect(listed1.branchDetails.some((b) => b.name === "Asosiy ombor")).toBe(true);
   });
 });

@@ -21,6 +21,62 @@ import { toFePayment } from "./helpers.js";
 
 const router = express.Router();
 
+function buildStoreBranchDetails(branchNames, storeUsers, storeSales) {
+  const uniqueNames = Array.from(
+    new Set(
+      (Array.isArray(branchNames) ? branchNames : [])
+        .map((n) => String(n || "").trim())
+        .filter(Boolean),
+    ),
+  );
+  return uniqueNames.map((name) => {
+    const branchUsers = storeUsers.filter((u) => (u.branch || "Asosiy ombor") === name);
+    const branchSales = storeSales.filter((x) => (x.branch || "Asosiy ombor") === name);
+    return {
+      name,
+      usersCount: branchUsers.length,
+      salesCount: branchSales.length,
+      totalSalesAmount: branchSales.reduce((acc, x) => acc + Number(x.total || 0), 0),
+    };
+  });
+}
+
+function buildEnrichedStore({
+  store,
+  storeUsers,
+  storeProductsCount,
+  storeSales,
+  storePayments,
+  branchNames,
+  currentMonth,
+}) {
+  const sortedSales = [...storeSales].sort((a, b) =>
+    String(b.date || "").localeCompare(String(a.date || "")),
+  );
+  const sortedPayments = [...storePayments].sort((a, b) =>
+    String(b.paid_at ?? b.paidAt ?? "").localeCompare(String(a.paid_at ?? a.paidAt ?? "")),
+  );
+  const paidThisMonth = sortedPayments.some(
+    (p) => String(p.paid_at ?? p.paidAt ?? "").slice(0, 7) === currentMonth,
+  );
+  const branchDetails = buildStoreBranchDetails(branchNames, storeUsers, storeSales);
+  return {
+    ...toFeStore(store),
+    usersCount: storeUsers.length,
+    branchesCount: branchDetails.length,
+    branches: branchDetails.map((b) => b.name),
+    branchDetails,
+    productsCount: storeProductsCount,
+    salesCount: sortedSales.length,
+    totalSalesAmount: sortedSales.reduce((acc, x) => acc + Number(x.total || 0), 0),
+    lastSaleDate: sortedSales[0]?.date || null,
+    paidThisMonth,
+    lastPaymentDate: sortedPayments[0]?.paid_at ?? sortedPayments[0]?.paidAt ?? null,
+    lastPaymentAmount:
+      sortedPayments[0]?.amount !== undefined ? Number(sortedPayments[0].amount) : null,
+  };
+}
+
 // BARCHA DO'KONLAR VA STATISTIKA (SUPER ADMIN)
 router.get("/", authenticateToken, requireRole("SuperAdmin"), async (_req, res) => {
   const currentMonth = new Date().toISOString().slice(0, 7);
@@ -35,13 +91,13 @@ router.get("/", authenticateToken, requireRole("SuperAdmin"), async (_req, res) 
             .range(from, to),
         ),
         fetchAllSupabaseRows((from, to) =>
-          supabaseClient.from("app_users").select("id, store_id, role").range(from, to),
+          supabaseClient.from("app_users").select("id, store_id, role, branch").range(from, to),
         ),
         fetchAllSupabaseRows((from, to) =>
           supabaseClient.from("products").select("id, store_id").range(from, to),
         ),
         fetchAllSupabaseRows((from, to) =>
-          supabaseClient.from("sales").select("id, store_id, total, date").range(from, to),
+          supabaseClient.from("sales").select("id, store_id, total, date, branch").range(from, to),
         ),
         fetchAllSupabaseRows((from, to) =>
           supabaseClient
@@ -65,33 +121,19 @@ router.get("/", authenticateToken, requireRole("SuperAdmin"), async (_req, res) 
 
       const enriched = (storesRes.data || []).map((s) => {
         const sid = s.id;
-        const storeSales = sales
-          .filter((x) => (x.store_id || DEFAULT_STORE_ID) === sid)
-          .sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
-        const storePayments = payments
-          .filter((p) => (p.store_id || DEFAULT_STORE_ID) === sid)
-          .sort((a, b) => String(b.paid_at || "").localeCompare(String(a.paid_at || "")));
-        const paidThisMonth = storePayments.some(
-          (p) => String(p.paid_at || "").slice(0, 7) === currentMonth,
-        );
-        const storeBranchCount = branches.filter(
-          (b) => (b.store_id || DEFAULT_STORE_ID) === sid,
-        ).length;
-        return {
-          ...toFeStore(s),
-          usersCount: users.filter(
+        return buildEnrichedStore({
+          store: s,
+          storeUsers: users.filter(
             (u) => u.role !== "SuperAdmin" && (u.store_id || DEFAULT_STORE_ID) === sid,
-          ).length,
-          branchesCount: storeBranchCount,
-          productsCount: prods.filter((p) => (p.store_id || DEFAULT_STORE_ID) === sid).length,
-          salesCount: storeSales.length,
-          totalSalesAmount: storeSales.reduce((acc, x) => acc + Number(x.total || 0), 0),
-          lastSaleDate: storeSales[0]?.date || null,
-          paidThisMonth,
-          lastPaymentDate: storePayments[0]?.paid_at || null,
-          lastPaymentAmount:
-            storePayments[0]?.amount !== undefined ? Number(storePayments[0].amount) : null,
-        };
+          ),
+          storeProductsCount: prods.filter((p) => (p.store_id || DEFAULT_STORE_ID) === sid).length,
+          storeSales: sales.filter((x) => (x.store_id || DEFAULT_STORE_ID) === sid),
+          storePayments: payments.filter((p) => (p.store_id || DEFAULT_STORE_ID) === sid),
+          branchNames: branches
+            .filter((b) => (b.store_id || DEFAULT_STORE_ID) === sid)
+            .map((b) => b.name),
+          currentMonth,
+        });
       });
 
       return res.json(enriched);
@@ -106,28 +148,15 @@ router.get("/", authenticateToken, requireRole("SuperAdmin"), async (_req, res) 
 
     const enriched = stores.map((s) => {
       const sid = s.id;
-      const storeSales = sales
-        .filter((x) => belongsToStore(x, sid))
-        .sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
-      const storePayments = payments
-        .filter((p) => p.storeId === sid)
-        .sort((a, b) => String(b.paidAt || "").localeCompare(String(a.paidAt || "")));
-      const paidThisMonth = storePayments.some(
-        (p) => String(p.paidAt || "").slice(0, 7) === currentMonth,
-      );
-      return {
-        ...toFeStore(s),
-        usersCount: users.filter((u) => u.role !== "SuperAdmin" && belongsToStore(u, sid)).length,
-        branchesCount: getLocalStoreConstants(db, "branches", sid, DEFAULT_STORE_BRANCHES).length,
-        productsCount: prods.filter((p) => belongsToStore(p, sid)).length,
-        salesCount: storeSales.length,
-        totalSalesAmount: storeSales.reduce((acc, x) => acc + Number(x.total || 0), 0),
-        lastSaleDate: storeSales[0]?.date || null,
-        paidThisMonth,
-        lastPaymentDate: storePayments[0]?.paidAt || null,
-        lastPaymentAmount:
-          storePayments[0]?.amount !== undefined ? Number(storePayments[0].amount) : null,
-      };
+      return buildEnrichedStore({
+        store: s,
+        storeUsers: users.filter((u) => u.role !== "SuperAdmin" && belongsToStore(u, sid)),
+        storeProductsCount: prods.filter((p) => belongsToStore(p, sid)).length,
+        storeSales: sales.filter((x) => belongsToStore(x, sid)),
+        storePayments: payments.filter((p) => p.storeId === sid),
+        branchNames: getLocalStoreConstants(db, "branches", sid, DEFAULT_STORE_BRANCHES),
+        currentMonth,
+      });
     });
 
     return res.json(enriched);

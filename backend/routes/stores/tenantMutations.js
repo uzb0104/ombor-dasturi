@@ -144,9 +144,18 @@ router.post(
           targetStoreName: newStore.name,
           summary: `Yangi do'kon yaratildi: "${newStore.name}" (Tarif: ${newStore.plan})`,
         });
+        const branchDetails = DEFAULT_STORE_BRANCHES.map((name, idx) => ({
+          name,
+          usersCount: idx === 0 ? 1 : 0,
+          salesCount: 0,
+          totalSalesAmount: 0,
+        }));
         return res.json({
           ...toFeStore(createdStore),
           usersCount: 1,
+          branchesCount: DEFAULT_STORE_BRANCHES.length,
+          branches: [...DEFAULT_STORE_BRANCHES],
+          branchDetails,
           productsCount: 0,
           salesCount: 0,
           totalSalesAmount: 0,
@@ -180,9 +189,18 @@ router.post(
         targetStoreName: newStore.name,
         summary: `Yangi do'kon yaratildi: "${newStore.name}" (Tarif: ${newStore.plan})`,
       });
+      const branchDetails = DEFAULT_STORE_BRANCHES.map((name, idx) => ({
+        name,
+        usersCount: idx === 0 ? 1 : 0,
+        salesCount: 0,
+        totalSalesAmount: 0,
+      }));
       return res.json({
         ...newStore,
         usersCount: 1,
+        branchesCount: DEFAULT_STORE_BRANCHES.length,
+        branches: [...DEFAULT_STORE_BRANCHES],
+        branchDetails,
         productsCount: 0,
         salesCount: 0,
         totalSalesAmount: 0,

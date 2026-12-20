@@ -129,6 +129,13 @@ export type AuditEntry = {
   branch?: string | null;
 };
 
+export type StoreBranchSummary = {
+  name: string;
+  usersCount: number;
+  salesCount: number;
+  totalSalesAmount: number;
+};
+
 export type StoreTenant = {
   id: string;
   name: string;
@@ -145,6 +152,8 @@ export type StoreTenant = {
   createdAt: string;
   usersCount?: number;
   branchesCount?: number;
+  branches?: string[];
+  branchDetails?: StoreBranchSummary[];
   productsCount?: number;
   salesCount?: number;
   totalSalesAmount?: number;

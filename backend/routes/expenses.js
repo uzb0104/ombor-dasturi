@@ -75,10 +75,14 @@ router.post("/", authenticateToken, validate(expenseSchema), async (req, res) =>
     } else {
       const db = readLocalDb();
       if (!db.expenses) db.expenses = [];
-      db.expenses.unshift(e);
+      const localExpense = {
+        ...e,
+        createdAt: e.createdAt || new Date().toISOString(),
+      };
+      db.expenses.unshift(localExpense);
       writeLocalDb(db);
       await clearCached(storeCacheKey(storeId, "expenses"));
-      res.json(e);
+      res.json(localExpense);
     }
   } catch (error) {
     res.status(500).json({ error: error.message });

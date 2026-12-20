@@ -1,5 +1,9 @@
 import { z } from "zod";
 
+function getTashkentTodayStr() {
+  return new Date(Date.now() + 5 * 3600000).toISOString().split("T")[0];
+}
+
 export function validate(schema) {
   return (req, res, next) => {
     try {
@@ -80,10 +84,7 @@ export const employeeSchema = z.object({
   salary: z.number().nonnegative().default(0),
   advance: z.number().nonnegative().default(0),
   paymentHistory: z.array(employeePaymentSchema).optional().default([]),
-  hireDate: z
-    .string()
-    .optional()
-    .default(() => new Date().toISOString().split("T")[0]),
+  hireDate: z.string().optional().default(getTashkentTodayStr),
   status: z.enum(["Faol", "Nofaol"]).default("Faol"),
 });
 
@@ -132,10 +133,7 @@ export const saleSchema = z.object({
 
 export const expenseSchema = z.object({
   id: z.string().optional(),
-  date: z
-    .string()
-    .optional()
-    .default(() => new Date().toISOString().split("T")[0]),
+  date: z.string().optional().default(getTashkentTodayStr),
   category: z.string().min(1, "Kategoriya kiritilishi shart"),
   amount: z.number().positive("Xarajat miqdori musbat bo'lishi shart"),
   note: z.string().optional().default(""),
