@@ -59,7 +59,7 @@ const HARDWARE_AND_EXTRAS = [
 const FAQ_ITEMS = [
   {
     q: "Monoblok, printer yoki shtrix-kod skaneri sotib olishim shartmi?",
-    a: "Yo'q! ZapZap oddiy POS tizimlardan farqli ravishda hech qanday apparat talab qilmaydi — o'zingizning telefon, planshet yoki kompyuteringizda ishlaydi. Agar xohlasangiz, keyinchalik printer va skanerni ham alohida ulab berishimiz mumkin.",
+    a: "Yo'q! AvtoStock oddiy POS tizimlardan farqli ravishda hech qanday apparat talab qilmaydi — o'zingizning telefon, planshet yoki kompyuteringizda ishlaydi. Agar xohlasangiz, keyinchalik printer va skanerni ham alohida ulab berishimiz mumkin.",
   },
   {
     q: "Minglab mayda zapchastlarga shtrix-kod yopishtirib chiqish kerakmi?",
@@ -103,7 +103,9 @@ export function LandingWorkflowAndFaq() {
             <Rocket className="h-3.5 w-3.5" />
             Tezkor start
           </Badge>
-          <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">ZapZap qanday ishlaydi?</h2>
+          <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+            AvtoStock qanday ishlaydi?
+          </h2>
           <p className="text-sm text-muted-foreground sm:text-base">
             Ortiqcha apparat va murakkab sozlamalarsiz 3 ta oddiy qadamda do&apos;koningizni
             nazoratga oling.

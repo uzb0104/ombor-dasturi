@@ -455,7 +455,7 @@ export async function getPlatformBotInfo(forceRefresh = false) {
   return {
     hasPlatformBot: true,
     botUsername: envUsername,
-    botName: envUsername || "ZapZap Bot",
+    botName: envUsername || "AvtoStock Bot",
   };
 }
 

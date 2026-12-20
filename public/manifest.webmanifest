@@ -1,6 +1,6 @@
 {
-  "name": "ZapZap — Avto ehtiyot qismlar ombori va kassa",
-  "short_name": "ZapZap",
+  "name": "AvtoStock — Avto ehtiyot qismlar ombori va kassa",
+  "short_name": "AvtoStock",
   "description": "Avto ehtiyot qismlar do'konlari va omborlari uchun bulutli boshqaruv va kassa (POS) tizimi.",
   "start_url": "/",
   "scope": "/",

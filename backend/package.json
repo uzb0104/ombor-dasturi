@@ -1,7 +1,7 @@
 {
   "name": "autoerp-backend",
   "version": "1.0.0",
-  "description": "Express.js and Supabase backend for ZapZap",
+  "description": "Express.js and Supabase backend for AvtoStock",
   "main": "server.js",
   "type": "module",
   "scripts": {

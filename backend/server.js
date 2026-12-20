@@ -287,7 +287,7 @@ app.use((err, _req, res, _next) => {
 // Serverni ishga tushirish (test va vercel serverless rejimida port tinglanmaydi)
 if (process.env.NODE_ENV !== "test" && !process.env.VERCEL) {
   app.listen(PORT, async () => {
-    console.log(`📡 ZapZap backend server port ${PORT} da muvaffaqiyatli ishga tushdi!`);
+    console.log(`📡 AvtoStock backend server port ${PORT} da muvaffaqiyatli ishga tushdi!`);
     console.log(`🔗 API manzili: http://localhost:${PORT}`);
     console.log(`🩺 Health: http://localhost:${PORT}/api/health`);
     await ensureDefaultAdmin();

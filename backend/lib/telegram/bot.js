@@ -117,7 +117,7 @@ export async function handleIncomingTelegramUpdate(update) {
       await sendRawTelegramApi(
         platformToken,
         chatId,
-        `🔐 Do'koningiz <b>Login</b> (yoki Email) ini yuboring:\n<i>Masalan: admin@zapzap.uz yoki do'kon logini</i>\n\nBekor qilish uchun /start yuboring.`,
+        `🔐 Do'koningiz <b>Login</b> (yoki Email) ini yuboring:\n<i>Masalan: admin@avtostock.uz yoki do'kon logini</i>\n\nBekor qilish uchun /start yuboring.`,
       );
       return { handled: true };
     }
@@ -183,7 +183,7 @@ export async function handleIncomingTelegramUpdate(update) {
         const store = await getStoreById(targetStoreId).catch(() => null);
         const storeName = store?.name || "Do'kon";
         const welcome = [
-          `✅ <b>${escapeTgHtml(storeName)}</b> ZapZap botiga muvaffaqiyatli ulandi!`,
+          `✅ <b>${escapeTgHtml(storeName)}</b> AvtoStock botiga muvaffaqiyatli ulandi!`,
           ``,
           `Quyidagi tugmalar orqali barcha ma'lumotlarni shu yerning o'zida ko'rishingiz mumkin 👇`,
         ].join("\n");
@@ -221,7 +221,7 @@ export async function handleIncomingTelegramUpdate(update) {
         platformToken,
         chatId,
         [
-          `👋 <b>ZapZap</b> botiga xush kelibsiz!`,
+          `👋 <b>AvtoStock</b> botiga xush kelibsiz!`,
           ``,
           `Botdan foydalanish uchun do'kon Admin <b>Login</b> (yoki Email) ingizni yuboring:`,
           `<i>(Masalan: sergeli_admin)</i>`,

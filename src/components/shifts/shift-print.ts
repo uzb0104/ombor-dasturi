@@ -9,7 +9,7 @@ function escapeHtml(s: string): string {
     .replace(/"/g, "&quot;");
 }
 
-export function printZReport(shift: CashShift, storeName = "ZapZap"): void {
+export function printZReport(shift: CashShift, storeName = "AvtoStock"): void {
   const win = window.open("", "_blank", "width=420,height=720");
   if (!win) return;
 
@@ -64,7 +64,7 @@ export function printZReport(shift: CashShift, storeName = "ZapZap"): void {
   <div class="row bold"><span>Tafovut:</span><span>${diff > 0 ? "+" : ""}${escapeHtml(formatSom(diff))}</span></div>
   ${shift.note ? `<div class="line"></div><div>Izoh: ${escapeHtml(shift.note)}</div>` : ""}
   <div class="line"></div>
-  <div class="center">ZapZap tizimi · ${escapeHtml(formatDateTime(new Date().toISOString()))}</div>
+  <div class="center">AvtoStock tizimi · ${escapeHtml(formatDateTime(new Date().toISOString()))}</div>
 </body>
 </html>`;
 

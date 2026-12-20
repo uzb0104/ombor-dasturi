@@ -130,7 +130,7 @@ export function BarcodePrintPage() {
       return;
     }
 
-    const storeTitle = user?.storeName || "ZapZap";
+    const storeTitle = user?.storeName || "AvtoStock";
     const cardsHtml: string[] = [];
 
     for (const item of queue) {
@@ -416,7 +416,7 @@ export function BarcodePrintPage() {
                       >
                         {showStoreName && (
                           <div className="text-[9px] uppercase tracking-wide text-neutral-500">
-                            {user?.storeName || "ZapZap"}
+                            {user?.storeName || "AvtoStock"}
                           </div>
                         )}
                         <div className="text-[11px] font-bold leading-tight line-clamp-2">

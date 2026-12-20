@@ -42,7 +42,7 @@ export function ReceiptModal({
 
   const customer = customers.find((c) => c.id === sale.customerId);
   const seller = employees.find((e) => e.id === sale.sellerId);
-  const storeName = user?.storeName || "ZapZap";
+  const storeName = user?.storeName || "AvtoStock";
 
   const subtotal = sale.items.reduce((sum, item) => sum + item.qty * item.price, 0);
   const discount = sale.discount || 0;

@@ -284,7 +284,7 @@ export function AppSidebar({
             <span>Ilovani o&apos;rnatish</span>
           </button>
         )}
-        <div className="text-xs opacity-70">© {new Date().getFullYear()} ZapZap</div>
+        <div className="text-xs opacity-70">© {new Date().getFullYear()} AvtoStock</div>
       </div>
     </aside>
   );

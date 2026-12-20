@@ -50,7 +50,7 @@ export function ShiftsPage() {
   const [closeModal, setCloseModal] = useState(false);
   const [viewingShift, setViewingShift] = useState<CashShift | null>(null);
 
-  const storeName = user?.storeName || "ZapZap";
+  const storeName = user?.storeName || "AvtoStock";
 
   const fetchShifts = useCallback(async () => {
     setLoading(true);

@@ -75,7 +75,7 @@ export function ReportsPrintDialog({
         >
           <div className="flex justify-between items-start border-b pb-4">
             <div>
-              <h1 className="text-2xl font-bold tracking-tight text-gray-900">ZapZap</h1>
+              <h1 className="text-2xl font-bold tracking-tight text-gray-900">AvtoStock</h1>
               <p className="text-xs text-gray-500 mt-1">{t("reports.systemDesc")}</p>
             </div>
             <div className="text-right">

@@ -147,7 +147,7 @@ function formatExpiryReminderMessage(item, contact) {
     badge = `🚨 Obuna muddati <b>${Math.abs(item.daysLeft)} kun oldin tugagan</b>`;
 
   const lines = [
-    `🔔 <b>ZapZap — Obuna to'lovi eslatmasi</b>`,
+    `🔔 <b>AvtoStock — Obuna to'lovi eslatmasi</b>`,
     ``,
     `🏪 Do'kon: <b>${escapeTgHtml(item.storeName)}</b>`,
     badge,

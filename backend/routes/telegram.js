@@ -226,7 +226,7 @@ router.post("/test", authenticateToken, requirePermission("/telegram"), async (r
         : null;
 
   const text = [
-    `✅ <b>ZapZap — Test xabar</b>`,
+    `✅ <b>AvtoStock — Test xabar</b>`,
     `Do'kon: <b>${escapeTgHtml(req.user?.storeName || storeId)}</b>`,
     `Telegram bot muvaffaqiyatli ulandi!`,
   ].join("\n");

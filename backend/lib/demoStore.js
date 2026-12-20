@@ -19,7 +19,7 @@ import { safeSupabaseProductUpsert } from "../services/productService.js";
 
 export const DEMO_STORE_ID = "store_demo_zapzap";
 export const DEMO_USER_ID = "u_demo_admin";
-export const DEMO_EMAIL = "demo@zapzap.uz";
+export const DEMO_EMAIL = "demo@avtostock.uz";
 export const DEMO_PASSWORD = process.env.DEMO_ACCOUNT_PASSWORD || "demo123";
 
 const DEMO_BRANCHES = ["Asosiy ombor", "Sergeli filiali"];
@@ -519,7 +519,12 @@ async function runSeedDemoStore(reset) {
     } else {
       await supabaseClient
         .from("app_users")
-        .update({ active: true, password: passwordHash, store_id: DEMO_STORE_ID })
+        .update({
+          email: DEMO_EMAIL,
+          active: true,
+          password: passwordHash,
+          store_id: DEMO_STORE_ID,
+        })
         .eq("id", DEMO_USER_ID);
     }
 

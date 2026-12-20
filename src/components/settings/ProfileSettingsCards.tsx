@@ -106,7 +106,7 @@ export function ProfileSettingsCards({
               value={profileEmail}
               disabled={isBranchAccount}
               onChange={(e) => setProfileEmail(e.target.value)}
-              placeholder="admin@zapzap.uz yoki login"
+              placeholder="admin@avtostock.uz yoki login"
               className={`h-9 text-xs sm:text-sm mt-1 ${isBranchAccount ? "bg-muted/40" : ""}`}
             />
             {isBranchAccount && (

@@ -126,9 +126,9 @@ export function LandingHeroAndFeatures({ onScrollToDemo }: LandingHeroAndFeature
             </h1>
 
             <p className="max-w-xl text-base text-muted-foreground sm:text-lg">
-              ZapZap — avto ehtiyot qismlar, akkumulyator, shina va aksessuar do&apos;konlari uchun
-              yaratilgan bulutli boshqaruv tizimi. Monoblok, printer va skaner sotib olish shart
-              emas — o&apos;zingizning telefon yoki kompyuteringizda ishlaydi.
+              AvtoStock — avto ehtiyot qismlar, akkumulyator, shina va aksessuar do&apos;konlari
+              uchun yaratilgan bulutli boshqaruv tizimi. Monoblok, printer va skaner sotib olish
+              shart emas — o&apos;zingizning telefon yoki kompyuteringizda ishlaydi.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">

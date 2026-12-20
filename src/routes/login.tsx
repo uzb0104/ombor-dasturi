@@ -153,7 +153,9 @@ function LoginPage() {
           </div>
         </div>
         <div className="absolute -bottom-32 -right-32 h-96 w-96 rounded-full bg-primary/30 blur-3xl" />
-        <div className="text-xs opacity-50 relative z-10">© {new Date().getFullYear()} ZapZap</div>
+        <div className="text-xs opacity-50 relative z-10">
+          © {new Date().getFullYear()} AvtoStock
+        </div>
       </div>
 
       <div className="flex items-center justify-center p-6">
@@ -172,7 +174,7 @@ function LoginPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@zapzap.uz yoki login"
+                placeholder="admin@avtostock.uz yoki login"
               />
             </div>
             <div className="space-y-1.5">
@@ -223,7 +225,7 @@ function LoginPage() {
               Demo do&apos;konni ko&apos;rish (1 bosishda)
             </Button>
             <p className="text-[11px] text-center text-muted-foreground">
-              Demo kirish: <span className="font-mono text-foreground">demo@zapzap.uz</span> /{" "}
+              Demo kirish: <span className="font-mono text-foreground">demo@avtostock.uz</span> /{" "}
               <span className="font-mono text-foreground">demo123</span>
             </p>
           </div>

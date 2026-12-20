@@ -6,7 +6,7 @@ interface BrandMarkProps {
 }
 
 /**
- * ZapZap vector emblem: electric-blue rounded badge with a dual-speed lightning Z-mark.
+ * AvtoStock vector emblem (logotip rasmi): electric-blue rounded badge with lightning mark.
  */
 export function BrandMark({ className }: BrandMarkProps) {
   const gradId = useId();
@@ -71,7 +71,7 @@ export function BrandLogo({ subtitle, size = "sm", className, subtitleClassName 
       <BrandMark className={s.mark} />
       <div className="min-w-0">
         <div className={cn("font-bold tracking-tight leading-tight", s.title)}>
-          Zap<span className="text-primary">Zap</span>
+          Avto<span className="text-primary">Stock</span>
         </div>
         {subtitle && (
           <div

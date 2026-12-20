@@ -183,7 +183,7 @@ export function LandingPricingAndDemo({ plans, contact }: LandingPricingAndDemoP
               O&apos;rnatib berish bepul · 7 kun sinov
             </Badge>
             <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
-              Do&apos;koningiz uchun ZapZap ni ishga tushiramiz
+              Do&apos;koningiz uchun AvtoStock ni ishga tushiramiz
             </h2>
             <p className="text-sm text-muted-foreground leading-relaxed">
               Telefon raqamingizni qoldiring — hech qanday qimmat apparatsiz, o&apos;zingizning

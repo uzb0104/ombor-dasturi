@@ -1,4 +1,4 @@
-// ZapZap minimal PWA service worker (network-first, no stale API caching)
+// AvtoStock minimal PWA service worker (network-first, no stale API caching)
 self.addEventListener("install", () => {
   self.skipWaiting();
 });

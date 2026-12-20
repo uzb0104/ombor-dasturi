@@ -155,7 +155,7 @@ export function printThermalReceipt(sale: Sale, opts: ThermalReceiptOptions): bo
   <div class="center footer">
     <div class="bold">${lang === "ru" ? "Спасибо за покупку!" : "Xaridingiz uchun rahmat!"}</div>
     <div>${lang === "ru" ? "Гарантия при наличии чека." : "Kafolat — chek bilan amal qiladi."}</div>
-    <div style="margin-top:3px;font-size:9px;">ZapZap POS</div>
+    <div style="margin-top:3px;font-size:9px;">AvtoStock POS</div>
   </div>
 </body>
 </html>`;
