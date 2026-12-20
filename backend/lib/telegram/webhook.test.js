@@ -70,7 +70,12 @@ describe("Telegram 24/7 webhook and cron", () => {
     expect(normalizeButtonToCommand("📊 Bugungi hisobot")).toBe("/hisobot");
     expect(normalizeButtonToCommand("kassa va foyda")).toBe("/kassa");
     expect(normalizeButtonToCommand("Qarzlar")).toBe("/qarzlar");
-    expect(normalizeButtonToCommand("/ombor@zapzap_bot")).toBe("/ombor");
+    expect(normalizeButtonToCommand("/ombor@avtostock_bot")).toBe("/ombor");
+    expect(normalizeButtonToCommand("🔍 Tovar qidirish")).toBe("/qidir");
+    expect(normalizeButtonToCommand("/qidir Cobalt")).toBe("/qidir");
+    expect(normalizeButtonToCommand("🛡 Nazorat / Smena")).toBe("/nazorat");
+    expect(normalizeButtonToCommand("/oylik")).toBe("/oylik");
+    expect(normalizeButtonToCommand("❓ Yordam")).toBe("/yordam");
   });
 
   it("handles GET and POST on /cron and GET on /webhook", async () => {

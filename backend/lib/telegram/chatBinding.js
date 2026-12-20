@@ -192,6 +192,7 @@ export async function authenticateBotStoreUser(loginInput, password) {
         email: data.email,
         password: data.password,
         role: data.role,
+        branch: data.branch || null,
         active: data.active !== false,
         storeId: data.store_id ?? DEFAULT_STORE_ID,
       };
@@ -219,10 +220,11 @@ export async function authenticateBotStoreUser(loginInput, password) {
   if (!user.active) {
     return { ok: false, error: "⛔ Ushbu foydalanuvchi hisobi faol emas." };
   }
-  if (user.role !== "Admin") {
+  if (user.role !== "Admin" || (user.branch && String(user.branch).trim())) {
     return {
       ok: false,
-      error: "⛔ Telegram bot hisobotiga faqat do'kon Admini login/paroli bilan ulanish mumkin.",
+      error:
+        "⛔ Telegram bot hisobotiga faqat Bosh do'kon Admini (filialsiz) login/paroli bilan ulanish mumkin.",
     };
   }
 
@@ -306,15 +308,24 @@ const TEXT_COMMAND_ALIASES = new Map([
   ["kechagi / haftalik", "/hafta"],
   ["haftalik", "/hafta"],
   ["hafta", "/hafta"],
+  ["oylik", "/oylik"],
+  ["30 kunlik", "/oylik"],
   ["kassa va foyda", "/kassa"],
   ["kassa", "/kassa"],
+  ["tovar qidirish", "/qidir"],
+  ["qidirish", "/qidir"],
+  ["qidir", "/qidir"],
   ["kam qolgan tovarlar", "/ombor"],
   ["ombor", "/ombor"],
   ["qarzlar", "/qarzlar"],
+  ["nazorat / smena", "/nazorat"],
+  ["nazorat", "/nazorat"],
+  ["smena", "/nazorat"],
   ["vozvratlar", "/vozvrat"],
   ["vozvrat", "/vozvrat"],
   ["filiallar holati", "/filiallar"],
   ["filiallar", "/filiallar"],
+  ["yordam", "/yordam"],
   ["boshqa do'kon ulash", "/ulash"],
   ["chiqish (uzish)", "/uzish"],
 ]);
@@ -324,11 +335,15 @@ export function normalizeButtonToCommand(text) {
   if (t.startsWith("📊") || t === "/hisobot" || t === "/bugun") return "/hisobot";
   if (t.startsWith("📅") || t === "/hafta") return "/hafta";
   if (t === "/kecha") return "/kecha";
+  if (t === "/oylik") return "/oylik";
   if (t.startsWith("💰") || t === "/kassa") return "/kassa";
+  if (t.startsWith("🔍") || t.toLowerCase().startsWith("/qidir")) return "/qidir";
   if (t.startsWith("📦") || t === "/ombor") return "/ombor";
   if (t.startsWith("💳") || t === "/qarzlar") return "/qarzlar";
+  if (t.startsWith("🛡") || t === "/nazorat" || t === "/smena") return "/nazorat";
   if (t.startsWith("↩️") || t === "/vozvrat") return "/vozvrat";
   if (t.startsWith("🔄") || t === "/filiallar") return "/filiallar";
+  if (t.startsWith("❓") || t === "/yordam" || t === "/help") return "/yordam";
   if (t.startsWith("🏪") || t === "/ulash") return "/ulash";
   if (t.startsWith("🔓") || t === "/uzish") return "/uzish";
   const alias = TEXT_COMMAND_ALIASES.get(t.toLowerCase());

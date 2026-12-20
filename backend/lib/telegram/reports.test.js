@@ -1,3 +1,4 @@
+import bcrypt from "bcryptjs";
 import { describe, expect, it, vi } from "vitest";
 
 const { mockDb } = vi.hoisted(() => ({
@@ -33,6 +34,50 @@ const { mockDb } = vi.hoisted(() => ({
         quantity: 2,
         minQty: 5,
         buyPrice: 30000,
+        sellPrice: 60000,
+      },
+      {
+        id: "p3",
+        storeId: "store_test",
+        name: "Damas Akkumulyator 45Ah",
+        sku: "AK-45",
+        vehicle: "Damas",
+        quantity: 12,
+        minQty: 2,
+        buyPrice: 350000,
+        sellPrice: 480000,
+        branchStock: { "Asosiy ombor": 8, "Sergeli filiali": 4 },
+      },
+    ],
+    app_users: [],
+    cash_shifts: [
+      {
+        id: "sh_open",
+        storeId: "store_test",
+        branch: "Asosiy ombor",
+        status: "Ochiq",
+        openedByName: "Kassir Ali",
+        openingCash: 150000,
+      },
+      {
+        id: "sh_closed",
+        storeId: "store_test",
+        branch: "Sergeli filiali",
+        status: "Yopiq",
+        expectedCash: 500000,
+        actualCash: 470000,
+        note: "Mayda pul xatosi",
+      },
+    ],
+    audit_logs: [
+      {
+        id: "aud_1",
+        storeId: "store_test",
+        ts: "2026-12-17T10:00:00.000Z",
+        userName: "Sergeli Shogirt",
+        action: "delete",
+        entity: "sale",
+        summary: "Chek #12 o'chirildi — Sabab: Xato urilgan",
       },
     ],
     customers: [
@@ -102,10 +147,13 @@ vi.mock("../db.js", () => ({
 }));
 
 import {
+  buildControlSummaryMessage,
   buildDailyReportMessage,
   buildLowStockMessages,
   buildPeriodReportMessage,
+  buildProductSearchMessages,
 } from "./reports.js";
+import { authenticateBotStoreUser } from "./chatBinding.js";
 
 describe("telegram reports (Tashkent timezone, breakdown & top products)", () => {
   it("groups Tashkent midnight-05:00 sales under Tashkent date and shows branches, comparison & top products", async () => {
@@ -132,5 +180,59 @@ describe("telegram reports (Tashkent timezone, breakdown & top products)", () =>
   it("builds multi-day period summary", async () => {
     const msg = await buildPeriodReportMessage("store_test", 7);
     expect(msg).toContain("Oxirgi 7 kunlik hisobot");
+
+    const monthly = await buildPeriodReportMessage("store_test", 30);
+    expect(monthly).toContain("Oxirgi 30 kunlik hisobot");
+  });
+
+  it("searches products with price and branch breakdown", async () => {
+    const msgs = await buildProductSearchMessages("store_test", "Damas");
+    expect(msgs[0]).toContain("Damas Akkumulyator 45Ah");
+    expect(msgs[0]).toContain("480");
+    expect(msgs[0]).toContain("Asosiy ombor: 8");
+    expect(msgs[0]).toContain("Sergeli filiali: 4");
+  });
+
+  it("builds control summary with open shifts, discrepancy alerts, and delete audit logs", async () => {
+    const msg = await buildControlSummaryMessage("store_test");
+    expect(msg).toContain("Ochiq smenalar (1 ta)");
+    expect(msg).toContain("Kassir Ali");
+    expect(msg).toContain("Smena tafovutlari");
+    expect(msg).toContain("-30");
+    expect(msg).toContain("Mayda pul xatosi");
+    expect(msg).toContain("Chek #12 o'chirildi");
+  });
+
+  it("restricts Telegram bot authentication strictly to Head Store Admin (no branch user)", async () => {
+    const hash = bcrypt.hashSync("pass123", 4);
+    mockDb.app_users = [
+      {
+        id: "u_head",
+        storeId: "store_test",
+        name: "Bosh Admin",
+        email: "boss@avtostock.uz",
+        password: hash,
+        role: "Admin",
+        branch: null,
+        active: true,
+      },
+      {
+        id: "u_branch",
+        storeId: "store_test",
+        name: "Sergeli Shogirt",
+        email: "sergeli@avtostock.uz",
+        password: hash,
+        role: "Admin",
+        branch: "Sergeli filiali",
+        active: true,
+      },
+    ];
+
+    const denyBranch = await authenticateBotStoreUser("sergeli@avtostock.uz", "pass123");
+    expect(denyBranch.ok).toBe(false);
+
+    const allowHead = await authenticateBotStoreUser("boss@avtostock.uz", "pass123");
+    expect(allowHead.ok).toBe(true);
+    expect(allowHead.store.id).toBe("store_test");
   });
 });

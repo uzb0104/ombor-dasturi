@@ -21,10 +21,12 @@ import {
 import {
   buildBranchesStockMessage,
   buildCashboxMessage,
+  buildControlSummaryMessage,
   buildDailyReportMessage,
   buildDebtorsMessages,
   buildLowStockMessages,
   buildPeriodReportMessage,
+  buildProductSearchMessages,
   buildReturnsSummaryMessage,
 } from "./reports.js";
 import {
@@ -41,6 +43,8 @@ async function buildMessagesForReportCmd(storeId, cmd) {
   if (cmd === "/ombor") return { messages: await buildLowStockMessages(storeId), inline: false };
   if (cmd === "/qarzlar") return { messages: await buildDebtorsMessages(storeId), inline: false };
   if (cmd === "/kassa") return { messages: [await buildCashboxMessage(storeId)], inline: true };
+  if (cmd === "/nazorat")
+    return { messages: [await buildControlSummaryMessage(storeId)], inline: true };
   if (cmd === "/vozvrat")
     return { messages: [await buildReturnsSummaryMessage(storeId)], inline: false };
   if (cmd === "/filiallar")
@@ -54,7 +58,65 @@ async function buildMessagesForReportCmd(storeId, cmd) {
   if (cmd === "/hafta") {
     return { messages: [await buildPeriodReportMessage(storeId, 7)], inline: true };
   }
+  if (cmd === "/oylik") {
+    return { messages: [await buildPeriodReportMessage(storeId, 30)], inline: true };
+  }
   return { messages: [await buildDailyReportMessage(storeId)], inline: true };
+}
+
+async function dispatchSearchQuery(platformToken, chatId, query) {
+  await setChatLoginState(chatId, "");
+  const storeIds = await findStoresByChatId(chatId);
+  if (storeIds.length === 0) {
+    if (platformToken) {
+      await setChatLoginState(chatId, "step:login");
+      await sendRawTelegramApi(
+        platformToken,
+        chatId,
+        `Siz hali do'koningizga ulanmagansiz.\nDo'kon Admin <b>Login</b> ingizni kiriting:`,
+        { reply_markup: UNLINKED_KEYBOARD },
+      );
+    }
+    return;
+  }
+
+  for (const sid of storeIds) {
+    if (!platformToken) continue;
+    try {
+      const messages = await buildProductSearchMessages(sid, query);
+      for (let i = 0; i < messages.length; i += 1) {
+        const isLast = i === messages.length - 1;
+        await sendRawTelegramApi(
+          platformToken,
+          chatId,
+          messages[i],
+          isLast ? { reply_markup: CONNECTED_KEYBOARD } : {},
+        );
+      }
+    } catch (err) {
+      console.error(`❌ Bot qidiruv xatosi (${sid}):`, err?.message || err);
+    }
+  }
+}
+
+function buildBotHelpText() {
+  return [
+    `🤖 <b>AvtoStock Bot — Tezkor qo'llanma</b>`,
+    ``,
+    `📊 /hisobot — Bugungi savdo, kassa va sof foyda`,
+    `⬅️ /kecha — Kechagi kunlik hisobot`,
+    `📅 /hafta — 7 kunlik hisobot va TOP-5 tovar`,
+    `🗓 /oylik — 30 kunlik oylik hisobot`,
+    `💰 /kassa — Kassa qoldig'i va foyda tafsiloti`,
+    `🔍 /qidir <i>so'z</i> — Tovar narxi va filial qoldig'ini topish`,
+    `🛡 /nazorat — Ochiq smenalar, kamomad va audit`,
+    `📦 /ombor — Kam qolgan va tugagan tovarlar`,
+    `💳 /qarzlar — Qarzdor mijozlar ro'yxati`,
+    `↩️ /vozvrat — Bugungi qaytarishlar`,
+    `🔄 /filiallar — Filiallar kesimidagi qoldiq`,
+    ``,
+    `💡 <i>Maslahat:</i> Istalgan tovar nomi, mashina rusumi yoki kodini to'g'ridan-to'g'ri yozib yuboring (masalan: <code>Cobalt</code>) — narx va qoldig'ini darrov chiqarib beraman!`,
+  ].join("\n");
 }
 
 async function dispatchReportCommand(platformToken, chatId, cmd) {
@@ -125,7 +187,9 @@ export async function handleIncomingTelegramUpdate(update) {
       "rep:today": "/hisobot",
       "rep:yesterday": "/kecha",
       "rep:weekly": "/hafta",
+      "rep:monthly": "/oylik",
       "rep:cashbox": "/kassa",
+      "rep:audit": "/nazorat",
     };
     if (cq.data && callbackMap[cq.data] && chatId && platformToken) {
       await dispatchReportCommand(platformToken, chatId, callbackMap[cq.data]);
@@ -209,7 +273,7 @@ export async function handleIncomingTelegramUpdate(update) {
       await sendRawTelegramApi(
         platformToken,
         chatId,
-        `👋 Assalomu alaykum!\n\nSiz ulangan do'kon(lar): <b>${escapeTgHtml(names.join(", "))}</b>\nPastdagi tugmalardan kerakli bo'limni bosing 👇`,
+        `👋 Assalomu alaykum!\n\nSiz ulangan do'kon(lar): <b>${escapeTgHtml(names.join(", "))}</b>\nPastdagi tugmalardan kerakli bo'limni bosing yoki tovar nomini yozing (masalan: <code>Cobalt</code>) 👇`,
         { reply_markup: CONNECTED_KEYBOARD },
       );
       return { handled: true };
@@ -268,7 +332,9 @@ export async function handleIncomingTelegramUpdate(update) {
       "/hisobot",
       "/kecha",
       "/hafta",
+      "/oylik",
       "/kassa",
+      "/nazorat",
       "/ombor",
       "/qarzlar",
       "/vozvrat",
@@ -276,6 +342,34 @@ export async function handleIncomingTelegramUpdate(update) {
     ].includes(cmd)
   ) {
     await dispatchReportCommand(platformToken, chatId, cmd);
+    return { handled: true };
+  }
+
+  if (cmd === "/yordam") {
+    await setChatLoginState(chatId, "");
+    if (platformToken) {
+      await sendRawTelegramApi(platformToken, chatId, buildBotHelpText(), {
+        reply_markup: CONNECTED_KEYBOARD,
+      });
+    }
+    return { handled: true };
+  }
+
+  if (cmd === "/qidir") {
+    const inlineQuery = text.startsWith("🔍") ? "" : text.replace(/^\/qidir(?:@\S+)?/i, "").trim();
+    if (inlineQuery) {
+      await dispatchSearchQuery(platformToken, chatId, inlineQuery);
+    } else {
+      await setChatLoginState(chatId, "step:search");
+      if (platformToken) {
+        await sendRawTelegramApi(
+          platformToken,
+          chatId,
+          `🔍 Qidirmoqchi bo'lgan <b>tovar nomi, mashina rusumi, SKU yoki shtrix-kod</b>ni yozing:\n<i>(Masalan: Cobalt yoki 5W-30)</i>`,
+          { reply_markup: CONNECTED_KEYBOARD },
+        );
+      }
+    }
     return { handled: true };
   }
 
@@ -350,15 +444,24 @@ export async function handleIncomingTelegramUpdate(update) {
     return { handled: true, linkedStoreId: auth.store.id };
   }
 
+  if (loginState === "step:search") {
+    await dispatchSearchQuery(platformToken, chatId, text);
+    return { handled: true };
+  }
+
   const existingStores = await findStoresByChatId(chatId);
   if (platformToken) {
     if (existingStores.length > 0) {
-      await sendRawTelegramApi(
-        platformToken,
-        chatId,
-        `Kerakli bo'limni pastdagi tugmalardan tanlang 👇`,
-        { reply_markup: CONNECTED_KEYBOARD },
-      );
+      if (!text.startsWith("/") && text.trim().length >= 2) {
+        await dispatchSearchQuery(platformToken, chatId, text);
+      } else {
+        await sendRawTelegramApi(
+          platformToken,
+          chatId,
+          `Kerakli bo'limni pastdagi tugmalardan tanlang yoki tovar nomini yozing 👇`,
+          { reply_markup: CONNECTED_KEYBOARD },
+        );
+      }
     } else {
       await setChatLoginState(chatId, "step:login");
       await sendRawTelegramApi(

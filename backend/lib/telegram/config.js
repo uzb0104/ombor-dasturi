@@ -26,10 +26,11 @@ export const DEFAULT_TELEGRAM_CONFIG = {
 export const CONNECTED_KEYBOARD = {
   keyboard: [
     [{ text: "📊 Bugungi hisobot" }, { text: "📅 Kechagi / Haftalik" }],
-    [{ text: "💰 Kassa va Foyda" }, { text: "📦 Kam qolgan tovarlar" }],
-    [{ text: "💳 Qarzlar" }, { text: "↩️ Vozvratlar" }],
-    [{ text: "🔄 Filiallar holati" }, { text: "🏪 Boshqa do'kon ulash" }],
-    [{ text: "🔓 Chiqish (Uzish)" }],
+    [{ text: "💰 Kassa va Foyda" }, { text: "🔍 Tovar qidirish" }],
+    [{ text: "📦 Kam qolgan tovarlar" }, { text: "💳 Qarzlar" }],
+    [{ text: "🛡 Nazorat / Smena" }, { text: "🔄 Filiallar holati" }],
+    [{ text: "↩️ Vozvratlar" }, { text: "🏪 Boshqa do'kon ulash" }],
+    [{ text: "❓ Yordam" }, { text: "🔓 Chiqish (Uzish)" }],
   ],
   resize_keyboard: true,
 };
@@ -45,7 +46,11 @@ export const REPORT_QUICK_INLINE = {
       { text: "⬅️ Kechagi", callback_data: "rep:yesterday" },
       { text: "📅 7 kunlik", callback_data: "rep:weekly" },
     ],
-    [{ text: "💰 Kassa tafsiloti", callback_data: "rep:cashbox" }],
+    [
+      { text: "🗓 30 kunlik", callback_data: "rep:monthly" },
+      { text: "💰 Kassa tafsiloti", callback_data: "rep:cashbox" },
+      { text: "🛡 Nazorat", callback_data: "rep:audit" },
+    ],
   ],
 };
 
@@ -54,11 +59,15 @@ export const BOT_COMMANDS = [
   { command: "hisobot", description: "Bugungi sotuv, kassa va foyda hisoboti" },
   { command: "kecha", description: "Kechagi kunlik hisobot" },
   { command: "hafta", description: "Oxirgi 7 kunlik jamlanma hisobot" },
+  { command: "oylik", description: "Oxirgi 30 kunlik oylik hisobot" },
   { command: "kassa", description: "Kassa va foyda tafsiloti" },
+  { command: "qidir", description: "Tovar narxi va filial qoldig'ini qidirish" },
   { command: "ombor", description: "Kam qolgan va tugagan tovarlar" },
   { command: "qarzlar", description: "Qarzdor mijozlar ro'yxati" },
+  { command: "nazorat", description: "Ochiq smenalar, kamomad va audit nazorati" },
   { command: "vozvrat", description: "Bugungi qaytarishlar (Vozvrat)" },
   { command: "filiallar", description: "Filiallar kesimidagi ombor qoldig'i" },
+  { command: "yordam", description: "Bot buyruqlari bo'yicha yo'riqnoma" },
   { command: "ulash", description: "Yana boshqa do'konni ulash" },
   { command: "uzish", description: "Do'konni botdan uzish" },
 ];
