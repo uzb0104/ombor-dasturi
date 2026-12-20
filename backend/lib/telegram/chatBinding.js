@@ -122,19 +122,28 @@ export async function findStoresByChatId(chatId) {
   return allowed;
 }
 
+const memoryChatLoginState = new Map();
+
 export async function getChatLoginState(chatId) {
   const key = `__chat_${chatId}`;
   const { config } = await getRawTelegramConfig(key);
-  return config?.connectCode || "";
+  return config?.connectCode || memoryChatLoginState.get(String(chatId)) || "";
 }
 
 export async function setChatLoginState(chatId, state) {
-  const key = `__chat_${chatId}`;
+  const idStr = String(chatId);
+  const key = `__chat_${idStr}`;
+  if (!state) {
+    memoryChatLoginState.delete(idStr);
+  } else {
+    memoryChatLoginState.set(idStr, state);
+  }
+
   if (isSupabaseConfigured) {
     if (!state) {
       await supabaseClient.from("telegram_configs").delete().eq("store_id", key);
     } else {
-      await supabaseClient.from("telegram_configs").upsert(
+      const { error } = await supabaseClient.from("telegram_configs").upsert(
         [
           {
             store_id: key,
@@ -145,6 +154,9 @@ export async function setChatLoginState(chatId, state) {
         ],
         { onConflict: "store_id" },
       );
+      if (error && !isSharedColsMissing(error)) {
+        console.warn("⚠️ Telegram login state yozish xatosi:", error.message);
+      }
     }
   } else {
     const db = readLocalDb();
@@ -236,7 +248,8 @@ export async function authenticateBotStoreUser(loginInput, password) {
 
 export async function bindStoreToChat(storeId, chatId, chatLabel) {
   if (isSupabaseConfigured) {
-    await supabaseClient.from("telegram_configs").upsert(
+    const now = new Date().toISOString();
+    let { error } = await supabaseClient.from("telegram_configs").upsert(
       [
         {
           store_id: storeId,
@@ -244,11 +257,30 @@ export async function bindStoreToChat(storeId, chatId, chatLabel) {
           chat_label: chatLabel,
           connect_code: "",
           enabled: true,
-          updated_at: new Date().toISOString(),
+          updated_at: now,
         },
       ],
       { onConflict: "store_id" },
     );
+    if (error && isSharedColsMissing(error)) {
+      const retry = await supabaseClient.from("telegram_configs").upsert(
+        [
+          {
+            store_id: storeId,
+            chat_id: chatId,
+            enabled: true,
+            updated_at: now,
+          },
+        ],
+        { onConflict: "store_id" },
+      );
+      error = retry.error;
+    }
+    if (error) {
+      console.error("❌ bindStoreToChat xatosi:", error.message);
+      return { ok: false, error: error.message };
+    }
+    return { ok: true };
   } else {
     const db = readLocalDb();
     if (!db.telegram_configs) db.telegram_configs = {};
@@ -261,8 +293,31 @@ export async function bindStoreToChat(storeId, chatId, chatLabel) {
       enabled: true,
     };
     writeLocalDb(db);
+    return { ok: true };
   }
 }
+
+const TEXT_COMMAND_ALIASES = new Map([
+  ["bugungi hisobot", "/hisobot"],
+  ["hisobot", "/hisobot"],
+  ["bugun", "/hisobot"],
+  ["kechagi", "/kecha"],
+  ["kecha", "/kecha"],
+  ["kechagi / haftalik", "/hafta"],
+  ["haftalik", "/hafta"],
+  ["hafta", "/hafta"],
+  ["kassa va foyda", "/kassa"],
+  ["kassa", "/kassa"],
+  ["kam qolgan tovarlar", "/ombor"],
+  ["ombor", "/ombor"],
+  ["qarzlar", "/qarzlar"],
+  ["vozvratlar", "/vozvrat"],
+  ["vozvrat", "/vozvrat"],
+  ["filiallar holati", "/filiallar"],
+  ["filiallar", "/filiallar"],
+  ["boshqa do'kon ulash", "/ulash"],
+  ["chiqish (uzish)", "/uzish"],
+]);
 
 export function normalizeButtonToCommand(text) {
   const t = text.trim();
@@ -276,5 +331,7 @@ export function normalizeButtonToCommand(text) {
   if (t.startsWith("🔄") || t === "/filiallar") return "/filiallar";
   if (t.startsWith("🏪") || t === "/ulash") return "/ulash";
   if (t.startsWith("🔓") || t === "/uzish") return "/uzish";
+  const alias = TEXT_COMMAND_ALIASES.get(t.toLowerCase());
+  if (alias) return alias;
   return t.split(/[\s@]/)[0].toLowerCase();
 }

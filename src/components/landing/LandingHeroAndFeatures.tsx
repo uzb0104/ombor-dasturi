@@ -1,16 +1,16 @@
 import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
-  ArrowLeftRight,
   ArrowRight,
+  BatteryCharging,
   Building2,
   Calculator,
   Car,
   CheckCircle2,
-  ClipboardCheck,
   Loader2,
   Send,
   ShieldCheck,
+  Smartphone,
   Sparkles,
   Store,
   TrendingUp,
@@ -30,58 +30,58 @@ interface LandingHeroAndFeaturesProps {
 const FEATURES = [
   {
     icon: Car,
-    title: "Avto-katalog va Brendlar",
-    desc: "Har bir tovarni mashina brendi, kategoriya, akkumulyator amperaji, shina o'lchami va USD/so'm narxi bilan tartibli saqlang.",
+    title: "Mashina va nom bilan tez qidiruv",
+    desc: "Minglab zapchastga shtrix-kod yopishtirish shart emas. Mashina brendi, detal nomi yoki kodi orqali 2 soniyada toping.",
   },
   {
-    icon: ArrowLeftRight,
-    title: "Filiallar va Ko'chirish",
-    desc: "Bosh ombordan filiallarga tovar o'tkazing. Har bir filialning kassasi, sotuvlari, mijozlari va qarzdorligi mustaqil nazoratda.",
-  },
-  {
-    icon: Calculator,
-    title: "Kassa smenasi (Z-otchet)",
-    desc: "Kunlik ochilgan kassa, naqd/karta/o'tkazma tushumlari, xarajatlar va kun yakunidagi tafovutni 1 bosishda tekshiring.",
+    icon: Smartphone,
+    title: "Telefon va kompyuterda ishlaydi",
+    desc: "Qimmat monoblok, printer yoki skaner shart emas. O'zingizning telefon va noutbukingizda ilova kabi ishlaydi.",
   },
   {
     icon: Wallet,
-    title: "Qarzdorlik va Vozvrat",
-    desc: "Mijoz va yetkazib beruvchilar qarzini kuzating. Qaytarilgan tovar avtomatik omborga qaytadi, foyda va qarz to'g'rilanadi.",
+    title: "Nasiya daftaridan qutuling",
+    desc: "Mijoz va yetkazib beruvchilar qarzi, bo'lib to'lash tarixi va qaytarishlar (vozvrat) avtomatik hisoblanadi.",
   },
   {
-    icon: ClipboardCheck,
-    title: "Inventarizatsiya (Reviziya)",
-    desc: "Ombordagi haqiqiy qoldiqni sanab, tizimdagi kamomad yoki ortiqchani aniqlang va tasdiqlang.",
+    icon: Calculator,
+    title: "Kassa smenasi va Sotuvchi nazorati",
+    desc: "Kunlik naqd/karta/o'tkazma tushumlari, xarajatlar va sotuvchi huquqlari (tannarx va o'chirishni yopish) nazoratda.",
+  },
+  {
+    icon: BatteryCharging,
+    title: "Eski akkumulyator va Reviziya",
+    desc: "Eski akkumulyator almashinuvi (kirim-chiqim) hamda ombordagi haqiqiy qoldiqni sanab tekshirish (reviziya) tayyor.",
   },
   {
     icon: Send,
-    title: "Telegram Bot nazorati",
-    desc: "Har kecha do'kon egasiga avtomatik kunlik savdo, foyda, kassa va shubhali o'chirishlar haqida hisobot boradi.",
+    title: "24/7 Telegram Bot hisobotlari",
+    desc: "Kompyuter o'chiq bo'lsa ham har kuni bugungi, kechagi va haftalik sof foyda hamda shubhali o'chirishlar Telegramga boradi.",
   },
 ] as const;
 
 const AUDIENCES = [
   {
     icon: Store,
-    title: "Chakana avto ehtiyot qismlar do'koni",
+    title: "Avto ehtiyot qismlar do'konlari",
     points: [
-      "Sotuvchini cheklash va chegirma nazorati",
-      "Qaysi mashinaga qaysi detal tushishini tez topish",
-      "Mijoz qarzdorligi va kunlik kassa smenasi",
+      "Shtrix-kodsiz mashina brendi va nomi bo'yicha tezkor savdo",
+      "Sotuvchini cheklash va katta chegirma nazorati",
+      "Mijoz qarzdorligi va har kechki sof foyda hisoboti",
     ],
   },
   {
     icon: Building2,
-    title: "Ko'p filialli avto do'konlar tarmog'i",
+    title: "Akkumulyator, shina va aksessuarlar",
     points: [
-      "Yagona katalog, har bir filialda mustaqil hisob-kitob",
-      "Bosh ombordan filiallarga nakladnoy bilan jo'natish",
-      "Filial adminlarining kirish huquqini ajratish",
+      "Eski akkumulyator qabuli va almashtirish hisobi",
+      "Amperaj, shina o'lchami va brend bo'yicha saralash",
+      "Qaytarilgan tovar (vozvrat) va kassa tafsiloti",
     ],
   },
   {
     icon: Warehouse,
-    title: "Ulgurji (Optom) avtozapchast ombori",
+    title: "Ulgurji (Optom) avto-omborlar",
     points: [
       "USD va Markaziy Bank kursi bo'yicha avtomatik hisob",
       "Exceldan minglab tovarni bir zumda import qilish",
@@ -117,18 +117,18 @@ export function LandingHeroAndFeatures({ onScrollToDemo }: LandingHeroAndFeature
               variant="outline"
               className="border-primary/30 bg-primary/10 px-3 py-1 text-xs font-medium text-primary"
             >
-              Avto ehtiyot qismlar biznesi uchun maxsus SaaS ERP
+              Apparat va shtrix-kodsiz · Avto-biznes uchun maxsus tizim
             </Badge>
 
             <h1 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-5xl sm:leading-[1.12]">
-              Avtozapchast ombori, kassa va filiallarni{" "}
-              <span className="text-primary">bitta tizimda</span> boshqaring
+              Qimmat POS apparatsiz —{" "}
+              <span className="text-primary">avto-do&apos;koningizni telefonda</span> boshqaring
             </h1>
 
             <p className="max-w-xl text-base text-muted-foreground sm:text-lg">
-              ZapZap — avtomobil ehtiyot qismlari, akkumulyator, shina va aksessuar do&apos;konlari
-              uchun yaratilgan bulutli boshqaruv tizimi. Istalgan joydan telefon yoki kompyuter
-              orqali nazorat qiling.
+              ZapZap — avto ehtiyot qismlar, akkumulyator, shina va aksessuar do&apos;konlari uchun
+              yaratilgan bulutli boshqaruv tizimi. Monoblok, printer va skaner sotib olish shart
+              emas — o&apos;zingizning telefon yoki kompyuteringizda ishlaydi.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -158,15 +158,15 @@ export function LandingHeroAndFeatures({ onScrollToDemo }: LandingHeroAndFeature
 
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-xs text-muted-foreground">
               <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-emerald-500" />5 daqiqada ishga tushirish
+                <CheckCircle2 className="h-4 w-4 text-emerald-500" />0 so&apos;m uskuna xarajati
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-                Filiallar mustaqil nazorati
+                O&apos;rnatib berish bepul
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-                Telegram kunlik hisobot
+                24/7 Telegram nazorati
               </span>
             </div>
           </div>
@@ -180,7 +180,7 @@ export function LandingHeroAndFeatures({ onScrollToDemo }: LandingHeroAndFeature
                 <div>
                   <div className="text-xs font-bold">Jonli nazorat paneli</div>
                   <div className="text-[11px] text-muted-foreground">
-                    Asosiy ombor · 3 ta filial
+                    Telefon va kompyuterda · Apparatsiz
                   </div>
                 </div>
               </div>
@@ -196,7 +196,7 @@ export function LandingHeroAndFeatures({ onScrollToDemo }: LandingHeroAndFeature
                   18 450 000 so&apos;m
                 </div>
                 <div className="mt-0.5 text-[11px] text-emerald-600 dark:text-emerald-400">
-                  34 ta chek · Z-otchet ochiq
+                  34 ta savdo · Smena ochiq
                 </div>
               </div>
               <div className="rounded-xl border border-border/70 bg-muted/30 p-3">
@@ -212,21 +212,21 @@ export function LandingHeroAndFeatures({ onScrollToDemo }: LandingHeroAndFeature
 
             <div className="space-y-2 rounded-xl border border-border/70 bg-background/70 p-3 text-xs">
               <div className="flex items-center justify-between font-semibold">
-                <span>Filiallar bo&apos;yicha holat</span>
-                <span className="text-primary">Izolyatsiya faol</span>
+                <span>Ombor va qarzdorlik holati</span>
+                <span className="text-primary">Avto-katalog</span>
               </div>
               <div className="grid grid-cols-3 gap-2 pt-1 text-[11px]">
                 <div className="rounded-lg bg-muted/40 p-2">
-                  <div className="font-medium truncate">Asosiy ombor</div>
-                  <div className="text-muted-foreground">1 240 xil tovar</div>
+                  <div className="font-medium truncate">Jami tovarlar</div>
+                  <div className="text-muted-foreground">1 240 xil detal</div>
                 </div>
                 <div className="rounded-lg bg-muted/40 p-2">
-                  <div className="font-medium truncate">Sergeli filiali</div>
-                  <div className="text-muted-foreground">9.2 mln bugun</div>
+                  <div className="font-medium truncate">Nasiya nazorati</div>
+                  <div className="text-muted-foreground">18 ta faol qarz</div>
                 </div>
                 <div className="rounded-lg bg-muted/40 p-2">
-                  <div className="font-medium truncate">Chilonzor</div>
-                  <div className="text-muted-foreground">5.8 mln bugun</div>
+                  <div className="font-medium truncate">Kam qolgan</div>
+                  <div className="text-muted-foreground">12 ta ogohlantirish</div>
                 </div>
               </div>
             </div>
@@ -234,7 +234,7 @@ export function LandingHeroAndFeatures({ onScrollToDemo }: LandingHeroAndFeature
             <div className="flex items-center gap-2.5 rounded-xl border border-sky-500/30 bg-sky-500/10 p-3 text-xs text-sky-900 dark:text-sky-200">
               <ShieldCheck className="h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" />
               <span>
-                Telegram bot har kuni 21:00 da kassa, qarzlar va o&apos;chirilgan sotuvlarni
+                24/7 Telegram bot har kuni kassa, sof foyda, qarzlar va o&apos;chirilgan sotuvlarni
                 yuboradi.
               </span>
             </div>
@@ -270,11 +270,11 @@ export function LandingHeroAndFeatures({ onScrollToDemo }: LandingHeroAndFeature
         <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
           <div className="mx-auto max-w-2xl text-center space-y-2 mb-10">
             <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
-              Har qanday avtozapchast biznesiga mos
+              Har qanday avto-do&apos;kon uchun tayyor
             </h2>
             <p className="text-sm text-muted-foreground sm:text-base">
-              Kichik do&apos;kondan tortib ko&apos;p filialli yirik omborgacha o&apos;zingizga mos
-              tarif bilan ish boshlang.
+              Yakka do&apos;kondan tortib yirik ulgurji avto-omborgacha ortiqcha apparatsiz ish
+              boshlang.
             </p>
           </div>
 

@@ -8,6 +8,7 @@ import {
   LogIn,
   MapPin,
   Phone,
+  ShieldCheck,
   Store,
   UserCheck,
 } from "lucide-react";
@@ -31,7 +32,16 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatDate, formatDateTime, formatSom } from "@/lib/constants";
-import type { StoreDetails, StoreEmployeeSummary, StoreTenant } from "@/lib/types";
+import type {
+  SaasPayment,
+  SaasPaymentStatus,
+  SaasPlanConfig,
+  StoreDetails,
+  StoreEmployeeSummary,
+  StoreTenant,
+} from "@/lib/types";
+import { isStoreGraceActive } from "./payment-schedule";
+import { StoreDetailsScheduleStrip } from "./StoreDetailsScheduleStrip";
 import { isExpiredDate } from "./stores-constants";
 
 interface StoreDetailsDialogProps {
@@ -39,6 +49,8 @@ interface StoreDetailsDialogProps {
   onOpenChange: (open: boolean) => void;
   detailsLoading: boolean;
   storeDetails: StoreDetails | null;
+  storePayments: SaasPayment[];
+  plansMap: Record<string, SaasPlanConfig>;
   resetUser: StoreEmployeeSummary | null;
   onSelectResetUser: (u: StoreEmployeeSummary | null) => void;
   resetPass: string;
@@ -48,7 +60,11 @@ interface StoreDetailsDialogProps {
   savingUserAction: boolean;
   onToggleEmployeeActive: (u: StoreEmployeeSummary) => void;
   onResetEmployeePassword: () => void;
-  onOpenPayment: (target: StoreTenant) => void;
+  onOpenPayment: (
+    target: StoreTenant,
+    preset?: { billingMonth?: string; amount?: number; status?: SaasPaymentStatus },
+  ) => void;
+  onOpenGrace: (target: StoreTenant) => void;
   onOpenEdit: (target: StoreTenant) => void;
   onEnterStore: (target: StoreTenant) => void;
 }
@@ -58,6 +74,8 @@ export function StoreDetailsDialog({
   onOpenChange,
   detailsLoading,
   storeDetails,
+  storePayments,
+  plansMap,
   resetUser,
   onSelectResetUser,
   resetPass,
@@ -68,12 +86,17 @@ export function StoreDetailsDialog({
   onToggleEmployeeActive,
   onResetEmployeePassword,
   onOpenPayment,
+  onOpenGrace,
   onOpenEdit,
   onEnterStore,
 }: StoreDetailsDialogProps) {
+  const inGrace = storeDetails ? isStoreGraceActive(storeDetails) : false;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent
+        className="max-w-2xl max-h-[90vh] overflow-y-auto"
+        aria-describedby={undefined}
+      >
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Store className="h-5 w-5 text-primary" />
@@ -84,16 +107,20 @@ export function StoreDetailsDialog({
                 className={`text-xs ${
                   !storeDetails.active
                     ? ""
-                    : isExpiredDate(storeDetails.expiresAt)
-                      ? "border-amber-500/50 bg-amber-500/15 text-amber-700 dark:text-amber-300"
-                      : "border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                    : inGrace
+                      ? "border-indigo-500/50 bg-indigo-500/15 text-indigo-700 dark:text-indigo-300"
+                      : isExpiredDate(storeDetails.expiresAt)
+                        ? "border-amber-500/50 bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                        : "border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
                 }`}
               >
-                {storeDetails.active
-                  ? isExpiredDate(storeDetails.expiresAt)
-                    ? "Muddati tugagan"
-                    : "Faol"
-                  : "Bloklangan"}
+                {!storeDetails.active
+                  ? "Bloklangan"
+                  : inGrace
+                    ? `Imtiyozli (${formatDate(storeDetails.graceUntil)} gacha)`
+                    : isExpiredDate(storeDetails.expiresAt)
+                      ? "Muddati tugagan"
+                      : "Faol"}
               </Badge>
             )}
           </DialogTitle>
@@ -185,6 +212,16 @@ export function StoreDetailsDialog({
                 ))}
               </div>
             )}
+
+            <StoreDetailsScheduleStrip
+              store={storeDetails}
+              storePayments={storePayments}
+              plansMap={plansMap}
+              onSelectMonth={(preset) => {
+                onOpenChange(false);
+                onOpenPayment(storeDetails, preset);
+              }}
+            />
 
             <div className="space-y-2">
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -345,6 +382,19 @@ export function StoreDetailsDialog({
                 <Banknote className="h-3.5 w-3.5 mr-1.5 text-emerald-500" />
                 To&apos;lov
               </Button>
+              {isExpiredDate(storeDetails.expiresAt) && (
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    const target = storeDetails;
+                    onOpenChange(false);
+                    onOpenGrace(target);
+                  }}
+                >
+                  <ShieldCheck className="h-3.5 w-3.5 mr-1.5 text-indigo-500" />
+                  Imtiyoz
+                </Button>
+              )}
               <Button
                 variant="outline"
                 onClick={() => {

@@ -14,6 +14,7 @@ vi.mock("../db.js", () => ({
 }));
 
 import { isPublicHttpsUrl, resolvePublicWebhookBaseUrl } from "./config.js";
+import { normalizeButtonToCommand } from "./chatBinding.js";
 import telegramRouter from "../../routes/telegram.js";
 import commsPlatformRouter from "../../routes/stores/commsPlatform.js";
 
@@ -54,6 +55,22 @@ describe("Telegram 24/7 webhook and cron", () => {
         headers: { "x-forwarded-proto": "http", "x-forwarded-host": "localhost:5001" },
       }),
     ).toBe("");
+
+    process.env.VERCEL_ENV = "preview";
+    expect(
+      resolvePublicWebhookBaseUrl({
+        headers: { "x-forwarded-proto": "https", "x-forwarded-host": "preview-123.vercel.app" },
+      }),
+    ).toBe("");
+    process.env.VERCEL_PROJECT_PRODUCTION_URL = "zapzap.uz";
+    expect(resolvePublicWebhookBaseUrl({ headers: {} })).toBe("https://zapzap.uz");
+  });
+
+  it("normalizes reply buttons, slash commands, and plain text aliases", () => {
+    expect(normalizeButtonToCommand("📊 Bugungi hisobot")).toBe("/hisobot");
+    expect(normalizeButtonToCommand("kassa va foyda")).toBe("/kassa");
+    expect(normalizeButtonToCommand("Qarzlar")).toBe("/qarzlar");
+    expect(normalizeButtonToCommand("/ombor@zapzap_bot")).toBe("/ombor");
   });
 
   it("handles GET and POST on /cron and GET on /webhook", async () => {

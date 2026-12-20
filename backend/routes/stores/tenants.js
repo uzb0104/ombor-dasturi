@@ -11,6 +11,7 @@ import {
   DEFAULT_STORE_ID,
   belongsToStore,
   getLocalStoreConstants,
+  isStoreInGrace,
   toFeStore,
   clearStoreMetaCache,
 } from "../../lib/tenant.js";
@@ -41,6 +42,28 @@ function buildStoreBranchDetails(branchNames, storeUsers, storeSales) {
   });
 }
 
+function paymentCoversMonth(payment, targetYm) {
+  const status = payment.status || "To'langan";
+  if (status === "Bekor qilingan") return false;
+  const baseYm = String(
+    payment.billing_month ?? payment.billingMonth ?? payment.paid_at ?? payment.paidAt ?? "",
+  ).slice(0, 7);
+  if (!/^\d{4}-\d{2}$/.test(baseYm)) return false;
+  const span = Math.max(1, Number(payment.months ?? 1));
+  const [y, m] = baseYm.split("-").map(Number);
+  const [ty, tm] = targetYm.split("-").map(Number);
+  const diff = (ty - y) * 12 + (tm - m);
+  return diff >= 0 && diff < span;
+}
+
+function resolveMonthPaymentStatus(payments, targetYm) {
+  const matching = payments.filter((p) => paymentCoversMonth(p, targetYm));
+  if (matching.some((p) => (p.status || "To'langan") === "To'langan")) return "To'langan";
+  if (matching.some((p) => p.status === "Qisman")) return "Qisman";
+  if (matching.some((p) => p.status === "Kutilmoqda")) return "Kutilmoqda";
+  return "To'lanmagan";
+}
+
 function buildEnrichedStore({
   store,
   storeUsers,
@@ -50,18 +73,20 @@ function buildEnrichedStore({
   branchNames,
   currentMonth,
 }) {
+  const feStore = toFeStore(store);
   const sortedSales = [...storeSales].sort((a, b) =>
     String(b.date || "").localeCompare(String(a.date || "")),
   );
   const sortedPayments = [...storePayments].sort((a, b) =>
     String(b.paid_at ?? b.paidAt ?? "").localeCompare(String(a.paid_at ?? a.paidAt ?? "")),
   );
-  const paidThisMonth = sortedPayments.some(
-    (p) => String(p.paid_at ?? p.paidAt ?? "").slice(0, 7) === currentMonth,
-  );
+  const monthPaymentStatus = resolveMonthPaymentStatus(sortedPayments, currentMonth);
+  const paidThisMonth = monthPaymentStatus === "To'langan";
   const branchDetails = buildStoreBranchDetails(branchNames, storeUsers, storeSales);
   return {
-    ...toFeStore(store),
+    ...feStore,
+    inGrace: isStoreInGrace(feStore),
+    monthPaymentStatus,
     usersCount: storeUsers.length,
     branchesCount: branchDetails.length,
     branches: branchDetails.map((b) => b.name),
@@ -79,7 +104,7 @@ function buildEnrichedStore({
 
 // BARCHA DO'KONLAR VA STATISTIKA (SUPER ADMIN)
 router.get("/", authenticateToken, requireRole("SuperAdmin"), async (_req, res) => {
-  const currentMonth = new Date().toISOString().slice(0, 7);
+  const currentMonth = new Date(Date.now() + 5 * 3600000).toISOString().slice(0, 7);
   try {
     if (isSupabaseConfigured) {
       const [storesRes, usersRes, prodsRes, salesRes, payRes, branchesRes] = await Promise.all([
@@ -102,7 +127,7 @@ router.get("/", authenticateToken, requireRole("SuperAdmin"), async (_req, res) 
         fetchAllSupabaseRows((from, to) =>
           supabaseClient
             .from("saas_payments")
-            .select("store_id, amount, paid_at")
+            .select("*")
             .order("paid_at", { ascending: false })
             .range(from, to),
         ),

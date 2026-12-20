@@ -89,6 +89,7 @@ export function getTashkentDateTime(date = new Date()) {
   return {
     dateStr: `${y}-${m}-${d}`,
     hour: tz.getHours(),
+    minute: tz.getMinutes(),
   };
 }
 
@@ -256,22 +257,26 @@ export function resolvePublicWebhookBaseUrl(req) {
     const raw = process.env.VERCEL_PROJECT_PRODUCTION_URL.trim().replace(/^https?:\/\//i, "");
     if (raw) candidates.push(`https://${raw}`);
   }
-  if (req) {
-    const fwdProto = String(req.headers?.["x-forwarded-proto"] || "")
-      .split(",")[0]
-      .trim()
-      .toLowerCase();
-    const proto = fwdProto || (req.secure ? "https" : "");
-    const fwdHost = String(req.headers?.["x-forwarded-host"] || req.get?.("host") || "")
-      .split(",")[0]
-      .trim();
-    if (proto === "https" && fwdHost) {
-      candidates.push(`https://${fwdHost}`);
+  // Preview deploymentlar asosiy production webhook ni o'ziga og'dirib olmasligi uchun
+  const isPreview = process.env.VERCEL_ENV === "preview";
+  if (!isPreview) {
+    if (req) {
+      const fwdProto = String(req.headers?.["x-forwarded-proto"] || "")
+        .split(",")[0]
+        .trim()
+        .toLowerCase();
+      const proto = fwdProto || (req.secure ? "https" : "");
+      const fwdHost = String(req.headers?.["x-forwarded-host"] || req.get?.("host") || "")
+        .split(",")[0]
+        .trim();
+      if (proto === "https" && fwdHost) {
+        candidates.push(`https://${fwdHost}`);
+      }
     }
-  }
-  if (process.env.VERCEL_URL) {
-    const raw = process.env.VERCEL_URL.trim().replace(/^https?:\/\//i, "");
-    if (raw) candidates.push(`https://${raw}`);
+    if (process.env.VERCEL_URL) {
+      const raw = process.env.VERCEL_URL.trim().replace(/^https?:\/\//i, "");
+      if (raw) candidates.push(`https://${raw}`);
+    }
   }
   if (process.env.FRONTEND_URL) {
     candidates.push(process.env.FRONTEND_URL);
@@ -365,7 +370,7 @@ let lastVercelWebhookCheckAt = 0;
 export async function ensurePlatformWebhookOnVercel(req) {
   if (!process.env.VERCEL) return { ensured: false, webhookUrl: "" };
   const now = Date.now();
-  if (now - lastVercelWebhookCheckAt < 60 * 1000) {
+  if (now - lastVercelWebhookCheckAt < 5 * 60 * 1000) {
     return { ensured: false, webhookUrl: "" };
   }
   lastVercelWebhookCheckAt = now;
@@ -373,14 +378,17 @@ export async function ensurePlatformWebhookOnVercel(req) {
   const token = await getPlatformBotToken();
   if (!token) return { ensured: false, webhookUrl: "" };
 
-  const status = await getPlatformWebhookStatus(token);
-  if (status.url) return { ensured: false, webhookUrl: status.url };
-
   const baseUrl = resolvePublicWebhookBaseUrl(req);
-  if (!baseUrl) return { ensured: false, webhookUrl: "" };
+  const status = await getPlatformWebhookStatus(token);
+  const expectedUrl = baseUrl ? `${baseUrl}/api/telegram/webhook` : "";
+
+  if (status.url && (!expectedUrl || (status.url === expectedUrl && !status.lastError))) {
+    return { ensured: false, webhookUrl: status.url };
+  }
+  if (!baseUrl) return { ensured: false, webhookUrl: status.url || "" };
 
   const res = await registerPlatformWebhook(token, baseUrl);
-  return { ensured: res.ok, webhookUrl: res.webhookUrl || "" };
+  return { ensured: res.ok, webhookUrl: res.webhookUrl || status.url || "" };
 }
 
 export async function getPlatformBotInfo(forceRefresh = false) {
@@ -533,22 +541,58 @@ export async function appendTelegramLog(storeId, entry) {
   return log;
 }
 
+function splitTelegramText(text, maxLen = 4000) {
+  const raw = String(text || "");
+  if (raw.length <= maxLen) return [raw];
+  const chunks = [];
+  let rest = raw;
+  while (rest.length > maxLen) {
+    let splitIdx = rest.lastIndexOf("\n", maxLen);
+    if (splitIdx < maxLen * 0.4) splitIdx = maxLen;
+    chunks.push(rest.slice(0, splitIdx));
+    rest = rest.slice(splitIdx).replace(/^\n/, "");
+  }
+  if (rest) chunks.push(rest);
+  return chunks;
+}
+
+async function postTelegramSendMessage(token, payload) {
+  const resp = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const body = await resp.json().catch(() => ({}));
+  return {
+    ok: resp.ok && Boolean(body?.ok),
+    status: resp.status,
+    description: body?.description || "",
+  };
+}
+
 export async function sendRawTelegramApi(token, chatId, text, extra = {}) {
   try {
-    const resp = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+    const parts = splitTelegramText(text, 4000);
+    for (let i = 0; i < parts.length; i += 1) {
+      const isLast = i === parts.length - 1;
+      const basePayload = {
         chat_id: chatId,
-        text,
+        text: parts[i],
         parse_mode: "HTML",
         disable_web_page_preview: true,
-        ...extra,
-      }),
-    });
-    const body = await resp.json().catch(() => ({}));
-    if (!resp.ok || !body.ok) {
-      return { ok: false, error: body?.description || `Telegram HTTP ${resp.status}` };
+        ...(isLast ? extra : {}),
+      };
+      let res = await postTelegramSendMessage(token, basePayload);
+      if (!res.ok && String(res.description).toLowerCase().includes("parse entities")) {
+        const plainPayload = { ...basePayload };
+        delete plainPayload.parse_mode;
+        res = await postTelegramSendMessage(token, plainPayload);
+      }
+      if (!res.ok) {
+        const errMsg = res.description || `Telegram HTTP ${res.status}`;
+        console.warn("⚠️ Telegram sendMessage xatosi:", errMsg);
+        return { ok: false, error: errMsg };
+      }
     }
     return { ok: true };
   } catch (err) {

@@ -20,12 +20,14 @@ import {
 import {
   validate,
   createStoreSchema,
+  grantStoreGraceSchema,
   updateStoreSchema,
   updateStoreUserSchema,
 } from "../../lib/validators.js";
 import { authenticateToken, requireRole } from "../../middleware/auth.js";
 import { recordSaasAudit } from "../../lib/saasAudit.js";
 import { ensureDemoStoreSeeded } from "../../lib/demoStore.js";
+import { addDaysToTodayIso, buildStoreUpdateAudit, isPaymentColMissing } from "./helpers.js";
 
 const router = express.Router();
 
@@ -231,23 +233,13 @@ router.put(
         if (error) throw error;
         await clearStoreMetaCache(id);
         const feStore = toFeStore(data);
+        const audit = buildStoreUpdateAudit(updates, feStore);
         await recordSaasAudit({
           actorId: req.user?.id,
           actorName: req.user?.name,
-          action:
-            updates.active === false
-              ? "block_store"
-              : updates.active === true
-                ? "activate_store"
-                : "update_store",
+          ...audit,
           targetStoreId: id,
           targetStoreName: feStore.name,
-          summary:
-            updates.active === false
-              ? `Do'kon bloklandi: "${feStore.name}"`
-              : updates.active === true && Object.keys(updates).length === 1
-                ? `Do'kon faollashtirildi: "${feStore.name}"`
-                : `Do'kon ma'lumotlari yangilandi: "${feStore.name}"`,
         });
         return res.json(feStore);
       }
@@ -260,23 +252,99 @@ router.put(
       writeLocalDb(db);
       await clearStoreMetaCache(id);
       const feStore = toFeStore(db.stores[idx]);
+      const audit = buildStoreUpdateAudit(updates, feStore);
       await recordSaasAudit({
         actorId: req.user?.id,
         actorName: req.user?.name,
-        action:
-          updates.active === false
-            ? "block_store"
-            : updates.active === true
-              ? "activate_store"
-              : "update_store",
+        ...audit,
         targetStoreId: id,
         targetStoreName: feStore.name,
-        summary:
-          updates.active === false
-            ? `Do'kon bloklandi: "${feStore.name}"`
-            : updates.active === true && Object.keys(updates).length === 1
-              ? `Do'kon faollashtirildi: "${feStore.name}"`
-              : `Do'kon ma'lumotlari yangilandi: "${feStore.name}"`,
+      });
+      return res.json(feStore);
+    } catch (error) {
+      res.status(500).json({ error: error.message });
+    }
+  },
+);
+
+// KECHIKKAN DO'KONGA VAQTINCHALIK ISHLASHGA RUXSAT BERISH / BEKOR QILISH
+router.post(
+  "/:id/grace",
+  authenticateToken,
+  requireRole("SuperAdmin"),
+  validate(grantStoreGraceSchema),
+  async (req, res) => {
+    const { id } = req.params;
+    const { graceUntil: rawGraceUntil, days, graceNote } = req.body;
+    const nextGraceUntil =
+      rawGraceUntil === null
+        ? null
+        : typeof rawGraceUntil === "string" && rawGraceUntil.trim()
+          ? rawGraceUntil.trim()
+          : days && Number(days) > 0
+            ? addDaysToTodayIso(days)
+            : null;
+    const nextNote = nextGraceUntil ? String(graceNote || "").trim() : "";
+
+    try {
+      if (isSupabaseConfigured) {
+        const dbPatch = toDbStore({
+          graceUntil: nextGraceUntil,
+          graceNote: nextNote,
+          ...(nextGraceUntil ? { active: true } : {}),
+        });
+        const { data, error } = await supabaseClient
+          .from("stores")
+          .update(dbPatch)
+          .eq("id", id)
+          .select()
+          .single();
+        if (error) {
+          if (isPaymentColMissing(error)) {
+            return res.status(400).json({
+              error:
+                "Supabase'da grace_until ustuni topilmadi. Avval backend/migrations/17_saas_payment_status_and_grace.sql ni ishga tushiring.",
+            });
+          }
+          throw error;
+        }
+        await clearStoreMetaCache(id);
+        const feStore = toFeStore(data);
+        await recordSaasAudit({
+          actorId: req.user?.id,
+          actorName: req.user?.name,
+          action: nextGraceUntil ? "grant_grace" : "revoke_grace",
+          targetStoreId: id,
+          targetStoreName: feStore.name,
+          summary: nextGraceUntil
+            ? `Kechikkan to'lov uchun imtiyozli ruxsat berildi: "${feStore.name}" (${nextGraceUntil} gacha)`
+            : `Imtiyozli ruxsat bekor qilindi: "${feStore.name}"`,
+        });
+        return res.json(feStore);
+      }
+
+      const db = readLocalDb();
+      if (!db.stores) db.stores = [];
+      const idx = db.stores.findIndex((s) => s.id === id);
+      if (idx === -1) return res.status(404).json({ error: "Do'kon topilmadi" });
+      db.stores[idx] = {
+        ...db.stores[idx],
+        graceUntil: nextGraceUntil,
+        graceNote: nextNote,
+        ...(nextGraceUntil ? { active: true } : {}),
+      };
+      writeLocalDb(db);
+      await clearStoreMetaCache(id);
+      const feStore = toFeStore(db.stores[idx]);
+      await recordSaasAudit({
+        actorId: req.user?.id,
+        actorName: req.user?.name,
+        action: nextGraceUntil ? "grant_grace" : "revoke_grace",
+        targetStoreId: id,
+        targetStoreName: feStore.name,
+        summary: nextGraceUntil
+          ? `Kechikkan to'lov uchun imtiyozli ruxsat berildi: "${feStore.name}" (${nextGraceUntil} gacha)`
+          : `Imtiyozli ruxsat bekor qilindi: "${feStore.name}"`,
       });
       return res.json(feStore);
     } catch (error) {

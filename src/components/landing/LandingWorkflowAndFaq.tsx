@@ -1,13 +1,12 @@
 import { useState } from "react";
 import {
   ChevronDown,
-  FileSpreadsheet,
   HelpCircle,
   Lock,
   Printer,
   Rocket,
-  ScanBarcode,
   Send,
+  Smartphone,
   Upload,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -16,71 +15,71 @@ import { Card } from "@/components/ui/card";
 const WORKFLOW_STEPS = [
   {
     step: "01",
-    icon: Upload,
-    title: "Tovarlarni 5 daqiqada yuklang",
-    desc: "Tayyor Excel/CSV ro'yxatingizni bir zumda import qiling yoki qo'lda qo'shing. USD va so'm narxlari avtomatik hisoblanadi.",
+    icon: Rocket,
+    title: "5 daqiqada bepul ulaning",
+    desc: "Qimmat monoblok yoki printer sotib olmaysiz. O'zingizning telefon yoki kompyuteringizda hisob ochamiz va 7 kun bepul sinab ko'rasiz.",
   },
   {
     step: "02",
-    icon: ScanBarcode,
-    title: "Kassa va printerni ishga tushiring",
-    desc: "Shtrix-kod skaneri hamda Xprinter (80mm/58mm) ni ulang. F2/F9 tezkor tugmalari bilan naqd, karta va qarzga soting.",
+    icon: Upload,
+    title: "Tovarlar va qarz daftarini kiriting",
+    desc: "Excel faylni bir zumda yuklaysiz yoki jamoamiz kelib asosiy tovarlaringizni bazaga kiritib, sotuvchilaringizni o'rgatib beradi.",
   },
   {
     step: "03",
     icon: Send,
-    title: "Telefon orqali nazorat qiling",
-    desc: "Uydan turib kunlik sof foyda, kassa smenasi, qarzlar va Telegram botdagi shubhali harakatlar haqida xabardor bo'ling.",
+    title: "24/7 Telefondan nazorat qiling",
+    desc: "Uydan turib kunlik sof foyda, kassa, qarzlar va sotuvchining shubhali harakatlarini Telegram bot orqali kuzatib boring.",
   },
 ] as const;
 
 const HARDWARE_AND_EXTRAS = [
   {
+    icon: Smartphone,
+    title: "0 so'm uskuna xarajati",
+    desc: "Monoblok, shtrix-kod skaneri va chek printeri majburiy emas — o'z telefon va noutbukingizda ishlaydi.",
+  },
+  {
+    icon: Send,
+    title: "24/7 Telegram va PDF chek",
+    desc: "Qog'oz chek o'rniga mijozga PDF chek yuboring, do'kon egasiga esa kechqurun Telegramga to'liq hisobot boradi.",
+  },
+  {
     icon: Printer,
-    title: "Xprinter 80mm / 58mm chek",
-    desc: "Sotuv cheklari va Z-otchetlarni termo-printerga mos formatda hamda PDF shaklida chop eting.",
-  },
-  {
-    icon: ScanBarcode,
-    title: "Shtrix-kod etiketkasi",
-    desc: "40x30mm va 58x40mm o'lchamdagi termo-etiketkalarni avtomatik generatsiya qilib yopishtiring.",
-  },
-  {
-    icon: FileSpreadsheet,
-    title: "Excel va PDF hisobotlar",
-    desc: "Tovarlar qoldig'i, sotuvlar, xarajatlar va mijoz qarzdorligini bir bosishda yuklab oling.",
+    title: "Xohlasa POS apparat ham ulanadi",
+    desc: "Agar mijozning o'zi chek chiqarishni xohlasa, istalgan 80mm/58mm Xprinter va shtrix-kod skanerini ham ulab beramiz.",
   },
   {
     icon: Lock,
     title: "Xodimlar huquqi (RBAC)",
-    desc: "Sotuvchi faqat kassani ko'radi — tannarx, sof foyda va o'chirish huquqini yopib qo'yishingiz mumkin.",
+    desc: "Sotuvchi faqat savdoni ko'radi — tannarx, sof foyda va sotuvni o'chirish huquqini yopib qo'yishingiz mumkin.",
   },
 ] as const;
 
 const FAQ_ITEMS = [
   {
-    q: "Dasturni o'rganish qiyin emasmi? Sotuvchilarim kompyuterni yaxshi bilmaydi.",
-    a: "Yo'q, ZapZap 1C ga o'xshab murakkab emas. Kassa (POS) oynasida tovarni nomi, mashina brendi yoki shtrix-kodi orqali 2 soniyada topib, bitta tugma bilan chek chiqarish mumkin. Sotuvchiga 15 daqiqada to'liq o'rgatib beramiz.",
+    q: "Monoblok, printer yoki shtrix-kod skaneri sotib olishim shartmi?",
+    a: "Yo'q! ZapZap oddiy POS tizimlardan farqli ravishda hech qanday apparat talab qilmaydi — o'zingizning telefon, planshet yoki kompyuteringizda ishlaydi. Agar xohlasangiz, keyinchalik printer va skanerni ham alohida ulab berishimiz mumkin.",
   },
   {
-    q: "Omborda 500–2000 xil ehtiyot qism bor, hammasini qo'lda kiritish kerakmi?",
-    a: "Shart emas. Agar ro'yxatingiz Excel yoki CSV faylda bo'lsa, tayyor import bo'limi orqali yuzlab tovarlarni bir necha soniyada tizimga yuklash mumkin. Boshlanishiga jamoamiz ham yuklashda yordam beradi.",
+    q: "Minglab mayda zapchastlarga shtrix-kod yopishtirib chiqish kerakmi?",
+    a: "Yo'q, shtrix-kod yopishtirish shart emas. Qidiruvga mashina brendi, detal nomi yoki kodi yozilsa 2 soniyada chiqadi. Shtrix-kod esa faqat o'zingiz xohlagan tovarlar uchun ixtiyoriy.",
   },
   {
-    q: "Xprinter chek printeri va shtrix-kod skaneri bilan ishlaydimi?",
-    a: "Ha. Istalgan USB yoki simsiz shtrix-kod skaneri bilan qo'shimcha drayversiz ishlaydi. Cheklar uchun 80mm (Xprinter) va 58mm termo-chek shabloni hamda 40x30mm / 58x40mm shtrix-kod etiketka chop etish tizimi tayyor.",
+    q: "O'rnatib berish va xodimlarga o'rgatish qancha turadi?",
+    a: "Tizimni ulab, sozlab berish mutlaqo bepul (7 kun bepul sinov bilan). Agar omboringizdagi tovarlarni kiritib berishimiz va xodimlaringizni jonli o'qitishimizni xohlasangiz, hamyonbop bir martalik xizmat haqi evaziga tez bitirib beramiz.",
   },
   {
     q: "Sotuvchi sotuvni o'chirib yuborsa yoki ruxsatsiz chegirma bersa bilsam bo'ladimi?",
-    a: "Albatta. Sotuv o'chirilganda yoki siz belgilagan foizdan katta chegirma berilganda Telegram botingizga darhol ogohlantirish xabari keladi. Bundan tashqari, har bir amal Audit jurnalida saqlanadi.",
+    a: "Albatta. Sotuv o'chirilganda yoki siz belgilagan foizdan katta chegirma berilganda 24/7 Telegram botingizga darhol ogohlantirish xabari keladi. Har bir amal Audit jurnalida saqlanadi.",
+  },
+  {
+    q: "Omborda 500–2000 xil ehtiyot qism bor, hammasini qo'lda kiritish kerakmi?",
+    a: "Shart emas. Agar ro'yxatingiz Excel yoki CSV faylda bo'lsa, tayyor import bo'limi orqali yuzlab tovarlarni bir necha soniyada tizimga yuklash mumkin. Boshlanishiga jamoamiz ham kiritishda yordam beradi.",
   },
   {
     q: "Dollar kursi o'zgarsa narxlarni har kuni almashtirish kerakmi?",
     a: "Yo'q. Tovar narxini USD da kiritishingiz mumkin — tizim O'zbekiston Markaziy Banki (CBU) kursi yoki o'zingiz belgilagan kurs bo'yicha so'mdagi sotuv narxini avtomatik hisoblaydi.",
-  },
-  {
-    q: "Uydan turib telefon orqali do'konni nazorat qilsa bo'ladimi?",
-    a: "Ha. ZapZap bulutli tizim bo'lgani uchun telefon, planshet yoki boshqa kompyuterdan kirib real vaqtdagi savdo, kassa qoldig'i, sof foyda va qarzdorlarni ko'rib tura olasiz.",
   },
   {
     q: "7 kunlik bepul sinov qanday ishlaydi?",
@@ -106,8 +105,8 @@ export function LandingWorkflowAndFaq() {
           </Badge>
           <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">ZapZap qanday ishlaydi?</h2>
           <p className="text-sm text-muted-foreground sm:text-base">
-            Murakkab sozlamalarsiz 3 ta oddiy qadamda do&apos;koningizni to&apos;liq nazoratga
-            oling.
+            Ortiqcha apparat va murakkab sozlamalarsiz 3 ta oddiy qadamda do&apos;koningizni
+            nazoratga oling.
           </p>
         </div>
 

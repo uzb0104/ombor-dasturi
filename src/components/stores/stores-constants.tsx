@@ -1,3 +1,5 @@
+import type { SaasPaymentStatus } from "@/lib/types";
+
 export function isExpiredDate(expiresAt: string | null | undefined): boolean {
   if (!expiresAt) return false;
   const d = new Date(expiresAt);
@@ -7,8 +9,8 @@ export function isExpiredDate(expiresAt: string | null | undefined): boolean {
 }
 
 export function addMonthsIso(months: number): string {
-  const d = new Date();
-  d.setMonth(d.getMonth() + months);
+  const d = new Date(Date.now() + 5 * 3600000);
+  d.setUTCMonth(d.getUTCMonth() + months);
   return d.toISOString().split("T")[0];
 }
 
@@ -39,6 +41,18 @@ export const SAAS_AUDIT_LABELS: Record<string, { label: string; cls: string }> =
   create_payment: {
     label: "To'lov qabul",
     cls: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+  },
+  update_payment: {
+    label: "To'lov holati",
+    cls: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
+  },
+  grant_grace: {
+    label: "Imtiyoz berildi",
+    cls: "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300",
+  },
+  revoke_grace: {
+    label: "Imtiyoz bekor",
+    cls: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
   },
   delete_payment: {
     label: "To'lov o'chirildi",
@@ -101,6 +115,8 @@ export interface PaymentFormState {
   amount: number;
   paymentMethod: "Naqd" | "Karta" | "O'tkazma";
   paidAt: string;
+  billingMonth: string;
+  status: SaasPaymentStatus;
   extendSubscription: boolean;
   note: string;
 }

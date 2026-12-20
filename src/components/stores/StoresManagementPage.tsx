@@ -1,26 +1,17 @@
 import { useState } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
-import {
-  Ban,
-  Banknote,
-  CheckCircle2,
-  Megaphone,
-  Plus,
-  RotateCcw,
-  Store,
-  Users,
-} from "lucide-react";
+import { Banknote, Megaphone, Plus, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { storesApi } from "@/lib/api";
 import { formatApiError } from "@/lib/api-sync";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
-import { PageHeader, StatCard } from "@/components/ui-kit";
+import { PageHeader } from "@/components/ui-kit";
 import { useConfirm } from "@/lib/ui-hooks";
-import { formatSom } from "@/lib/constants";
 import { useT } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import type { StoresTab } from "@/routes/_app.stores";
+import { SaasDashboardTab } from "./SaasDashboardTab";
 import { StoreListTab } from "./StoreListTab";
 import { SaasPaymentsTab } from "./SaasPaymentsTab";
 import { SaasAnnouncementsTab } from "./SaasAnnouncementsTab";
@@ -29,6 +20,7 @@ import { SaasTicketsTab } from "./SaasTicketsTab";
 import { SaasPlansTab } from "./SaasPlansTab";
 import { CreateStoreDialog, EditStoreDialog } from "./StoreFormDialogs";
 import { StoreDetailsDialog } from "./StoreDetailsDialog";
+import { StoreGraceDialog } from "./StoreGraceDialog";
 import {
   SaasAnnouncementDialog,
   SaasPaymentDialog,
@@ -39,6 +31,10 @@ import { useSaasResources } from "./useSaasResources";
 import { useStoreCrud } from "./useStoreCrud";
 
 const TAB_META: Record<StoresTab, { title: string; subtitle: string }> = {
+  dashboard: {
+    title: "SaaS Dashboard",
+    subtitle: "Do'konlar, obuna tushumlari, top do'konlar va umumiy tizim ko'rsatkichlari",
+  },
   stores: {
     title: "Do'konlar boshqaruvi (SaaS)",
     subtitle: "Barcha ulangan do'konlar, obuna muddati, filiallar va xodimlar nazorati",
@@ -71,7 +67,7 @@ export function StoresManagementPage() {
   const rawTab = useRouterState({
     select: (s) => (s.location.search as { tab?: string } | undefined)?.tab,
   });
-  const activeTab: StoresTab = rawTab && rawTab in TAB_META ? (rawTab as StoresTab) : "stores";
+  const activeTab: StoresTab = rawTab && rawTab in TAB_META ? (rawTab as StoresTab) : "dashboard";
   const pageMeta = TAB_META[activeTab];
   const {
     stores,
@@ -109,6 +105,7 @@ export function StoresManagementPage() {
   };
   const crud = useStoreCrud({
     stores,
+    loadStores,
     createStore,
     updateStore,
     deleteStore,
@@ -171,56 +168,24 @@ export function StoresManagementPage() {
         }
       />
 
-      {activeTab === "stores" && (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
-          <StatCard
-            label="Jami do'konlar"
-            value={`${crud.stats.total} ta`}
-            hint="Tizimga ulangan bizneslar"
-            icon={Store}
-            accent="primary"
-          />
-          <StatCard
-            label="Faol do'konlar"
-            value={`${crud.stats.active} ta`}
-            hint="Ishlayotgan obunalar"
-            icon={CheckCircle2}
-            accent="success"
-          />
-          <StatCard
-            label="Blok / Muddati tugagan"
-            value={`${crud.stats.blocked + crud.stats.expired} ta`}
-            hint={`${crud.stats.blocked} blok · ${crud.stats.expired} tugagan`}
-            icon={Ban}
-            accent={crud.stats.blocked + crud.stats.expired > 0 ? "destructive" : "info"}
-          />
-          <StatCard
-            label="Jami xodimlar"
-            value={`${crud.stats.totalUsers} nafar`}
-            hint="Barcha do'konlar bo'yicha"
-            icon={Users}
-            accent="info"
-          />
-          <StatCard
-            label="Shu oylik tushum"
-            value={formatSom(saas.paymentsSummary.thisMonthAmount)}
-            hint={`Jami: ${formatSom(saas.paymentsSummary.totalAmount)}`}
-            icon={Banknote}
-            accent="success"
-          />
-        </div>
-      )}
-
       <Tabs
         value={activeTab}
         onValueChange={(next) =>
           void navigate({
             to: "/stores",
-            search: next === "stores" ? {} : { tab: next as StoresTab },
+            search: next === "dashboard" ? {} : { tab: next as StoresTab },
           })
         }
         className="space-y-4"
       >
+        <TabsContent value="dashboard">
+          <SaasDashboardTab
+            stats={crud.stats}
+            paymentsSummary={saas.paymentsSummary}
+            paymentsChartData={saas.paymentsChartData}
+          />
+        </TabsContent>
+
         <TabsContent value="stores">
           <StoreListTab
             stores={stores}
@@ -233,6 +198,7 @@ export function StoresManagementPage() {
             onStatusFilterChange={crud.setStatusFilter}
             onToggleActive={(s) => void crud.handleToggleActive(s)}
             onOpenPayment={saas.openPaymentModal}
+            onOpenGrace={crud.setGraceStore}
             onOpenDetails={(s) => void crud.openDetails(s)}
             onEnterStore={(s) => void crud.handleEnterStore(s)}
             onOpenEdit={crud.openEdit}
@@ -243,14 +209,19 @@ export function StoresManagementPage() {
         <TabsContent value="payments" className="space-y-4">
           <SaasPaymentsTab
             stores={stores}
+            allPayments={saas.payments}
             filteredPayments={saas.filteredPayments}
+            plansMap={saas.plansMap}
             paymentsSummary={saas.paymentsSummary}
-            paymentsChartData={saas.paymentsChartData}
             paymentsTableMissing={saas.paymentsTableMissing}
             paymentStoreFilter={saas.paymentStoreFilter}
             onPaymentStoreFilterChange={saas.setPaymentStoreFilter}
             onExportExcel={saas.handleExportPaymentsExcel}
-            onOpenPaymentModal={() => saas.openPaymentModal()}
+            onOpenPaymentModal={saas.openPaymentModal}
+            onOpenGrace={crud.setGraceStore}
+            onUpdatePaymentStatus={(p, nextStatus) =>
+              void saas.handleUpdatePaymentStatus(p, nextStatus)
+            }
             onDeletePayment={(p) => void saas.handleDeletePayment(p)}
           />
         </TabsContent>
@@ -356,6 +327,10 @@ export function StoresManagementPage() {
         }}
         detailsLoading={crud.detailsLoading}
         storeDetails={crud.storeDetails}
+        storePayments={
+          crud.storeDetails ? saas.payments.filter((p) => p.storeId === crud.storeDetails?.id) : []
+        }
+        plansMap={saas.plansMap}
         resetUser={crud.resetUser}
         onSelectResetUser={(u) => {
           crud.setResetUser(u);
@@ -368,7 +343,8 @@ export function StoresManagementPage() {
         savingUserAction={crud.savingUserAction}
         onToggleEmployeeActive={(u) => void crud.handleToggleEmployeeActive(u)}
         onResetEmployeePassword={() => void crud.handleResetEmployeePassword()}
-        onOpenPayment={(target) => saas.openPaymentModal(target)}
+        onOpenPayment={(target, preset) => saas.openPaymentModal(target, preset)}
+        onOpenGrace={crud.setGraceStore}
         onOpenEdit={crud.openEdit}
         onEnterStore={(target) => void crud.handleEnterStore(target)}
       />
@@ -383,6 +359,13 @@ export function StoresManagementPage() {
         onChange={saas.setPaymentForm}
         saving={saas.savingPayment}
         onSubmit={() => void saas.handleSavePayment()}
+      />
+
+      <StoreGraceDialog
+        store={crud.graceStore}
+        onClose={() => crud.setGraceStore(null)}
+        saving={crud.savingGrace}
+        onSubmit={(storeId, payload) => void crud.handleGrantGrace(storeId, payload)}
       />
 
       <SaasAnnouncementDialog

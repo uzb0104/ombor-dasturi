@@ -67,6 +67,7 @@ export const NAV_ICONS = {
 } as const;
 
 const SAAS_SIDEBAR_ITEMS = [
+  { tab: "dashboard", label: "Dashboard", icon: LayoutDashboard },
   { tab: "stores", label: "Do'konlar", icon: Store },
   { tab: "payments", label: "Obuna to'lovlari", icon: CreditCard },
   { tab: "announcements", label: "E'lonlar", icon: Megaphone },
@@ -92,7 +93,7 @@ export function AppSidebar({
   const { canInstall, promptInstall } = usePwaInstall();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const searchTab = useRouterState({
-    select: (s) => (s.location.search as { tab?: string } | undefined)?.tab || "stores",
+    select: (s) => (s.location.search as { tab?: string } | undefined)?.tab || "dashboard",
   });
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const isSuperAdmin = user?.role === "SuperAdmin";
@@ -127,7 +128,7 @@ export function AppSidebar({
                 <Link
                   key={item.tab}
                   to="/stores"
-                  search={item.tab === "stores" ? {} : { tab: item.tab }}
+                  search={item.tab === "dashboard" ? {} : { tab: item.tab }}
                   onClick={onCloseMobile}
                   className={`flex items-center gap-3 rounded-lg px-3 py-2 my-0.5 text-sm transition ${
                     isItemActive

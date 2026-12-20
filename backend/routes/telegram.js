@@ -250,7 +250,8 @@ router.post("/webhook", async (req, res) => {
   }
   try {
     await handleIncomingTelegramUpdate(req.body);
-  } catch {
+  } catch (err) {
+    console.error("❌ Telegram webhook xatosi:", err?.message || err);
     // Always return 200 to Telegram so it doesn't retry forever
   }
   return res.json({ ok: true });

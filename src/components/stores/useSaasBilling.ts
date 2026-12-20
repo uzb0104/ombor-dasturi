@@ -4,7 +4,8 @@ import { SAAS_PLANS, formatDate } from "@/lib/constants";
 import { exportToExcel } from "@/lib/export";
 import { storesApi } from "@/lib/api";
 import { formatApiError } from "@/lib/api-sync";
-import type { SaasPayment, SaasPlanConfig, StoreTenant } from "@/lib/types";
+import type { SaasPayment, SaasPaymentStatus, SaasPlanConfig, StoreTenant } from "@/lib/types";
+import { getTashkentDateStr, getTashkentMonthStr } from "./payment-schedule";
 import type { PaymentFormState, PlanFormState } from "./stores-constants";
 
 interface UseSaasBillingOptions {
@@ -26,22 +27,35 @@ export function useSaasBilling({
   confirm,
 }: UseSaasBillingOptions) {
   const [payments, setPayments] = useState<SaasPayment[]>([]);
-  const [paymentsSummary, setPaymentsSummary] = useState({
+  const [paymentsSummary, setPaymentsSummary] = useState<{
+    totalAmount: number;
+    thisMonthAmount: number;
+    pendingAmount?: number;
+    count: number;
+    paidCount?: number;
+    pendingCount?: number;
+  }>({
     totalAmount: 0,
     thisMonthAmount: 0,
+    pendingAmount: 0,
     count: 0,
+    paidCount: 0,
+    pendingCount: 0,
   });
   const [paymentsTableMissing, setPaymentsTableMissing] = useState(false);
   const [paymentStoreFilter, setPaymentStoreFilter] = useState<string>("all");
   const [paymentOpen, setPaymentOpen] = useState(false);
   const [savingPayment, setSavingPayment] = useState(false);
+  const todayStr = getTashkentDateStr();
   const [paymentForm, setPaymentForm] = useState<PaymentFormState>({
     storeId: "",
     plan: "Start",
     months: 1,
     amount: SAAS_PLANS.Start.monthlyPrice,
     paymentMethod: "Naqd",
-    paidAt: new Date().toISOString().split("T")[0],
+    paidAt: todayStr,
+    billingMonth: getTashkentMonthStr(),
+    status: "To'langan",
     extendSubscription: true,
     note: "",
   });
@@ -152,23 +166,34 @@ export function useSaasBilling({
       const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
       const label = d.toLocaleDateString("uz-UZ", { month: "short", year: "2-digit" });
       const summa = payments
-        .filter((p) => String(p.paidAt || "").slice(0, 7) === ym)
+        .filter((p) => {
+          const st = p.status || "To'langan";
+          if (st === "Kutilmoqda" || st === "Bekor qilingan") return false;
+          return String(p.paidAt || "").slice(0, 7) === ym;
+        })
         .reduce((acc, p) => acc + Number(p.amount || 0), 0);
       monthsList.push({ ym, label, summa });
     }
     return monthsList;
   }, [payments]);
 
-  const openPaymentModal = (store?: StoreTenant) => {
+  const openPaymentModal = (
+    store?: StoreTenant,
+    preset?: { billingMonth?: string; amount?: number; status?: SaasPaymentStatus },
+  ) => {
     const targetStore = store || stores[0];
     const planKey = targetStore?.plan && plansMap[targetStore.plan] ? targetStore.plan : "Start";
+    const defaultPrice = plansMap[planKey]?.monthlyPrice ?? SAAS_PLANS.Start.monthlyPrice;
+    const paidAt = getTashkentDateStr();
     setPaymentForm({
       storeId: targetStore?.id || "",
       plan: planKey,
       months: 1,
-      amount: plansMap[planKey]?.monthlyPrice ?? SAAS_PLANS.Start.monthlyPrice,
+      amount: preset?.amount !== undefined && preset.amount > 0 ? preset.amount : defaultPrice,
       paymentMethod: "Naqd",
-      paidAt: new Date().toISOString().split("T")[0],
+      paidAt,
+      billingMonth: preset?.billingMonth || paidAt.slice(0, 7),
+      status: preset?.status || "To'langan",
       extendSubscription: true,
       note: "",
     });
@@ -192,6 +217,8 @@ export function useSaasBilling({
         plan: paymentForm.plan,
         paymentMethod: paymentForm.paymentMethod,
         paidAt: paymentForm.paidAt,
+        billingMonth: paymentForm.billingMonth || paymentForm.paidAt.slice(0, 7),
+        status: paymentForm.status,
         extendSubscription: paymentForm.extendSubscription,
         note: paymentForm.note.trim(),
       });
@@ -202,6 +229,20 @@ export function useSaasBilling({
       toast.error(formatApiError(err));
     } finally {
       setSavingPayment(false);
+    }
+  };
+
+  const handleUpdatePaymentStatus = async (p: SaasPayment, nextStatus: SaasPaymentStatus) => {
+    try {
+      const extend = nextStatus === "To'langan" && p.status !== "To'langan" && p.months > 0;
+      await storesApi.updatePayment(p.id, {
+        status: nextStatus,
+        extendSubscription: extend,
+      });
+      toast.success(`To'lov holati "${nextStatus}" ga o'zgartirildi`);
+      await Promise.all([loadStores(), loadPayments(), loadAuditLogs()]);
+    } catch (err) {
+      toast.error(formatApiError(err));
     }
   };
 
@@ -229,7 +270,9 @@ export function useSaasBilling({
     }
     const rows = filteredPayments.map((p) => ({
       paidAt: formatDate(p.paidAt),
+      billingMonth: p.billingMonth || String(p.paidAt || "").slice(0, 7),
       storeName: p.storeName || "—",
+      status: p.status || "To'langan",
       plan: p.plan,
       months: p.months > 0 ? `+${p.months} oy` : "Bir martalik",
       paymentMethod: p.paymentMethod,
@@ -240,7 +283,9 @@ export function useSaasBilling({
       rows,
       [
         { label: "Sana", key: "paidAt" },
+        { label: "Hisob oyi", key: "billingMonth" },
         { label: "Do'kon", key: "storeName" },
+        { label: "Status", key: "status" },
         { label: "Tarif", key: "plan" },
         { label: "Muddat", key: "months" },
         { label: "To'lov usuli", key: "paymentMethod" },
@@ -248,7 +293,7 @@ export function useSaasBilling({
         { label: "Izoh", key: "note" },
       ],
       "SaaS Obuna To'lovlari Tarixi",
-      `saas-tolovlar-${new Date().toISOString().split("T")[0]}.xls`,
+      `saas-tolovlar-${getTashkentDateStr()}.xls`,
     );
     toast.success("Excel fayl yuklandi");
   };
@@ -348,6 +393,7 @@ export function useSaasBilling({
     setPaymentForm,
     openPaymentModal,
     handleSavePayment,
+    handleUpdatePaymentStatus,
     handleDeletePayment,
     handleExportPaymentsExcel,
     plansTableMissing,

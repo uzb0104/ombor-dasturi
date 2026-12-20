@@ -74,13 +74,26 @@ async function dispatchReportCommand(platformToken, chatId, cmd) {
 
   for (const sid of storeIds) {
     if (!platformToken) continue;
-    const { messages, inline } = await buildMessagesForReportCmd(sid, cmd);
-    for (let i = 0; i < messages.length; i += 1) {
-      const isLast = i === messages.length - 1;
-      const markup = isLast
-        ? { reply_markup: inline ? REPORT_QUICK_INLINE : CONNECTED_KEYBOARD }
-        : {};
-      await sendRawTelegramApi(platformToken, chatId, messages[i], markup);
+    try {
+      const { messages, inline } = await buildMessagesForReportCmd(sid, cmd);
+      for (let i = 0; i < messages.length; i += 1) {
+        const isLast = i === messages.length - 1;
+        const markup = isLast
+          ? { reply_markup: inline ? REPORT_QUICK_INLINE : CONNECTED_KEYBOARD }
+          : {};
+        const sendRes = await sendRawTelegramApi(platformToken, chatId, messages[i], markup);
+        if (!sendRes.ok) {
+          console.error(`❌ Bot hisobot yubora olmadi (${sid}, ${cmd}):`, sendRes.error);
+        }
+      }
+    } catch (err) {
+      console.error(`❌ Bot hisobot xatosi (${sid}, ${cmd}):`, err?.message || err);
+      await sendRawTelegramApi(
+        platformToken,
+        chatId,
+        `⚠️ Hisobotni tayyorlashda xatolik yuz berdi. Birozdan so'ng qayta urinib ko'ring.`,
+        { reply_markup: CONNECTED_KEYBOARD },
+      ).catch(() => undefined);
     }
   }
 }
@@ -147,8 +160,8 @@ export async function handleIncomingTelegramUpdate(update) {
           .eq("connect_code", code)
           .maybeSingle();
         if (data?.store_id && !data.store_id.startsWith("__chat_")) {
-          targetStoreId = data.store_id;
-          await bindStoreToChat(targetStoreId, chatId, chatLabel);
+          const bindRes = await bindStoreToChat(data.store_id, chatId, chatLabel);
+          if (bindRes.ok) targetStoreId = data.store_id;
         }
       } else {
         const db = readLocalDb();
@@ -158,8 +171,8 @@ export async function handleIncomingTelegramUpdate(update) {
             !sid.startsWith("__chat_") &&
             cfg?.connectCode === code
           ) {
-            targetStoreId = sid;
-            await bindStoreToChat(targetStoreId, chatId, chatLabel);
+            const bindRes = await bindStoreToChat(sid, chatId, chatLabel);
+            if (bindRes.ok) targetStoreId = sid;
             break;
           }
         }
@@ -306,7 +319,18 @@ export async function handleIncomingTelegramUpdate(update) {
       return { handled: true };
     }
 
-    await bindStoreToChat(auth.store.id, chatId, chatLabel);
+    const bindRes = await bindStoreToChat(auth.store.id, chatId, chatLabel);
+    if (!bindRes.ok) {
+      if (platformToken) {
+        await sendRawTelegramApi(
+          platformToken,
+          chatId,
+          `⚠️ Do'konni bazaga ulashda xatolik yuz berdi (${escapeTgHtml(bindRes.error || "DB xatosi")}).`,
+          { reply_markup: UNLINKED_KEYBOARD },
+        );
+      }
+      return { handled: true };
+    }
     await appendTelegramLog(auth.store.id, {
       type: "connect",
       message: `Bot orqali kirdi: ${auth.user.name} (${chatLabel})`,
@@ -314,13 +338,13 @@ export async function handleIncomingTelegramUpdate(update) {
     });
 
     if (platformToken) {
-      const report = await buildDailyReportMessage(auth.store.id);
-      await sendRawTelegramApi(
-        platformToken,
-        chatId,
-        `✅ <b>${escapeTgHtml(auth.store.name)}</b> muvaffaqiyatli ulandi!\n\n${report}`,
-        { reply_markup: CONNECTED_KEYBOARD },
-      );
+      const report = await buildDailyReportMessage(auth.store.id).catch(() => "");
+      const bodyMsg = report
+        ? `✅ <b>${escapeTgHtml(auth.store.name)}</b> muvaffaqiyatli ulandi!\n\n${report}`
+        : `✅ <b>${escapeTgHtml(auth.store.name)}</b> muvaffaqiyatli ulandi! Pastdagi tugmalardan hisobot olishingiz mumkin 👇`;
+      await sendRawTelegramApi(platformToken, chatId, bodyMsg, {
+        reply_markup: CONNECTED_KEYBOARD,
+      });
     }
     return { handled: true, linkedStoreId: auth.store.id };
   }
@@ -431,10 +455,20 @@ export function startTelegramBotPoller() {
         if (updBody?.ok && Array.isArray(updBody.result)) {
           for (const u of updBody.result) {
             if (u.update_id >= offset) offset = u.update_id + 1;
-            await handleIncomingTelegramUpdate(u).catch(() => undefined);
+            await handleIncomingTelegramUpdate(u).catch((err) => {
+              console.warn("⚠️ Telegram update qayta ishlash xatosi:", err?.message || err);
+            });
           }
         } else {
-          await new Promise((r) => setTimeout(r, 5000));
+          if (updResp.status === 409) {
+            pollerState.active = false;
+            await new Promise((r) => setTimeout(r, 15000));
+          } else {
+            if (updBody?.description) {
+              console.warn("⚠️ Telegram polling javobi:", updBody.description);
+            }
+            await new Promise((r) => setTimeout(r, 5000));
+          }
         }
       } catch {
         pollerState.active = false;
@@ -447,7 +481,7 @@ export function startTelegramBotPoller() {
 }
 
 export async function runDailyTelegramCron() {
-  const { dateStr, hour } = getTashkentDateTime();
+  const { dateStr, hour, minute = 0 } = getTashkentDateTime();
   const sentStores = [];
 
   let configs = [];
@@ -490,7 +524,7 @@ export async function runDailyTelegramCron() {
 
   for (const cfg of configs) {
     if (cfg.lastDailyReportDate === dateStr) continue;
-    if (hour < cfg.dailyReportHour) continue;
+    if (hour * 60 + minute + 10 < cfg.dailyReportHour * 60) continue;
 
     const store = await getStoreById(cfg.storeId).catch(() => null);
     if (!store || !store.active) continue;

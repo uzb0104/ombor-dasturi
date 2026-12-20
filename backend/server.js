@@ -34,13 +34,20 @@ import returnsRouter from "./routes/returns.js";
 import telegramRouter from "./routes/telegram.js";
 import stockChecksRouter from "./routes/stockChecks.js";
 import shiftsRouter from "./routes/shifts.js";
-import { runDailyTelegramCron, startTelegramBotPoller } from "./lib/telegram.js";
+import {
+  ensurePlatformWebhookOnVercel,
+  runDailyTelegramCron,
+  startTelegramBotPoller,
+} from "./lib/telegram.js";
 import { ensureDemoStoreSeeded } from "./lib/demoStore.js";
 
 dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 5001;
+
+// Vercel va reverse proxy ortida Haqiqiy mijoz IP sini aniqlash (express-rate-limit uchun)
+app.set("trust proxy", 1);
 
 const allowedOrigins = [
   "http://localhost:5173",
@@ -94,6 +101,16 @@ app.use(express.json({ limit: "5mb" }));
 
 // Umumiy rate limiting (Faza 1: Xavfsizlik)
 app.use("/api", apiLimiter);
+
+// Vercel muhitida istalgan API so'rovida 24/7 Telegram webhook ulanishini avtomatik tiklab turish
+if (process.env.VERCEL && process.env.NODE_ENV !== "test") {
+  app.use("/api", (req, _res, next) => {
+    if (req.path !== "/telegram/webhook") {
+      void ensurePlatformWebhookOnVercel(req).catch(() => undefined);
+    }
+    next();
+  });
+}
 
 // ─────────────── SEEDING DEFAULT STORE, ADMIN & SUPERADMIN ───────────────
 async function ensureDefaultAdmin() {

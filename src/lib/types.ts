@@ -146,6 +146,10 @@ export type StoreTenant = {
   maxUsers: number;
   maxBranches?: number;
   expiresAt: string | null;
+  graceUntil?: string | null;
+  graceNote?: string;
+  inGrace?: boolean;
+  monthPaymentStatus?: "To'langan" | "Qisman" | "Kutilmoqda" | "To'lanmagan";
   plan: string;
   allowedModules?: string[] | null;
   note: string;
@@ -177,6 +181,8 @@ export type StoreDetails = StoreTenant & {
   users: StoreEmployeeSummary[];
 };
 
+export type SaasPaymentStatus = "To'langan" | "Qisman" | "Kutilmoqda" | "Bekor qilingan";
+
 export type SaasPayment = {
   id: string;
   storeId: string;
@@ -186,6 +192,8 @@ export type SaasPayment = {
   plan: string;
   paymentMethod: "Naqd" | "Karta" | "O'tkazma";
   paidAt: string;
+  billingMonth?: string;
+  status?: SaasPaymentStatus;
   note: string;
   createdBy: string;
   createdAt: string;
@@ -196,7 +204,10 @@ export type SaasPaymentsResponse = {
   summary: {
     totalAmount: number;
     thisMonthAmount: number;
+    pendingAmount?: number;
     count: number;
+    paidCount?: number;
+    pendingCount?: number;
   };
   tableMissing?: boolean;
 };

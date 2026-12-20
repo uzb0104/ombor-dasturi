@@ -5,7 +5,8 @@ export const apiLimiter = rateLimit({
   max: 1200, // Limit each IP to 1200 requests per window
   standardHeaders: true,
   legacyHeaders: false,
-  skip: (req) => req.method === "OPTIONS",
+  skip: (req) =>
+    req.method === "OPTIONS" || req.path === "/telegram/webhook" || req.path === "/telegram/cron",
   message: {
     error:
       "Haddan tashqari ko'p so'rov yuborildi. Iltimos, 15 daqiqadan so'ng qayta urinib ko'ring.",

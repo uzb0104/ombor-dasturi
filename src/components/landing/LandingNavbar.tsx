@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Download, Menu, Moon, Sun, X } from "lucide-react";
+import { Menu, Moon, Sun, X } from "lucide-react";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { Button } from "@/components/ui/button";
-import { usePwaInstall } from "@/lib/usePwaInstall";
 
 interface LandingNavbarProps {
   theme: "light" | "dark";
@@ -12,7 +11,6 @@ interface LandingNavbarProps {
 }
 
 export function LandingNavbar({ theme, onToggleTheme, onScrollTo }: LandingNavbarProps) {
-  const { canInstall, promptInstall } = usePwaInstall();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navigateSection = (id: string) => {
@@ -23,7 +21,7 @@ export function LandingNavbar({ theme, onToggleTheme, onScrollTo }: LandingNavba
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/85 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-        <BrandLogo subtitle="Avto ehtiyot qismlar ERP" />
+        <BrandLogo subtitle="Uskunasiz Avto-Biznes Tizimi" />
 
         <nav className="hidden md:flex items-center gap-6 text-sm text-muted-foreground">
           <button
@@ -64,19 +62,6 @@ export function LandingNavbar({ theme, onToggleTheme, onScrollTo }: LandingNavba
         </nav>
 
         <div className="flex items-center gap-2">
-          {canInstall && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="hidden sm:inline-flex gap-1.5 text-primary"
-              onClick={() => void promptInstall()}
-              title="Noutbuk yoki telefonga ilova sifatida o'rnatish"
-            >
-              <Download className="h-4 w-4" />
-              Ilovani o&apos;rnatish
-            </Button>
-          )}
           <Button
             type="button"
             variant="ghost"
@@ -141,21 +126,6 @@ export function LandingNavbar({ theme, onToggleTheme, onScrollTo }: LandingNavba
             >
               Demo olish
             </Button>
-            {canInstall && (
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                className="flex-1 gap-1.5"
-                onClick={() => {
-                  setMobileOpen(false);
-                  void promptInstall();
-                }}
-              >
-                <Download className="h-4 w-4" />
-                Ilovani o&apos;rnatish
-              </Button>
-            )}
           </div>
         </div>
       )}

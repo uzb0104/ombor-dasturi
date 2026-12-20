@@ -6,6 +6,7 @@ import { Switch } from "@/components/ui/switch";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -17,7 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type { SaasPlanConfig, StoreTenant } from "@/lib/types";
+import type { SaasPaymentStatus, SaasPlanConfig, StoreTenant } from "@/lib/types";
 import type { PaymentFormState } from "./stores-constants";
 
 interface SaasPaymentDialogProps {
@@ -51,6 +52,9 @@ export function SaasPaymentDialog({
             <Banknote className="h-5 w-5 text-emerald-500" />
             Obuna to&apos;lovini qabul qilish
           </DialogTitle>
+          <DialogDescription>
+            Qaysi oy uchun to&apos;lov qilinayotganini va to&apos;lov statusini belgilang.
+          </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3.5">
@@ -169,14 +173,43 @@ export function SaasPaymentDialog({
             </div>
           </div>
 
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <Label className="text-xs">To&apos;lov sanasi</Label>
+              <Input
+                type="date"
+                value={form.paidAt}
+                onChange={(e) => onChange({ ...form, paidAt: e.target.value })}
+                className="mt-1 h-9"
+              />
+            </div>
+            <div>
+              <Label className="text-xs">Qaysi oy uchun (Grafik)</Label>
+              <Input
+                type="month"
+                value={form.billingMonth}
+                onChange={(e) => onChange({ ...form, billingMonth: e.target.value })}
+                className="mt-1 h-9"
+              />
+            </div>
+          </div>
+
           <div>
-            <Label className="text-xs">To&apos;lov sanasi</Label>
-            <Input
-              type="date"
-              value={form.paidAt}
-              onChange={(e) => onChange({ ...form, paidAt: e.target.value })}
-              className="mt-1 h-9"
-            />
+            <Label className="text-xs">To&apos;lov statusi</Label>
+            <Select
+              value={form.status}
+              onValueChange={(v) => onChange({ ...form, status: v as SaasPaymentStatus })}
+            >
+              <SelectTrigger className="mt-1 h-9">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="To'langan">To&apos;langan (to&apos;liq to&apos;lov)</SelectItem>
+                <SelectItem value="Qisman">Qisman to&apos;langan</SelectItem>
+                <SelectItem value="Kutilmoqda">Kutilmoqda (va&apos;da / hisob-faktura)</SelectItem>
+                <SelectItem value="Bekor qilingan">Bekor qilingan</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
           {form.months > 0 && (
@@ -184,11 +217,14 @@ export function SaasPaymentDialog({
               <div>
                 <div className="text-xs font-medium">Obunani avtomatik uzaytirish</div>
                 <div className="text-[11px] text-muted-foreground">
-                  Tugash sanasiga +{form.months} oy qo&apos;shiladi va do&apos;kon faollashadi
+                  {form.status === "To'langan"
+                    ? `Tugash sanasiga +${form.months} oy qo'shiladi va imtiyoz tozalanadi`
+                    : "Faqat 'To'langan' statusida obuna muddati avtomatik uzaytiriladi"}
                 </div>
               </div>
               <Switch
-                checked={form.extendSubscription}
+                checked={form.extendSubscription && form.status === "To'langan"}
+                disabled={form.status !== "To'langan"}
                 onCheckedChange={(v) => onChange({ ...form, extendSubscription: v })}
               />
             </div>

@@ -6,6 +6,7 @@ import {
   DEFAULT_STORE_ID,
   getStoreById,
   isStoreExpired,
+  isStoreInGrace,
   belongsToStore,
   getLocalStoreConstants,
 } from "../lib/tenant.js";
@@ -25,6 +26,7 @@ async function buildAuthSessionResponse(user) {
   let storeId = null;
   let storeName = "SaaS Boshqaruvi";
   let storeExpiresAt = null;
+  let storeGraceUntil = null;
   let storeAllowedModules = null;
 
   if (user.role !== "SuperAdmin") {
@@ -47,6 +49,7 @@ async function buildAuthSessionResponse(user) {
     }
     storeName = store.name;
     storeExpiresAt = store.expiresAt || null;
+    storeGraceUntil = isStoreInGrace(store) ? store.graceUntil : null;
     storeAllowedModules = store.allowedModules ?? null;
   } else {
     await recordSaasAudit({
@@ -66,6 +69,7 @@ async function buildAuthSessionResponse(user) {
     storeId,
     storeName,
     storeExpiresAt,
+    storeGraceUntil,
     storeAllowedModules,
     branch: user.role === "SuperAdmin" ? null : user.branch || null,
   };

@@ -1,9 +1,17 @@
 import { Suspense, lazy } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 
-export type StoresTab = "stores" | "payments" | "announcements" | "audit" | "tickets" | "plans";
+export type StoresTab =
+  | "dashboard"
+  | "stores"
+  | "payments"
+  | "announcements"
+  | "audit"
+  | "tickets"
+  | "plans";
 
 const VALID_TABS = new Set<StoresTab>([
+  "dashboard",
   "stores",
   "payments",
   "announcements",

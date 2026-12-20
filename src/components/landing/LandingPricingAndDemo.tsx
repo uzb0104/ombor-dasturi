@@ -180,15 +180,15 @@ export function LandingPricingAndDemo({ plans, contact }: LandingPricingAndDemoP
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-14 sm:px-6 lg:grid-cols-2 lg:items-center">
           <div className="space-y-4">
             <Badge variant="outline" className="border-primary/30 text-primary">
-              Bepul konsultatsiya va sinov
+              O&apos;rnatib berish bepul · 7 kun sinov
             </Badge>
             <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
               Do&apos;koningiz uchun ZapZap ni ishga tushiramiz
             </h2>
             <p className="text-sm text-muted-foreground leading-relaxed">
-              Telefon raqamingizni qoldiring — mutaxassisimiz sizga jonli demo ko&apos;rsatib
-              beradi, tovarlaringizni yuklashda yordamlashadi va do&apos;koningizni 5 daqiqada ochib
-              beradi.
+              Telefon raqamingizni qoldiring — hech qanday qimmat apparatsiz, o&apos;zingizning
+              telefon yoki kompyuteringizda 5 daqiqada ochib beramiz va tovarlarni kiritishda
+              yordamlashamiz.
             </p>
 
             {(telHref || tgHref) && (

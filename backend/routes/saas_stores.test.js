@@ -1027,5 +1027,59 @@ describe("SaaS multi-tenant isolation & SuperAdmin management", () => {
     expect(Array.isArray(listed1.branches)).toBe(true);
     expect(Array.isArray(listed1.branchDetails)).toBe(true);
     expect(listed1.branchDetails.some((b) => b.name === "Asosiy ombor")).toBe(true);
+
+    // 23. Grace period access for late payers + payment statuses & billingMonth schedule
+    const expireStoreRes = await request(app)
+      .put(`/api/stores/${store1Id}`)
+      .set("Authorization", `Bearer ${superToken}`)
+      .send({ expiresAt: "2020-01-01" });
+    expect(expireStoreRes.status).toBe(200);
+
+    const blockedLoginRes = await request(app)
+      .post("/api/auth/login")
+      .send({ email: "sergeli_admin", password: "newpass99" });
+    expect(blockedLoginRes.status).toBe(403);
+
+    const grantGraceRes = await request(app)
+      .post(`/api/stores/${store1Id}/grace`)
+      .set("Authorization", `Bearer ${superToken}`)
+      .send({ days: 5, graceNote: "25-sanagacha va'da berdi" });
+    expect(grantGraceRes.status).toBe(200);
+    expect(grantGraceRes.body.graceUntil).toBeTruthy();
+
+    const graceLoginRes = await request(app)
+      .post("/api/auth/login")
+      .send({ email: "sergeli_admin", password: "newpass99" });
+    expect(graceLoginRes.status).toBe(200);
+    expect(graceLoginRes.body.user.storeGraceUntil).toBeTruthy();
+
+    const graceProductsRes = await request(app)
+      .get("/api/products")
+      .set("Authorization", `Bearer ${graceLoginRes.body.token}`);
+    expect(graceProductsRes.status).toBe(200);
+
+    const pendingPayRes = await request(app)
+      .post(`/api/stores/${store1Id}/payments`)
+      .set("Authorization", `Bearer ${superToken}`)
+      .send({
+        amount: 350000,
+        months: 1,
+        plan: "Pro",
+        billingMonth: "2026-12",
+        status: "Kutilmoqda",
+        note: "Hisob-faktura yuborildi",
+      });
+    expect(pendingPayRes.status).toBe(200);
+    expect(pendingPayRes.body.payment.status).toBe("Kutilmoqda");
+    expect(pendingPayRes.body.payment.billingMonth).toBe("2026-12");
+    expect(pendingPayRes.body.store.graceUntil).toBeTruthy();
+
+    const markPaidRes = await request(app)
+      .put(`/api/stores/payments/${pendingPayRes.body.payment.id}`)
+      .set("Authorization", `Bearer ${superToken}`)
+      .send({ status: "To'langan", extendSubscription: true });
+    expect(markPaidRes.status).toBe(200);
+    expect(markPaidRes.body.payment.status).toBe("To'langan");
+    expect(markPaidRes.body.store.graceUntil).toBeNull();
   });
 });

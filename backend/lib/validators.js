@@ -219,9 +219,17 @@ export const updateStoreSchema = z.object({
   maxUsers: z.number().int().min(0).max(1000).optional(),
   maxBranches: z.number().int().min(1).max(200).optional(),
   expiresAt: z.string().nullable().optional(),
+  graceUntil: z.string().nullable().optional(),
+  graceNote: z.string().optional(),
   plan: z.string().optional(),
   allowedModules: z.array(z.string()).nullable().optional(),
   note: z.string().optional(),
+});
+
+export const grantStoreGraceSchema = z.object({
+  graceUntil: z.string().nullable().optional(),
+  days: z.number().int().min(0).max(90).optional(),
+  graceNote: z.string().optional().default(""),
 });
 
 export const updateStoreUserSchema = z
@@ -233,14 +241,29 @@ export const updateStoreUserSchema = z
     message: "Parol yoki faollik holati yuborilishi shart",
   });
 
+export const SAAS_PAYMENT_STATUSES = ["To'langan", "Qisman", "Kutilmoqda", "Bekor qilingan"];
+
 export const createSaasPaymentSchema = z.object({
   amount: z.number().positive("To'lov summasi musbat bo'lishi kerak"),
   months: z.number().int().min(0).max(120).optional().default(1),
   plan: z.string().optional(),
   paymentMethod: z.enum(["Naqd", "Karta", "O'tkazma"]).optional().default("Naqd"),
   paidAt: z.string().optional(),
+  billingMonth: z.string().optional(),
+  status: z
+    .enum(["To'langan", "Qisman", "Kutilmoqda", "Bekor qilingan"])
+    .optional()
+    .default("To'langan"),
   note: z.string().optional().default(""),
   extendSubscription: z.boolean().optional().default(true),
+});
+
+export const updateSaasPaymentSchema = z.object({
+  status: z.enum(["To'langan", "Qisman", "Kutilmoqda", "Bekor qilingan"]).optional(),
+  amount: z.number().positive("To'lov summasi musbat bo'lishi kerak").optional(),
+  billingMonth: z.string().optional(),
+  note: z.string().optional(),
+  extendSubscription: z.boolean().optional().default(false),
 });
 
 export const createAnnouncementSchema = z.object({

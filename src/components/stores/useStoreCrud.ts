@@ -5,6 +5,7 @@ import { daysUntilExpiry, SAAS_PLANS } from "@/lib/constants";
 import { storesApi, type CreateStorePayload } from "@/lib/api";
 import { formatApiError } from "@/lib/api-sync";
 import type { SaasPlanConfig, StoreDetails, StoreEmployeeSummary, StoreTenant } from "@/lib/types";
+import { isStoreGraceActive } from "./payment-schedule";
 import {
   addMonthsIso,
   isExpiredDate,
@@ -15,6 +16,7 @@ import type { StoreStatusFilter } from "./StoreListTab";
 
 interface UseStoreCrudOptions {
   stores: StoreTenant[];
+  loadStores: () => Promise<void>;
   createStore: (payload: CreateStorePayload) => Promise<StoreTenant>;
   updateStore: (id: string, updates: Partial<StoreTenant>) => Promise<StoreTenant>;
   deleteStore: (id: string) => Promise<void>;
@@ -32,6 +34,7 @@ interface UseStoreCrudOptions {
 
 export function useStoreCrud({
   stores,
+  loadStores,
   createStore,
   updateStore,
   deleteStore,
@@ -86,11 +89,19 @@ export function useStoreCrud({
   const [showResetPass, setShowResetPass] = useState(false);
   const [savingUserAction, setSavingUserAction] = useState(false);
 
+  const [graceStore, setGraceStore] = useState<StoreTenant | null>(null);
+  const [savingGrace, setSavingGrace] = useState(false);
+
   const stats = useMemo(() => {
     const total = stores.length;
     const blocked = stores.filter((s) => !s.active).length;
-    const expired = stores.filter((s) => s.active && isExpiredDate(s.expiresAt)).length;
-    const active = stores.filter((s) => s.active && !isExpiredDate(s.expiresAt)).length;
+    const grace = stores.filter((s) => isStoreGraceActive(s)).length;
+    const expired = stores.filter(
+      (s) => s.active && isExpiredDate(s.expiresAt) && !isStoreGraceActive(s),
+    ).length;
+    const active = stores.filter(
+      (s) => s.active && (!isExpiredDate(s.expiresAt) || isStoreGraceActive(s)),
+    ).length;
     const expiringSoon = stores.filter((s) => {
       if (!s.active) return false;
       const days = daysUntilExpiry(s.expiresAt);
@@ -112,6 +123,7 @@ export function useStoreCrud({
     return {
       total,
       active,
+      grace,
       expiringSoon,
       unpaidThisMonth,
       blocked,
@@ -128,14 +140,17 @@ export function useStoreCrud({
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return stores.filter((s) => {
+      const inGrace = isStoreGraceActive(s);
       const expired = isExpiredDate(s.expiresAt);
+      const strictlyExpired = expired && !inGrace;
       const daysLeft = daysUntilExpiry(s.expiresAt);
       const isExpiringSoon = s.active && daysLeft !== null && daysLeft >= 0 && daysLeft <= 7;
-      if (statusFilter === "active" && (!s.active || expired)) return false;
+      if (statusFilter === "active" && (!s.active || strictlyExpired)) return false;
+      if (statusFilter === "grace" && !inGrace) return false;
       if (statusFilter === "expiring" && !isExpiringSoon) return false;
       if (statusFilter === "unpaid" && (!s.active || Boolean(s.paidThisMonth))) return false;
       if (statusFilter === "blocked" && s.active) return false;
-      if (statusFilter === "expired" && (!s.active || !expired)) return false;
+      if (statusFilter === "expired" && (!s.active || !strictlyExpired)) return false;
       if (!q) return true;
       return (
         s.name.toLowerCase().includes(q) ||
@@ -351,6 +366,28 @@ export function useStoreCrud({
     }
   };
 
+  const handleGrantGrace = async (
+    storeId: string,
+    payload: { graceUntil?: string | null; days?: number; graceNote?: string },
+  ) => {
+    setSavingGrace(true);
+    try {
+      const updated = await storesApi.grantGrace(storeId, payload);
+      await loadStores();
+      void loadAuditLogs();
+      setGraceStore(null);
+      toast.success(
+        updated.graceUntil
+          ? `"${updated.name}" uchun ${updated.graceUntil} gacha vaqtinchalik ruxsat berildi`
+          : `"${updated.name}" uchun imtiyozli ruxsat bekor qilindi`,
+      );
+    } catch (err) {
+      toast.error(formatApiError(err));
+    } finally {
+      setSavingGrace(false);
+    }
+  };
+
   return {
     search,
     setSearch,
@@ -359,6 +396,10 @@ export function useStoreCrud({
     saving,
     stats,
     filtered,
+    graceStore,
+    setGraceStore,
+    savingGrace,
+    handleGrantGrace,
     createOpen,
     setCreateOpen,
     createForm,

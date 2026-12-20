@@ -76,12 +76,24 @@ export function branchCacheKey(storeId, entity, activeBranch) {
   return storeCacheKey(storeId, `${entity}:br:${activeBranch}`);
 }
 
+function isDatePastEndOfDay(rawDate) {
+  if (!rawDate) return false;
+  const parsed = new Date(rawDate);
+  if (Number.isNaN(parsed.getTime())) return false;
+  parsed.setHours(23, 59, 59, 999);
+  return parsed.getTime() < Date.now();
+}
+
+export function isStoreInGrace(store) {
+  if (!store?.expiresAt || !store?.graceUntil) return false;
+  return isDatePastEndOfDay(store.expiresAt) && !isDatePastEndOfDay(store.graceUntil);
+}
+
 export function isStoreExpired(store) {
   if (!store?.expiresAt) return false;
-  const expiry = new Date(store.expiresAt);
-  if (Number.isNaN(expiry.getTime())) return false;
-  expiry.setHours(23, 59, 59, 999);
-  return expiry.getTime() < Date.now();
+  if (!isDatePastEndOfDay(store.expiresAt)) return false;
+  if (store.graceUntil && !isDatePastEndOfDay(store.graceUntil)) return false;
+  return true;
 }
 
 export function toFeStore(s) {
@@ -97,6 +109,8 @@ export function toFeStore(s) {
     maxUsers: Number(s.max_users ?? s.maxUsers ?? 10),
     maxBranches: Number(s.max_branches ?? s.maxBranches ?? 3),
     expiresAt: s.expires_at ?? s.expiresAt ?? null,
+    graceUntil: s.grace_until ?? s.graceUntil ?? null,
+    graceNote: s.grace_note ?? s.graceNote ?? "",
     plan: s.plan ?? "Start",
     allowedModules: Array.isArray(rawModules) ? rawModules : null,
     note: s.note ?? "",
@@ -116,6 +130,8 @@ export function toDbStore(s) {
   if (s.maxUsers !== undefined) obj.max_users = s.maxUsers;
   if (s.maxBranches !== undefined) obj.max_branches = s.maxBranches;
   if (s.expiresAt !== undefined) obj.expires_at = s.expiresAt;
+  if (s.graceUntil !== undefined) obj.grace_until = s.graceUntil;
+  if (s.graceNote !== undefined) obj.grace_note = s.graceNote;
   if (s.plan !== undefined) obj.plan = s.plan;
   if (s.allowedModules !== undefined) obj.allowed_modules = s.allowedModules;
   if (s.note !== undefined) obj.note = s.note;

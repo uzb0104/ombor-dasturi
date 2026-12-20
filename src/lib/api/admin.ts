@@ -12,6 +12,7 @@ import type {
   SaasAnnouncementsResponse,
   SaasAuditLogsResponse,
   SaasPayment,
+  SaasPaymentStatus,
   SaasPaymentsResponse,
   SaasPlanConfig,
   SaasPlansResponse,
@@ -99,8 +100,24 @@ export type CreateSaasPaymentPayload = {
   plan?: string;
   paymentMethod?: "Naqd" | "Karta" | "O'tkazma";
   paidAt?: string;
+  billingMonth?: string;
+  status?: SaasPaymentStatus;
   note?: string;
   extendSubscription?: boolean;
+};
+
+export type UpdateSaasPaymentPayload = {
+  status?: SaasPaymentStatus;
+  amount?: number;
+  billingMonth?: string;
+  note?: string;
+  extendSubscription?: boolean;
+};
+
+export type GrantStoreGracePayload = {
+  graceUntil?: string | null;
+  days?: number;
+  graceNote?: string;
 };
 
 export type CreateSaasAnnouncementPayload = {
@@ -126,9 +143,22 @@ export const storesApi = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+  updatePayment: (paymentId: string, payload: UpdateSaasPaymentPayload) =>
+    request<{ payment: SaasPayment; store: StoreTenant | null }>(
+      `/api/stores/payments/${paymentId}`,
+      {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      },
+    ),
   deletePayment: (paymentId: string) =>
     request<{ success: boolean }>(`/api/stores/payments/${paymentId}`, {
       method: "DELETE",
+    }),
+  grantGrace: (storeId: string, payload: GrantStoreGracePayload) =>
+    request<StoreTenant>(`/api/stores/${storeId}/grace`, {
+      method: "POST",
+      body: JSON.stringify(payload),
     }),
   getAnnouncements: () => request<SaasAnnouncementsResponse>("/api/stores/announcements"),
   createAnnouncement: (payload: CreateSaasAnnouncementPayload) =>
