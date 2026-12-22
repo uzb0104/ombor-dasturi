@@ -1,5 +1,6 @@
-import React from "react";
+import React, { useState } from "react";
 import { Card } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   Table,
   TableBody,
@@ -78,6 +79,8 @@ export function ProductsTable({
   onDelete,
   onBulkDelete,
 }: ProductsTableProps) {
+  const [previewProduct, setPreviewProduct] = useState<Product | null>(null);
+
   return (
     <Card className="p-4 rounded-2xl card-elevated border-border/60">
       <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2 sm:gap-3 mb-4">
@@ -212,9 +215,20 @@ export function ProductsTable({
                 </TableCell>
                 <TableCell className="font-semibold">
                   <div className="flex items-center gap-2">
-                    <div className="h-8 w-8 rounded-lg bg-muted grid place-items-center shrink-0">
-                      <Package className="h-4 w-4 text-muted-foreground" />
-                    </div>
+                    {p.image ? (
+                      <button
+                        type="button"
+                        onClick={() => setPreviewProduct(p)}
+                        className="h-9 w-9 rounded-lg overflow-hidden border border-border/80 shrink-0 hover:ring-2 hover:ring-primary/50 transition cursor-pointer"
+                        title="Rasmni kattalashtirish"
+                      >
+                        <img src={p.image} alt={p.name} className="h-full w-full object-cover" />
+                      </button>
+                    ) : (
+                      <div className="h-9 w-9 rounded-lg bg-muted grid place-items-center shrink-0">
+                        <Package className="h-4 w-4 text-muted-foreground" />
+                      </div>
+                    )}
                     <div className="min-w-0">
                       <div className="truncate text-foreground text-sm">
                         {p.name}
@@ -311,6 +325,28 @@ export function ProductsTable({
         </Table>
       </div>
       <PaginationBar {...pg} />
+
+      <Dialog
+        open={Boolean(previewProduct)}
+        onOpenChange={(open) => {
+          if (!open) setPreviewProduct(null);
+        }}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-base truncate pr-6">{previewProduct?.name}</DialogTitle>
+          </DialogHeader>
+          {previewProduct?.image && (
+            <div className="rounded-xl overflow-hidden border bg-muted/20 flex items-center justify-center max-h-[65dvh]">
+              <img
+                src={previewProduct.image}
+                alt={previewProduct.name}
+                className="max-h-[62dvh] w-auto object-contain"
+              />
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }

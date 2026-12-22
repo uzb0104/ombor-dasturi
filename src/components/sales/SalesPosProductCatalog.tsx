@@ -235,15 +235,26 @@ export function SalesPosProductCatalog({
                   {/* Left: Product identification */}
                   <div className="flex items-center gap-3 min-w-0 flex-1">
                     <div className="shrink-0">
-                      <div
-                        className={`h-9 w-9 rounded-lg flex items-center justify-center font-bold text-xs transition-colors ${
-                          inCart
-                            ? "bg-primary text-primary-foreground shadow-xs"
-                            : "bg-muted text-muted-foreground group-hover:bg-primary/10 group-hover:text-primary"
-                        }`}
-                      >
-                        {inCart ? `${inCart.qty}x` : <Package className="h-4 w-4" />}
-                      </div>
+                      {p.image ? (
+                        <div className="relative h-10 w-10 rounded-lg overflow-hidden border border-border/80 bg-muted">
+                          <img src={p.image} alt={p.name} className="h-full w-full object-cover" />
+                          {inCart && (
+                            <span className="absolute inset-0 bg-primary/80 text-primary-foreground font-bold text-[11px] flex items-center justify-center">
+                              {inCart.qty}x
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <div
+                          className={`h-9 w-9 rounded-lg flex items-center justify-center font-bold text-xs transition-colors ${
+                            inCart
+                              ? "bg-primary text-primary-foreground shadow-xs"
+                              : "bg-muted text-muted-foreground group-hover:bg-primary/10 group-hover:text-primary"
+                          }`}
+                        >
+                          {inCart ? `${inCart.qty}x` : <Package className="h-4 w-4" />}
+                        </div>
+                      )}
                     </div>
 
                     <div className="min-w-0 flex-1">
@@ -330,6 +341,11 @@ export function SalesPosProductCatalog({
                   } ${isOutOfStock ? "opacity-50 cursor-not-allowed bg-muted/40" : ""}`}
                 >
                   <div>
+                    {p.image && (
+                      <div className="mb-2 h-24 w-full rounded-xl overflow-hidden border border-border/60 bg-muted/30">
+                        <img src={p.image} alt={p.name} className="h-full w-full object-cover" />
+                      </div>
+                    )}
                     <div className="flex items-center justify-between gap-1 mb-1.5">
                       <Badge
                         variant="outline"

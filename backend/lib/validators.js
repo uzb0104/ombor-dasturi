@@ -42,7 +42,7 @@ export const productSchema = z.object({
   currency: z.string().nullable().optional(),
   quantity: z.number().nonnegative("Miqdor 0 dan kam bo'lmasligi kerak").default(0),
   minQty: z.number().nonnegative("Minimal miqdor 0 dan kam bo'lmasligi kerak").default(0),
-  image: z.string().nullable().optional(),
+  image: z.string().max(350000, "Rasm hajmi juda katta").nullable().optional(),
   description: z.string().nullable().optional(),
   attributes: z.record(z.any()).optional().default({}),
   branchStock: z.record(z.number()).optional().default({}),

@@ -28,6 +28,7 @@ import { ProductVehiclesPicker } from "./ProductVehiclesPicker";
 import { ProductPriceSection } from "./ProductPriceSection";
 import { ProductCategoryAttributes } from "./ProductCategoryAttributes";
 import { ProductBarcodeEntry } from "./ProductBarcodeEntry";
+import { ProductImagePicker } from "./ProductImagePicker";
 import {
   buildValidatedAttributes,
   emptyProductForm,
@@ -115,6 +116,7 @@ export function ProductFormDialog({
       sellPrice: match.sellPrice || f.sellPrice,
       sellPriceUsd: match.sellPriceUsd || f.sellPriceUsd,
       minQty: match.minQty || f.minQty,
+      image: match.image || f.image,
     }));
     toast.info(`"${match.name}" topildi! Qo'shiladigan sonini kiriting.`);
     setTimeout(() => qtyInputRef.current?.focus(), 40);
@@ -175,6 +177,7 @@ export function ProductFormDialog({
       sellPriceUsd: form.sellPriceUsd || form.buyPriceUsd,
       quantity: form.quantity,
       minQty: form.minQty,
+      image: form.image.trim() || null,
       attributes: attrCheck.attributes,
     };
 
@@ -200,6 +203,7 @@ export function ProductFormDialog({
           ...existingProduct,
           barcode: payload.barcode || existingProduct.barcode || "",
           sku: payload.sku || existingProduct.sku || "",
+          image: payload.image || existingProduct.image || null,
           quantity: newTotalQty,
           buyPrice: payload.buyPrice > 0 ? payload.buyPrice : existingProduct.buyPrice,
           buyPriceUsd:
@@ -250,6 +254,11 @@ export function ProductFormDialog({
             nameInputRef={nameInputRef}
             barcodeMatch={barcodeMatch}
             onApplyMatch={applyScannedExistingProduct}
+          />
+
+          <ProductImagePicker
+            value={form.image}
+            onChange={(image) => setForm((f) => ({ ...f, image }))}
           />
 
           <div>

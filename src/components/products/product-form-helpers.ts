@@ -20,6 +20,7 @@ export type FormState = {
   customVoltage: string;
   tireSize: string;
   tireSeason: string;
+  image: string;
 };
 
 export function emptyProductForm(firstCategory: string, firstBrand: string): FormState {
@@ -42,6 +43,7 @@ export function emptyProductForm(firstCategory: string, firstBrand: string): For
     customVoltage: "",
     tireSize: "",
     tireSeason: "Universal",
+    image: "",
   };
 }
 
@@ -99,6 +101,7 @@ export function productToFormState(
     customVoltage: isPreset ? "" : v,
     tireSize: a.tireSize || "",
     tireSeason: a.tireSeason || "Universal",
+    image: product.image || "",
   };
 }
 
