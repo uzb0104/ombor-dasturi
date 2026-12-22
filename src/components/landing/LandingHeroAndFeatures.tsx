@@ -25,13 +25,13 @@ interface LandingHeroAndFeaturesProps {
 const FEATURES = [
   {
     icon: Car,
-    title: "Mashina va nom bilan tez qidiruv",
-    desc: "Minglab zapchastga shtrix-kod yopishtirish shart emas. Mashina brendi, detal nomi yoki kodi orqali 2 soniyada toping.",
+    title: "Skaner va nom bilan tez qidiruv",
+    desc: "Shtrix-kod skaneri bilan ham, skanersiz (mashina brendi va detal nomi orqali) ham 2 soniyada topib soting.",
   },
   {
     icon: Smartphone,
-    title: "Telefon va kompyuterda ishlaydi",
-    desc: "Qimmat monoblok, printer yoki skaner shart emas. O'zingizning telefon va noutbukingizda ilova kabi ishlaydi.",
+    title: "Telefon, kompyuter va POS tayyor",
+    desc: "Boshlash uchun apparat majburiy emas — telefon va kompyuterda ishlaydi. Xohlovchilar uchun chek printer va QR/barkod etiketka ham tayyor.",
   },
   {
     icon: Wallet,
@@ -60,7 +60,7 @@ const AUDIENCES = [
     icon: Store,
     title: "Avto ehtiyot qismlar do'konlari",
     points: [
-      "Shtrix-kodsiz mashina brendi va nomi bo'yicha tezkor savdo",
+      "Shtrix-kod skaneri va qo'lda qidiruv orqali tezkor savdo",
       "Sotuvchini cheklash va katta chegirma nazorati",
       "Mijoz qarzdorligi va har kechki sof foyda hisoboti",
     ],
@@ -95,18 +95,19 @@ export function LandingHeroAndFeatures({ onScrollToDemo }: LandingHeroAndFeature
               variant="outline"
               className="border-primary/30 bg-primary/10 px-3 py-1 text-xs font-medium text-primary"
             >
-              Apparat va shtrix-kodsiz · Avto-biznes uchun maxsus tizim
+              Telefon, kompyuter va POS uskunalarga mos · Avto-biznes tizimi
             </Badge>
 
             <h1 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-5xl sm:leading-[1.12]">
-              Qimmat POS apparatsiz —{" "}
-              <span className="text-primary">avto-do&apos;koningizni telefonda</span> boshqaring
+              Avto-do&apos;koningizni telefonda ham,{" "}
+              <span className="text-primary">to&apos;liq POS kassa</span> sifatida ham boshqaring
             </h1>
 
             <p className="max-w-xl text-base text-muted-foreground sm:text-lg">
               AvtoStock — avto ehtiyot qismlar, akkumulyator, shina va aksessuar do&apos;konlari
-              uchun yaratilgan bulutli boshqaruv tizimi. Monoblok, printer va skaner sotib olish
-              shart emas — o&apos;zingizning telefon yoki kompyuteringizda ishlaydi.
+              uchun yaratilgan bulutli tizim. Boshlash uchun qimmat apparat shart emas — telefon va
+              kompyuterda ishlaydi, xohlovchilar uchun shtrix-kod skaner va chek printeri ham
+              ulanadi.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -121,11 +122,12 @@ export function LandingHeroAndFeatures({ onScrollToDemo }: LandingHeroAndFeature
 
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-xs text-muted-foreground">
               <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-emerald-500" />0 so&apos;m uskuna xarajati
+                <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                Apparat majburiy emas
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-                O&apos;rnatib berish bepul
+                Chek printer va skaner qo&apos;llab-quvvatlovi
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <CheckCircle2 className="h-4 w-4 text-emerald-500" />
@@ -142,9 +144,7 @@ export function LandingHeroAndFeatures({ onScrollToDemo }: LandingHeroAndFeature
                 </div>
                 <div>
                   <div className="text-xs font-bold">Jonli nazorat paneli</div>
-                  <div className="text-[11px] text-muted-foreground">
-                    Telefon va kompyuterda · Apparatsiz
-                  </div>
+                  <div className="text-[11px] text-muted-foreground">Telefon · Kompyuter · POS</div>
                 </div>
               </div>
               <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-none text-[10px]">
@@ -236,8 +236,7 @@ export function LandingHeroAndFeatures({ onScrollToDemo }: LandingHeroAndFeature
               Har qanday avto-do&apos;kon uchun tayyor
             </h2>
             <p className="text-sm text-muted-foreground sm:text-base">
-              Yakka do&apos;kondan tortib yirik ulgurji avto-omborgacha ortiqcha apparatsiz ish
-              boshlang.
+              Yakka do&apos;kondan tortib yirik ulgurji avto-omborgacha qulay tizimda ish boshlang.
             </p>
           </div>
 

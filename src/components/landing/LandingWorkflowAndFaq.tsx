@@ -17,7 +17,7 @@ const WORKFLOW_STEPS = [
     step: "01",
     icon: Rocket,
     title: "5 daqiqada bepul ulaning",
-    desc: "Qimmat monoblok yoki printer sotib olmaysiz. O'zingizning telefon yoki kompyuteringizda hisob ochamiz va 7 kun bepul sinab ko'rasiz.",
+    desc: "Qimmat monoblok sotib olish majburiy emas — o'zingizning telefon yoki kompyuteringizda hisob ochamiz. Xohlasangiz POS printer va skaner ham ulaymiz.",
   },
   {
     step: "02",
@@ -36,8 +36,8 @@ const WORKFLOW_STEPS = [
 const HARDWARE_AND_EXTRAS = [
   {
     icon: Smartphone,
-    title: "0 so'm uskuna xarajati",
-    desc: "Monoblok, shtrix-kod skaneri va chek printeri majburiy emas — o'z telefon va noutbukingizda ishlaydi.",
+    title: "Uskunasiz ham ishlaydi",
+    desc: "Boshlash uchun monoblok, shtrix-kod skaneri yoki printer sotib olish shart emas — o'z telefon va kompyuteringiz yetarli.",
   },
   {
     icon: Send,
@@ -46,8 +46,8 @@ const HARDWARE_AND_EXTRAS = [
   },
   {
     icon: Printer,
-    title: "Xohlasa POS apparat ham ulanadi",
-    desc: "Agar mijozning o'zi chek chiqarishni xohlasa, istalgan 80mm/58mm Xprinter va shtrix-kod skanerini ham ulab beramiz.",
+    title: "To'liq POS uskuna qo'llab-quvvatlovi",
+    desc: "Xohlasangiz istalgan 80mm/58mm termo chek printer (QR kodli), shtrix-kod skaneri va barkod etiketka printeri to'liq ishlaydi.",
   },
   {
     icon: Lock,
@@ -59,7 +59,7 @@ const HARDWARE_AND_EXTRAS = [
 const FAQ_ITEMS = [
   {
     q: "Monoblok, printer yoki shtrix-kod skaneri sotib olishim shartmi?",
-    a: "Yo'q! AvtoStock oddiy POS tizimlardan farqli ravishda hech qanday apparat talab qilmaydi — o'zingizning telefon, planshet yoki kompyuteringizda ishlaydi. Agar xohlasangiz, keyinchalik printer va skanerni ham alohida ulab berishimiz mumkin.",
+    a: "Majburiy emas! AvtoStock telefon, planshet va kompyuterda hech qanday qo'shimcha uskunasisiz ham to'liq ishlaydi. Shu bilan birga, to'liq POS kassa xohlagan do'konlar uchun istalgan shtrix-kod skaneri, 80mm/58mm chek printeri va QR/barkod etiketkalar ham tayyor ulangan.",
   },
   {
     q: "Minglab mayda zapchastlarga shtrix-kod yopishtirib chiqish kerakmi?",
@@ -107,8 +107,7 @@ export function LandingWorkflowAndFaq() {
             AvtoStock qanday ishlaydi?
           </h2>
           <p className="text-sm text-muted-foreground sm:text-base">
-            Ortiqcha apparat va murakkab sozlamalarsiz 3 ta oddiy qadamda do&apos;koningizni
-            nazoratga oling.
+            Qulay interfeys bilan 3 ta oddiy qadamda do&apos;koningizni nazoratga oling.
           </p>
         </div>
 

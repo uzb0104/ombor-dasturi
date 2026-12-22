@@ -186,9 +186,8 @@ export function LandingPricingAndDemo({ plans, contact }: LandingPricingAndDemoP
               Do&apos;koningiz uchun AvtoStock ni ishga tushiramiz
             </h2>
             <p className="text-sm text-muted-foreground leading-relaxed">
-              Telefon raqamingizni qoldiring — hech qanday qimmat apparatsiz, o&apos;zingizning
-              telefon yoki kompyuteringizda 5 daqiqada ochib beramiz va tovarlarni kiritishda
-              yordamlashamiz.
+              Telefon raqamingizni qoldiring — o&apos;zingizning telefon, kompyuter yoki POS
+              uskunangizda 5 daqiqada ochib beramiz va tovarlarni kiritishda yordamlashamiz.
             </p>
 
             {(telHref || tgHref) && (

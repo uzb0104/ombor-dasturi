@@ -78,8 +78,7 @@ function LandingPage() {
         <LandingPricingAndDemo plans={plans} contact={contact} />
       </main>
       <footer className="border-t border-border/60 py-6 text-center text-xs text-muted-foreground">
-        © {new Date().getFullYear()} AvtoStock · Avto-biznes uchun uskunasiz ombor va savdo
-        boshqaruvi
+        © {new Date().getFullYear()} AvtoStock · Avto-biznes uchun ombor, savdo va POS boshqaruvi
       </footer>
     </div>
   );
