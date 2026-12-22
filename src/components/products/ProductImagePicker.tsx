@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import { Camera, ImagePlus, Link2, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Camera, ClipboardPaste, ImagePlus, Link2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -26,8 +26,7 @@ function compressImageFile(file: File, maxDim = 380, quality = 0.72): Promise<st
           return;
         }
         ctx.drawImage(img, 0, 0, w, h);
-        const compressed = canvas.toDataURL("image/jpeg", quality);
-        resolve(compressed);
+        resolve(canvas.toDataURL("image/jpeg", quality));
       };
       img.src = dataUrl;
     };
@@ -44,29 +43,103 @@ export function ProductImagePicker({ value, onChange }: ProductImagePickerProps)
   const fileRef = useRef<HTMLInputElement>(null);
   const [showUrlInput, setShowUrlInput] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [dragging, setDragging] = useState(false);
+
+  const processImageFile = useCallback(
+    async (file: File) => {
+      if (!file.type.startsWith("image/")) {
+        toast.error("Faqat rasm faylini tanlang (JPG, PNG, WEBP)");
+        return;
+      }
+      setLoading(true);
+      try {
+        const compressed = await compressImageFile(file);
+        onChange(compressed);
+        toast.success("Tovar rasmi yuklandi");
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : "Rasmni yuklab bo'lmadi");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [onChange],
+  );
+
+  // Global Ctrl+V clipboard paste listener while ProductFormDialog is open
+  useEffect(() => {
+    const onWindowPaste = (e: ClipboardEvent) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of Array.from(items)) {
+        if (item.type.startsWith("image/")) {
+          const file = item.getAsFile();
+          if (file) {
+            e.preventDefault();
+            void processImageFile(file);
+            return;
+          }
+        }
+      }
+    };
+    window.addEventListener("paste", onWindowPaste);
+    return () => window.removeEventListener("paste", onWindowPaste);
+  }, [processImageFile]);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      toast.error("Faqat rasm faylini tanlang (JPG, PNG, WEBP)");
+    await processImageFile(file);
+  };
+
+  const handlePasteButton = async () => {
+    if (!navigator.clipboard || typeof navigator.clipboard.read !== "function") {
+      toast.info("Rasmni nusxalab (Ctrl+C), shu oynaning istalgan joyida Ctrl+V bosing.");
       return;
     }
-    setLoading(true);
     try {
-      const compressed = await compressImageFile(file);
-      onChange(compressed);
-      toast.success("Tovar rasmi yuklandi");
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Rasmni yuklab bo'lmadi");
-    } finally {
-      setLoading(false);
+      const clipboardItems = await navigator.clipboard.read();
+      for (const ci of clipboardItems) {
+        const imgType = ci.types.find((t) => t.startsWith("image/"));
+        if (imgType) {
+          const blob = await ci.getType(imgType);
+          const file = new File([blob], "pasted.png", { type: imgType });
+          await processImageFile(file);
+          return;
+        }
+      }
+      const textType = clipboardItems.find((ci) => ci.types.includes("text/plain"));
+      if (textType) {
+        const txt = await (await textType.getType("text/plain")).text();
+        if (/^https?:\/\/\S+/i.test(txt.trim())) {
+          onChange(txt.trim());
+          toast.success("Rasm havolasi qo'yildi");
+          return;
+        }
+      }
+      toast.warning("Buferda rasm topilmadi. Avval rasmni Ctrl+C bilan nusxalang.");
+    } catch {
+      toast.info("Rasmni qo'yish uchun klaviaturada Ctrl+V bosing.");
     }
   };
 
   return (
-    <div className="rounded-xl border border-border/70 bg-muted/20 p-3 space-y-2.5">
+    <div
+      onDragOver={(e) => {
+        e.preventDefault();
+        setDragging(true);
+      }}
+      onDragLeave={() => setDragging(false)}
+      onDrop={(e) => {
+        e.preventDefault();
+        setDragging(false);
+        const file = e.dataTransfer.files?.[0];
+        if (file) void processImageFile(file);
+      }}
+      className={`rounded-xl border p-3 space-y-2.5 transition-colors ${
+        dragging ? "border-primary bg-primary/10" : "border-border/70 bg-muted/20"
+      }`}
+    >
       <div className="flex items-center justify-between gap-2">
         <Label className="text-sm font-semibold text-foreground">Tovar rasmi (ixtiyoriy)</Label>
         <button
@@ -105,7 +178,20 @@ export function ProductImagePicker({ value, onChange }: ProductImagePickerProps)
             className="h-8 text-xs gap-1.5"
           >
             <Camera className="h-3.5 w-3.5 text-primary" />
-            {loading ? "Siqilmoqda..." : value ? "Rasmni almashtirish" : "Rasm / Kamera"}
+            {loading ? "Siqilmoqda..." : value ? "Almashtirish" : "Rasm / Kamera"}
+          </Button>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={loading}
+            onClick={handlePasteButton}
+            className="h-8 text-xs gap-1.5"
+            title="Buferdan rasm qo'yish (Ctrl+V)"
+          >
+            <ClipboardPaste className="h-3.5 w-3.5 text-emerald-500" />
+            Ctrl+V qo&apos;yish
           </Button>
 
           {value && (
@@ -122,7 +208,8 @@ export function ProductImagePicker({ value, onChange }: ProductImagePickerProps)
           )}
 
           <p className="w-full text-[11px] text-muted-foreground">
-            Telefonda rasmga olish yoki galereyadan tanlash mumkin (avto-ixchamlanadi).
+            Rasmni nusxalab (<strong>Ctrl+C</strong>) shu oynada <strong>Ctrl+V</strong> bosing,
+            tortib tashlang yoki kamera/fayldan tanlang.
           </p>
         </div>
       </div>
