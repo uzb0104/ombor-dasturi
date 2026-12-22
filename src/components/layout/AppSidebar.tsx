@@ -30,7 +30,6 @@ import {
   Calculator,
   CreditCard,
   DollarSign,
-  Download,
   Headset,
   Megaphone,
   LifeBuoy,
@@ -41,7 +40,6 @@ import {
 } from "lucide-react";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { useT } from "@/lib/i18n";
-import { usePwaInstall } from "@/lib/usePwaInstall";
 import { NAV, hasRoutePermission, hasSaasPermission } from "@/lib/constants";
 import type { SessionUser } from "@/lib/types";
 
@@ -97,7 +95,6 @@ export function AppSidebar({
   onCloseMobile,
 }: AppSidebarProps) {
   const t = useT();
-  const { canInstall, promptInstall } = usePwaInstall();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const rawSearchTab = useRouterState({
     select: (s) => (s.location.search as { tab?: string } | undefined)?.tab,
@@ -455,17 +452,7 @@ export function AppSidebar({
         )}
       </nav>
 
-      <div className="border-t border-sidebar-border p-3 space-y-2">
-        {canInstall && (
-          <button
-            type="button"
-            onClick={() => void promptInstall()}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-primary/40 bg-primary/15 px-3 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/25 transition cursor-pointer"
-          >
-            <Download className="h-3.5 w-3.5" />
-            <span>Ilovani o&apos;rnatish</span>
-          </button>
-        )}
+      <div className="border-t border-sidebar-border p-3">
         <div className="text-xs opacity-70">© {new Date().getFullYear()} AvtoStock</div>
       </div>
     </aside>
