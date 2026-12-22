@@ -1,10 +1,10 @@
+import { Suspense, lazy } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { DollarSign, Headset, Shield, Sun, User as UserIcon, Users } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui-kit";
 import { Switch } from "@/components/ui/switch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { hasSaasPermission } from "@/lib/constants";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { hasRoutePermission, hasSaasPermission } from "@/lib/constants";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/i18n";
 import { UsersManagement } from "@/components/settings/UsersManagement";
@@ -12,11 +12,29 @@ import { PlatformContactSettings } from "@/components/settings/PlatformContactSe
 import { ProfileSettingsCards } from "@/components/settings/ProfileSettingsCards";
 import { CurrencySettingsCard } from "@/components/settings/CurrencySettingsCard";
 import { SuperAdminTeamCard } from "@/components/settings/SuperAdminTeamCard";
+import { ReceiptDesignerCard } from "@/components/settings/ReceiptDesignerCard";
 
-export const Route = createFileRoute("/_app/settings")({ component: SettingsPage });
+const BarcodePrintPage = lazy(() =>
+  import("@/components/barcode/BarcodePrintPage").then((m) => ({
+    default: m.BarcodePrintPage,
+  })),
+);
+const AuditLogPanel = lazy(() =>
+  import("@/components/settings/AuditLogPanel").then((m) => ({
+    default: m.AuditLogPanel,
+  })),
+);
+
+export const Route = createFileRoute("/_app/settings")({
+  validateSearch: (search: Record<string, unknown>): { tab?: string } => ({
+    tab: typeof search.tab === "string" ? search.tab : undefined,
+  }),
+  component: SettingsPage,
+});
 
 function SettingsPage() {
   const t = useT();
+  const { tab: searchTab } = Route.useSearch();
   const {
     user,
     activeStoreId,
@@ -41,48 +59,48 @@ function SettingsPage() {
   const canManageSuperAdminSettings = hasSaasPermission(user, "saas:settings");
   const showStoreSettings = !isPureSuperAdmin;
   const isAdmin = user?.role === "Admin" || user?.role === "SuperAdmin";
+  const canUseBarcode =
+    showStoreSettings && (isAdmin || hasRoutePermission(user, "/products", activeStoreId));
+  const canViewAudit =
+    showStoreSettings && isAdmin && hasRoutePermission(user, "/audit", activeStoreId);
+
+  const allowedTabs = new Set<string>(["profile", "appearance"]);
+  if (showStoreSettings) allowedTabs.add("currency");
+  if (isAdmin && showStoreSettings) {
+    allowedTabs.add("users");
+    allowedTabs.add("receipt");
+  }
+  if (canUseBarcode) allowedTabs.add("barcode");
+  if (canViewAudit) allowedTabs.add("audit");
+  if (isSuperAdmin && canManageSuperAdminSettings) {
+    allowedTabs.add("superadmin-team");
+    allowedTabs.add("platform");
+  }
+
+  const activeTab = searchTab && allowedTabs.has(searchTab) ? searchTab : "profile";
+
+  const sectionLabels: Record<string, string> = {
+    profile: t("settings.tab.profile"),
+    currency: t("settings.tab.currency"),
+    users: t("settings.tab.users"),
+    receipt: "Chek ko'rinishi",
+    barcode: "Barkod etiketka",
+    audit: t("nav.audit"),
+    "superadmin-team": "SuperAdmin jamoasi",
+    platform: t("settings.tab.platform"),
+    appearance: t("settings.tab.appearance"),
+  };
 
   return (
     <div className="space-y-5">
-      <PageHeader showBack={false} title={t("settings.title")} subtitle={t("settings.subtitle")} />
+      <PageHeader
+        showBack={false}
+        title={`${t("settings.title")} · ${sectionLabels[activeTab] || t("settings.tab.profile")}`}
+        subtitle={t("settings.subtitle")}
+      />
 
-      <Tabs defaultValue="profile">
-        <TabsList className="flex flex-wrap h-auto">
-          <TabsTrigger value="profile">
-            <UserIcon className="h-4 w-4 mr-1.5" />
-            {t("settings.tab.profile")}
-          </TabsTrigger>
-          {showStoreSettings && (
-            <TabsTrigger value="currency">
-              <DollarSign className="h-4 w-4 mr-1.5 text-emerald-500" />
-              {t("settings.tab.currency")}
-            </TabsTrigger>
-          )}
-          {isAdmin && showStoreSettings && (
-            <TabsTrigger value="users">
-              <Shield className="h-4 w-4 mr-1.5" />
-              {t("settings.tab.users")}
-            </TabsTrigger>
-          )}
-          {isSuperAdmin && canManageSuperAdminSettings && (
-            <TabsTrigger value="superadmin-team">
-              <Users className="h-4 w-4 mr-1.5 text-primary" />
-              SuperAdmin jamoasi
-            </TabsTrigger>
-          )}
-          {isSuperAdmin && canManageSuperAdminSettings && (
-            <TabsTrigger value="platform">
-              <Headset className="h-4 w-4 mr-1.5 text-primary" />
-              {t("settings.tab.platform")}
-            </TabsTrigger>
-          )}
-          <TabsTrigger value="appearance">
-            <Sun className="h-4 w-4 mr-1.5" />
-            {t("settings.tab.appearance")}
-          </TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="profile" className="mt-5">
+      <Tabs value={activeTab}>
+        <TabsContent value="profile" className="mt-0">
           <ProfileSettingsCards
             user={user}
             updateProfile={updateProfile}
@@ -91,7 +109,7 @@ function SettingsPage() {
         </TabsContent>
 
         {showStoreSettings && (
-          <TabsContent value="currency" className="mt-5 space-y-5">
+          <TabsContent value="currency" className="mt-0 space-y-5">
             <CurrencySettingsCard
               isAdmin={isAdmin}
               usdRate={usdRate}
@@ -105,7 +123,7 @@ function SettingsPage() {
         )}
 
         {isAdmin && showStoreSettings && (
-          <TabsContent value="users" className="mt-5">
+          <TabsContent value="users" className="mt-0">
             <UsersManagement
               appUsers={appUsers}
               add={addAppUser}
@@ -115,19 +133,53 @@ function SettingsPage() {
           </TabsContent>
         )}
 
+        {isAdmin && showStoreSettings && (
+          <TabsContent value="receipt" className="mt-0">
+            <ReceiptDesignerCard />
+          </TabsContent>
+        )}
+
+        {canUseBarcode && (
+          <TabsContent value="barcode" className="mt-0">
+            <Suspense
+              fallback={
+                <div className="py-12 text-center text-xs text-muted-foreground">
+                  Yuklanmoqda...
+                </div>
+              }
+            >
+              <BarcodePrintPage embedded />
+            </Suspense>
+          </TabsContent>
+        )}
+
+        {canViewAudit && (
+          <TabsContent value="audit" className="mt-0">
+            <Suspense
+              fallback={
+                <div className="py-12 text-center text-xs text-muted-foreground">
+                  Yuklanmoqda...
+                </div>
+              }
+            >
+              <AuditLogPanel embedded />
+            </Suspense>
+          </TabsContent>
+        )}
+
         {isSuperAdmin && canManageSuperAdminSettings && (
-          <TabsContent value="superadmin-team" className="mt-5">
+          <TabsContent value="superadmin-team" className="mt-0">
             <SuperAdminTeamCard />
           </TabsContent>
         )}
 
         {isSuperAdmin && canManageSuperAdminSettings && (
-          <TabsContent value="platform" className="mt-5">
+          <TabsContent value="platform" className="mt-0">
             <PlatformContactSettings />
           </TabsContent>
         )}
 
-        <TabsContent value="appearance" className="mt-5">
+        <TabsContent value="appearance" className="mt-0">
           <Card className="p-6 rounded-2xl space-y-4 max-w-2xl">
             <h3 className="font-semibold">{t("settings.tab.appearance")}</h3>
             <div className="flex items-center justify-between">

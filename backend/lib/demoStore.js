@@ -7,7 +7,14 @@ import {
   writeLocalDb,
 } from "./db.js";
 import { safeSupabaseInsertWithBranch } from "./branchDb.js";
-import { toDbCustomer, toDbEmployee, toDbProduct, toDbSale, toDbSupplier } from "./mappers.js";
+import {
+  toDbCustomer,
+  toDbEmployee,
+  toDbIncoming,
+  toDbProduct,
+  toDbSale,
+  toDbSupplier,
+} from "./mappers.js";
 import {
   belongsToStore,
   clearStoreMetaCache,
@@ -16,6 +23,7 @@ import {
   toDbStore,
 } from "./tenant.js";
 import { safeSupabaseProductUpsert } from "../services/productService.js";
+import { DEFAULT_RECEIPT_TEMPLATE, isReceiptColMissing } from "../routes/settings.js";
 
 export const DEMO_STORE_ID = "store_demo_zapzap";
 export const DEMO_USER_ID = "u_demo_admin";
@@ -39,6 +47,22 @@ const DEMO_BRANDS = [
   "Chevrolet Onix",
   "Universal",
 ];
+
+const DEMO_RECEIPT_TEMPLATE = {
+  ...DEFAULT_RECEIPT_TEMPLATE,
+  headerTitle: "Demo Avto Zapchast",
+  headerSubtitle: "Original avto ehtiyot qismlar va akkumulyatorlar",
+  address: "Toshkent, Sergeli mashina bozori",
+  phone: "+998 90 000 00 00",
+  socialText: "Telegram: @avtostock_bot | Instagram: @avtostock.uz",
+  showQrCode: true,
+  qrText: "https://avtostock.vercel.app",
+  qrLabel: "AvtoStock · Chekni tekshirish",
+  qrSize: "md",
+  bodyFontSize: 11,
+  numberFontSize: 12,
+  numbersBold: true,
+};
 
 let pendingSeedPromise = null;
 
@@ -424,6 +448,99 @@ function buildDemoFixtures() {
       paid: 1085000,
       branch: "Sergeli filiali",
     },
+    {
+      id: "demo_sale_5",
+      date: isoAt(72),
+      customerId: "demo_cust_1",
+      sellerId: "demo_emp_2",
+      vehicle: "Chevrolet Damas",
+      items: [
+        {
+          productId: "demo_prd_6",
+          productName: "Damas karzinka + disk komplekt",
+          qty: 1,
+          price: 480000,
+          buyPrice: 360000,
+        },
+      ],
+      discount: 10000,
+      paymentType: "Naqd",
+      total: 470000,
+      profit: 110000,
+      paid: 470000,
+      branch: "Sergeli filiali",
+    },
+    {
+      id: "demo_sale_6",
+      date: isoAt(120),
+      customerId: "demo_cust_4",
+      sellerId: "demo_emp_1",
+      vehicle: "Chevrolet Cobalt",
+      items: [
+        {
+          productId: "demo_prd_9",
+          productName: "LED Fara H7 Ultra Bright (juft)",
+          qty: 2,
+          price: 220000,
+          buyPrice: 140000,
+        },
+        {
+          productId: "demo_prd_10",
+          productName: "Cobalt generator remeni (Gates)",
+          qty: 2,
+          price: 130000,
+          buyPrice: 85000,
+        },
+      ],
+      discount: 0,
+      paymentType: "Karta",
+      total: 700000,
+      profit: 250000,
+      paid: 700000,
+      branch: "Asosiy ombor",
+    },
+  ];
+
+  const incoming = [
+    {
+      id: "demo_inc_1",
+      date: isoAt(36),
+      supplierId: "demo_sup_1",
+      productId: "demo_prd_1",
+      qty: 16,
+      buyPrice: 135000,
+      currency: "UZS",
+      invoice: "PRM-2026-01",
+      region: "Sergeli",
+      status: "applied",
+      branch: "Asosiy ombor",
+    },
+    {
+      id: "demo_inc_2",
+      date: isoAt(60),
+      supplierId: "demo_sup_2",
+      productId: "demo_prd_3",
+      qty: 6,
+      buyPrice: 780000,
+      currency: "UZS",
+      invoice: "VRT-2026-04",
+      region: "Chilonzor",
+      status: "applied",
+      branch: "Asosiy ombor",
+    },
+    {
+      id: "demo_inc_3",
+      date: isoAt(96),
+      supplierId: "demo_sup_1",
+      productId: "demo_prd_7",
+      qty: 8,
+      buyPrice: 460000,
+      currency: "UZS",
+      invoice: "PRM-2026-07",
+      region: "Sergeli",
+      status: "applied",
+      branch: "Sergeli filiali",
+    },
   ];
 
   const expenses = [
@@ -445,7 +562,7 @@ function buildDemoFixtures() {
     },
   ];
 
-  return { suppliers, customers, employees, products, sales, expenses };
+  return { suppliers, customers, employees, products, sales, incoming, expenses };
 }
 
 async function clearDemoCaches() {
@@ -456,9 +573,43 @@ async function clearDemoCaches() {
     clearCached(storeCacheKey(DEMO_STORE_ID, "suppliers")),
     clearCached(storeCacheKey(DEMO_STORE_ID, "employees")),
     clearCached(storeCacheKey(DEMO_STORE_ID, "sales")),
+    clearCached(storeCacheKey(DEMO_STORE_ID, "incoming")),
     clearCached(storeCacheKey(DEMO_STORE_ID, "expenses")),
+    clearCached(storeCacheKey(DEMO_STORE_ID, "settings")),
     clearCached(storeCacheKey(DEMO_STORE_ID, "users")),
   ]);
+}
+
+async function upsertDemoSupabaseSettings(reset) {
+  const settingsPayload = {
+    id: DEMO_STORE_ID,
+    store_id: DEMO_STORE_ID,
+    usd_rate: 12835,
+    usd_rate_mode: "cbu",
+    cbu_rate: 12835,
+    receipt_template: DEMO_RECEIPT_TEMPLATE,
+    updated_at: new Date().toISOString(),
+  };
+  try {
+    if (!reset) {
+      const { data: existingSettings } = await supabaseClient
+        .from("app_settings")
+        .select("*")
+        .eq("id", DEMO_STORE_ID)
+        .maybeSingle();
+      if (existingSettings?.receipt_template) return;
+    }
+    const { error } = await supabaseClient
+      .from("app_settings")
+      .upsert([settingsPayload], { onConflict: "id" });
+    if (error && isReceiptColMissing(error)) {
+      const fallback = { ...settingsPayload };
+      delete fallback.receipt_template;
+      await supabaseClient.from("app_settings").upsert([fallback], { onConflict: "id" });
+    }
+  } catch {
+    // app_settings jadvali hali yaratilmagan bo'lishi mumkin
+  }
 }
 
 async function runSeedDemoStore(reset) {
@@ -534,6 +685,8 @@ async function runSeedDemoStore(reset) {
       .eq("store_id", DEMO_STORE_ID);
 
     if ((existingProdCount || 0) > 0 && !reset) {
+      await upsertDemoSupabaseSettings(false);
+      await clearCached(storeCacheKey(DEMO_STORE_ID, "settings"));
       return { seeded: false, storeId: DEMO_STORE_ID };
     }
 
@@ -637,6 +790,13 @@ async function runSeedDemoStore(reset) {
         store_id: DEMO_STORE_ID,
       }).catch(() => undefined);
     }
+    for (const inc of fixtures.incoming) {
+      await safeSupabaseInsertWithBranch("incoming", {
+        ...toDbIncoming(inc),
+        store_id: DEMO_STORE_ID,
+      }).catch(() => undefined);
+    }
+    await upsertDemoSupabaseSettings(true);
 
     await clearDemoCaches();
     return { seeded: true, storeId: DEMO_STORE_ID };
@@ -696,7 +856,18 @@ async function runSeedDemoStore(reset) {
     db.employees.push(...tag(fixtures.employees));
     db.products.push(...tag(fixtures.products));
     db.sales.push(...tag(fixtures.sales));
+    db.incoming.push(...tag(fixtures.incoming));
     db.expenses.push(...tag(fixtures.expenses));
+  }
+
+  db.store_settings = db.store_settings || {};
+  if (reset || !db.store_settings[DEMO_STORE_ID]?.receiptTemplate) {
+    db.store_settings[DEMO_STORE_ID] = {
+      usdRate: 12835,
+      usdRateMode: "cbu",
+      cbuRate: 12835,
+      receiptTemplate: { ...DEMO_RECEIPT_TEMPLATE },
+    };
   }
 
   writeLocalDb(db);

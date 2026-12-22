@@ -13,17 +13,102 @@ import { validate, settingsSchema } from "../lib/validators.js";
 import { authenticateToken, requireRole } from "../middleware/auth.js";
 
 const router = express.Router();
+const DEFAULT_RECEIPT_TEMPLATE = {
+  headerTitle: "",
+  headerSubtitle: "Avto ehtiyot qismlari & Akkumulyatorlar",
+  address: "",
+  phone: "",
+  socialText: "",
+  headerAlign: "center",
+  headerBold: true,
+  headerItalic: false,
+  headerSize: "lg",
+  fontFamily: "mono",
+  paperWidth: 80,
+  bodyFontSize: 11,
+  numberFontSize: 12,
+  numbersBold: true,
+  showBranch: true,
+  showCustomer: true,
+  showSeller: true,
+  showChange: true,
+  showBrandFooter: true,
+  showQrCode: true,
+  qrText: "",
+  qrLabel: "",
+  qrSize: "md",
+  footerTitle: "Xaridingiz uchun rahmat!",
+  footerNote: "Kafolat — chek taqdim etilganda amal qiladi.",
+  extraNote: "",
+  footerAlign: "center",
+  footerBold: true,
+  footerItalic: false,
+};
+
 const DEFAULT_SETTINGS = {
   usdRate: 12835,
   usdRateMode: "cbu",
   cbuRate: null,
+  receiptTemplate: DEFAULT_RECEIPT_TEMPLATE,
 };
 
-function normalizeSettings(raw) {
-  if (!raw || typeof raw !== "object") return { ...DEFAULT_SETTINGS };
+function clampFont(val, min, max, fallback) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, Math.round(n)));
+}
+
+function normalizeReceiptTemplate(raw) {
+  const obj = raw && typeof raw === "object" ? raw : {};
+  return {
+    headerTitle: typeof obj.headerTitle === "string" ? obj.headerTitle : "",
+    headerSubtitle:
+      typeof obj.headerSubtitle === "string"
+        ? obj.headerSubtitle
+        : DEFAULT_RECEIPT_TEMPLATE.headerSubtitle,
+    address: typeof obj.address === "string" ? obj.address : "",
+    phone: typeof obj.phone === "string" ? obj.phone : "",
+    socialText: typeof obj.socialText === "string" ? obj.socialText : "",
+    headerAlign: ["left", "center", "right"].includes(obj.headerAlign) ? obj.headerAlign : "center",
+    headerBold: obj.headerBold !== undefined ? Boolean(obj.headerBold) : true,
+    headerItalic: Boolean(obj.headerItalic),
+    headerSize: ["sm", "md", "lg", "xl"].includes(obj.headerSize) ? obj.headerSize : "lg",
+    fontFamily: ["mono", "sans", "serif"].includes(obj.fontFamily) ? obj.fontFamily : "mono",
+    paperWidth: obj.paperWidth === 58 ? 58 : 80,
+    bodyFontSize: clampFont(obj.bodyFontSize, 9, 20, 11),
+    numberFontSize: clampFont(obj.numberFontSize, 10, 24, 12),
+    numbersBold: obj.numbersBold !== undefined ? Boolean(obj.numbersBold) : true,
+    showBranch: obj.showBranch !== undefined ? Boolean(obj.showBranch) : true,
+    showCustomer: obj.showCustomer !== undefined ? Boolean(obj.showCustomer) : true,
+    showSeller: obj.showSeller !== undefined ? Boolean(obj.showSeller) : true,
+    showChange: obj.showChange !== undefined ? Boolean(obj.showChange) : true,
+    showBrandFooter: obj.showBrandFooter !== undefined ? Boolean(obj.showBrandFooter) : true,
+    showQrCode: obj.showQrCode !== undefined ? Boolean(obj.showQrCode) : true,
+    qrText: typeof obj.qrText === "string" ? obj.qrText : "",
+    qrLabel: typeof obj.qrLabel === "string" ? obj.qrLabel : "",
+    qrSize: ["sm", "md", "lg"].includes(obj.qrSize) ? obj.qrSize : "md",
+    footerTitle:
+      typeof obj.footerTitle === "string" ? obj.footerTitle : DEFAULT_RECEIPT_TEMPLATE.footerTitle,
+    footerNote:
+      typeof obj.footerNote === "string" ? obj.footerNote : DEFAULT_RECEIPT_TEMPLATE.footerNote,
+    extraNote: typeof obj.extraNote === "string" ? obj.extraNote : "",
+    footerAlign: ["left", "center", "right"].includes(obj.footerAlign) ? obj.footerAlign : "center",
+    footerBold: obj.footerBold !== undefined ? Boolean(obj.footerBold) : true,
+    footerItalic: Boolean(obj.footerItalic),
+  };
+}
+
+function normalizeSettings(raw, fallbackReceipt = null) {
+  if (!raw || typeof raw !== "object") {
+    return {
+      ...DEFAULT_SETTINGS,
+      receiptTemplate: normalizeReceiptTemplate(fallbackReceipt),
+    };
+  }
   const usdRate = Number(raw.usdRate ?? raw.usd_rate);
   const mode = raw.usdRateMode ?? raw.usd_rate_mode;
   const cbuRateRaw = raw.cbuRate ?? raw.cbu_rate;
+  const rawReceipt = raw.receiptTemplate ?? raw.receipt_template ?? fallbackReceipt;
   return {
     usdRate: Number.isFinite(usdRate) && usdRate > 0 ? usdRate : DEFAULT_SETTINGS.usdRate,
     usdRateMode: mode === "manual" || mode === "cbu" ? mode : DEFAULT_SETTINGS.usdRateMode,
@@ -31,7 +116,13 @@ function normalizeSettings(raw) {
       cbuRateRaw !== undefined && cbuRateRaw !== null && Number(cbuRateRaw) > 0
         ? Number(cbuRateRaw)
         : null,
+    receiptTemplate: normalizeReceiptTemplate(rawReceipt),
   };
+}
+
+function isReceiptColMissing(err) {
+  const msg = String(err?.message || "");
+  return err?.code === "42703" || err?.code === "PGRST204" || msg.includes("receipt_template");
 }
 
 router.get("/", authenticateToken, async (req, res) => {
@@ -41,16 +132,20 @@ router.get("/", authenticateToken, async (req, res) => {
     const cached = await getCached(cacheKey);
     if (cached) return res.json(cached);
 
+    const db = readLocalDb();
+    const localSettings =
+      db.store_settings?.[storeId] || (storeId === DEFAULT_STORE_ID ? db.settings : null);
+
     if (isSupabaseConfigured) {
       try {
         const { data, error } = await supabaseClient
           .from("app_settings")
-          .select("usd_rate, usd_rate_mode, cbu_rate")
+          .select("*")
           .eq("id", storeId)
           .maybeSingle();
 
         if (!error && data) {
-          const mapped = normalizeSettings(data);
+          const mapped = normalizeSettings(data, localSettings?.receiptTemplate);
           await setCached(cacheKey, mapped);
           return res.json(mapped);
         }
@@ -59,10 +154,7 @@ router.get("/", authenticateToken, async (req, res) => {
       }
     }
 
-    const db = readLocalDb();
-    const rawSettings =
-      db.store_settings?.[storeId] || (storeId === DEFAULT_STORE_ID ? db.settings : null);
-    const result = normalizeSettings(rawSettings);
+    const result = normalizeSettings(localSettings);
     await setCached(cacheKey, result);
     return res.json(result);
   } catch (error) {
@@ -85,30 +177,49 @@ router.put(
       const next = normalizeSettings({
         ...current,
         ...req.body,
+        receiptTemplate: {
+          ...current.receiptTemplate,
+          ...(req.body?.receiptTemplate || {}),
+        },
       });
+
+      if (!db.store_settings) db.store_settings = {};
+      db.store_settings[storeId] = next;
+      if (storeId === DEFAULT_STORE_ID) {
+        db.settings = next;
+      }
 
       if (isSupabaseConfigured) {
         try {
-          const { data, error } = await supabaseClient
+          let payload = {
+            id: storeId,
+            store_id: storeId,
+            usd_rate: next.usdRate,
+            usd_rate_mode: next.usdRateMode,
+            cbu_rate: next.cbuRate,
+            receipt_template: next.receiptTemplate,
+            updated_at: new Date().toISOString(),
+          };
+          let { data, error } = await supabaseClient
             .from("app_settings")
-            .upsert(
-              [
-                {
-                  id: storeId,
-                  store_id: storeId,
-                  usd_rate: next.usdRate,
-                  usd_rate_mode: next.usdRateMode,
-                  cbu_rate: next.cbuRate,
-                  updated_at: new Date().toISOString(),
-                },
-              ],
-              { onConflict: "id" },
-            )
-            .select("usd_rate, usd_rate_mode, cbu_rate")
+            .upsert([payload], { onConflict: "id" })
+            .select("*")
             .single();
 
+          if (error && isReceiptColMissing(error)) {
+            delete payload.receipt_template;
+            const retry = await supabaseClient
+              .from("app_settings")
+              .upsert([payload], { onConflict: "id" })
+              .select("*")
+              .single();
+            data = retry.data;
+            error = retry.error;
+          }
+
           if (!error && data) {
-            const mapped = normalizeSettings(data);
+            writeLocalDb(db);
+            const mapped = normalizeSettings(data, next.receiptTemplate);
             await clearCached(storeCacheKey(storeId, "settings"));
             return res.json(mapped);
           }
@@ -117,11 +228,6 @@ router.put(
         }
       }
 
-      if (!db.store_settings) db.store_settings = {};
-      db.store_settings[storeId] = next;
-      if (storeId === DEFAULT_STORE_ID) {
-        db.settings = next;
-      }
       writeLocalDb(db);
       await clearCached(storeCacheKey(storeId, "settings"));
       return res.json(next);
@@ -131,4 +237,5 @@ router.put(
   },
 );
 
+export { DEFAULT_RECEIPT_TEMPLATE, isReceiptColMissing };
 export default router;

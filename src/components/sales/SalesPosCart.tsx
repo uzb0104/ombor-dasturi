@@ -45,6 +45,8 @@ interface SalesPosCartProps {
   setSelectedCustomerId: (id: string) => void;
   updateItemQty: (productId: string, delta: number) => void;
   setItemExactQty: (productId: string, rawVal: number) => void;
+  setItemPrice: (productId: string, price: number) => void;
+  canSellBelowCost: boolean;
   removeFromCart: (productId: string) => void;
   clearCart: () => void;
   onHoldCart: () => void;
@@ -70,6 +72,8 @@ export function SalesPosCart({
   setSelectedCustomerId,
   updateItemQty,
   setItemExactQty,
+  setItemPrice,
+  canSellBelowCost,
   removeFromCart,
   clearCart,
   onHoldCart,
@@ -88,6 +92,10 @@ export function SalesPosCart({
   }, [finalTotal]);
 
   const changeAmount = receivedCash > 0 ? receivedCash - finalTotal : 0;
+  const selectedCustomer = useMemo(
+    () => customers.find((c) => c.id === selectedCustomerId) || null,
+    [customers, selectedCustomerId],
+  );
 
   return (
     <Card className="rounded-2xl border-border/80 shadow-lg bg-card overflow-hidden flex flex-col">
@@ -211,7 +219,7 @@ export function SalesPosCart({
                 </Button>
               </div>
 
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div className="flex items-center border border-border/80 rounded-lg bg-background shadow-xs">
                   <button
                     type="button"
@@ -222,11 +230,12 @@ export function SalesPosCart({
                   </button>
                   <input
                     type="number"
-                    min={1}
+                    min={0.1}
+                    step="any"
                     max={item.availableStock}
                     value={item.qty}
                     onChange={(e) => setItemExactQty(item.productId, Number(e.target.value))}
-                    className="w-10 h-7 text-center text-xs font-bold bg-transparent border-0 focus:outline-none tabular-nums"
+                    className="w-11 h-7 text-center text-xs font-bold bg-transparent border-0 focus:outline-none tabular-nums"
                   />
                   <button
                     type="button"
@@ -238,13 +247,26 @@ export function SalesPosCart({
                   </button>
                 </div>
 
-                <div className="text-right">
-                  <span className="text-[10px] text-muted-foreground block tabular-nums">
-                    {formatSom(item.price)} × {item.qty}
-                  </span>
-                  <span className="font-bold text-xs sm:text-sm text-foreground tabular-nums block">
-                    {formatSom(item.qty * item.price)}
-                  </span>
+                <div className="flex items-center gap-2 ml-auto">
+                  <div className="flex flex-col items-end">
+                    <div className="flex items-center gap-1">
+                      <span className="text-[10px] text-muted-foreground">Narx:</span>
+                      <input
+                        type="number"
+                        min={0}
+                        value={item.price}
+                        onChange={(e) => setItemPrice(item.productId, Number(e.target.value))}
+                        className={`w-24 h-6 px-1.5 text-right text-[11px] font-semibold rounded-md border bg-background tabular-nums ${
+                          !canSellBelowCost && item.buyPrice > 0 && item.price < item.buyPrice
+                            ? "border-destructive text-destructive"
+                            : "border-border/70 text-foreground"
+                        }`}
+                      />
+                    </div>
+                    <span className="font-bold text-xs sm:text-sm text-foreground tabular-nums block mt-0.5">
+                      {formatSom(item.qty * item.price)}
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -287,6 +309,17 @@ export function SalesPosCart({
             <span>{discountAmount > 0 ? `-${formatSom(discountAmount)}` : "Chegirma"}</span>
           </Button>
         </div>
+        {selectedCustomer && selectedCustomer.debt > 0 && (
+          <div className="flex items-center justify-between text-[11px] px-1">
+            <span className="text-muted-foreground">Mijozning joriy qarzi:</span>
+            <Badge
+              variant="outline"
+              className="text-[10px] border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+            >
+              {formatSom(selectedCustomer.debt)}
+            </Badge>
+          </div>
+        )}
 
         {/* Discount editor */}
         {(showDiscountBox || discountAmount > 0) && cart.length > 0 && (

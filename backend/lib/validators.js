@@ -168,10 +168,46 @@ export const userSchema = z.object({
   branch: z.string().trim().nullable().optional(),
 });
 
+const receiptTemplateSchema = z.object({
+  headerTitle: z.string().max(120).optional().default(""),
+  headerSubtitle: z.string().max(180).optional().default(""),
+  address: z.string().max(180).optional().default(""),
+  phone: z.string().max(80).optional().default(""),
+  socialText: z.string().max(120).optional().default(""),
+  headerAlign: z.enum(["left", "center", "right"]).optional().default("center"),
+  headerBold: z.boolean().optional().default(true),
+  headerItalic: z.boolean().optional().default(false),
+  headerSize: z.enum(["sm", "md", "lg", "xl"]).optional().default("lg"),
+  fontFamily: z.enum(["mono", "sans", "serif"]).optional().default("mono"),
+  paperWidth: z
+    .union([z.literal(80), z.literal(58)])
+    .optional()
+    .default(80),
+  bodyFontSize: z.number().min(9).max(20).optional().default(11),
+  numberFontSize: z.number().min(10).max(24).optional().default(12),
+  numbersBold: z.boolean().optional().default(true),
+  showBranch: z.boolean().optional().default(true),
+  showCustomer: z.boolean().optional().default(true),
+  showSeller: z.boolean().optional().default(true),
+  showChange: z.boolean().optional().default(true),
+  showBrandFooter: z.boolean().optional().default(true),
+  showQrCode: z.boolean().optional().default(true),
+  qrText: z.string().max(300).optional().default(""),
+  qrLabel: z.string().max(120).optional().default(""),
+  qrSize: z.enum(["sm", "md", "lg"]).optional().default("md"),
+  footerTitle: z.string().max(160).optional().default(""),
+  footerNote: z.string().max(240).optional().default(""),
+  extraNote: z.string().max(240).optional().default(""),
+  footerAlign: z.enum(["left", "center", "right"]).optional().default("center"),
+  footerBold: z.boolean().optional().default(true),
+  footerItalic: z.boolean().optional().default(false),
+});
+
 export const settingsSchema = z.object({
   usdRate: z.number().positive("Dollar kursi musbat bo'lishi shart").optional(),
   usdRateMode: z.enum(["manual", "cbu"]).optional(),
   cbuRate: z.number().positive().nullable().optional(),
+  receiptTemplate: receiptTemplateSchema.partial().optional(),
 });
 
 export const usedBatterySchema = z.object({

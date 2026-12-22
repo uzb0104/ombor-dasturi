@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import {
   Dialog,
   DialogContent,
@@ -18,7 +18,7 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import { Check, ChevronsUpDown, AlertCircle } from "lucide-react";
+import { Check, ChevronsUpDown, AlertCircle, ScanBarcode, Hand, Sparkles } from "lucide-react";
 import { formatSom } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -32,6 +32,8 @@ import { VOLTAGE_OPTIONS, isBattery, isTire } from "./product-attributes";
 
 export type FormState = {
   name: string;
+  barcode: string;
+  sku: string;
   vehicles: string[];
   vehicle: string;
   category: string;
@@ -51,6 +53,8 @@ export type FormState = {
 
 const emptyForm = (firstCategory: string, firstBrand: string): FormState => ({
   name: "",
+  barcode: "",
+  sku: "",
   vehicles: firstBrand ? [firstBrand] : [],
   vehicle: firstBrand || "",
   category: firstCategory || "Dvigatel",
@@ -67,6 +71,11 @@ const emptyForm = (firstCategory: string, firstBrand: string): FormState => ({
   tireSize: "",
   tireSeason: "Universal",
 });
+
+function generateInternalBarcode(): string {
+  const rand = Math.floor(100000000 + Math.random() * 900000000);
+  return `200${rand}`;
+}
 
 interface ProductFormDialogProps {
   open: boolean;
@@ -95,6 +104,10 @@ export function ProductFormDialog({
   const { addProduct, updateProduct } = useStore();
   const [buyCurrency, setBuyCurrency] = useState<"UZS" | "USD">("USD");
   const [categoryComboOpen, setCategoryComboOpen] = useState(false);
+  const [entryMode, setEntryMode] = useState<"scanner" | "manual">("scanner");
+  const barcodeInputRef = useRef<HTMLInputElement>(null);
+  const nameInputRef = useRef<HTMLInputElement>(null);
+  const qtyInputRef = useRef<HTMLInputElement>(null);
 
   const sortedCategories = useMemo(
     () => [...categories].sort((a, b) => a.localeCompare(b, "uz", { sensitivity: "base" })),
@@ -140,6 +153,8 @@ export function ProductFormDialog({
                 : [];
       setForm({
         name: editingProduct.name,
+        barcode: editingProduct.barcode || "",
+        sku: editingProduct.sku || "",
         vehicles: initialVehicles,
         vehicle: editingProduct.vehicle || initialVehicles.join(", "),
         category: editingProduct.category || categories[0] || "Dvigatel",
@@ -156,14 +171,56 @@ export function ProductFormDialog({
         tireSize: a.tireSize || "",
         tireSeason: a.tireSeason || "Universal",
       });
+      setEntryMode(editingProduct.barcode ? "scanner" : "manual");
     } else if (open) {
       setBuyCurrency("USD");
       setForm(emptyForm(categories[0] || "Dvigatel", vehicleBrands[0] || ""));
+      setEntryMode("scanner");
+      setTimeout(() => barcodeInputRef.current?.focus(), 60);
     }
   }, [editingProduct, editingId, open, categories, vehicleBrands, usdRate]);
 
+  const barcodeMatch = useMemo(() => {
+    const code = form.barcode.trim().toLowerCase();
+    if (!code || editingId) return null;
+    return products.find((p) => p.barcode && p.barcode.trim().toLowerCase() === code) || null;
+  }, [editingId, form.barcode, products]);
+
+  const applyScannedExistingProduct = (match: Product) => {
+    const attrVehicles = (match.attributes as { vehicles?: string[] } | undefined)?.vehicles;
+    const vehs =
+      Array.isArray(match.vehicles) && match.vehicles.length > 0
+        ? match.vehicles
+        : Array.isArray(attrVehicles) && attrVehicles.length > 0
+          ? attrVehicles
+          : match.vehicle
+            ? match.vehicle
+                .split(/,\s*/)
+                .map((s) => s.trim())
+                .filter(Boolean)
+            : [];
+    setForm((f) => ({
+      ...f,
+      name: match.name,
+      barcode: match.barcode || f.barcode,
+      sku: match.sku || f.sku,
+      vehicles: vehs.length > 0 ? vehs : f.vehicles,
+      vehicle: match.vehicle || vehs.join(", "),
+      category: match.category || f.category,
+      buyPrice: match.buyPrice || f.buyPrice,
+      buyPriceUsd: match.buyPriceUsd || f.buyPriceUsd,
+      sellPrice: match.sellPrice || f.sellPrice,
+      sellPriceUsd: match.sellPriceUsd || f.sellPriceUsd,
+      minQty: match.minQty || f.minQty,
+    }));
+    toast.info(`"${match.name}" topildi! Qo'shiladigan sonini kiriting.`);
+    setTimeout(() => qtyInputRef.current?.focus(), 40);
+  };
+
   const duplicateMatch = useMemo(() => {
-    if (editingId || !form.name.trim()) return null;
+    if (editingId) return null;
+    if (barcodeMatch) return barcodeMatch;
+    if (!form.name.trim()) return null;
     const normName = form.name.trim().toLowerCase();
     const currentVehs = form.vehicles.filter(Boolean);
     const normVehStr = currentVehs.join(", ").toLowerCase();
@@ -177,7 +234,7 @@ export function ProductFormDialog({
       }
       return true;
     });
-  }, [editingId, form.name, form.vehicles, products]);
+  }, [editingId, barcodeMatch, form.name, form.vehicles, products]);
 
   const submit = () => {
     if (!form.name.trim()) {
@@ -220,10 +277,11 @@ export function ProductFormDialog({
       attributes.tireSize = form.tireSize.trim();
       attributes.tireSeason = form.tireSeason;
     }
+    const cleanBarcode = entryMode === "manual" ? "" : form.barcode.trim();
     const payload = {
       name: form.name.trim(),
-      barcode: "",
-      sku: "",
+      barcode: cleanBarcode,
+      sku: form.sku.trim(),
       vehicle: vehicleString,
       vehicles: selectedVehicles,
       category,
@@ -243,8 +301,12 @@ export function ProductFormDialog({
     } else {
       const normName = payload.name.trim().toLowerCase();
       const normVeh = (payload.vehicle || "").trim().toLowerCase();
+      const normBarcode = payload.barcode.trim().toLowerCase();
 
       const existingProduct = products.find((p) => {
+        if (normBarcode && p.barcode && p.barcode.trim().toLowerCase() === normBarcode) {
+          return true;
+        }
         const pName = (p.name || "").trim().toLowerCase();
         const pVeh = (p.vehicle || "").trim().toLowerCase();
         if (pName !== normName) return false;
@@ -259,6 +321,8 @@ export function ProductFormDialog({
 
         const updatedPayload: Partial<Product> = {
           ...existingProduct,
+          barcode: payload.barcode || existingProduct.barcode || "",
+          sku: payload.sku || existingProduct.sku || "",
           quantity: newTotalQty,
           buyPrice: payload.buyPrice > 0 ? payload.buyPrice : existingProduct.buyPrice,
           buyPriceUsd:
@@ -292,10 +356,130 @@ export function ProductFormDialog({
         </DialogHeader>
 
         <div className="space-y-4 py-2">
+          {/* Kiritish rejimi: Skaner vs Ruchnoy */}
+          <div className="rounded-xl border border-border/70 bg-muted/25 p-3 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                Kiritish usuli
+              </span>
+              <div className="inline-flex rounded-lg border border-border/70 bg-background p-0.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEntryMode("scanner");
+                    setTimeout(() => barcodeInputRef.current?.focus(), 40);
+                  }}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition cursor-pointer",
+                    entryMode === "scanner"
+                      ? "bg-primary text-primary-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <ScanBarcode className="h-3.5 w-3.5" />
+                  Skaner (Shtrix-kod)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEntryMode("manual");
+                    setForm((f) => ({ ...f, barcode: "" }));
+                    setTimeout(() => nameInputRef.current?.focus(), 40);
+                  }}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition cursor-pointer",
+                    entryMode === "manual"
+                      ? "bg-primary text-primary-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <Hand className="h-3.5 w-3.5" />
+                  Shtrix-kodsiz (Ruchnoy)
+                </button>
+              </div>
+            </div>
+
+            {entryMode === "scanner" ? (
+              <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2">
+                <div className="relative">
+                  <ScanBarcode className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-primary" />
+                  <Input
+                    ref={barcodeInputRef}
+                    value={form.barcode}
+                    onChange={(e) => setForm({ ...form, barcode: e.target.value })}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        if (barcodeMatch) {
+                          applyScannedExistingProduct(barcodeMatch);
+                        } else if (form.barcode.trim()) {
+                          nameInputRef.current?.focus();
+                        }
+                      }
+                    }}
+                    placeholder="Skaner bilan urib kiriting yoki qo'lda yozing..."
+                    className="pl-9 font-mono text-xs sm:text-sm"
+                  />
+                </div>
+                <div className="flex gap-1.5">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setForm((f) => ({ ...f, barcode: generateInternalBarcode() }))}
+                    className="h-9 text-xs gap-1"
+                    title="Tovar uchun avtomatik ichki shtrix-kod yaratish"
+                  >
+                    <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+                    Kod yaratish
+                  </Button>
+                  <Input
+                    value={form.sku}
+                    onChange={(e) => setForm({ ...form, sku: e.target.value })}
+                    placeholder="SKU / Artikul"
+                    className="w-28 h-9 text-xs font-mono"
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[11px] text-muted-foreground">
+                  Shtrix-kod talab qilinmaydi — tovar nomi va mashina rusumi bo&apos;yicha
+                  qo&apos;lda kiritiladi.
+                </p>
+                <Input
+                  value={form.sku}
+                  onChange={(e) => setForm((f) => ({ ...f, sku: e.target.value }))}
+                  placeholder="Artikul / SKU (ixtiyoriy)"
+                  className="w-44 h-8 text-xs font-mono"
+                />
+              </div>
+            )}
+
+            {barcodeMatch && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 text-xs">
+                <span>
+                  Bu shtrix-kod bazada bor: <strong>{barcodeMatch.name}</strong> (Qoldiq:{" "}
+                  <strong>{barcodeMatch.quantity} ta</strong>)
+                </span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="default"
+                  onClick={() => applyScannedExistingProduct(barcodeMatch)}
+                  className="h-7 text-xs"
+                >
+                  Tovarni yuklash
+                </Button>
+              </div>
+            )}
+          </div>
+
           {/* Nomi */}
           <div>
             <Label className="text-sm font-semibold text-foreground">Nomi *</Label>
             <Input
+              ref={nameInputRef}
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
               placeholder="Masalan: Tormoz kolodkasi"
@@ -412,6 +596,7 @@ export function ProductFormDialog({
             <div>
               <Label className="text-sm font-semibold text-foreground">Soni</Label>
               <Input
+                ref={qtyInputRef}
                 type="number"
                 min="0"
                 value={form.quantity || ""}

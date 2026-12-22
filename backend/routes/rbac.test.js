@@ -101,9 +101,33 @@ describe("backend RBAC enforcement", () => {
     const settingsPutAdmin = await request(app)
       .put("/api/settings")
       .set("Authorization", `Bearer ${adminToken}`)
-      .send({ usdRate: 13000, usdRateMode: "manual" });
+      .send({
+        usdRate: 13000,
+        usdRateMode: "manual",
+        receiptTemplate: {
+          headerTitle: "AvtoStock Jizzax",
+          bodyFontSize: 14,
+          numberFontSize: 16,
+          numbersBold: true,
+          showQrCode: true,
+          qrText: "https://t.me/avtostock_bot",
+          paperWidth: 58,
+        },
+      });
     expect(settingsPutAdmin.status).toBe(200);
     expect(settingsPutAdmin.body.usdRate).toBe(13000);
+    expect(settingsPutAdmin.body.receiptTemplate.headerTitle).toBe("AvtoStock Jizzax");
+    expect(settingsPutAdmin.body.receiptTemplate.bodyFontSize).toBe(14);
+    expect(settingsPutAdmin.body.receiptTemplate.numberFontSize).toBe(16);
+    expect(settingsPutAdmin.body.receiptTemplate.showQrCode).toBe(true);
+    expect(settingsPutAdmin.body.receiptTemplate.paperWidth).toBe(58);
+
+    const sellerReadSettings = await request(app)
+      .get("/api/settings")
+      .set("Authorization", `Bearer ${sellerToken}`);
+    expect(sellerReadSettings.status).toBe(200);
+    expect(sellerReadSettings.body.receiptTemplate.headerTitle).toBe("AvtoStock Jizzax");
+    expect(sellerReadSettings.body.receiptTemplate.qrText).toBe("https://t.me/avtostock_bot");
   });
 
   it("blocks users without /sales permission from editing or deleting sales", async () => {

@@ -9,8 +9,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Search, Car, Layers, LayoutList, LayoutGrid, Package, Plus } from "lucide-react";
-import { formatSom } from "@/lib/constants";
+import { Search, Car, Layers, LayoutList, LayoutGrid, Package, Plus, Flame } from "lucide-react";
+import { formatSom, getEffectiveSellPrice } from "@/lib/constants";
 import { useLang } from "@/lib/i18n";
 import type { Product } from "@/lib/types";
 import type { CartItem } from "./SalesPosView";
@@ -31,6 +31,8 @@ interface SalesPosProductCatalogProps {
   vehicleBrands: string[];
   categories: string[];
   filteredProducts: Product[];
+  topProducts: Product[];
+  usdRate: number;
   cart: CartItem[];
   addToCart: (p: Product) => void;
 }
@@ -51,6 +53,8 @@ export function SalesPosProductCatalog({
   vehicleBrands,
   categories,
   filteredProducts,
+  topProducts,
+  usdRate,
   cart,
   addToCart,
 }: SalesPosProductCatalogProps) {
@@ -124,6 +128,26 @@ export function SalesPosProductCatalog({
             </Select>
           </div>
         </div>
+
+        {/* Fast Tap Top Sellers */}
+        {topProducts.length > 0 && !search && (
+          <div className="flex items-center gap-1.5 overflow-x-auto pt-1 pb-0.5 no-scrollbar">
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-600 dark:text-amber-400 shrink-0">
+              <Flame className="h-3.5 w-3.5" />
+              Tezkor:
+            </span>
+            {topProducts.map((tp) => (
+              <button
+                key={tp.id}
+                type="button"
+                onClick={() => addToCart(tp)}
+                className="shrink-0 rounded-lg border border-border/70 bg-background/80 hover:border-primary/50 hover:bg-primary/5 px-2 py-1 text-[11px] font-medium transition cursor-pointer"
+              >
+                {tp.name}
+              </button>
+            ))}
+          </div>
+        )}
       </Card>
 
       {/* Product Cards / List View */}
@@ -264,7 +288,7 @@ export function SalesPosProductCatalog({
                         )}
                       </span>
                       <span className="font-bold text-xs sm:text-sm text-foreground tabular-nums">
-                        {formatSom(p.sellPrice)}
+                        {formatSom(getEffectiveSellPrice(p, usdRate))}
                       </span>
                     </div>
 
@@ -346,7 +370,7 @@ export function SalesPosProductCatalog({
                         )}
                       </span>
                       <span className="font-bold text-xs sm:text-sm text-foreground tabular-nums">
-                        {formatSom(p.sellPrice)}
+                        {formatSom(getEffectiveSellPrice(p, usdRate))}
                       </span>
                     </div>
                     <div

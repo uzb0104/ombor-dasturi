@@ -1,5 +1,10 @@
 import { toast } from "sonner";
-import { ALL_PERMISSIONS, fetchCbuRate, hasRoutePermission } from "../constants";
+import {
+  ALL_PERMISSIONS,
+  DEFAULT_RECEIPT_TEMPLATE,
+  fetchCbuRate,
+  hasRoutePermission,
+} from "../constants";
 import {
   apiDemoLogin,
   apiGetMe,
@@ -333,6 +338,9 @@ export const createAuthSlice: SliceCreator<AuthSlice> = (set, get) => {
                 usdRate: appSettings.usdRate > 0 ? appSettings.usdRate : get().usdRate,
                 usdRateMode: appSettings.usdRateMode,
                 cbuRate: appSettings.cbuRate ?? get().cbuRate,
+                receiptTemplate: appSettings.receiptTemplate
+                  ? { ...DEFAULT_RECEIPT_TEMPLATE, ...appSettings.receiptTemplate }
+                  : get().receiptTemplate,
               }
             : {}),
           _loading: false,
@@ -432,6 +440,16 @@ export const createAuthSlice: SliceCreator<AuthSlice> = (set, get) => {
     usdRate: 12835,
     usdRateMode: "manual",
     cbuRate: null,
+    receiptTemplate: { ...DEFAULT_RECEIPT_TEMPLATE },
+
+    setReceiptTemplate: (tpl) => {
+      const merged = { ...DEFAULT_RECEIPT_TEMPLATE, ...tpl };
+      set({ receiptTemplate: merged });
+      const role = get().user?.role;
+      if (role === "Admin" || role === "SuperAdmin") {
+        syncApi(settingsApi.update({ receiptTemplate: merged }));
+      }
+    },
 
     setUsdRate: (rate: number) => {
       const validRate = rate > 0 ? rate : 12835;

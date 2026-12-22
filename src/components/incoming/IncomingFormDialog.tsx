@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import {
   Dialog,
   DialogContent,
@@ -7,6 +7,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -15,7 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Edit, Plus, MapPin } from "lucide-react";
+import { Edit, Plus, MapPin, ScanBarcode, Hand } from "lucide-react";
 import { toast } from "sonner";
 import { useStore } from "@/lib/store";
 import type { IncomingStock, Product } from "@/lib/types";
@@ -76,6 +77,9 @@ export function IncomingFormDialog({
   const [buyPrice, setBuyPrice] = useState(0);
   const [buyPriceUsd, setBuyPriceUsd] = useState(0);
   const [buyCurrency, setBuyCurrency] = useState<"UZS" | "USD">("UZS");
+  const [entryMode, setEntryMode] = useState<"scanner" | "manual">("manual");
+  const [barcodeInput, setBarcodeInput] = useState("");
+  const barcodeScanRef = useRef<HTMLInputElement>(null);
 
   // Combine categories from store and actual products so no category is missing
   const allCategories = useMemo(() => {
@@ -139,6 +143,7 @@ export function IncomingFormDialog({
       setBuyPrice(0);
       setBuyPriceUsd(0);
       setBuyCurrency("UZS");
+      setBarcodeInput("");
     }
   }, [editingItem, open, defaultRegion, incomingCategories, usdRate, products]);
 
@@ -276,6 +281,7 @@ export function IncomingFormDialog({
         addProduct({
           id: newId,
           name: trimmedCustomName,
+          barcode: entryMode === "scanner" ? barcodeInput.trim() : "",
           category: category || "Dvigatel",
           vehicle: selectedVehicles.join(", "),
           vehicles: selectedVehicles,
@@ -339,6 +345,80 @@ export function IncomingFormDialog({
         </DialogHeader>
 
         <div className="space-y-4 py-2">
+          {/* Shtrix-kod skaner / ruchnoy rejim */}
+          {!editingItem && (
+            <div className="rounded-xl border border-border/70 bg-muted/25 p-3 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-muted-foreground uppercase">
+                  {isRu ? "Способ ввода товара" : "Tovar kiritish rejimi"}
+                </span>
+                <div className="inline-flex rounded-lg border border-border/70 bg-background p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEntryMode("scanner");
+                      setTimeout(() => barcodeScanRef.current?.focus(), 40);
+                    }}
+                    className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
+                      entryMode === "scanner"
+                        ? "bg-primary text-primary-foreground shadow-xs"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    <ScanBarcode className="h-3.5 w-3.5" />
+                    {isRu ? "Сканер" : "Skaner"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEntryMode("manual");
+                      setBarcodeInput("");
+                    }}
+                    className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
+                      entryMode === "manual"
+                        ? "bg-primary text-primary-foreground shadow-xs"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    <Hand className="h-3.5 w-3.5" />
+                    {isRu ? "Вручную (без кода)" : "Ruchnoy (kodsiz)"}
+                  </button>
+                </div>
+              </div>
+              {entryMode === "scanner" && (
+                <div className="relative">
+                  <ScanBarcode className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-primary" />
+                  <Input
+                    ref={barcodeScanRef}
+                    value={barcodeInput}
+                    onChange={(e) => setBarcodeInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && barcodeInput.trim()) {
+                        e.preventDefault();
+                        const q = barcodeInput.trim().toLowerCase();
+                        const found = products.find(
+                          (p) =>
+                            (p.barcode && p.barcode.trim().toLowerCase() === q) ||
+                            (p.sku && p.sku.trim().toLowerCase() === q),
+                        );
+                        if (found) {
+                          handleProductSelect(found);
+                          toast.success(`"${found.name}" topildi va tanlandi!`);
+                        } else {
+                          toast.info(
+                            "Bu shtrix-kod bazada yo'q — pastdan tovar nomini yozib saqlasangiz avtomatik biriktiriladi.",
+                          );
+                        }
+                      }
+                    }}
+                    placeholder="Shtrix-kodni skanerlang va Enter bosing..."
+                    className="pl-9 font-mono text-xs sm:text-sm"
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
           {/* 1. Viloyat / Hudud tanlash */}
           <div>
             <Label className="text-xs font-semibold text-muted-foreground uppercase flex items-center justify-between">

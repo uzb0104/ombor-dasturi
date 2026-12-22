@@ -18,7 +18,14 @@ import {
 } from "@/components/ui-kit";
 import { useConfirm, usePagination, useSelection } from "@/lib/ui-hooks";
 import { useStore } from "@/lib/store";
-import { formatSom, formatNumber } from "@/lib/constants";
+import { formatSom, formatNumber, canAccessCostAndExport } from "@/lib/constants";
+import { getProductBranchQty } from "@/lib/branch-stock";
+import { buildStockMovementEntries, summarizeProductOstatka } from "@/lib/inventory-movements";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  OstatkaTableTab,
+  StockMovementsTab,
+} from "@/components/inventory/InventoryMovementsAndOstatka";
 import {
   Package,
   Warehouse,
@@ -29,7 +36,8 @@ import {
   Edit,
   Trash2,
   Plus,
-  Settings,
+  ArrowLeftRight,
+  TableProperties,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -44,13 +52,67 @@ export const Route = createFileRoute("/_app/inventory")({ component: InventoryPa
 function InventoryPage() {
   const t = useT();
   const {
-    products,
+    products: rawProducts,
+    incoming,
+    sales,
+    returns,
+    transfers,
+    categories,
+    branches,
+    activeBranch,
+    usdRate,
+    user,
     vehicleBrands,
     deleteProduct,
     addVehicleBrand,
     updateVehicleBrand,
     deleteVehicleBrand,
   } = useStore();
+  const canSeeCostAndExport = canAccessCostAndExport(user);
+  const canManageCatalog = !user?.branch;
+
+  const products = useMemo(
+    () =>
+      activeBranch === "all"
+        ? rawProducts
+        : rawProducts.map((p) => ({
+            ...p,
+            quantity: getProductBranchQty(p, activeBranch, branches),
+          })),
+    [rawProducts, activeBranch, branches],
+  );
+
+  const ostatkaRows = useMemo(
+    () =>
+      summarizeProductOstatka({
+        products: rawProducts,
+        incoming,
+        sales,
+        returns,
+        transfers,
+        activeBranch,
+        branches,
+        usdRate,
+      }),
+    [rawProducts, incoming, sales, returns, transfers, activeBranch, branches, usdRate],
+  );
+
+  const movementEntries = useMemo(
+    () =>
+      buildStockMovementEntries({
+        products: rawProducts,
+        incoming,
+        sales,
+        returns,
+        transfers,
+        activeBranch,
+        branches,
+        usdRate,
+      }),
+    [rawProducts, incoming, sales, returns, transfers, activeBranch, branches, usdRate],
+  );
+
+  const [activeTab, setActiveTab] = useState<"ostatka" | "movements" | "brands">("ostatka");
   const [selected, setSelected] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const { confirmWithReason, confirmNode } = useConfirm();
@@ -62,7 +124,9 @@ function InventoryPage() {
   const [editingBrand, setEditingBrand] = useState<string | null>(null);
   const [editBrandValue, setEditBrandValue] = useState("");
 
-  const total = products.reduce((a, p) => a + p.buyPrice * p.quantity, 0);
+  const totalUnits = ostatkaRows.reduce((a, r) => a + r.qty, 0);
+  const totalBuyVal = ostatkaRows.reduce((a, r) => a + r.buyValue, 0);
+  const totalSellVal = ostatkaRows.reduce((a, r) => a + r.sellValue, 0);
   const low = products.filter((p) => p.quantity <= p.minQty).length;
 
   const brandStats = useMemo(
@@ -78,11 +142,14 @@ function InventoryPage() {
           brand: b,
           count: items.length,
           qty: items.reduce((a, p) => a + p.quantity, 0),
-          value: items.reduce((a, p) => a + p.buyPrice * p.quantity, 0),
+          value: items.reduce(
+            (a, p) => a + (canSeeCostAndExport ? p.buyPrice : p.sellPrice) * p.quantity,
+            0,
+          ),
           low: items.filter((p) => p.quantity <= p.minQty).length,
         };
       }),
-    [products, vehicleBrands],
+    [products, vehicleBrands, canSeeCostAndExport],
   );
 
   const brandProducts = useMemo(() => {
@@ -224,9 +291,11 @@ function InventoryPage() {
                   <TableHead>{t("products.title")}</TableHead>
                   <TableHead className="hidden md:table-cell">{t("products.category")}</TableHead>
                   <TableHead className="text-right">{t("products.qty")}</TableHead>
-                  <TableHead className="hidden sm:table-cell text-right">
-                    {t("products.buyPrice")}
-                  </TableHead>
+                  {canSeeCostAndExport && (
+                    <TableHead className="hidden sm:table-cell text-right">
+                      {t("products.buyPrice")}
+                    </TableHead>
+                  )}
                   <TableHead className="hidden sm:table-cell text-right">
                     {t("products.sellPrice")}
                   </TableHead>
@@ -240,7 +309,10 @@ function InventoryPage() {
               <TableBody>
                 {pg.paged.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={9} className="text-center py-10 text-muted-foreground">
+                    <TableCell
+                      colSpan={canSeeCostAndExport ? 9 : 8}
+                      className="text-center py-10 text-muted-foreground"
+                    >
                       {t("dashboard.noBrandProducts")}
                     </TableCell>
                   </TableRow>
@@ -260,14 +332,16 @@ function InventoryPage() {
                     </TableCell>
                     <TableCell className="hidden md:table-cell text-sm">{p.category}</TableCell>
                     <TableCell className="text-right tabular-nums">{p.quantity}</TableCell>
-                    <TableCell className="hidden sm:table-cell text-right tabular-nums text-sm">
-                      {formatSom(p.buyPrice)}
-                    </TableCell>
+                    {canSeeCostAndExport && (
+                      <TableCell className="hidden sm:table-cell text-right tabular-nums text-sm">
+                        {formatSom(p.buyPrice)}
+                      </TableCell>
+                    )}
                     <TableCell className="hidden sm:table-cell text-right tabular-nums text-sm">
                       {formatSom(p.sellPrice)}
                     </TableCell>
                     <TableCell className="hidden lg:table-cell text-right tabular-nums text-sm font-semibold">
-                      {formatSom(p.buyPrice * p.quantity)}
+                      {formatSom((canSeeCostAndExport ? p.buyPrice : p.sellPrice) * p.quantity)}
                     </TableCell>
                     <TableCell className="hidden sm:table-cell">
                       <StatusBadge qty={p.quantity} min={p.minQty} />
@@ -276,9 +350,11 @@ function InventoryPage() {
                       <Button variant="ghost" size="icon" disabled title={t("inventory.editHint")}>
                         <Edit className="h-4 w-4 opacity-30" />
                       </Button>
-                      <Button variant="ghost" size="icon" onClick={() => removeOne(p.id, p.name)}>
-                        <Trash2 className="h-4 w-4 text-destructive" />
-                      </Button>
+                      {canManageCatalog && (
+                        <Button variant="ghost" size="icon" onClick={() => removeOne(p.id, p.name)}>
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
+                      )}
                     </TableCell>
                   </TableRow>
                 ))}
@@ -295,66 +371,118 @@ function InventoryPage() {
     <div className="space-y-5">
       {confirmNode}
       <PageHeader
-        title={t("inventory.title")}
-        subtitle={t("inventory.subtitle")}
+        title="Omborxona va Ostatka"
+        subtitle={
+          activeBranch === "all"
+            ? "Barcha filiallar kesimida qoldiq, kirim va chiqim nazorati"
+            : `Filial: ${activeBranch} · qoldiq va kirim-chiqim harakati`
+        }
         actions={
-          <Button variant="outline" onClick={() => setManageBrandsOpen(true)}>
-            <Car className="h-4 w-4 mr-1.5 text-primary" />
-            Avto modellarni boshqarish
-          </Button>
+          canManageCatalog ? (
+            <Button variant="outline" onClick={() => setManageBrandsOpen(true)}>
+              <Car className="h-4 w-4 mr-1.5 text-primary" />
+              Avto modellarni boshqarish
+            </Button>
+          ) : undefined
         }
       />
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <StatCard
-          label={t("dashboard.warehouseValue")}
-          value={formatSom(total)}
+          label={canSeeCostAndExport ? "Ostatka qiymati (tan narxda)" : "Ostatka qiymati (sotuvda)"}
+          value={formatSom(canSeeCostAndExport ? totalBuyVal : totalSellVal)}
+          subValue={canSeeCostAndExport ? `Sotuvda: ${formatSom(totalSellVal)}` : undefined}
           icon={Warehouse}
           accent="primary"
         />
         <StatCard
-          label={t("dashboard.totalProducts")}
-          value={formatNumber(products.length)}
+          label="Tovarlar / Jami ostatka"
+          value={`${formatNumber(products.length)} xil`}
+          subValue={`${formatNumber(totalUnits)} dona qoldiq`}
           icon={Package}
           accent="info"
         />
         <StatCard
           label={t("dashboard.lowCount")}
-          value={String(low)}
+          value={`${low} ta`}
           icon={AlertTriangle}
           accent="destructive"
         />
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-        {brandStats.map((b) => (
-          <button
-            key={b.brand}
-            onClick={() => setSelected(b.brand)}
-            className="text-left group rounded-2xl border bg-card p-5 shadow-sm hover:shadow-lg hover:-translate-y-0.5 hover:border-primary/40 transition-all animate-fade-in"
-          >
-            <div className="flex items-start justify-between">
-              <div className="h-12 w-12 rounded-xl bg-primary/10 text-primary grid place-items-center group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
-                <Car className="h-6 w-6" />
-              </div>
-              {b.low > 0 && (
-                <span className="inline-flex items-center rounded-full border border-destructive/30 bg-destructive/10 text-destructive px-2 py-0.5 text-[11px] font-medium">
-                  {t("inventory.lowBadge", { n: b.low })}
-                </span>
-              )}
-            </div>
-            <div className="mt-4">
-              <div className="text-lg font-bold tracking-tight">{b.brand}</div>
-              <div className="text-xs text-muted-foreground mt-0.5">
-                {t("inventory.summaryLine", { count: b.count, qty: formatNumber(b.qty) })}
-              </div>
-            </div>
-            <div className="mt-3 pt-3 border-t text-sm">
-              <span className="text-muted-foreground">{t("inventory.valueLabel")} </span>
-              <span className="font-semibold">{formatSom(b.value)}</span>
-            </div>
-          </button>
-        ))}
-      </div>
+      <Tabs
+        value={activeTab}
+        onValueChange={(v) => setActiveTab(v as typeof activeTab)}
+        className="space-y-4"
+      >
+        <TabsList className="grid w-full max-w-xl grid-cols-3 rounded-xl">
+          <TabsTrigger value="ostatka" className="gap-1.5 text-xs sm:text-sm">
+            <TableProperties className="h-4 w-4" />
+            Ostatka jadvali
+          </TabsTrigger>
+          <TabsTrigger value="movements" className="gap-1.5 text-xs sm:text-sm">
+            <ArrowLeftRight className="h-4 w-4" />
+            Kirim-Chiqim
+          </TabsTrigger>
+          <TabsTrigger value="brands" className="gap-1.5 text-xs sm:text-sm">
+            <Car className="h-4 w-4" />
+            Avto modellar
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="ostatka">
+          <OstatkaTableTab
+            rows={ostatkaRows}
+            categories={categories}
+            vehicleBrands={vehicleBrands}
+            branches={branches}
+            activeBranch={activeBranch}
+            canSeeCostAndExport={canSeeCostAndExport}
+          />
+        </TabsContent>
+
+        <TabsContent value="movements">
+          <StockMovementsTab
+            entries={movementEntries}
+            totalOstatkaQty={totalUnits}
+            canSeeCostAndExport={canSeeCostAndExport}
+          />
+        </TabsContent>
+
+        <TabsContent value="brands">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+            {brandStats.map((b) => (
+              <button
+                key={b.brand}
+                onClick={() => setSelected(b.brand)}
+                className="text-left group rounded-2xl border bg-card p-5 shadow-sm hover:shadow-lg hover:-translate-y-0.5 hover:border-primary/40 transition-all animate-fade-in"
+              >
+                <div className="flex items-start justify-between">
+                  <div className="h-12 w-12 rounded-xl bg-primary/10 text-primary grid place-items-center group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+                    <Car className="h-6 w-6" />
+                  </div>
+                  {b.low > 0 && (
+                    <span className="inline-flex items-center rounded-full border border-destructive/30 bg-destructive/10 text-destructive px-2 py-0.5 text-[11px] font-medium">
+                      {t("inventory.lowBadge", { n: b.low })}
+                    </span>
+                  )}
+                </div>
+                <div className="mt-4">
+                  <div className="text-lg font-bold tracking-tight">{b.brand}</div>
+                  <div className="text-xs text-muted-foreground mt-0.5">
+                    {t("inventory.summaryLine", { count: b.count, qty: formatNumber(b.qty) })}
+                  </div>
+                </div>
+                <div className="mt-3 pt-3 border-t text-sm">
+                  <span className="text-muted-foreground">
+                    {canSeeCostAndExport ? t("inventory.valueLabel") : "Sotuv qiymati:"}{" "}
+                  </span>
+                  <span className="font-semibold">{formatSom(b.value)}</span>
+                </div>
+              </button>
+            ))}
+          </div>
+        </TabsContent>
+      </Tabs>
 
       {/* Avto modellarni boshqarish modali */}
       <Dialog open={manageBrandsOpen} onOpenChange={setManageBrandsOpen}>

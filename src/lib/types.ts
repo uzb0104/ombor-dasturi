@@ -638,3 +638,40 @@ export type CashShiftsResponse = {
   livePreview: ShiftLivePreview | null;
   tableMissing?: boolean;
 };
+
+export type ReceiptAlign = "left" | "center" | "right";
+export type ReceiptFontFamily = "mono" | "sans" | "serif";
+export type ReceiptTitleSize = "sm" | "md" | "lg" | "xl";
+export type ReceiptQrSize = "sm" | "md" | "lg";
+
+export type ReceiptTemplate = {
+  headerTitle: string;
+  headerSubtitle: string;
+  address: string;
+  phone: string;
+  socialText: string;
+  headerAlign: ReceiptAlign;
+  headerBold: boolean;
+  headerItalic: boolean;
+  headerSize: ReceiptTitleSize;
+  fontFamily: ReceiptFontFamily;
+  paperWidth: 80 | 58;
+  bodyFontSize: number;
+  numberFontSize: number;
+  numbersBold: boolean;
+  showBranch: boolean;
+  showCustomer: boolean;
+  showSeller: boolean;
+  showChange: boolean;
+  showBrandFooter: boolean;
+  showQrCode: boolean;
+  qrText: string;
+  qrLabel: string;
+  qrSize: ReceiptQrSize;
+  footerTitle: string;
+  footerNote: string;
+  extraNote: string;
+  footerAlign: ReceiptAlign;
+  footerBold: boolean;
+  footerItalic: boolean;
+};

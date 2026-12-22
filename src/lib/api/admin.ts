@@ -8,6 +8,7 @@ import type {
   Expense,
   PlatformContactResponse,
   PlatformContactSettings,
+  ReceiptTemplate,
   SaasAnnouncement,
   SaasAnnouncementsResponse,
   SaasAuditLogsResponse,
@@ -70,6 +71,7 @@ export type AppSettingsPayload = {
   usdRate: number;
   usdRateMode: "manual" | "cbu";
   cbuRate: number | null;
+  receiptTemplate?: ReceiptTemplate;
 };
 
 export const settingsApi = {

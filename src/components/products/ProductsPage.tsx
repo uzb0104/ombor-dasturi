@@ -21,6 +21,7 @@ function matchProductSearch(p: Product, query: string, includeBuyPrice = true): 
   const q = query.toLowerCase().trim();
   const searchables: (string | number | undefined | null)[] = [
     p.name,
+    p.barcode,
     p.sku,
     p.category,
     p.vehicle,

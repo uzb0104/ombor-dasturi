@@ -145,6 +145,13 @@ describe("auth & user login normalization", () => {
     expect(
       mockState.products.filter((p) => p.storeId === "store_demo_zapzap").length,
     ).toBeGreaterThanOrEqual(8);
+    expect(
+      mockState.incoming.filter((i) => i.storeId === "store_demo_zapzap").length,
+    ).toBeGreaterThanOrEqual(3);
+    expect(mockState.store_settings?.store_demo_zapzap?.receiptTemplate?.headerTitle).toBe(
+      "Demo Avto Zapchast",
+    );
+    expect(mockState.store_settings?.store_demo_zapzap?.receiptTemplate?.showQrCode).toBe(true);
 
     const passChangeAttempt = await request(app)
       .put("/api/users/u_demo_admin")

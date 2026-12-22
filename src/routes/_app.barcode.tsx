@@ -1,24 +1,9 @@
-import { Suspense, lazy } from "react";
-import { createFileRoute } from "@tanstack/react-router";
-
-const BarcodePrintPage = lazy(() =>
-  import("@/components/barcode/BarcodePrintPage").then((m) => ({
-    default: m.BarcodePrintPage,
-  })),
-);
+import { Navigate, createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_app/barcode")({
-  component: BarcodeRouteWrapper,
+  component: BarcodeRedirectPage,
 });
 
-function BarcodeRouteWrapper() {
-  return (
-    <Suspense
-      fallback={
-        <div className="py-12 text-center text-xs text-muted-foreground">Yuklanmoqda...</div>
-      }
-    >
-      <BarcodePrintPage />
-    </Suspense>
-  );
+function BarcodeRedirectPage() {
+  return <Navigate to="/settings" search={{ tab: "barcode" }} replace />;
 }

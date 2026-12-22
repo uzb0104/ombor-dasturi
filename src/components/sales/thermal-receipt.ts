@@ -1,6 +1,7 @@
-import { formatSom } from "@/lib/constants";
+import { DEFAULT_RECEIPT_TEMPLATE, formatSom } from "@/lib/constants";
+import { buildQrSvg } from "@/lib/qr-svg";
 import type { Lang } from "@/lib/i18n";
-import type { Product, Sale } from "@/lib/types";
+import type { Product, ReceiptTemplate, Sale } from "@/lib/types";
 
 function escapeHtml(s: string): string {
   return String(s || "")
@@ -25,7 +26,7 @@ export function getPaymentLabel(paymentType: Sale["paymentType"], lang: Lang): s
 }
 
 export interface ThermalReceiptOptions {
-  widthMm: 80 | 58;
+  widthMm?: 80 | 58;
   storeName: string;
   branchName?: string;
   customerName?: string;
@@ -34,6 +35,7 @@ export interface ThermalReceiptOptions {
   lang: Lang;
   products: Product[];
   receivedCash?: number;
+  template?: Partial<ReceiptTemplate>;
 }
 
 /**
@@ -43,19 +45,28 @@ export function printThermalReceipt(sale: Sale, opts: ThermalReceiptOptions): bo
   const win = window.open("", "_blank", "width=420,height=720");
   if (!win) return false;
 
-  const {
-    widthMm,
-    storeName,
-    branchName,
-    customerName,
-    customerPhone,
-    sellerName,
-    lang,
-    products,
-  } = opts;
+  const tpl: ReceiptTemplate = { ...DEFAULT_RECEIPT_TEMPLATE, ...opts.template };
+  const widthMm = opts.widthMm ?? tpl.paperWidth ?? 80;
+  const { storeName, branchName, customerName, customerPhone, sellerName, lang, products } = opts;
   const pageWidth = widthMm === 58 ? "54mm" : "74mm";
-  const fontSize = widthMm === 58 ? "10.5px" : "12px";
+  const bodyPx =
+    widthMm === 58 ? Math.max(9, Math.round(tpl.bodyFontSize * 0.92)) : tpl.bodyFontSize;
+  const numPx =
+    widthMm === 58 ? Math.max(10, Math.round(tpl.numberFontSize * 0.92)) : tpl.numberFontSize;
+  const subPx = Math.max(9, bodyPx - 1);
+  const grandPx = Math.max(numPx + 3, 14);
+  const fontStack =
+    tpl.fontFamily === "sans"
+      ? '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif'
+      : tpl.fontFamily === "serif"
+        ? 'Georgia, "Times New Roman", Times, serif'
+        : "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
 
+  const baseTitlePx =
+    tpl.headerSize === "sm" ? 13 : tpl.headerSize === "md" ? 16 : tpl.headerSize === "xl" ? 23 : 19;
+  const titleSizePx = `${widthMm === 58 ? Math.max(12, Math.round(baseTitlePx * 0.9)) : baseTitlePx}px`;
+
+  const titleText = tpl.headerTitle.trim() || storeName;
   const subtotal = sale.items.reduce((s, it) => s + it.qty * it.price, 0);
   const discount = Number(sale.discount || 0);
   const isDebt = sale.paymentType === "Qarz";
@@ -76,8 +87,8 @@ export function printThermalReceipt(sale: Sale, opts: ThermalReceiptOptions): bo
         <div class="item">
           <div class="item-name">${escapeHtml(name)}</div>
           <div class="row item-calc">
-            <span>${item.qty} × ${escapeHtml(formatSom(item.price))}</span>
-            <span class="bold">${escapeHtml(formatSom(rowTotal))}</span>
+            <span class="num">${item.qty} × ${escapeHtml(formatSom(item.price))}</span>
+            <span class="num">${escapeHtml(formatSom(rowTotal))}</span>
           </div>
         </div>
       `;
@@ -86,6 +97,23 @@ export function printThermalReceipt(sale: Sale, opts: ThermalReceiptOptions): bo
 
   const paymentLabel = getPaymentLabel(sale.paymentType, lang);
   const dateText = new Date(sale.date).toLocaleString(lang === "ru" ? "ru-RU" : "uz-UZ");
+  const qrPayload =
+    tpl.qrText.trim() ||
+    `${titleText} | Chek #${sale.id.slice(-8).toUpperCase()} | ${formatSom(sale.total)} | ${dateText}`;
+  const qrSizePx = tpl.qrSize === "sm" ? 84 : tpl.qrSize === "lg" ? 140 : 112;
+  const qrSvg = tpl.showQrCode ? buildQrSvg(qrPayload, qrSizePx) : "";
+
+  const headerLines = [
+    tpl.headerSubtitle.trim()
+      ? `<div class="sub">${escapeHtml(tpl.headerSubtitle.trim())}</div>`
+      : "",
+    tpl.showBranch && branchName ? `<div class="sub">${escapeHtml(branchName)}</div>` : "",
+    tpl.address.trim() ? `<div class="sub">${escapeHtml(tpl.address.trim())}</div>` : "",
+    tpl.phone.trim() ? `<div class="sub">${escapeHtml(tpl.phone.trim())}</div>` : "",
+    tpl.socialText.trim() ? `<div class="sub">${escapeHtml(tpl.socialText.trim())}</div>` : "",
+  ]
+    .filter(Boolean)
+    .join("\n    ");
 
   const html = `<!doctype html>
 <html>
@@ -96,66 +124,105 @@ export function printThermalReceipt(sale: Sale, opts: ThermalReceiptOptions): bo
   @page { size: ${widthMm}mm auto; margin: 2mm; }
   * { box-sizing: border-box; }
   body {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-family: ${fontStack};
     width: ${pageWidth};
     margin: 0 auto;
     padding: 4px 2px;
     color: #000;
-    font-size: ${fontSize};
-    line-height: 1.35;
+    font-size: ${bodyPx}px;
+    line-height: 1.38;
   }
   .center { text-align: center; }
   .bold { font-weight: 700; }
-  .title { font-size: ${widthMm === 58 ? "14px" : "16px"}; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px; }
-  .sub { font-size: 10px; color: #333; margin-top: 2px; }
+  .num { font-size: ${numPx}px; font-weight: ${tpl.numbersBold ? "700" : "500"}; font-variant-numeric: tabular-nums; }
+  .header-block {
+    text-align: ${tpl.headerAlign};
+    font-style: ${tpl.headerItalic ? "italic" : "normal"};
+  }
+  .title {
+    font-size: ${titleSizePx};
+    font-weight: ${tpl.headerBold ? "800" : "600"};
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .sub { font-size: ${subPx}px; color: #222; margin-top: 2px; }
   .line { border-top: 1px dashed #333; margin: 6px 0; }
-  .row { display: flex; justify-content: space-between; gap: 6px; margin: 2px 0; }
+  .row { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; margin: 2px 0; }
   .item { margin: 4px 0; }
-  .item-name { font-weight: 600; word-break: break-word; }
-  .item-calc { font-size: ${widthMm === 58 ? "10px" : "11px"}; color: #111; }
-  .grand { font-size: ${widthMm === 58 ? "13px" : "15px"}; font-weight: 800; margin-top: 4px; }
-  .footer { font-size: 10px; color: #333; margin-top: 6px; }
+  .item-name { font-weight: 600; font-size: ${bodyPx}px; word-break: break-word; }
+  .item-calc { color: #111; }
+  .grand { font-size: ${grandPx}px; font-weight: 800; margin-top: 4px; }
+  .qr-wrap { text-align: center; margin: 8px 0 4px; }
+  .qr-wrap svg { display: inline-block; max-width: 100%; height: auto; }
+  .qr-label { font-size: ${subPx}px; color: #222; margin-top: 2px; }
+  .footer {
+    font-size: ${subPx}px;
+    color: #222;
+    margin-top: 6px;
+    text-align: ${tpl.footerAlign};
+    font-style: ${tpl.footerItalic ? "italic" : "normal"};
+  }
+  .footer-title { font-weight: ${tpl.footerBold ? "700" : "400"}; font-size: ${bodyPx}px; }
+  .extra-note { margin-top: 3px; white-space: pre-line; }
   @media print {
     body { margin: 0; width: ${pageWidth}; }
   }
 </style>
 </head>
 <body>
-  <div class="center">
-    <div class="title">${escapeHtml(storeName)}</div>
-    ${branchName ? `<div class="sub">${escapeHtml(branchName)}</div>` : ""}
+  <div class="header-block">
+    <div class="title">${escapeHtml(titleText)}</div>
+    ${headerLines}
     <div class="sub">${lang === "ru" ? "Чек" : "Chek"} #${escapeHtml(sale.id.slice(-8).toUpperCase())}</div>
     <div class="sub">${escapeHtml(dateText)}</div>
   </div>
   <div class="line"></div>
-  <div class="row"><span>${lang === "ru" ? "Клиент:" : "Mijoz:"}</span><span>${escapeHtml(customerName || (lang === "ru" ? "Общий клиент" : "Umumiy mijoz"))}</span></div>
-  ${customerPhone ? `<div class="row"><span>${lang === "ru" ? "Тел:" : "Tel:"}</span><span>${escapeHtml(customerPhone)}</span></div>` : ""}
-  <div class="row"><span>${lang === "ru" ? "Кассир:" : "Kassir:"}</span><span>${escapeHtml(sellerName || (lang === "ru" ? "Кассир" : "Kassir"))}</span></div>
+  ${
+    tpl.showCustomer
+      ? `<div class="row"><span>${lang === "ru" ? "Клиент:" : "Mijoz:"}</span><span>${escapeHtml(customerName || (lang === "ru" ? "Общий клиент" : "Umumiy mijoz"))}</span></div>
+         ${customerPhone ? `<div class="row"><span>${lang === "ru" ? "Тел:" : "Tel:"}</span><span class="num">${escapeHtml(customerPhone)}</span></div>` : ""}`
+      : ""
+  }
+  ${
+    tpl.showSeller
+      ? `<div class="row"><span>${lang === "ru" ? "Кассир:" : "Kassir:"}</span><span>${escapeHtml(sellerName || (lang === "ru" ? "Кассир" : "Kassir"))}</span></div>`
+      : ""
+  }
   <div class="row"><span>${lang === "ru" ? "Оплата:" : "To'lov:"}</span><span class="bold">${escapeHtml(paymentLabel)}</span></div>
   <div class="line"></div>
   ${itemsHtml}
   <div class="line"></div>
-  <div class="row"><span>${lang === "ru" ? "Сумма:" : "Summa:"}</span><span>${escapeHtml(formatSom(subtotal))}</span></div>
-  ${discount > 0 ? `<div class="row"><span>${lang === "ru" ? "Скидка:" : "Chegirma:"}</span><span>-${escapeHtml(formatSom(discount))}</span></div>` : ""}
+  <div class="row"><span>${lang === "ru" ? "Сумма:" : "Summa:"}</span><span class="num">${escapeHtml(formatSom(subtotal))}</span></div>
+  ${discount > 0 ? `<div class="row"><span>${lang === "ru" ? "Скидка:" : "Chegirma:"}</span><span class="num">-${escapeHtml(formatSom(discount))}</span></div>` : ""}
   <div class="row grand"><span>${lang === "ru" ? "ИТОГО:" : "JAMI:"}</span><span>${escapeHtml(formatSom(sale.total))}</span></div>
   ${
-    receivedCash > 0
-      ? `<div class="row"><span>${lang === "ru" ? "Получено:" : "Qabul qilindi:"}</span><span>${escapeHtml(formatSom(receivedCash))}</span></div>
-         <div class="row bold"><span>${lang === "ru" ? "Сдача:" : "Qaytim:"}</span><span>${escapeHtml(formatSom(changeAmount))}</span></div>`
+    receivedCash > 0 && tpl.showChange
+      ? `<div class="row"><span>${lang === "ru" ? "Получено:" : "Qabul qilindi:"}</span><span class="num">${escapeHtml(formatSom(receivedCash))}</span></div>
+         <div class="row bold"><span>${lang === "ru" ? "Сдача:" : "Qaytim:"}</span><span class="num">${escapeHtml(formatSom(changeAmount))}</span></div>`
       : ""
   }
   ${
     isDebt
       ? `<div class="line"></div>
-         <div class="row"><span>${lang === "ru" ? "Оплачено:" : "To'landi:"}</span><span>${escapeHtml(formatSom(paidAmount))}</span></div>
-         <div class="row bold"><span>${lang === "ru" ? "Долг:" : "Qolgan qarz:"}</span><span>${escapeHtml(formatSom(remainingDebt))}</span></div>`
+         <div class="row"><span>${lang === "ru" ? "Оплачено:" : "To'landi:"}</span><span class="num">${escapeHtml(formatSom(paidAmount))}</span></div>
+         <div class="row bold"><span>${lang === "ru" ? "Долг:" : "Qolgan qarz:"}</span><span class="num">${escapeHtml(formatSom(remainingDebt))}</span></div>`
+      : ""
+  }
+  ${
+    tpl.showQrCode
+      ? `<div class="line"></div>
+         <div class="qr-wrap">
+           ${qrSvg}
+           ${tpl.qrLabel.trim() ? `<div class="qr-label">${escapeHtml(tpl.qrLabel.trim())}</div>` : ""}
+         </div>`
       : ""
   }
   <div class="line"></div>
-  <div class="center footer">
-    <div class="bold">${lang === "ru" ? "Спасибо за покупку!" : "Xaridingiz uchun rahmat!"}</div>
-    <div>${lang === "ru" ? "Гарантия при наличии чека." : "Kafolat — chek bilan amal qiladi."}</div>
-    <div style="margin-top:3px;font-size:9px;">AvtoStock POS</div>
+  <div class="footer">
+    ${tpl.footerTitle.trim() ? `<div class="footer-title">${escapeHtml(tpl.footerTitle.trim())}</div>` : ""}
+    ${tpl.footerNote.trim() ? `<div>${escapeHtml(tpl.footerNote.trim())}</div>` : ""}
+    ${tpl.extraNote.trim() ? `<div class="extra-note">${escapeHtml(tpl.extraNote.trim())}</div>` : ""}
+    ${tpl.showBrandFooter ? `<div style="margin-top:3px;font-size:${Math.max(8, subPx - 1)}px;opacity:0.75;">AvtoStock POS</div>` : ""}
   </div>
 </body>
 </html>`;

@@ -10,6 +10,7 @@ import type {
   Expense,
   IncomingStock,
   Product,
+  ReceiptTemplate,
   Sale,
   SaleReturn,
   SessionUser,
@@ -57,8 +58,10 @@ export interface AuthSlice {
   usdRate: number;
   usdRateMode: "manual" | "cbu";
   cbuRate: number | null;
+  receiptTemplate: ReceiptTemplate;
   setUsdRate: (rate: number) => void;
   setUsdRateMode: (mode: "manual" | "cbu") => void;
+  setReceiptTemplate: (tpl: ReceiptTemplate) => void;
   fetchLiveUsdRate: () => Promise<number | null>;
 }
 

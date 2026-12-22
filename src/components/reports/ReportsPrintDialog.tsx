@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/dialog";
 import { formatSom, formatUsd, formatDate, formatDateTime } from "@/lib/constants";
 import { paymentLabel } from "@/lib/i18n/helpers";
+import type { ReportPeriod } from "@/lib/report-analytics";
 import type { Expense, Sale, Customer } from "@/lib/types";
 import { FileText, Printer } from "lucide-react";
 
@@ -21,15 +22,21 @@ export type ProductBreakdownItem = {
   totalRevenue: number;
   totalProfit: number;
   totalBuyValue?: number;
+  marginPct?: number;
 };
 
 type ReportsPrintDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  period: "today" | "week" | "month" | "all";
+  period: ReportPeriod;
+  customRangeLabel?: string;
+  branchLabel?: string;
   totalSales: number;
   totalDiscount: number;
   totalProfit: number;
+  totalExpense?: number;
+  totalReturnsRefund?: number;
+  canShowProfit?: boolean;
   productBreakdown: ProductBreakdownItem[];
   filteredSales: Sale[];
   filteredExpenses: Expense[];
@@ -42,9 +49,14 @@ export function ReportsPrintDialog({
   open,
   onOpenChange,
   period,
+  customRangeLabel,
+  branchLabel,
   totalSales,
   totalDiscount,
   totalProfit,
+  totalExpense = 0,
+  totalReturnsRefund = 0,
+  canShowProfit = true,
   productBreakdown,
   filteredSales,
   customers,
@@ -59,7 +71,11 @@ export function ReportsPrintDialog({
         ? "HAFTALIK"
         : period === "month"
           ? "OYLIK"
-          : "UMUMIY";
+          : period === "year"
+            ? "YILLIK"
+            : period === "custom"
+              ? customRangeLabel || "ORALIQ"
+              : "UMUMIY";
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -80,6 +96,7 @@ export function ReportsPrintDialog({
             </div>
             <div className="text-right">
               <h2 className="text-sm font-bold text-gray-700">{periodLabel} HISOBOT</h2>
+              {branchLabel && <p className="text-xs text-gray-600">Filial: {branchLabel}</p>}
               <p className="text-xs text-gray-500 mt-1">
                 Sana: {formatDate(new Date())} | Kurs: 1$ = {formatSom(activeRate)}
               </p>
@@ -89,7 +106,7 @@ export function ReportsPrintDialog({
             <h3 className="text-xs font-bold uppercase tracking-wider text-gray-500">
               Moliyaviy Ko'rsatkichlar
             </h3>
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <Metric
                 label="Jami sotuv"
                 value={formatSom(totalSales)}
@@ -104,11 +121,18 @@ export function ReportsPrintDialog({
                 valueClass="text-red-600"
               />
               <Metric
-                label="Sof foyda"
-                value={`+${formatSom(totalProfit)}`}
-                subValue={`+${formatUsd(totalProfit / activeRate)}`}
-                valueClass="text-green-700"
+                label="Xarajat / Qaytarish"
+                value={formatSom(totalExpense + totalReturnsRefund)}
+                subValue={formatUsd((totalExpense + totalReturnsRefund) / activeRate)}
               />
+              {canShowProfit && (
+                <Metric
+                  label="Sof foyda"
+                  value={`+${formatSom(totalProfit)}`}
+                  subValue={`+${formatUsd(totalProfit / activeRate)}`}
+                  valueClass="text-green-700"
+                />
+              )}
             </div>
           </div>
           <div className="space-y-2">
@@ -123,7 +147,7 @@ export function ReportsPrintDialog({
                   <th className="p-2">Brend</th>
                   <th className="p-2 text-center">Soni</th>
                   <th className="p-2 text-right">Sotuv summasi</th>
-                  <th className="p-2 text-right">Foyda</th>
+                  {canShowProfit && <th className="p-2 text-right">Foyda</th>}
                 </tr>
               </thead>
               <tbody>
@@ -139,12 +163,14 @@ export function ReportsPrintDialog({
                         {formatUsd(product.totalRevenue / activeRate)}
                       </div>
                     </td>
-                    <td className="p-2 text-right text-green-700 font-semibold tabular-nums">
-                      <div>+{formatSom(product.totalProfit)}</div>
-                      <div className="text-[10px] text-gray-500">
-                        +{formatUsd(product.totalProfit / activeRate)}
-                      </div>
-                    </td>
+                    {canShowProfit && (
+                      <td className="p-2 text-right text-green-700 font-semibold tabular-nums">
+                        <div>+{formatSom(product.totalProfit)}</div>
+                        <div className="text-[10px] text-gray-500">
+                          +{formatUsd(product.totalProfit / activeRate)}
+                        </div>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -162,7 +188,7 @@ export function ReportsPrintDialog({
                   <th className="p-2">Mijoz</th>
                   <th className="p-2 text-right">Chegirma</th>
                   <th className="p-2 text-right">Jami</th>
-                  <th className="p-2 text-right">Foyda</th>
+                  {canShowProfit && <th className="p-2 text-right">Foyda</th>}
                   <th className="p-2 text-center">To'lov</th>
                 </tr>
               </thead>
@@ -188,12 +214,14 @@ export function ReportsPrintDialog({
                             {formatUsd(sale.total / activeRate)}
                           </div>
                         </td>
-                        <td className="p-2 text-right text-green-700 font-semibold tabular-nums">
-                          <div>+{formatSom(sale.profit)}</div>
-                          <div className="text-[10px] text-gray-500">
-                            +{formatUsd(sale.profit / activeRate)}
-                          </div>
-                        </td>
+                        {canShowProfit && (
+                          <td className="p-2 text-right text-green-700 font-semibold tabular-nums">
+                            <div>+{formatSom(sale.profit)}</div>
+                            <div className="text-[10px] text-gray-500">
+                              +{formatUsd(sale.profit / activeRate)}
+                            </div>
+                          </td>
+                        )}
                         <td className="p-2 text-center">{paymentLabel(t, sale.paymentType)}</td>
                       </tr>
                     );

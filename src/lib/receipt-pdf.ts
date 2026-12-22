@@ -1,6 +1,6 @@
-import type { Sale } from "./types";
-import type { Product, Customer, Employee } from "./types";
-import { formatSom } from "./constants";
+import type { Customer, Employee, Product, ReceiptAlign, ReceiptTemplate, Sale } from "./types";
+import { DEFAULT_RECEIPT_TEMPLATE, formatSom } from "./constants";
+import { encodeQrMatrix } from "./qr-svg";
 
 export type ReceiptLabels = {
   title: string;
@@ -47,24 +47,42 @@ export async function downloadSaleReceiptPdf(
     customers: Customer[];
     employees: Employee[];
     labels?: Partial<ReceiptLabels>;
+    template?: Partial<ReceiptTemplate>;
+    storeName?: string;
+    branchName?: string;
+    receivedCash?: number;
   },
 ) {
   const { jsPDF } = await import("jspdf");
   const L = { ...defaultLabels, ...ctx.labels };
-  const doc = new jsPDF({ unit: "mm", format: [80, 297] });
-  const margin = 5;
+  const tpl: ReceiptTemplate = { ...DEFAULT_RECEIPT_TEMPLATE, ...ctx.template };
+  const paperMm = tpl.paperWidth === 58 ? 58 : 80;
+  const doc = new jsPDF({ unit: "mm", format: [paperMm, 297] });
+  const margin = 4;
   let y = 8;
-  const w = 70;
+  const w = paperMm - margin * 2;
+  const pdfFont =
+    tpl.fontFamily === "mono" ? "courier" : tpl.fontFamily === "serif" ? "times" : "helvetica";
 
   const line = (
     text: string,
-    opts?: { bold?: boolean; size?: number; align?: "center" | "left" },
+    opts?: { bold?: boolean; italic?: boolean; size?: number; align?: ReceiptAlign },
   ) => {
-    doc.setFont("helvetica", opts?.bold ? "bold" : "normal");
+    const style =
+      opts?.bold && opts?.italic
+        ? "bolditalic"
+        : opts?.bold
+          ? "bold"
+          : opts?.italic
+            ? "italic"
+            : "normal";
+    doc.setFont(pdfFont, style);
     doc.setFontSize(opts?.size ?? 9);
     const align = opts?.align ?? "left";
     if (align === "center") {
-      doc.text(text, margin + w / 2, y, { align: "center" });
+      doc.text(text, margin + w / 2, y, { align: "center", maxWidth: w });
+    } else if (align === "right") {
+      doc.text(text, margin + w, y, { align: "right", maxWidth: w });
     } else {
       doc.text(text, margin, y, { maxWidth: w });
     }
@@ -77,42 +95,143 @@ export async function downloadSaleReceiptPdf(
     y += 3;
   };
 
-  line(L.title, { bold: true, size: 11, align: "center" });
-  line(L.receipt, { align: "center", size: 8 });
+  const bodyPt = Math.max(6.5, Number((tpl.bodyFontSize * 0.72).toFixed(1)));
+  const numPt = Math.max(7.5, Number((tpl.numberFontSize * 0.74).toFixed(1)));
+  const subPt = Math.max(6.5, Number((bodyPt - 0.8).toFixed(1)));
+  const titleSizePt =
+    tpl.headerSize === "sm"
+      ? 10
+      : tpl.headerSize === "md"
+        ? 12
+        : tpl.headerSize === "xl"
+          ? 16.5
+          : 14;
+  const headerTitle = tpl.headerTitle.trim() || ctx.storeName || L.title;
+  line(headerTitle, {
+    bold: tpl.headerBold,
+    italic: tpl.headerItalic,
+    size: titleSizePt,
+    align: tpl.headerAlign,
+  });
+  if (tpl.headerSubtitle.trim()) {
+    line(tpl.headerSubtitle.trim(), {
+      align: tpl.headerAlign,
+      italic: tpl.headerItalic,
+      size: subPt,
+    });
+  }
+  const branchText = ctx.branchName || sale.branch;
+  if (tpl.showBranch && branchText) {
+    line(branchText, { align: tpl.headerAlign, size: subPt });
+  }
+  if (tpl.address.trim()) {
+    line(tpl.address.trim(), { align: tpl.headerAlign, size: subPt });
+  }
+  if (tpl.phone.trim()) {
+    line(tpl.phone.trim(), { align: tpl.headerAlign, size: subPt });
+  }
+  if (tpl.socialText.trim()) {
+    line(tpl.socialText.trim(), { align: tpl.headerAlign, size: subPt });
+  }
+  line(`${L.receipt} #${sale.id.slice(-8).toUpperCase()}`, { align: tpl.headerAlign, size: subPt });
   y += 1;
   dash();
 
   const customer = sale.customerId ? ctx.customers.find((c) => c.id === sale.customerId) : null;
   const seller = sale.sellerId ? ctx.employees.find((e) => e.id === sale.sellerId) : null;
+  const dateText = new Date(sale.date).toLocaleString("uz-UZ");
 
-  line(`${L.receipt} #${sale.id}`, { size: 8 });
-  line(`${L.date}: ${new Date(sale.date).toLocaleString("uz-UZ")}`, { size: 8 });
-  line(`${L.seller}: ${seller?.name || "—"}`, { size: 8 });
-  line(`${L.customer}: ${customer?.name || L.generalCustomer}`, { size: 8 });
-  line(`${L.payment}: ${sale.paymentType}`, { size: 8 });
+  line(`${L.date}: ${dateText}`, { size: bodyPt });
+  if (tpl.showSeller) {
+    line(`${L.seller}: ${seller?.name || "—"}`, { size: bodyPt });
+  }
+  if (tpl.showCustomer) {
+    line(`${L.customer}: ${customer?.name || L.generalCustomer}`, { size: bodyPt });
+  }
+  line(`${L.payment}: ${sale.paymentType}`, { size: bodyPt });
   dash();
 
-  line(`${L.item} | ${L.qty} | ${L.sum}`, { bold: true, size: 8 });
+  line(`${L.item} | ${L.qty} | ${L.sum}`, { bold: true, size: bodyPt });
 
   let subtotal = 0;
   for (const item of sale.items) {
     const p = ctx.products.find((x) => x.id === item.productId);
     const sum = item.qty * item.price;
     subtotal += sum;
-    const name = (p?.name || "—").slice(0, 22);
-    line(`${name}`, { size: 8 });
-    line(`  ${item.qty} x ${formatSom(item.price)} = ${formatSom(sum)}`, { size: 7 });
+    const name = (p?.name || item.productName || "—").slice(0, paperMm === 58 ? 18 : 24);
+    line(`${name}`, { size: bodyPt });
+    line(`  ${item.qty} x ${formatSom(item.price)} = ${formatSom(sum)}`, {
+      bold: tpl.numbersBold,
+      size: numPt,
+    });
   }
 
   dash();
-  line(`${L.subtotal}: ${formatSom(subtotal)}`, { size: 8 });
+  line(`${L.subtotal}: ${formatSom(subtotal)}`, { bold: tpl.numbersBold, size: numPt });
   if (sale.discount > 0) {
-    line(`${L.discount}: -${formatSom(sale.discount)}`, { size: 8 });
+    line(`${L.discount}: -${formatSom(sale.discount)}`, { bold: tpl.numbersBold, size: numPt });
   }
-  line(`${L.total}: ${formatSom(sale.total)}`, { bold: true, size: 10 });
+  line(`${L.total}: ${formatSom(sale.total)}`, { bold: true, size: Math.max(numPt + 2, 10) });
+  if (
+    tpl.showChange &&
+    sale.paymentType === "Naqd" &&
+    ctx.receivedCash &&
+    ctx.receivedCash >= sale.total
+  ) {
+    line(`Qabul qilindi: ${formatSom(ctx.receivedCash)}`, {
+      bold: tpl.numbersBold,
+      size: numPt,
+    });
+    line(`Qaytim: ${formatSom(ctx.receivedCash - sale.total)}`, { bold: true, size: numPt });
+  }
+  if (tpl.showQrCode) {
+    dash();
+    const qrPayload =
+      tpl.qrText.trim() ||
+      `${headerTitle} | Chek #${sale.id.slice(-8).toUpperCase()} | ${formatSom(sale.total)} | ${dateText}`;
+    const matrix = encodeQrMatrix(qrPayload);
+    const qrMm = tpl.qrSize === "sm" ? 18 : tpl.qrSize === "lg" ? 30 : 24;
+    const cell = qrMm / matrix.length;
+    const startX = margin + (w - qrMm) / 2;
+    doc.setFillColor(0, 0, 0);
+    for (let r = 0; r < matrix.length; r++) {
+      for (let c = 0; c < matrix.length; c++) {
+        if (matrix[r][c]) {
+          doc.rect(startX + c * cell, y + r * cell, cell, cell, "F");
+        }
+      }
+    }
+    y += qrMm + 3;
+    if (tpl.qrLabel.trim()) {
+      line(tpl.qrLabel.trim(), { align: "center", size: subPt });
+    }
+  }
   dash();
-  line(L.thanks, { align: "center", size: 7 });
-  line(L.warranty, { align: "center", size: 6 });
+  if (tpl.footerTitle.trim()) {
+    line(tpl.footerTitle.trim(), {
+      align: tpl.footerAlign,
+      bold: tpl.footerBold,
+      italic: tpl.footerItalic,
+      size: bodyPt,
+    });
+  }
+  if (tpl.footerNote.trim()) {
+    line(tpl.footerNote.trim(), {
+      align: tpl.footerAlign,
+      italic: tpl.footerItalic,
+      size: subPt,
+    });
+  }
+  if (tpl.extraNote.trim()) {
+    line(tpl.extraNote.trim(), {
+      align: tpl.footerAlign,
+      italic: tpl.footerItalic,
+      size: subPt,
+    });
+  }
+  if (tpl.showBrandFooter) {
+    line("AvtoStock POS", { align: tpl.footerAlign, size: Math.max(6, subPt - 1) });
+  }
 
   doc.save(`chek-${sale.id}.pdf`);
 }

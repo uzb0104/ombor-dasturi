@@ -16,7 +16,14 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { PageHeader, StatCard } from "@/components/ui-kit";
 import { exportToExcel } from "@/lib/export";
-import { formatSom, formatUsd, formatPriceBoth, formatDate, formatDateTime } from "@/lib/constants";
+import {
+  canAccessCostAndExport,
+  formatSom,
+  formatUsd,
+  formatPriceBoth,
+  formatDate,
+  formatDateTime,
+} from "@/lib/constants";
 import { paymentLabel } from "@/lib/i18n/helpers";
 import { useT } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
@@ -43,7 +50,8 @@ function ReportDayPage() {
   const t = useT();
   const navigate = useNavigate();
   const { date } = Route.useParams();
-  const { sales, products, customers, usdRate } = useStore();
+  const { sales, products, customers, usdRate, user } = useStore();
+  const canShowProfit = canAccessCostAndExport(user);
   const activeRate = usdRate > 0 ? usdRate : 12835;
 
   const [search, setSearch] = useState("");
@@ -190,7 +198,7 @@ function ReportDayPage() {
       <PageHeader
         title={dayLabel}
         subtitle={t("reports.daySummary", { count: daySales.length })}
-        onBack={() => navigate({ to: "/reports" })}
+        onBack={() => navigate({ to: "/reports", search: { tab: "calendar" } })}
         actions={
           <div className="flex items-center gap-2">
             <Badge
@@ -199,9 +207,11 @@ function ReportDayPage() {
             >
               1 $ = {formatSom(activeRate)}
             </Badge>
-            <Button onClick={exportDay} disabled={!daySales.length} size="sm">
-              <Download className="mr-1.5 h-4 w-4" /> Excel hisobot
-            </Button>
+            {canShowProfit && (
+              <Button onClick={exportDay} disabled={!daySales.length} size="sm">
+                <Download className="mr-1.5 h-4 w-4" /> Excel hisobot
+              </Button>
+            )}
           </div>
         }
       />
@@ -215,13 +225,15 @@ function ReportDayPage() {
           icon={Wallet}
           accent="primary"
         />
-        <StatCard
-          label="Sof foyda"
-          value={formatSom(totalProfit)}
-          subValue={formatUsd(profitUsd)}
-          icon={TrendingUp}
-          accent="success"
-        />
+        {canShowProfit && (
+          <StatCard
+            label="Sof foyda"
+            value={formatSom(totalProfit)}
+            subValue={formatUsd(profitUsd)}
+            icon={TrendingUp}
+            accent="success"
+          />
+        )}
         <StatCard
           label="Chegirmalar"
           value={formatSom(totalDiscount)}

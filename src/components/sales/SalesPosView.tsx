@@ -1,19 +1,25 @@
 import { useState, useMemo, useRef, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import {
-  ArrowRight,
   Maximize2,
   Minimize2,
   Package,
   PauseCircle,
+  Receipt,
   ShoppingCart,
   Volume2,
   VolumeX,
   X,
+  ArrowRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { formatSom, canAccessCostAndExport } from "@/lib/constants";
+import {
+  formatSom,
+  canAccessCostAndExport,
+  getEffectiveSellPrice,
+  getEffectiveBuyPrice,
+} from "@/lib/constants";
 import { getProductBranchQty } from "@/lib/branch-stock";
 import { useStore } from "@/lib/store";
 import { useLang } from "@/lib/i18n";
@@ -58,6 +64,8 @@ export function SalesPosView() {
     user,
     vehicleBrands,
     categories,
+    sales,
+    usdRate,
     addSale,
   } = useStore();
 
@@ -185,8 +193,8 @@ export function SalesPosView() {
             category: String(product.category || ""),
             availableStock: product.quantity,
             qty: 1,
-            price: product.sellPrice,
-            buyPrice: product.buyPrice || 0,
+            price: getEffectiveSellPrice(product, usdRate),
+            buyPrice: getEffectiveBuyPrice(product, usdRate),
           },
         ];
       });
@@ -199,13 +207,15 @@ export function SalesPosView() {
         { duration: 1300 },
       );
     },
-    [cart, lang, soundEnabled],
+    [cart, lang, soundEnabled, usdRate],
   );
 
   const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && search.trim()) {
       const q = search.trim().toLowerCase();
-      const exactBarcode = products.find((p) => p.barcode && p.barcode.toLowerCase() === q);
+      const exactBarcode = products.find(
+        (p) => (p.barcode && p.barcode.toLowerCase() === q) || (p.sku && p.sku.toLowerCase() === q),
+      );
       if (exactBarcode) {
         addToCart(exactBarcode);
         setSearch("");
@@ -217,6 +227,83 @@ export function SalesPosView() {
       }
     }
   };
+
+  // Global hardware barcode scanner listener (works even when search input isn't focused)
+  useEffect(() => {
+    let buffer = "";
+    let lastKeyTime = 0;
+
+    const onScannerKey = (e: KeyboardEvent) => {
+      if (debtDialogOpen || receiptOpen) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      if (tag === "input" || tag === "textarea" || tag === "select") return;
+
+      const now = Date.now();
+      if (now - lastKeyTime > 80) buffer = "";
+      lastKeyTime = now;
+
+      if (e.key === "Enter") {
+        const code = buffer.trim().toLowerCase();
+        buffer = "";
+        if (code.length >= 4) {
+          const match = products.find(
+            (p) =>
+              (p.barcode && p.barcode.toLowerCase() === code) ||
+              (p.sku && p.sku.toLowerCase() === code),
+          );
+          if (match) {
+            e.preventDefault();
+            addToCart(match);
+          }
+        }
+        return;
+      }
+
+      if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        buffer += e.key;
+      }
+    };
+
+    window.addEventListener("keydown", onScannerKey);
+    return () => window.removeEventListener("keydown", onScannerKey);
+  }, [products, addToCart, debtDialogOpen, receiptOpen]);
+
+  const setItemPrice = (productId: string, nextPrice: number) => {
+    const clean = Math.max(0, Math.round(Number(nextPrice) || 0));
+    setCart((prev) =>
+      prev.map((item) => (item.productId === productId ? { ...item, price: clean } : item)),
+    );
+  };
+
+  const topProducts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const s of sales) {
+      for (const it of s.items || []) {
+        counts.set(it.productId, (counts.get(it.productId) || 0) + (Number(it.qty) || 0));
+      }
+    }
+    return products
+      .filter((p) => p.quantity > 0)
+      .slice()
+      .sort((a, b) => (counts.get(b.id) || 0) - (counts.get(a.id) || 0))
+      .slice(0, 6);
+  }, [products, sales]);
+
+  const todayStats = useMemo(() => {
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const primaryBr = branches[0] || "Asosiy ombor";
+    const list = sales.filter((s) => {
+      const sameDay = new Date(s.date).toISOString().slice(0, 10) === todayStr;
+      const sameBr = activeBranch === "all" || (s.branch || primaryBr) === activeBranch;
+      return sameDay && sameBr;
+    });
+    return {
+      count: list.length,
+      total: list.reduce((acc, s) => acc + (Number(s.total) || 0), 0),
+      latest: list[0] || null,
+    };
+  }, [sales, branches, activeBranch]);
 
   const updateItemQty = (productId: string, delta: number) => {
     setCart((prev) =>
@@ -622,7 +709,32 @@ export function SalesPosView() {
           )}
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+          <div className="hidden md:flex items-center gap-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 text-xs">
+            <span className="text-muted-foreground">Bugun:</span>
+            <strong className="text-emerald-700 dark:text-emerald-300 tabular-nums">
+              {todayStats.count} ta · {formatSom(todayStats.total)}
+            </strong>
+          </div>
+          {(lastSale || todayStats.latest) && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                const targetSale = lastSale || todayStats.latest;
+                if (targetSale) {
+                  setLastSale(targetSale);
+                  setReceiptOpen(true);
+                }
+              }}
+              className="h-8 px-2.5 text-xs gap-1.5"
+              title="Oxirgi chekni ko'rish / chop etish"
+            >
+              <Receipt className="h-3.5 w-3.5 text-primary" />
+              <span className="hidden sm:inline">Oxirgi chek</span>
+            </Button>
+          )}
           <Button
             type="button"
             variant="ghost"
@@ -706,6 +818,8 @@ export function SalesPosView() {
             vehicleBrands={vehicleBrands}
             categories={categories}
             filteredProducts={filteredProducts}
+            topProducts={topProducts}
+            usdRate={usdRate}
             cart={cart}
             addToCart={addToCart}
           />
@@ -730,6 +844,8 @@ export function SalesPosView() {
             setSelectedCustomerId={setSelectedCustomerId}
             updateItemQty={updateItemQty}
             setItemExactQty={setItemExactQty}
+            setItemPrice={setItemPrice}
+            canSellBelowCost={canAccessCostAndExport(user)}
             removeFromCart={removeFromCart}
             clearCart={resetCartState}
             onHoldCart={handleHoldCart}

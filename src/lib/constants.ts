@@ -113,7 +113,6 @@ export const NAV = [
       { to: "/categories", labelKey: "nav.categories", icon: "Tags" },
       { to: "/transfers", labelKey: "nav.transfers", icon: "ArrowLeftRight" },
       { to: "/inventory-check", labelKey: "nav.inventoryCheck", icon: "ClipboardCheck" },
-      { to: "/barcode", labelKey: "nav.barcode", icon: "ScanBarcode" },
       // { to: "/used-batteries", labelKey: "nav.usedBatteries", icon: "BatteryCharging" },
     ],
   },
@@ -139,7 +138,6 @@ export const NAV = [
   // { to: "/expenses", labelKey: "nav.expenses", icon: "Receipt" },
   { to: "/reports", labelKey: "nav.reports", icon: "BarChart3" },
   { to: "/telegram", labelKey: "nav.telegram", icon: "Send" },
-  { to: "/audit", labelKey: "nav.audit", icon: "FileClock" },
   { to: "/settings", labelKey: "nav.settings", icon: "Settings" },
 ] as const;
 
@@ -328,6 +326,38 @@ export function canAccessCostAndExport(
   if (!user) return false;
   return user.role === "SuperAdmin" || (user.role === "Admin" && !user.branch);
 }
+
+export const DEFAULT_RECEIPT_TEMPLATE = {
+  headerTitle: "",
+  headerSubtitle: "Avto ehtiyot qismlari & Akkumulyatorlar",
+  address: "",
+  phone: "",
+  socialText: "",
+  headerAlign: "center" as const,
+  headerBold: true,
+  headerItalic: false,
+  headerSize: "lg" as const,
+  fontFamily: "mono" as const,
+  paperWidth: 80 as 80 | 58,
+  bodyFontSize: 11,
+  numberFontSize: 12,
+  numbersBold: true,
+  showBranch: true,
+  showCustomer: true,
+  showSeller: true,
+  showChange: true,
+  showBrandFooter: true,
+  showQrCode: true,
+  qrText: "",
+  qrLabel: "",
+  qrSize: "md" as const,
+  footerTitle: "Xaridingiz uchun rahmat!",
+  footerNote: "Kafolat — chek taqdim etilganda amal qiladi.",
+  extraNote: "",
+  footerAlign: "center" as const,
+  footerBold: true,
+  footerItalic: false,
+};
 
 export async function fetchCbuRate(): Promise<number | null> {
   try {

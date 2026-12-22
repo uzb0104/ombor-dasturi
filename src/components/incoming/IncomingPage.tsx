@@ -1,12 +1,31 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { Link } from "@tanstack/react-router";
-import { PageHeader } from "@/components/ui-kit";
+import { PageHeader, StatCard } from "@/components/ui-kit";
 import { useConfirm, usePagination, useSelection } from "@/lib/ui-hooks";
 import { useStore } from "@/lib/store";
+import { exportToExcel } from "@/lib/export";
+import {
+  canAccessCostAndExport,
+  formatDate,
+  formatNumber,
+  formatSom,
+  formatUsd,
+} from "@/lib/constants";
 import type { IncomingStock, Product } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Plus, MapPin, PackagePlus, ArrowUpDown, ArrowDownToLine, X } from "lucide-react";
+import {
+  Plus,
+  MapPin,
+  PackagePlus,
+  ArrowUpDown,
+  ArrowDownToLine,
+  X,
+  Download,
+  Wallet,
+  Clock,
+  Calendar,
+} from "lucide-react";
 import { toast } from "sonner";
 import { useT, useLang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -28,17 +47,30 @@ export function IncomingPage({ initialRegion, initialTab }: IncomingPageProps) {
   const isRu = lang === "ru";
 
   const {
-    incoming,
+    incoming: rawIncoming,
     products,
     categories,
     vehicleBrands,
     incomingCategories,
+    branches,
+    activeBranch,
+    user,
     addIncoming,
     updateIncoming,
     deleteIncoming,
     applyIncomingToProducts,
     usdRate,
   } = useStore();
+  const canSeeCostAndExport = canAccessCostAndExport(user);
+  const primaryBranch = branches[0] || "Asosiy ombor";
+
+  const incoming = useMemo(
+    () =>
+      activeBranch === "all"
+        ? rawIncoming
+        : rawIncoming.filter((i) => (i.branch || primaryBranch) === activeBranch),
+    [rawIncoming, activeBranch, primaryBranch],
+  );
 
   const { confirm, confirmWithReason, confirmNode } = useConfirm();
   const sel = useSelection();
@@ -122,6 +154,62 @@ export function IncomingPage({ initialRegion, initialTab }: IncomingPageProps) {
   // Incoming form state
   const [incomingOpen, setIncomingOpen] = useState(false);
   const [editingIncoming, setEditingIncoming] = useState<IncomingStock | null>(null);
+
+  const summary = useMemo(() => {
+    const todayStr = new Date().toISOString().slice(0, 10);
+    let totalUnits = 0;
+    let totalSom = 0;
+    let todayUnits = 0;
+    let appliedCount = 0;
+    for (const item of filteredIncoming) {
+      const q = Number(item.qty) || 0;
+      totalUnits += q;
+      totalSom += q * (Number(item.buyPrice) || 0);
+      if (new Date(item.date).toISOString().slice(0, 10) === todayStr) {
+        todayUnits += q;
+      }
+      if ((item.status || "applied") === "applied") appliedCount += 1;
+    }
+    return {
+      totalUnits,
+      totalSom,
+      todayUnits,
+      appliedCount,
+      pendingCount: filteredIncoming.length - appliedCount,
+    };
+  }, [filteredIncoming]);
+
+  const handleExportIncoming = () => {
+    const headers = [
+      { label: "Sana", key: "date" },
+      { label: "Tovar", key: "productName" },
+      { label: "Viloyat", key: "region" },
+      { label: "Filial", key: "branch" },
+      { label: "Soni", key: "qty" },
+      { label: "Narxi", key: "buyPrice" },
+      { label: "Jami", key: "total" },
+      { label: "Holati", key: "status" },
+    ];
+    const rows = filteredIncoming.map((i) => {
+      const p = products.find((x) => x.id === i.productId);
+      return {
+        date: formatDate(i.date),
+        productName: p?.name || "Noma'lum tovar",
+        region: i.region || "",
+        branch: i.branch || primaryBranch,
+        qty: i.qty,
+        buyPrice: i.buyPrice,
+        total: (Number(i.qty) || 0) * (Number(i.buyPrice) || 0),
+        status: i.status === "pending" ? "Kutilmoqda" : "Qo'shilgan",
+      };
+    });
+    exportToExcel(
+      rows,
+      headers,
+      "Kirimlar",
+      `kirimlar_${new Date().toISOString().slice(0, 10)}.xls`,
+    );
+  };
 
   // Selected product for compare history dialog
   const [selectedCompareProduct, setSelectedCompareProduct] = useState<Product | null>(null);
@@ -260,6 +348,19 @@ export function IncomingPage({ initialRegion, initialTab }: IncomingPageProps) {
                 )}
               </Button>
 
+              {canSeeCostAndExport && (
+                <Button
+                  variant="outline"
+                  size="default"
+                  onClick={handleExportIncoming}
+                  disabled={filteredIncoming.length === 0}
+                  className="text-xs sm:text-sm"
+                >
+                  <Download className="h-4 w-4 mr-1.5" />
+                  Excel
+                </Button>
+              )}
+
               <Button onClick={openNewIncoming}>
                 <Plus className="h-4 w-4 mr-1" /> {t("incoming.new")}
               </Button>
@@ -330,34 +431,69 @@ export function IncomingPage({ initialRegion, initialTab }: IncomingPageProps) {
       )}
 
       {activeTab === "incoming" && (
-        <IncomingTableTab
-          incomingSearch={incomingSearch}
-          setIncomingSearch={setIncomingSearch}
-          regionFilter={regionFilter}
-          setRegionFilter={setRegionFilter}
-          statusFilter={statusFilter}
-          setStatusFilter={setStatusFilter}
-          dateFilterMode={dateFilterMode}
-          setDateFilterMode={setDateFilterMode}
-          customDate={customDate}
-          setCustomDate={setCustomDate}
-          incomingCategories={incomingCategories}
-          pg={pg}
-          sel={sel}
-          pageIds={pageIds}
-          allChecked={allChecked}
-          products={products}
-          usdRate={usdRate}
-          isRu={isRu}
-          t={t}
-          onEditIncoming={openEditIncoming}
-          onDeleteIncoming={removeOneIncoming}
-          onBulkDelete={removeBulkIncoming}
-          onOpenApplyModal={(ids) => {
-            setSelectedPendingIds(ids);
-            setApplyModalOpen(true);
-          }}
-        />
+        <div className="space-y-4">
+          <div
+            className={`grid grid-cols-2 ${canSeeCostAndExport ? "lg:grid-cols-4" : "lg:grid-cols-3"} gap-3`}
+          >
+            <StatCard
+              label="Jami kirim soni"
+              value={`${formatNumber(summary.totalUnits)} dona`}
+              subValue={`${filteredIncoming.length} ta kirim hujjati`}
+              icon={PackagePlus}
+              accent="primary"
+            />
+            {canSeeCostAndExport && (
+              <StatCard
+                label="Jami kirim summasi"
+                value={formatSom(summary.totalSom)}
+                subValue={usdRate > 0 ? formatUsd(summary.totalSom / usdRate) : undefined}
+                icon={Wallet}
+                accent="success"
+              />
+            )}
+            <StatCard
+              label="Holat (Tasdiq / Kutilmoqda)"
+              value={`${summary.appliedCount} / ${summary.pendingCount}`}
+              icon={Clock}
+              accent="info"
+            />
+            <StatCard
+              label="Bugungi kirim"
+              value={`${formatNumber(summary.todayUnits)} dona`}
+              icon={Calendar}
+              accent="warning"
+            />
+          </div>
+
+          <IncomingTableTab
+            incomingSearch={incomingSearch}
+            setIncomingSearch={setIncomingSearch}
+            regionFilter={regionFilter}
+            setRegionFilter={setRegionFilter}
+            statusFilter={statusFilter}
+            setStatusFilter={setStatusFilter}
+            dateFilterMode={dateFilterMode}
+            setDateFilterMode={setDateFilterMode}
+            customDate={customDate}
+            setCustomDate={setCustomDate}
+            incomingCategories={incomingCategories}
+            pg={pg}
+            sel={sel}
+            pageIds={pageIds}
+            allChecked={allChecked}
+            products={products}
+            usdRate={usdRate}
+            isRu={isRu}
+            t={t}
+            onEditIncoming={openEditIncoming}
+            onDeleteIncoming={removeOneIncoming}
+            onBulkDelete={removeBulkIncoming}
+            onOpenApplyModal={(ids) => {
+              setSelectedPendingIds(ids);
+              setApplyModalOpen(true);
+            }}
+          />
+        </div>
       )}
 
       {/* Dialogs */}

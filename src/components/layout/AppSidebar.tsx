@@ -13,6 +13,7 @@ import {
   UserCog,
   Receipt,
   BarChart3,
+  Calendar,
   ScanBarcode,
   Settings,
   FileClock,
@@ -28,10 +29,15 @@ import {
   ClipboardCheck,
   Calculator,
   CreditCard,
+  DollarSign,
   Download,
+  Headset,
   Megaphone,
   LifeBuoy,
+  Shield,
   SlidersHorizontal,
+  Sun,
+  User as UserIcon,
 } from "lucide-react";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { useT } from "@/lib/i18n";
@@ -52,6 +58,7 @@ export const NAV_ICONS = {
   UserCog,
   Receipt,
   BarChart3,
+  Calendar,
   ScanBarcode,
   Settings,
   FileClock,
@@ -92,12 +99,192 @@ export function AppSidebar({
   const t = useT();
   const { canInstall, promptInstall } = usePwaInstall();
   const path = useRouterState({ select: (s) => s.location.pathname });
-  const searchTab = useRouterState({
-    select: (s) => (s.location.search as { tab?: string } | undefined)?.tab || "dashboard",
+  const rawSearchTab = useRouterState({
+    select: (s) => (s.location.search as { tab?: string } | undefined)?.tab,
   });
+  const searchTab = rawSearchTab || "dashboard";
+  const settingsTab = rawSearchTab || "profile";
+  const reportsTab = rawSearchTab || "overview";
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const isSuperAdmin = user?.role === "SuperAdmin";
   const isPureSuperAdmin = isSuperAdmin && !activeStoreId;
+  const isAdmin = user?.role === "Admin" || isSuperAdmin;
+  const canManageSaasSettings = hasSaasPermission(user, "saas:settings");
+  const canUseBarcode =
+    !isPureSuperAdmin && (isAdmin || hasRoutePermission(user, "/products", activeStoreId));
+  const canViewAudit =
+    !isPureSuperAdmin && isAdmin && hasRoutePermission(user, "/audit", activeStoreId);
+
+  const settingsChildren = [
+    { tab: "profile", label: t("settings.tab.profile"), icon: UserIcon, show: true },
+    {
+      tab: "currency",
+      label: t("settings.tab.currency"),
+      icon: DollarSign,
+      show: !isPureSuperAdmin,
+    },
+    {
+      tab: "users",
+      label: t("settings.tab.users"),
+      icon: Shield,
+      show: isAdmin && !isPureSuperAdmin,
+    },
+    {
+      tab: "receipt",
+      label: "Chek ko'rinishi",
+      icon: Receipt,
+      show: isAdmin && !isPureSuperAdmin,
+    },
+    {
+      tab: "barcode",
+      label: "Barkod etiketka",
+      icon: ScanBarcode,
+      show: canUseBarcode,
+    },
+    {
+      tab: "audit",
+      label: t("nav.audit"),
+      icon: FileClock,
+      show: canViewAudit,
+    },
+    {
+      tab: "superadmin-team",
+      label: "SuperAdmin jamoasi",
+      icon: Users,
+      show: isSuperAdmin && canManageSaasSettings,
+    },
+    {
+      tab: "platform",
+      label: t("settings.tab.platform"),
+      icon: Headset,
+      show: isSuperAdmin && canManageSaasSettings,
+    },
+    { tab: "appearance", label: t("settings.tab.appearance"), icon: Sun, show: true },
+  ].filter((c) => c.show);
+
+  const reportsChildren = [
+    { tab: "overview", label: "Tahlil va Grafik", icon: BarChart3 },
+    { tab: "products", label: "Sotilgan tovarlar tahlili", icon: Package },
+    { tab: "sales", label: "Sotuvlar ro'yxati", icon: ShoppingCart },
+    { tab: "calendar", label: "Kalendar", icon: Calendar },
+  ];
+
+  const renderTabbedGroup = ({
+    groupKey,
+    to,
+    label,
+    ParentIcon,
+    active,
+    activeTab,
+    defaultTab,
+    children,
+  }: {
+    groupKey: string;
+    to: "/settings" | "/reports";
+    label: string;
+    ParentIcon: typeof Settings;
+    active: boolean;
+    activeTab: string;
+    defaultTab: string;
+    children: Array<{ tab: string; label: string; icon: typeof Settings }>;
+  }) => {
+    const isOpen = openGroups[groupKey] !== undefined ? openGroups[groupKey] : active;
+    return (
+      <div key={groupKey} className="my-0.5 space-y-1">
+        <div
+          className={`flex items-center justify-between rounded-lg px-3 py-2 text-sm transition ${
+            active
+              ? "bg-sidebar-accent text-sidebar-accent-foreground font-semibold"
+              : "hover:bg-sidebar-accent/40"
+          }`}
+        >
+          <Link
+            to={to}
+            search={{}}
+            onClick={() => {
+              onCloseMobile();
+              if (!isOpen) {
+                setOpenGroups((prev) => ({ ...prev, [groupKey]: true }));
+              }
+            }}
+            className="flex items-center gap-3 flex-1 min-w-0"
+          >
+            <ParentIcon className="h-4 w-4 shrink-0" />
+            <span className="truncate">{label}</span>
+          </Link>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              e.preventDefault();
+              setOpenGroups((prev) => ({ ...prev, [groupKey]: !isOpen }));
+            }}
+            className="p-1.5 rounded hover:bg-sidebar-accent/50 text-sidebar-foreground/70 transition cursor-pointer"
+            title="Bo'limlarni ko'rsatish/yashirish"
+            aria-expanded={isOpen}
+          >
+            <ChevronDown
+              className={`h-4 w-4 transition-transform duration-200 ${
+                isOpen ? "rotate-0" : "-rotate-90"
+              }`}
+            />
+          </button>
+        </div>
+
+        {isOpen && (
+          <div className="pl-4 space-y-0.5 ml-3 border-l-2 border-sidebar-border/60">
+            {children.map((child) => {
+              const ChildIcon = child.icon;
+              const childActive = active && activeTab === child.tab;
+              return (
+                <Link
+                  key={child.tab}
+                  to={to}
+                  search={child.tab === defaultTab ? {} : { tab: child.tab }}
+                  onClick={onCloseMobile}
+                  className={`flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs transition ${
+                    childActive
+                      ? "bg-primary text-primary-foreground font-semibold shadow-sm"
+                      : "text-sidebar-foreground/80 hover:bg-sidebar-accent/40 hover:text-sidebar-foreground"
+                  }`}
+                >
+                  <ChildIcon className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">{child.label}</span>
+                </Link>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const renderSettingsGroup = () =>
+    renderTabbedGroup({
+      groupKey: "/settings",
+      to: "/settings",
+      label: t("nav.settings"),
+      ParentIcon: Settings,
+      active: path.startsWith("/settings"),
+      activeTab: settingsTab,
+      defaultTab: "profile",
+      children: settingsChildren,
+    });
+
+  const renderReportsGroup = () => {
+    if (!hasRoutePermission(user, "/reports", activeStoreId)) return null;
+    const isDayDetail = path.startsWith("/report-day");
+    return renderTabbedGroup({
+      groupKey: "/reports",
+      to: "/reports",
+      label: t("nav.reports"),
+      ParentIcon: BarChart3,
+      active: path === "/reports" || isDayDetail,
+      activeTab: isDayDetail ? "calendar" : reportsTab,
+      defaultTab: "overview",
+      children: reportsChildren,
+    });
+  };
 
   return (
     <aside className="flex h-full w-64 flex-col bg-sidebar text-sidebar-foreground">
@@ -143,21 +330,16 @@ export function AppSidebar({
                 );
               },
             )}
-            <Link
-              to="/settings"
-              onClick={onCloseMobile}
-              className={`flex items-center gap-3 rounded-lg px-3 py-2 my-0.5 text-sm transition ${
-                path.startsWith("/settings")
-                  ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium"
-                  : "hover:bg-sidebar-accent/40"
-              }`}
-            >
-              <Settings className="h-4 w-4 shrink-0" />
-              <span>{t("nav.settings")}</span>
-            </Link>
+            {renderSettingsGroup()}
           </>
         ) : (
           NAV.map((item) => {
+            if (item.to === "/settings") {
+              return renderSettingsGroup();
+            }
+            if (item.to === "/reports") {
+              return renderReportsGroup();
+            }
             const Icon = (item.icon && NAV_ICONS[item.icon as keyof typeof NAV_ICONS]) || Package;
             const hasChildren =
               "children" in item &&

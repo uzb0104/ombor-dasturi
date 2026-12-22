@@ -49,7 +49,7 @@ function resolveBarcodeValue(p: Product): string {
   return ascii || p.id;
 }
 
-export function BarcodePrintPage() {
+export function BarcodePrintPage({ embedded = false }: { embedded?: boolean }) {
   const { products, incoming, usdRate, user } = useStore();
   const [search, setSearch] = useState("");
   const [preset, setPreset] = useState<LabelPreset>("40x30");
@@ -197,29 +197,44 @@ export function BarcodePrintPage() {
     win.document.close();
   };
 
+  const headerActions = (
+    <div className="flex flex-wrap items-center gap-2">
+      <Button variant="outline" size="sm" className="gap-1.5" onClick={addFromLatestIncoming}>
+        <PackagePlus className="h-4 w-4 text-primary" />
+        Oxirgi kirimdan qo&apos;shish
+      </Button>
+      <Button size="sm" className="gap-1.5" onClick={handlePrint} disabled={totalLabels === 0}>
+        <Printer className="h-4 w-4" />
+        Chop etish ({totalLabels} dona)
+      </Button>
+    </div>
+  );
+
   return (
     <div className="space-y-5">
-      <PageHeader
-        title="Etiketka va Shtrix-kod chop etish"
-        subtitle="Termal printer (40×30mm, 58×40mm) yoki A4 qog'ozga cennik va Code-128 shtrix-kod tayyorlash"
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Button variant="outline" size="sm" className="gap-1.5" onClick={addFromLatestIncoming}>
-              <PackagePlus className="h-4 w-4 text-primary" />
-              Oxirgi kirimdan qo&apos;shish
-            </Button>
-            <Button
-              size="sm"
-              className="gap-1.5"
-              onClick={handlePrint}
-              disabled={totalLabels === 0}
-            >
-              <Printer className="h-4 w-4" />
-              Chop etish ({totalLabels} dona)
-            </Button>
+      {embedded ? (
+        <Card className="p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div className="h-10 w-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <ScanBarcode className="h-5 w-5" />
+            </div>
+            <div>
+              <h3 className="font-bold text-base">Barkod etiketka va shtrix-kod chop etish</h3>
+              <p className="text-xs text-muted-foreground">
+                Termal printer (40×30mm, 58×40mm) yoki A4 qog&apos;ozga cennik va Code-128
+                shtrix-kod tayyorlash
+              </p>
+            </div>
           </div>
-        }
-      />
+          {headerActions}
+        </Card>
+      ) : (
+        <PageHeader
+          title="Etiketka va Shtrix-kod chop etish"
+          subtitle="Termal printer (40×30mm, 58×40mm) yoki A4 qog'ozga cennik va Code-128 shtrix-kod tayyorlash"
+          actions={headerActions}
+        />
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Chap panel: Tovar qidirish va qo'shish */}
