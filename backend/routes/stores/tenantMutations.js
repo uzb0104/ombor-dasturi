@@ -27,6 +27,11 @@ import {
 import { authenticateToken, requireRole } from "../../middleware/auth.js";
 import { recordSaasAudit } from "../../lib/saasAudit.js";
 import { ensureDemoStoreSeeded } from "../../lib/demoStore.js";
+import {
+  assertUniqueCredentials,
+  CredentialConflictError,
+  recordIssuedCredentials,
+} from "../../lib/credentialGuard.js";
 import { addDaysToTodayIso, buildStoreUpdateAudit, isPaymentColMissing } from "./helpers.js";
 
 const router = express.Router();
@@ -89,16 +94,12 @@ router.post(
     };
 
     try {
-      if (isSupabaseConfigured) {
-        const { data: dupUser } = await supabaseClient
-          .from("app_users")
-          .select("id")
-          .ilike("email", adminEmail)
-          .maybeSingle();
-        if (dupUser) {
-          return res.status(409).json({ error: "Bu admin logini tizimda allaqachon mavjud" });
-        }
+      await assertUniqueCredentials({
+        email: adminEmail,
+        password: body.adminPassword,
+      });
 
+      if (isSupabaseConfigured) {
         const { data: createdStore, error: storeErr } = await supabaseClient
           .from("stores")
           .insert([toDbStore(newStore)])
@@ -122,6 +123,11 @@ router.post(
           await supabaseClient.from("stores").delete().eq("id", storeId);
           throw userErr;
         }
+        await recordIssuedCredentials({
+          userId: newAdmin.id,
+          email: adminEmail,
+          passwordHash: adminPasswordHash,
+        });
 
         await Promise.allSettled([
           supabaseClient
@@ -168,10 +174,6 @@ router.post(
       if (!db.stores) db.stores = [];
       if (!db.app_users) db.app_users = [];
 
-      if (db.app_users.some((u) => u.email.trim().toLowerCase() === adminEmail)) {
-        return res.status(409).json({ error: "Bu admin logini tizimda allaqachon mavjud" });
-      }
-
       db.stores.unshift(newStore);
       db.app_users.unshift(newAdmin);
       setLocalStoreConstants(db, "categories", storeId, [...DEFAULT_STORE_CATEGORIES]);
@@ -182,6 +184,11 @@ router.post(
       db.store_settings[storeId] = { usdRate: 12835, usdRateMode: "cbu", cbuRate: null };
 
       writeLocalDb(db);
+      await recordIssuedCredentials({
+        userId: newAdmin.id,
+        email: adminEmail,
+        passwordHash: adminPasswordHash,
+      });
       await clearStoreMetaCache(storeId);
       await recordSaasAudit({
         actorId: req.user?.id,
@@ -208,6 +215,9 @@ router.post(
         totalSalesAmount: 0,
       });
     } catch (error) {
+      if (error instanceof CredentialConflictError || error?.status === 409) {
+        return res.status(409).json({ error: error.message });
+      }
       res.status(500).json({ error: error.message });
     }
   },
@@ -371,6 +381,10 @@ router.put(
     }
 
     try {
+      if (password !== undefined) {
+        await assertUniqueCredentials({ password, excludeUserId: userId });
+      }
+
       if (isSupabaseConfigured) {
         const { data: existing, error: findErr } = await supabaseClient
           .from("app_users")
@@ -391,6 +405,13 @@ router.put(
           .select("id, name, email, role, active")
           .single();
         if (updErr) throw updErr;
+        if (patch.password) {
+          await recordIssuedCredentials({
+            userId,
+            email: updated.email,
+            passwordHash: patch.password,
+          });
+        }
         await clearCached(storeCacheKey(storeId, "users"));
         await recordSaasAudit({
           actorId: req.user?.id,
@@ -419,8 +440,15 @@ router.put(
       if (idx === -1) return res.status(404).json({ error: "Xodim topilmadi" });
       db.app_users[idx] = { ...db.app_users[idx], ...patch };
       writeLocalDb(db);
-      await clearCached(storeCacheKey(storeId, "users"));
       const updated = db.app_users[idx];
+      if (patch.password) {
+        await recordIssuedCredentials({
+          userId,
+          email: updated.email,
+          passwordHash: patch.password,
+        });
+      }
+      await clearCached(storeCacheKey(storeId, "users"));
       await recordSaasAudit({
         actorId: req.user?.id,
         actorName: req.user?.name,
@@ -439,6 +467,9 @@ router.put(
         active: updated.active !== false,
       });
     } catch (error) {
+      if (error instanceof CredentialConflictError || error?.status === 409) {
+        return res.status(409).json({ error: error.message });
+      }
       res.status(500).json({ error: error.message });
     }
   },

@@ -41,10 +41,10 @@ export interface AuthSlice {
   logout: () => void;
   restoreSession: () => Promise<void>;
   loadFromBackend: () => Promise<void>;
-  addAppUser: (u: Omit<AppUser, "id">) => void;
-  updateAppUser: (id: string, u: Partial<AppUser>) => void;
+  addAppUser: (u: Omit<AppUser, "id">) => Promise<boolean>;
+  updateAppUser: (id: string, u: Partial<AppUser>) => Promise<boolean>;
   deleteAppUser: (id: string, reason?: string) => void;
-  updateProfile: (data: { name: string; email?: string }) => void;
+  updateProfile: (data: { name: string; email?: string }) => Promise<boolean>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<boolean>;
 
   theme: "light" | "dark";

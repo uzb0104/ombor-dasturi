@@ -11,7 +11,7 @@ import type { SessionUser } from "@/lib/types";
 
 interface ProfileSettingsCardsProps {
   user: SessionUser | null;
-  updateProfile: (updates: { name: string; email: string }) => void;
+  updateProfile: (updates: { name: string; email: string }) => Promise<boolean>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<boolean>;
 }
 
@@ -31,7 +31,7 @@ export function ProfileSettingsCards({
     confirm: false,
   });
 
-  const handleProfileSave = () => {
+  const handleProfileSave = async () => {
     if (!profileName.trim()) {
       toast.error(t("settings.nameEmpty"));
       return;
@@ -40,8 +40,10 @@ export function ProfileSettingsCards({
       toast.error("Email yoki Login kiritilishi shart");
       return;
     }
-    updateProfile({ name: profileName.trim(), email: profileEmail.trim() });
-    toast.success(t("settings.profileUpdated"));
+    const ok = await updateProfile({ name: profileName.trim(), email: profileEmail.trim() });
+    if (ok) {
+      toast.success(t("settings.profileUpdated"));
+    }
   };
 
   const handlePasswordChange = async () => {
@@ -57,8 +59,6 @@ export function ProfileSettingsCards({
     if (ok) {
       toast.success(t("settings.passwordUpdated"));
       setPasswords({ current: "", new: "", confirm: "" });
-    } else {
-      toast.error(t("toast.wrongPassword"));
     }
   };
 
@@ -135,7 +135,11 @@ export function ProfileSettingsCards({
           </div>
         </div>
         <div className="pt-1">
-          <Button size="sm" onClick={handleProfileSave} className="h-8 px-4 text-xs font-semibold">
+          <Button
+            size="sm"
+            onClick={() => void handleProfileSave()}
+            className="h-8 px-4 text-xs font-semibold"
+          >
             {t("common.save")}
           </Button>
         </div>

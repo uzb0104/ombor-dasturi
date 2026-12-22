@@ -38,6 +38,31 @@ import type { AuthSlice, SliceCreator } from "./types";
 
 let sessionRestorePromise: Promise<void> | null = null;
 
+const EMPTY_TENANT_STATE = {
+  products: [],
+  customers: [],
+  suppliers: [],
+  employees: [],
+  sales: [],
+  expenses: [],
+  incoming: [],
+  debtPayments: [],
+  categories: [],
+  incomingCategories: [],
+  vehicleBrands: [],
+  branches: [],
+  transfers: [],
+  transfersTableMissing: false,
+  returns: [],
+  returnsTableMissing: false,
+  auditLog: [],
+  appUsers: [],
+  usedBatteries: [],
+  receiptTemplate: { ...DEFAULT_RECEIPT_TEMPLATE },
+  _loading: false,
+  _initialized: false,
+};
+
 export const createAuthSlice: SliceCreator<AuthSlice> = (set, get) => {
   const resync = () => {
     void get().loadFromBackend();
@@ -67,32 +92,13 @@ export const createAuthSlice: SliceCreator<AuthSlice> = (set, get) => {
       setActiveBranch(null);
       if (!storeId) {
         set({
+          ...EMPTY_TENANT_STATE,
           activeStoreId: null,
           activeBranch: "all",
-          products: [],
-          customers: [],
-          suppliers: [],
-          employees: [],
-          sales: [],
-          expenses: [],
-          incoming: [],
-          debtPayments: [],
-          categories: [],
-          incomingCategories: [],
-          vehicleBrands: [],
-          branches: [],
-          transfers: [],
-          transfersTableMissing: false,
-          returns: [],
-          returnsTableMissing: false,
-          auditLog: [],
-          appUsers: [],
-          usedBatteries: [],
-          _loading: false,
         });
         return;
       }
-      set({ activeStoreId: storeId, activeBranch: "all" });
+      set({ ...EMPTY_TENANT_STATE, activeStoreId: storeId, activeBranch: "all" });
       await get().loadFromBackend();
     },
 
@@ -137,6 +143,7 @@ export const createAuthSlice: SliceCreator<AuthSlice> = (set, get) => {
         const lockedBranch = data.user.branch || null;
         setActiveBranch(lockedBranch);
         set({
+          ...EMPTY_TENANT_STATE,
           user: { ...data.user, permissions: perms },
           activeStoreId: null,
           activeBranch: lockedBranch || "all",
@@ -171,6 +178,7 @@ export const createAuthSlice: SliceCreator<AuthSlice> = (set, get) => {
       const perms = ALL_PERMISSIONS;
       setActiveBranch(null);
       set({
+        ...EMPTY_TENANT_STATE,
         user: { ...data.user, permissions: perms },
         activeStoreId: null,
         activeBranch: "all",
@@ -188,7 +196,13 @@ export const createAuthSlice: SliceCreator<AuthSlice> = (set, get) => {
       apiLogout();
       setActiveStoreId(null);
       setActiveBranch(null);
-      set({ user: null, activeStoreId: null, activeBranch: "all", stores: [] });
+      set({
+        ...EMPTY_TENANT_STATE,
+        user: null,
+        activeStoreId: null,
+        activeBranch: "all",
+        stores: [],
+      });
     },
 
     // Sahifa yangilanganda sessiyani tiklash
@@ -353,29 +367,43 @@ export const createAuthSlice: SliceCreator<AuthSlice> = (set, get) => {
       }
     },
 
-    addAppUser: (u) => {
+    addAppUser: async (u) => {
       const id = `usr_${Math.random().toString(36).slice(2, 9)}`;
       const newUser = { ...u, id };
-      set({ appUsers: [newUser, ...get().appUsers] });
-      syncApi(usersApi.create(newUser), { onFail: resync });
-      get().logAudit({
-        action: "create",
-        entity: "user",
-        entityId: id,
-        summary: `Yangi foydalanuvchi: ${u.name} (${u.role})`,
-      });
+      try {
+        const created = await usersApi.create(newUser);
+        set({ appUsers: [created || newUser, ...get().appUsers] });
+        get().logAudit({
+          action: "create",
+          entity: "user",
+          entityId: id,
+          summary: `Yangi foydalanuvchi: ${u.name} (${u.role})`,
+        });
+        return true;
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : "Foydalanuvchi qo'shilmadi");
+        return false;
+      }
     },
 
-    updateAppUser: (id, u) => {
+    updateAppUser: async (id, u) => {
       const prev = get().appUsers.find((x) => x.id === id);
-      set({ appUsers: get().appUsers.map((x) => (x.id === id ? { ...x, ...u } : x)) });
-      syncApi(usersApi.update(id, u), { onFail: resync });
-      get().logAudit({
-        action: "update",
-        entity: "user",
-        entityId: id,
-        summary: `Foydalanuvchi yangilandi: ${prev?.name}`,
-      });
+      try {
+        const updated = await usersApi.update(id, u);
+        set({
+          appUsers: get().appUsers.map((x) => (x.id === id ? { ...x, ...(updated || u) } : x)),
+        });
+        get().logAudit({
+          action: "update",
+          entity: "user",
+          entityId: id,
+          summary: `Foydalanuvchi yangilandi: ${prev?.name}`,
+        });
+        return true;
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : "Foydalanuvchi yangilanmadi");
+        return false;
+      }
     },
 
     deleteAppUser: (id, reason) => {
@@ -390,21 +418,27 @@ export const createAuthSlice: SliceCreator<AuthSlice> = (set, get) => {
       });
     },
 
-    updateProfile: (data) => {
+    updateProfile: async (data) => {
       const u = get().user;
-      if (!u) return;
+      if (!u) return false;
       const name = data.name;
       const email = u.branch ? u.email : (data.email || u.email).trim().toLowerCase();
-      set({ user: { ...u, name, email } });
-      set({
-        appUsers: get().appUsers.map((x) => (x.id === u.id ? { ...x, name, email } : x)),
-      });
-      syncApi(usersApi.update(u.id, u.branch ? { name } : { name, email }), { onFail: resync });
-      get().logAudit({
-        action: "update",
-        entity: "profile",
-        summary: `Profil yangilandi: ${name} (${email})`,
-      });
+      try {
+        await usersApi.update(u.id, u.branch ? { name } : { name, email });
+        set({ user: { ...u, name, email } });
+        set({
+          appUsers: get().appUsers.map((x) => (x.id === u.id ? { ...x, name, email } : x)),
+        });
+        get().logAudit({
+          action: "update",
+          entity: "profile",
+          summary: `Profil yangilandi: ${name} (${email})`,
+        });
+        return true;
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : "Profil yangilanmadi");
+        return false;
+      }
     },
 
     changePassword: async (currentPassword, newPassword) => {

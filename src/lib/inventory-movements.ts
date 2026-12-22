@@ -5,6 +5,14 @@ import type { IncomingStock, Product, Sale, SaleReturn, StockTransfer } from "./
 export type MovementDirection = "in" | "out" | "transfer";
 export type MovementSource = "incoming" | "sale" | "return" | "transfer";
 
+export function matchesVehicleBrand(product: Product, brand: string): boolean {
+  return (
+    product.vehicle === brand ||
+    Boolean(product.vehicles && product.vehicles.includes(brand)) ||
+    Boolean(product.vehicle && product.vehicle.includes(brand))
+  );
+}
+
 export interface StockMovementEntry {
   id: string;
   date: string;

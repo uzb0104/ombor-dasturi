@@ -1,7 +1,117 @@
-import { isSupabaseConfigured, supabaseClient, clearCached } from "../lib/db.js";
-import { belongsToStore, DEFAULT_STORE_ID, storeCacheKey } from "../lib/tenant.js";
+import { isSupabaseConfigured, supabaseClient, clearCached, readLocalDb } from "../lib/db.js";
+import {
+  belongsToStore,
+  DEFAULT_STORE_ID,
+  isHeadStorePrivileged,
+  storeCacheKey,
+} from "../lib/tenant.js";
 import { applyBranchStockDelta, safeSupabaseInsertWithBranch } from "../lib/branchDb.js";
+import { formatSomPlain, notifyStoreOperation } from "../lib/storeActivity.js";
 import { escapeTgHtml, getRawTelegramConfig, notifyStoreAlert } from "../lib/telegram.js";
+
+/** Mask cost/profit fields when user lacks head-store cost visibility. */
+export function applySalesCostVisibility(sales, canSeeCost) {
+  if (canSeeCost) return sales;
+  return (sales || []).map((sale) => ({
+    ...sale,
+    profit: 0,
+    items: (sale.items || []).map((it) => ({ ...it, buyPrice: 0 })),
+  }));
+}
+
+async function loadStoreProductsCostMap(storeId, items) {
+  const ids = [...new Set((items || []).map((i) => i.productId).filter(Boolean))];
+  const map = new Map();
+  if (ids.length === 0) return map;
+
+  if (isSupabaseConfigured) {
+    try {
+      const { data } = await supabaseClient
+        .from("products")
+        .select("id, name, buy_price")
+        .eq("store_id", storeId)
+        .in("id", ids);
+      for (const row of data || []) {
+        map.set(row.id, { name: row.name, buyPrice: Number(row.buy_price || 0) });
+      }
+    } catch {
+      // keep empty map on lookup error
+    }
+  } else {
+    const db = readLocalDb();
+    for (const p of db.products || []) {
+      if (belongsToStore(p, storeId) && ids.includes(p.id)) {
+        map.set(p.id, { name: p.name, buyPrice: Number(p.buyPrice || p.buy_price || 0) });
+      }
+    }
+  }
+  return map;
+}
+
+/** Prevent non-head-store users from selling below cost price. */
+export async function applySaleCostGuard(storeId, user, sale, items) {
+  if (isHeadStorePrivileged(user)) {
+    return { items, sale };
+  }
+  const costMap = await loadStoreProductsCostMap(storeId, items);
+  let resolvedAny = false;
+  const guardedItems = (items || []).map((item) => {
+    const entry = costMap.get(item.productId);
+    if (!entry || entry.buyPrice <= 0) return item;
+    resolvedAny = true;
+    return { ...item, buyPrice: entry.buyPrice };
+  });
+
+  for (const item of guardedItems) {
+    const entry = costMap.get(item.productId);
+    if (entry && entry.buyPrice > 0 && Number(item.price || 0) < entry.buyPrice) {
+      return {
+        error: `"${item.productName || entry.name || item.productId}" tovarini tan narxidan (${formatSomPlain(entry.buyPrice)}) past narxda (${formatSomPlain(item.price)}) sotish taqiqlangan!`,
+      };
+    }
+  }
+
+  const totalCost = guardedItems.reduce(
+    (sum, it) => sum + (Number(it.qty) || 0) * (Number(it.buyPrice) || 0),
+    0,
+  );
+  if (totalCost > 0 && Number(sale.total || 0) < totalCost) {
+    return {
+      error: `Chegirmadan keyingi jami summa (${formatSomPlain(sale.total)}) tan narxidan (${formatSomPlain(totalCost)}) past! Zararga sotish taqiqlangan.`,
+    };
+  }
+
+  const nextSale = resolvedAny
+    ? { ...sale, profit: Math.round(Number(sale.total || 0) - totalCost) }
+    : sale;
+  return { items: guardedItems, sale: nextSale };
+}
+
+/** Send unified sale-created notification and big-discount check. */
+export function notifySaleCreated(storeId, user, sale, items, branch) {
+  triggerBigDiscountAlert(storeId, user, sale, items);
+  notifyStoreOperation(storeId, user, {
+    icon: "🛒",
+    title: "Yangi sotuv (Kassa)",
+    branch,
+    alertKind: "sale_create",
+    lines: [
+      `💰 Summa: <b>${formatSomPlain(sale.total)}</b> (${sale.paymentType || "Naqd"})`,
+      `📦 Tovarlar: <b>${items.length} xil</b>`,
+      sale.customerName ? `👤 Mijoz: <b>${sale.customerName}</b>` : "",
+    ],
+  });
+}
+
+/** Send unified sale-edited notification. */
+export function notifySaleEdited(storeId, user, id, sale, branch) {
+  notifyStoreOperation(storeId, user, {
+    icon: "✏️",
+    title: "Sotuv tahrirlandi",
+    branch: branch || sale.branch || "",
+    lines: [`🧾 Chek: <code>${id}</code>`, `💰 Yangi summa: <b>${formatSomPlain(sale.total)}</b>`],
+  });
+}
 
 export function itemsToDeltas(items, sign = -1) {
   const deltas = {};

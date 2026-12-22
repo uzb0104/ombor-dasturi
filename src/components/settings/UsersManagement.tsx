@@ -51,8 +51,8 @@ const emptyUser = (): UserForm => ({
 
 interface UsersManagementProps {
   appUsers: AppUser[];
-  add: (u: Omit<AppUser, "id">) => void;
-  update: (id: string, u: Partial<AppUser>) => void;
+  add: (u: Omit<AppUser, "id">) => Promise<boolean>;
+  update: (id: string, u: Partial<AppUser>) => Promise<boolean>;
   remove: (id: string, reason?: string) => void;
 }
 
@@ -69,6 +69,7 @@ export function UsersManagement({ appUsers, add, update, remove }: UsersManageme
   const [editing, setEditing] = useState<string | null>(null);
   const [form, setForm] = useState<UserForm>(emptyUser());
   const [showUserPass, setShowUserPass] = useState(false);
+  const [saving, setSaving] = useState(false);
   const { confirmWithReason, confirmNode } = useConfirm();
 
   const removeUser = async (u: AppUser) => {
@@ -97,7 +98,8 @@ export function UsersManagement({ appUsers, add, update, remove }: UsersManageme
     setOpen(true);
   };
 
-  const submit = () => {
+  const submit = async () => {
+    if (saving) return;
     if (!form.name.trim()) {
       toast.error(t("crm.required.name") || "F.I.SH majburiy");
       return;
@@ -115,6 +117,7 @@ export function UsersManagement({ appUsers, add, update, remove }: UsersManageme
       toast.error("Bu login allaqachon mavjud");
       return;
     }
+    const trimmedPassword = (form.password || "").trim();
     const data: UserForm = {
       ...form,
       name: form.name.trim(),
@@ -125,16 +128,22 @@ export function UsersManagement({ appUsers, add, update, remove }: UsersManageme
           : form.permissions.filter((p) => availablePaths.includes(p)),
       branch: callerBranch || form.branch || null,
     };
-    if (editing) {
-      update(editing, data);
-      toast.success(t("toast.updated"));
-    } else {
-      add(data);
-      toast.success(t("settings.userAdded"));
+    if (editing && !trimmedPassword) {
+      delete data.password;
+    } else if (trimmedPassword) {
+      data.password = trimmedPassword;
     }
-    setOpen(false);
-    setEditing(null);
-    setForm(emptyUser());
+    setSaving(true);
+    try {
+      const ok = editing ? await update(editing, data) : await add(data);
+      if (!ok) return;
+      toast.success(editing ? t("toast.updated") : t("settings.userAdded"));
+      setOpen(false);
+      setEditing(null);
+      setForm(emptyUser());
+    } finally {
+      setSaving(false);
+    }
   };
 
   const togglePerm = (path: string) => {
@@ -200,9 +209,10 @@ export function UsersManagement({ appUsers, add, update, remove }: UsersManageme
                   <div className="relative mt-1">
                     <Input
                       type={showUserPass ? "text" : "password"}
-                      value={form.password}
+                      value={form.password || ""}
                       onChange={(e) => setForm({ ...form, password: e.target.value })}
                       className="pr-10"
+                      autoComplete="new-password"
                     />
                     <button
                       type="button"
@@ -316,7 +326,9 @@ export function UsersManagement({ appUsers, add, update, remove }: UsersManageme
               </div>
             </div>
             <DialogFooter>
-              <Button onClick={submit}>{t("common.save")}</Button>
+              <Button disabled={saving} onClick={() => void submit()}>
+                {saving ? "Saqlanmoqda..." : t("common.save")}
+              </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>

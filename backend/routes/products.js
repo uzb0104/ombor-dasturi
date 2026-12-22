@@ -204,6 +204,7 @@ router.post(
             "update",
             existing.id,
             updateObj,
+            storeId,
           );
           if (uErr) throw uErr;
 
@@ -349,7 +350,7 @@ router.put(
 
         let dbObj = toDbProduct(updates);
         delete dbObj.id;
-        const { data, error } = await safeSupabaseProductUpsert("update", id, dbObj);
+        const { data, error } = await safeSupabaseProductUpsert("update", id, dbObj, storeId);
 
         if (error) {
           console.error(
