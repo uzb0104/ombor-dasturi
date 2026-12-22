@@ -1,4 +1,4 @@
-import { AlertTriangle, Phone, Sparkles, Trash2 } from "lucide-react";
+import { AlertTriangle, Phone, RotateCcw, Sparkles, Trash2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -26,6 +26,9 @@ interface SaasDemoRequestsCardProps {
   tableMissing: boolean;
   onUpdateStatus: (req: DemoRequest, status: DemoRequestStatus) => void;
   onDelete: (req: DemoRequest) => void;
+  canResetDemo?: boolean;
+  resettingDemo?: boolean;
+  onResetDemo?: () => void;
 }
 
 export function SaasDemoRequestsCard({
@@ -33,6 +36,9 @@ export function SaasDemoRequestsCard({
   tableMissing,
   onUpdateStatus,
   onDelete,
+  canResetDemo,
+  resettingDemo,
+  onResetDemo,
 }: SaasDemoRequestsCardProps) {
   return (
     <Card className="overflow-hidden">
@@ -46,6 +52,19 @@ export function SaasDemoRequestsCard({
             Asosiy saytdan ulanish yoki demo so&apos;rab ariza qoldirgan mijozlar
           </p>
         </div>
+        {canResetDemo && onResetDemo && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onResetDemo}
+            disabled={resettingDemo}
+            className="gap-1.5"
+            title="Demo do'kon ma'lumotlarini boshlang'ich holatga qaytarish"
+          >
+            <RotateCcw className={`h-3.5 w-3.5 ${resettingDemo ? "animate-spin" : ""}`} />
+            Demo tiklash
+          </Button>
+        )}
       </div>
 
       {tableMissing && (

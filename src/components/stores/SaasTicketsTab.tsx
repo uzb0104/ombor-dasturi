@@ -34,6 +34,9 @@ interface SaasTicketsTabProps {
   demoTableMissing: boolean;
   onUpdateDemoStatus: (req: DemoRequest, status: DemoRequestStatus) => void;
   onDeleteDemoRequest: (req: DemoRequest) => void;
+  canResetDemo?: boolean;
+  resettingDemo?: boolean;
+  onResetDemo?: () => void;
 }
 
 export function SaasTicketsTab({
@@ -49,6 +52,9 @@ export function SaasTicketsTab({
   demoTableMissing,
   onUpdateDemoStatus,
   onDeleteDemoRequest,
+  canResetDemo,
+  resettingDemo,
+  onResetDemo,
 }: SaasTicketsTabProps) {
   return (
     <div className="space-y-4">
@@ -57,6 +63,9 @@ export function SaasTicketsTab({
         tableMissing={demoTableMissing}
         onUpdateStatus={onUpdateDemoStatus}
         onDelete={onDeleteDemoRequest}
+        canResetDemo={canResetDemo}
+        resettingDemo={resettingDemo}
+        onResetDemo={onResetDemo}
       />
       {ticketsTableMissing && (
         <Card className="p-4 border-amber-500/40 bg-amber-500/5">
