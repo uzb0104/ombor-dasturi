@@ -272,7 +272,7 @@ export function SalesPosProductCatalog({
                   </div>
 
                   {/* Right: Warehouse Stock & Price */}
-                  <div className="flex items-center gap-3 shrink-0 ml-3">
+                  <div className="flex items-center gap-2 sm:gap-3 shrink-0 ml-2 sm:ml-3">
                     <div className="text-right">
                       <span className="text-[11px] text-muted-foreground block">
                         {isOutOfStock ? (
@@ -323,7 +323,7 @@ export function SalesPosProductCatalog({
                   onClick={() => addToCart(p)}
                   disabled={isOutOfStock}
                   type="button"
-                  className={`group relative text-left p-3.5 rounded-2xl border transition-all duration-200 flex flex-col justify-between ${
+                  className={`group relative text-left p-2.5 sm:p-3.5 rounded-2xl border transition-all duration-200 flex flex-col justify-between min-w-0 ${
                     inCart
                       ? "bg-primary/5 border-primary shadow-sm ring-1 ring-primary/20"
                       : "bg-card border-border/70 hover:border-primary/50 hover:shadow-md hover:-translate-y-0.5"

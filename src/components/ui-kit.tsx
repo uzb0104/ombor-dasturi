@@ -108,22 +108,28 @@ export function PageHeader({
   };
 
   return (
-    <div className="flex items-end justify-between flex-wrap gap-3 mb-5">
-      <div className="flex items-center gap-3">
+    <div className="flex items-start sm:items-end justify-between flex-wrap gap-2.5 sm:gap-3 mb-4 sm:mb-5">
+      <div className="flex items-center gap-2 sm:gap-3 min-w-0">
         {showBack && (
           <Button
             variant="outline"
             size="icon"
             onClick={handleBack}
-            className="h-10 w-10 rounded-xl shrink-0 hover:bg-accent hover:text-primary transition shadow-sm"
+            className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl shrink-0 hover:bg-accent hover:text-primary transition shadow-sm"
             title="Orqaga"
           >
-            <ArrowLeft className="h-5 w-5" />
+            <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
           </Button>
         )}
-        <div>
-          <h1 className="text-2xl md:text-3xl font-bold tracking-tight">{title}</h1>
-          {subtitle && <p className="text-sm text-muted-foreground mt-0.5">{subtitle}</p>}
+        <div className="min-w-0">
+          <h1 className="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight leading-tight break-words">
+            {title}
+          </h1>
+          {subtitle && (
+            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 break-words">
+              {subtitle}
+            </p>
+          )}
         </div>
       </div>
       {actions && <div className="flex items-center gap-2 flex-wrap">{actions}</div>}

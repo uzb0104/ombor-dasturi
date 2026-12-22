@@ -176,6 +176,15 @@
   html,
   body {
     height: 100%;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    touch-action: manipulation;
   }
   body {
     background-color: var(--color-background);
@@ -201,6 +210,13 @@
   .scrollbar-thin::-webkit-scrollbar-thumb {
     background: color-mix(in oklab, var(--color-muted-foreground) 30%, transparent);
     border-radius: 999px;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
   }
 }
 

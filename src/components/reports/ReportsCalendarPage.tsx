@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import {
   Building2,
   ChevronDown,
@@ -253,7 +253,7 @@ export function ReportsCalendarPage({ tab = "overview" }: { tab?: ReportsTab }) 
   };
 
   return (
-    <div className="space-y-5 animate-fade-in">
+    <div className="space-y-4 sm:space-y-5 animate-fade-in">
       <PageHeader
         title={`${t("reports.title")} · ${sectionMeta[tab].label}`}
         subtitle={sectionMeta[tab].subtitle}
@@ -282,6 +282,26 @@ export function ReportsCalendarPage({ tab = "overview" }: { tab?: ReportsTab }) 
           ) : undefined
         }
       />
+
+      <div className="flex md:hidden items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
+        {(["overview", "products", "sales", "calendar"] as ReportsTab[]).map((rTab) => {
+          const isAct = tab === rTab;
+          return (
+            <Link
+              key={rTab}
+              to="/reports"
+              search={rTab === "overview" ? {} : { tab: rTab }}
+              className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold border transition ${
+                isAct
+                  ? "bg-primary text-primary-foreground border-primary shadow-xs"
+                  : "bg-card text-muted-foreground border-border/70 hover:text-foreground"
+              }`}
+            >
+              {sectionMeta[rTab].label}
+            </Link>
+          );
+        })}
+      </div>
 
       {tab !== "calendar" ? (
         <ReportsPage hideHeader section={tab} />
@@ -454,12 +474,12 @@ export function ReportsCalendarPage({ tab = "overview" }: { tab?: ReportsTab }) 
                 </Badge>
               </div>
             </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-7 gap-1.5">
+            <CardContent className="px-2 sm:px-6 pb-3 sm:pb-6">
+              <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
                 {weekdays.map((weekday) => (
                   <div
                     key={weekday}
-                    className="py-2 text-center text-xs text-muted-foreground font-semibold"
+                    className="py-1.5 sm:py-2 text-center text-[11px] sm:text-xs text-muted-foreground font-semibold"
                   >
                     {weekday}
                   </div>
@@ -477,7 +497,7 @@ export function ReportsCalendarPage({ tab = "overview" }: { tab?: ReportsTab }) 
                       key={key}
                       type="button"
                       onClick={() => navigate({ to: "/report-day/$date", params: { date: key } })}
-                      className={`flex min-h-20 min-w-0 flex-col rounded-lg border p-2 text-left hover:border-primary/60 transition-all ${
+                      className={`flex min-h-14 sm:min-h-20 min-w-0 flex-col rounded-lg border p-1 sm:p-2 text-left hover:border-primary/60 transition-all ${
                         selectedDate === key
                           ? "border-primary bg-primary/10"
                           : isToday
@@ -486,22 +506,22 @@ export function ReportsCalendarPage({ tab = "overview" }: { tab?: ReportsTab }) 
                       }`}
                     >
                       <div className="flex items-center justify-between w-full">
-                        <span className="text-sm font-semibold">{day}</span>
+                        <span className="text-xs sm:text-sm font-semibold">{day}</span>
                         {isToday && (
-                          <span className="text-[9px] font-semibold text-emerald-600 dark:text-emerald-400">
+                          <span className="hidden sm:inline text-[9px] font-semibold text-emerald-600 dark:text-emerald-400">
                             Bugun
                           </span>
                         )}
                       </div>
                       {rows.length > 0 && (
                         <>
-                          <span className="mt-auto text-[10px] text-muted-foreground">
+                          <span className="mt-auto text-[9px] sm:text-[10px] text-muted-foreground truncate">
                             {t("reports.saleCount", { count: rows.length })}
                           </span>
-                          <span className="truncate text-[10px] font-semibold text-primary">
+                          <span className="truncate text-[9px] sm:text-[10px] font-semibold text-primary">
                             {formatSom(amount)}
                           </span>
-                          <span className="truncate text-[9px] text-muted-foreground">
+                          <span className="hidden sm:block truncate text-[9px] text-muted-foreground">
                             {formatUsd(amountUsd)}
                           </span>
                         </>

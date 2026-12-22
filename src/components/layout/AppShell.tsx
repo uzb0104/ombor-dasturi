@@ -156,7 +156,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const visibleAnnouncements = announcements.filter((a) => !dismissedAnnIds.includes(a.id));
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-background">
+    <div className="flex h-dvh w-full overflow-hidden bg-background">
       <div className="hidden md:block">
         <AppSidebar
           user={user}
@@ -181,8 +181,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       )}
 
       <div className="flex flex-1 flex-col overflow-hidden">
-        <header className="flex items-center gap-3 border-b bg-card/80 backdrop-blur px-4 py-3">
-          <button className="md:hidden" onClick={() => setMobileOpen(true)}>
+        <header className="flex items-center gap-1.5 sm:gap-3 border-b bg-card/80 backdrop-blur px-2.5 sm:px-4 py-2 sm:py-3">
+          <button
+            type="button"
+            className="md:hidden h-9 w-9 grid place-items-center rounded-lg hover:bg-muted/60 shrink-0"
+            onClick={() => setMobileOpen(true)}
+            aria-label="Menyu"
+          >
             <Menu className="h-5 w-5" />
           </button>
 
@@ -420,8 +425,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           onDismissAnnouncement={dismissAnnouncement}
         />
 
-        <main className="flex-1 overflow-y-auto scrollbar-thin">
-          <div className="mx-auto max-w-300 p-3 sm:p-4 md:p-6 pb-20 md:pb-6 animate-fade-in">
+        <main className="flex-1 overflow-y-auto overflow-x-hidden scrollbar-thin">
+          <div className="mx-auto max-w-300 p-3 sm:p-4 md:p-6 pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-6 animate-fade-in">
             {children}
           </div>
         </main>

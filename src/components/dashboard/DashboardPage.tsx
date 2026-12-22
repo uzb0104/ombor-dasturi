@@ -120,7 +120,7 @@ export function DashboardPage() {
         actions={
           vehicleBrands.length > 0 ? (
             <Select value={vehicleFilter} onValueChange={setVehicleFilter}>
-              <SelectTrigger className="w-48">
+              <SelectTrigger className="w-full sm:w-48">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

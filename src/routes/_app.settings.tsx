@@ -1,5 +1,5 @@
 import { Suspense, lazy } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui-kit";
 import { Switch } from "@/components/ui/switch";
@@ -92,12 +92,32 @@ function SettingsPage() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5">
       <PageHeader
         showBack={false}
         title={`${t("settings.title")} · ${sectionLabels[activeTab] || t("settings.tab.profile")}`}
         subtitle={t("settings.subtitle")}
       />
+
+      <div className="flex md:hidden items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
+        {Array.from(allowedTabs).map((tabKey) => {
+          const isAct = activeTab === tabKey;
+          return (
+            <Link
+              key={tabKey}
+              to="/settings"
+              search={tabKey === "profile" ? {} : { tab: tabKey }}
+              className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold border transition ${
+                isAct
+                  ? "bg-primary text-primary-foreground border-primary shadow-xs"
+                  : "bg-card text-muted-foreground border-border/70 hover:text-foreground"
+              }`}
+            >
+              {sectionLabels[tabKey] || tabKey}
+            </Link>
+          );
+        })}
+      </div>
 
       <Tabs value={activeTab}>
         <TabsContent value="profile" className="mt-0">

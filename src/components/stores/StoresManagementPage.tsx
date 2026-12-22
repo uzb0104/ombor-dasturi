@@ -183,6 +183,33 @@ export function StoresManagementPage() {
         }
         className="space-y-4"
       >
+        <div className="flex md:hidden items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
+          {allowedTabs.map((tabKey) => {
+            const isAct = activeTab === tabKey;
+            const shortLabel = TAB_META[tabKey].title
+              .replace(" (SaaS)", "")
+              .replace(" (Yordam)", "");
+            return (
+              <button
+                key={tabKey}
+                type="button"
+                onClick={() =>
+                  void navigate({
+                    to: "/stores",
+                    search: tabKey === "dashboard" ? {} : { tab: tabKey },
+                  })
+                }
+                className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold border transition cursor-pointer ${
+                  isAct
+                    ? "bg-primary text-primary-foreground border-primary shadow-xs"
+                    : "bg-card text-muted-foreground border-border/70 hover:text-foreground"
+                }`}
+              >
+                {shortLabel}
+              </button>
+            );
+          })}
+        </div>
         <TabsContent value="dashboard">
           <SaasDashboardTab
             stats={crud.stats}

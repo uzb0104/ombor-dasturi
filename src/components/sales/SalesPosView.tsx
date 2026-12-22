@@ -550,7 +550,7 @@ export function SalesPosView() {
     <div
       className={
         isFullscreen
-          ? "fixed inset-0 z-40 bg-background p-4 sm:p-6 overflow-y-auto space-y-4"
+          ? "fixed inset-0 z-40 bg-background p-3 sm:p-6 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:pb-6 overflow-y-auto space-y-4"
           : "space-y-4"
       }
     >
@@ -598,7 +598,11 @@ export function SalesPosView() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <div className={`lg:col-span-7 ${mobilePane === "catalog" ? "block" : "hidden lg:block"}`}>
+        <div
+          className={`lg:col-span-7 ${mobilePane === "catalog" ? "block" : "hidden lg:block"} ${
+            mobilePane === "catalog" && cart.length > 0 ? "pb-16 lg:pb-0" : ""
+          }`}
+        >
           <SalesPosProductCatalog
             search={search}
             setSearch={setSearch}
@@ -655,7 +659,7 @@ export function SalesPosView() {
       {mobilePane === "catalog" && cart.length > 0 && (
         <div
           className={`lg:hidden fixed left-3 right-3 z-30 ${
-            isFullscreen ? "bottom-3" : "bottom-16"
+            isFullscreen ? "bottom-3" : "bottom-[calc(3.75rem+env(safe-area-inset-bottom))]"
           }`}
         >
           <button

@@ -173,7 +173,7 @@ export function SalesPosCart({
       </div>
 
       {/* Cart Items List */}
-      <div className="p-3.5 divide-y divide-border/50 max-h-[260px] overflow-y-auto">
+      <div className="p-3.5 divide-y divide-border/50 lg:max-h-[280px] lg:overflow-y-auto">
         {cart.length === 0 ? (
           <div className="py-10 text-center text-muted-foreground space-y-2">
             <ShoppingCart className="h-10 w-10 mx-auto opacity-30 stroke-1" />
@@ -224,9 +224,9 @@ export function SalesPosCart({
                   <button
                     type="button"
                     onClick={() => updateItemQty(item.productId, -1)}
-                    className="h-7 w-7 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/50 rounded-l-lg transition-colors"
+                    className="h-8 w-8 sm:h-7 sm:w-7 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/50 rounded-l-lg transition-colors"
                   >
-                    <Minus className="h-3 w-3" />
+                    <Minus className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
                   </button>
                   <input
                     type="number"
@@ -235,15 +235,15 @@ export function SalesPosCart({
                     max={item.availableStock}
                     value={item.qty}
                     onChange={(e) => setItemExactQty(item.productId, Number(e.target.value))}
-                    className="w-11 h-7 text-center text-xs font-bold bg-transparent border-0 focus:outline-none tabular-nums"
+                    className="w-11 h-8 sm:h-7 text-center text-xs font-bold bg-transparent border-0 focus:outline-none tabular-nums"
                   />
                   <button
                     type="button"
                     onClick={() => updateItemQty(item.productId, 1)}
                     disabled={item.qty >= item.availableStock}
-                    className="h-7 w-7 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/50 rounded-r-lg disabled:opacity-30 transition-colors"
+                    className="h-8 w-8 sm:h-7 sm:w-7 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/50 rounded-r-lg disabled:opacity-30 transition-colors"
                   >
-                    <Plus className="h-3 w-3" />
+                    <Plus className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
                   </button>
                 </div>
 
