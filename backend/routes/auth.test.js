@@ -140,8 +140,15 @@ describe("auth & user login normalization", () => {
     const demoRes = await request(app).post("/api/auth/demo-login");
     expect(demoRes.status).toBe(200);
     expect(demoRes.body.token).toBeTruthy();
-    expect(demoRes.body.user.email).toBe("demo@avtostock.uz");
+    expect(demoRes.body.user.email).toBe("demo123");
     expect(demoRes.body.user.storeId).toBe("store_demo_zapzap");
+
+    const manualDemoLoginRes = await request(app)
+      .post("/api/auth/login")
+      .send({ email: "demo123", password: "demo123" });
+    expect(manualDemoLoginRes.status).toBe(200);
+    expect(manualDemoLoginRes.body.user.email).toBe("demo123");
+    expect(manualDemoLoginRes.body.user.storeId).toBe("store_demo_zapzap");
     expect(
       mockState.products.filter((p) => p.storeId === "store_demo_zapzap").length,
     ).toBeGreaterThanOrEqual(8);

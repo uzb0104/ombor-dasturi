@@ -27,7 +27,7 @@ import { DEFAULT_RECEIPT_TEMPLATE, isReceiptColMissing } from "../routes/setting
 
 export const DEMO_STORE_ID = "store_demo_zapzap";
 export const DEMO_USER_ID = "u_demo_admin";
-export const DEMO_EMAIL = "demo@avtostock.uz";
+export const DEMO_EMAIL = "demo123";
 export const DEMO_PASSWORD = process.env.DEMO_ACCOUNT_PASSWORD || "demo123";
 
 const DEMO_BRANCHES = ["Asosiy ombor", "Sergeli filiali"];
