@@ -15,7 +15,6 @@ import {
   Loader2,
   Phone,
   Send,
-  Sparkles,
   Warehouse,
 } from "lucide-react";
 import { BrandLogo, BrandMark } from "@/components/common/BrandLogo";
@@ -36,13 +35,11 @@ function LoginPage() {
   const t = useT();
   const navigate = useNavigate();
   const login = useStore((s) => s.login);
-  const demoLogin = useStore((s) => s.demoLogin);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(true);
   const [loading, setLoading] = useState(false);
-  const [demoLoading, setDemoLoading] = useState(false);
   const [blockedError, setBlockedError] = useState<string | null>(null);
   const [platformContact, setPlatformContact] = useState<PlatformContactSettings | null>(null);
 
@@ -58,8 +55,12 @@ function LoginPage() {
     };
   }, []);
 
-  const onSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const performLogin = async () => {
+    if (loading) return;
+    if (!email.trim() || !password) {
+      toast.error("Login va parolni kiriting");
+      return;
+    }
     setLoading(true);
     setBlockedError(null);
     try {
@@ -100,20 +101,6 @@ function LoginPage() {
       }
     }
     setLoading(false);
-  };
-
-  const handleDemoLogin = async () => {
-    setDemoLoading(true);
-    setBlockedError(null);
-    try {
-      await demoLogin();
-      toast.success("Demo do'konga muvaffaqiyatli kirdingiz!");
-      navigate({ to: "/dashboard" });
-    } catch {
-      toast.error("Demo do'konga kirishda xatolik. Birozdan so'ng qayta urinib ko'ring.");
-    } finally {
-      setDemoLoading(false);
-    }
   };
 
   return (
@@ -165,25 +152,39 @@ function LoginPage() {
             <h1 className="text-2xl font-bold tracking-tight">{t("login.title")}</h1>
             <p className="text-sm text-muted-foreground mt-1">{t("login.subtitle")}</p>
           </div>
-          <form onSubmit={onSubmit} className="space-y-4">
+          <div
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                void performLogin();
+              }
+            }}
+            className="space-y-4"
+          >
             <div className="space-y-1.5">
-              <Label htmlFor="email">Email yoki Login</Label>
+              <Label htmlFor="avtostock_login_id">Email yoki Login</Label>
               <Input
-                id="email"
+                id="avtostock_login_id"
+                name="avtostock_login_id"
                 type="text"
-                required
+                autoComplete="off"
+                data-lpignore="true"
+                data-1p-ignore="true"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="admin@avtostock.uz yoki login"
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="password">{t("login.password")}</Label>
+              <Label htmlFor="avtostock_access_code">{t("login.password")}</Label>
               <div className="relative">
                 <Input
-                  id="password"
+                  id="avtostock_access_code"
+                  name="avtostock_access_code"
                   type={showPassword ? "text" : "password"}
-                  required
+                  autoComplete="new-password"
+                  data-lpignore="true"
+                  data-1p-ignore="true"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="pr-10"
@@ -204,39 +205,26 @@ function LoginPage() {
                 {t("login.remember")}
               </label>
             </div>
-            <Button type="submit" className="w-full h-11" disabled={loading || demoLoading}>
-              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : t("login.submit")}
-            </Button>
-          </form>
-
-          <div className="mt-4 pt-4 border-t border-border/60 space-y-2">
             <Button
               type="button"
-              variant="outline"
-              onClick={() => void handleDemoLogin()}
-              disabled={loading || demoLoading}
-              className="w-full h-10 gap-2 border-primary/40 bg-primary/5 hover:bg-primary/10 text-primary font-semibold"
+              onClick={() => void performLogin()}
+              className="w-full h-11"
+              disabled={loading}
             >
-              {demoLoading ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Sparkles className="h-4 w-4" />
-              )}
-              Demo do&apos;konni ko&apos;rish (1 bosishda)
+              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : t("login.submit")}
             </Button>
-            <p className="text-[11px] text-center text-muted-foreground">
-              Demo kirish: <span className="font-mono text-foreground">demo@avtostock.uz</span> /{" "}
-              <span className="font-mono text-foreground">demo123</span>
-            </p>
           </div>
 
-          <div className="mt-3 text-center">
+          <div className="mt-4 pt-3 border-t border-border/60 flex items-center justify-between gap-2 text-xs">
             <Link
               to="/"
-              className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+              className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors"
             >
               <ArrowLeft className="h-3 w-3" />
               Bosh sahifaga qaytish
+            </Link>
+            <Link to="/" hash="demo-form" className="text-primary font-medium hover:underline">
+              Demo so&apos;rash
             </Link>
           </div>
 

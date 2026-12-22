@@ -1,5 +1,4 @@
-import { useState } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import {
   ArrowRight,
   BatteryCharging,
@@ -7,21 +6,17 @@ import {
   Calculator,
   Car,
   CheckCircle2,
-  Loader2,
   Send,
   ShieldCheck,
   Smartphone,
-  Sparkles,
   Store,
   TrendingUp,
   Wallet,
   Warehouse,
 } from "lucide-react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { useStore } from "@/lib/store";
 
 interface LandingHeroAndFeaturesProps {
   onScrollToDemo: () => void;
@@ -91,23 +86,6 @@ const AUDIENCES = [
 ] as const;
 
 export function LandingHeroAndFeatures({ onScrollToDemo }: LandingHeroAndFeaturesProps) {
-  const navigate = useNavigate();
-  const demoLogin = useStore((s) => s.demoLogin);
-  const [demoLoading, setDemoLoading] = useState(false);
-
-  const handleQuickDemo = async () => {
-    setDemoLoading(true);
-    try {
-      await demoLogin();
-      toast.success("Demo do'konga xush kelibsiz!");
-      navigate({ to: "/dashboard" });
-    } catch {
-      toast.error("Demo serveriga ulanib bo'lmadi. Birozdan so'ng urinib ko'ring.");
-    } finally {
-      setDemoLoading(false);
-    }
-  };
-
   return (
     <>
       <section className="relative overflow-hidden border-b border-border/60 bg-gradient-to-b from-primary/5 via-background to-background">
@@ -135,21 +113,6 @@ export function LandingHeroAndFeatures({ onScrollToDemo }: LandingHeroAndFeature
               <Button size="lg" onClick={onScrollToDemo} className="gap-2">
                 Bepul demo so&apos;rash
                 <ArrowRight className="h-4 w-4" />
-              </Button>
-              <Button
-                type="button"
-                size="lg"
-                variant="secondary"
-                disabled={demoLoading}
-                onClick={() => void handleQuickDemo()}
-                className="gap-2 border border-primary/30 bg-primary/10 text-primary hover:bg-primary/15"
-              >
-                {demoLoading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Sparkles className="h-4 w-4" />
-                )}
-                Jonli Demo ko&apos;rish
               </Button>
               <Button asChild size="lg" variant="outline">
                 <Link to="/login">Tizimga kirish</Link>
