@@ -111,6 +111,10 @@ export interface SalesSlice {
   deleteCustomer: (id: string, reason?: string) => void;
 
   addSupplier: (s: Supplier) => void;
+  addSupplierCredit: (
+    id: string,
+    payload: { amount: number; product?: string; quantity?: number; note?: string },
+  ) => void;
   updateSupplier: (id: string, s: Partial<Supplier>) => void;
   deleteSupplier: (id: string, reason?: string) => void;
 

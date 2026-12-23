@@ -13,7 +13,17 @@ import type {
 import { createCrudApi, request } from "./client";
 
 export const customersApi = createCrudApi<Customer>("customers");
-export const suppliersApi = createCrudApi<Supplier>("suppliers");
+export const suppliersApi = {
+  ...createCrudApi<Supplier>("suppliers"),
+  addDebt: (
+    id: string,
+    payload: { amount: number; product?: string; quantity?: number; note?: string },
+  ) =>
+    request<Supplier>(`/api/suppliers/${id}/add-debt`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+};
 
 export const salesApi = {
   getAll: () => request<Sale[]>("/api/sales"),

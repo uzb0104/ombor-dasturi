@@ -39,6 +39,10 @@ describe("route permissions & USD pricing", () => {
     expect(hasRoutePermission(seller, "/reports")).toBe(false);
     expect(hasRoutePermission(seller, "/report-day/2026-10-29")).toBe(false);
     expect(hasRoutePermission(seller, "/incoming")).toBe(false);
+
+    const debtsSeller = { role: "Sotuvchi", permissions: ["/sales", "/debts"] };
+    expect(hasRoutePermission(debtsSeller, "/debts")).toBe(true);
+    expect(hasRoutePermission(debtsSeller, "/suppliers")).toBe(true);
   });
 
   it("calculates effective UZS price from USD rate when product currency is USD", () => {

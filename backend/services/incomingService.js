@@ -83,14 +83,20 @@ export async function syncAppliedIncomingEdit(storeId, oldFe, newFe, localDb = n
   }
 }
 
-export async function adjustSupplierDebtSafe(supplierId, delta, storeId = DEFAULT_STORE_ID) {
+export async function adjustSupplierDebtSafe(
+  supplierId,
+  delta,
+  storeId = DEFAULT_STORE_ID,
+  localDb = null,
+) {
   if (!supplierId || !delta) return;
   if (isSupabaseConfigured) {
     try {
-      await supabaseClient.rpc("adjust_supplier_debt", {
+      const { error } = await supabaseClient.rpc("adjust_supplier_debt", {
         s_id: supplierId,
         delta,
       });
+      if (error) throw error;
     } catch {
       const { data: s } = await supabaseClient
         .from("suppliers")
@@ -101,20 +107,23 @@ export async function adjustSupplierDebtSafe(supplierId, delta, storeId = DEFAUL
       if (s) {
         await supabaseClient
           .from("suppliers")
-          .update({ debt: Math.max(0, (s.debt || 0) + delta) })
+          .update({ debt: Math.max(0, Number(s.debt || 0) + delta) })
           .eq("id", supplierId)
           .eq("store_id", storeId);
       }
     }
+    await clearCached(storeCacheKey(storeId, "suppliers"));
   } else {
-    const db = readLocalDb();
+    const db = localDb || readLocalDb();
     db.suppliers = (db.suppliers || []).map((s) =>
       s.id === supplierId && belongsToStore(s, storeId)
-        ? { ...s, debt: Math.max(0, (s.debt || 0) + delta) }
+        ? { ...s, debt: Math.max(0, Number(s.debt || 0) + delta) }
         : s,
     );
-    writeLocalDb(db);
-    await clearCached(storeCacheKey(storeId, "suppliers"));
+    if (!localDb) {
+      writeLocalDb(db);
+      await clearCached(storeCacheKey(storeId, "suppliers"));
+    }
   }
 }
 

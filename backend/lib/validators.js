@@ -69,6 +69,13 @@ export const supplierSchema = z.object({
   deliveredQuantity: z.number().nonnegative().optional().default(0),
 });
 
+export const supplierCreditSchema = z.object({
+  amount: z.number().positive("Qarz summasi 0 dan katta bo'lishi shart"),
+  product: z.string().optional().default(""),
+  quantity: z.number().nonnegative().optional(),
+  note: z.string().optional().default(""),
+});
+
 export const employeePaymentSchema = z.object({
   id: z.string(),
   type: z.enum(["Avans", "Oylik"]),

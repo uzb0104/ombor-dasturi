@@ -60,7 +60,35 @@ export const createSalesSlice: SliceCreator<SalesSlice> = (set, get) => {
         action: "create",
         entity: "supplier",
         entityId: s.id,
-        summary: `Yetkazib beruvchi: ${s.name}`,
+        summary:
+          s.debt > 0
+            ? `Ta'minotchidan qarzga tovar: ${s.name} — ${s.debt.toLocaleString()} so'm`
+            : `Yetkazib beruvchi: ${s.name}`,
+      });
+    },
+
+    addSupplierCredit: (id, payload) => {
+      const target = get().suppliers.find((x) => x.id === id);
+      const desc = [payload.product?.trim(), payload.note?.trim()].filter(Boolean).join(" — ");
+      set({
+        suppliers: get().suppliers.map((x) =>
+          x.id === id
+            ? {
+                ...x,
+                debt: Math.max(0, (Number(x.debt) || 0) + payload.amount),
+                deliveredProduct: desc || x.deliveredProduct,
+                deliveredQuantity:
+                  payload.quantity !== undefined ? payload.quantity : x.deliveredQuantity,
+              }
+            : x,
+        ),
+      });
+      syncApi(suppliersApi.addDebt(id, payload), { onFail: resync });
+      get().logAudit({
+        action: "update",
+        entity: "supplier",
+        entityId: id,
+        summary: `Ta'minotchidan qarzga tovar: ${target?.name || id} +${payload.amount.toLocaleString()} so'm${desc ? ` (${desc})` : ""}`,
       });
     },
 

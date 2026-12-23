@@ -27,8 +27,8 @@ interface SupplierDebtPayDialogProps {
   maxDebt: number;
   amount: number;
   setAmount: (val: number) => void;
-  payMethod: "Naqd" | "Karta";
-  setPayMethod: (val: "Naqd" | "Karta") => void;
+  payMethod: "Naqd" | "Karta" | "O'tkazma";
+  setPayMethod: (val: "Naqd" | "Karta" | "O'tkazma") => void;
   note: string;
   setNote: (val: string) => void;
   onSubmit: () => void;
@@ -103,13 +103,17 @@ export function SupplierDebtPayDialog({
               <Label className="text-xs font-semibold text-muted-foreground uppercase">
                 {t("sales.payment")}
               </Label>
-              <Select value={payMethod} onValueChange={(v) => setPayMethod(v as "Naqd" | "Karta")}>
+              <Select
+                value={payMethod}
+                onValueChange={(v) => setPayMethod(v as "Naqd" | "Karta" | "O'tkazma")}
+              >
                 <SelectTrigger className="mt-1">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="Naqd">{paymentLabel(t, "Naqd")}</SelectItem>
                   <SelectItem value="Karta">{paymentLabel(t, "Karta")}</SelectItem>
+                  <SelectItem value="O'tkazma">{paymentLabel(t, "O'tkazma")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>

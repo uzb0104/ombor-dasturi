@@ -1,9 +1,6 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
+import { SupplierDebtsPage } from "@/components/suppliers/SupplierDebtsPage";
 
-// Suppliers endi Kirimlar sahifasiga birlashtirildi
 export const Route = createFileRoute("/_app/suppliers")({
-  beforeLoad: () => {
-    throw redirect({ to: "/incoming" });
-  },
-  component: () => null,
+  component: SupplierDebtsPage,
 });

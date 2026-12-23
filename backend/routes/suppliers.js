@@ -10,14 +10,16 @@ import {
 } from "../lib/db.js";
 import { toDbSupplier, toFeSupplier } from "../lib/mappers.js";
 import { getStoreId, belongsToStore, withStoreId, storeCacheKey } from "../lib/tenant.js";
-import { validate, supplierSchema } from "../lib/validators.js";
 import { authenticateToken } from "../middleware/auth.js";
 import {
+  formatSomPlain,
   notifyStoreOperation,
   recordDeleteAuditAndAlert,
   requireDeleteReason,
 } from "../lib/storeActivity.js";
+import { validate, supplierSchema, supplierCreditSchema } from "../lib/validators.js";
 import { escapeTgHtml } from "../lib/telegram.js";
+import { adjustSupplierDebtSafe } from "../services/incomingService.js";
 
 const router = express.Router();
 
@@ -72,8 +74,15 @@ router.post("/", authenticateToken, validate(supplierSchema), async (req, res) =
       const feSup = toFeSupplier(data);
       notifyStoreOperation(storeId, req.user, {
         icon: "🚚",
-        title: "Yangi ta'minotchi qo'shildi",
-        lines: [`🏢 Nomi: <b>${escapeTgHtml(feSup.name)}</b>`],
+        title:
+          Number(feSup.debt || 0) > 0
+            ? "Ta'minotchidan qarzga tovar olindi"
+            : "Yangi ta'minotchi qo'shildi",
+        lines: [
+          `🏢 Nomi: <b>${escapeTgHtml(feSup.name)}</b>`,
+          feSup.deliveredProduct ? `📦 Tovar: <b>${escapeTgHtml(feSup.deliveredProduct)}</b>` : "",
+          Number(feSup.debt || 0) > 0 ? `📌 Qarz: <b>${formatSomPlain(feSup.debt)}</b>` : "",
+        ],
       });
       res.json(feSup);
     } else {
@@ -84,8 +93,15 @@ router.post("/", authenticateToken, validate(supplierSchema), async (req, res) =
       await clearCached(storeCacheKey(storeId, "suppliers"));
       notifyStoreOperation(storeId, req.user, {
         icon: "🚚",
-        title: "Yangi ta'minotchi qo'shildi",
-        lines: [`🏢 Nomi: <b>${escapeTgHtml(s.name)}</b>`],
+        title:
+          Number(s.debt || 0) > 0
+            ? "Ta'minotchidan qarzga tovar olindi"
+            : "Yangi ta'minotchi qo'shildi",
+        lines: [
+          `🏢 Nomi: <b>${escapeTgHtml(s.name)}</b>`,
+          s.deliveredProduct ? `📦 Tovar: <b>${escapeTgHtml(s.deliveredProduct)}</b>` : "",
+          Number(s.debt || 0) > 0 ? `📌 Qarz: <b>${formatSomPlain(s.debt)}</b>` : "",
+        ],
       });
       res.json(s);
     }
@@ -93,6 +109,92 @@ router.post("/", authenticateToken, validate(supplierSchema), async (req, res) =
     res.status(500).json({ error: error.message });
   }
 });
+
+router.post(
+  "/:id/add-debt",
+  authenticateToken,
+  validate(supplierCreditSchema),
+  async (req, res) => {
+    const { id } = req.params;
+    const storeId = getStoreId(req);
+    const { amount, product, quantity, note } = req.body;
+    try {
+      let supplierName = id;
+      let nextSupplier = null;
+      const desc = [product?.trim(), note?.trim()].filter(Boolean).join(" — ");
+
+      if (isSupabaseConfigured) {
+        const { data: existing, error: fetchErr } = await supabaseClient
+          .from("suppliers")
+          .select("*")
+          .eq("id", id)
+          .eq("store_id", storeId)
+          .maybeSingle();
+        if (fetchErr) throw fetchErr;
+        if (!existing) return res.status(404).json({ error: "Ta'minotchi topilmadi" });
+
+        supplierName = existing.name;
+        await adjustSupplierDebtSafe(id, amount, storeId);
+
+        const metaUpdate = {};
+        if (desc) metaUpdate.delivered_product = desc;
+        if (quantity !== undefined) metaUpdate.delivered_quantity = quantity;
+        if (Object.keys(metaUpdate).length > 0) {
+          await supabaseClient
+            .from("suppliers")
+            .update(metaUpdate)
+            .eq("id", id)
+            .eq("store_id", storeId);
+        }
+
+        const { data: refreshed, error: refreshErr } = await supabaseClient
+          .from("suppliers")
+          .select("*")
+          .eq("id", id)
+          .eq("store_id", storeId)
+          .single();
+        if (refreshErr) throw refreshErr;
+        await clearCached(storeCacheKey(storeId, "suppliers"));
+        nextSupplier = toFeSupplier(refreshed);
+      } else {
+        const db = readLocalDb();
+        const target = (db.suppliers || []).find((x) => x.id === id && belongsToStore(x, storeId));
+        if (!target) return res.status(404).json({ error: "Ta'minotchi topilmadi" });
+
+        supplierName = target.name;
+        await adjustSupplierDebtSafe(id, amount, storeId, db);
+        db.suppliers = (db.suppliers || []).map((x) => {
+          if (x.id === id && belongsToStore(x, storeId)) {
+            return {
+              ...x,
+              deliveredProduct: desc || x.deliveredProduct || "",
+              deliveredQuantity: quantity !== undefined ? quantity : x.deliveredQuantity || 0,
+              storeId,
+            };
+          }
+          return x;
+        });
+        writeLocalDb(db);
+        await clearCached(storeCacheKey(storeId, "suppliers"));
+        nextSupplier = db.suppliers.find((x) => x.id === id && belongsToStore(x, storeId));
+      }
+
+      notifyStoreOperation(storeId, req.user, {
+        icon: "📌",
+        title: "Ta'minotchidan qarzga tovar olindi",
+        lines: [
+          `🏢 Ta'minotchi: <b>${escapeTgHtml(supplierName)}</b>`,
+          desc ? `📦 Tovar / izoh: <b>${escapeTgHtml(desc)}</b>` : "",
+          `➕ Qo'shilgan qarz: <b>${formatSomPlain(amount)}</b>`,
+          nextSupplier ? `💳 Jami qarz: <b>${formatSomPlain(nextSupplier.debt || 0)}</b>` : "",
+        ],
+      });
+      res.json(nextSupplier);
+    } catch (error) {
+      res.status(500).json({ error: error.message });
+    }
+  },
+);
 
 router.put("/:id", authenticateToken, validate(supplierSchema.partial()), async (req, res) => {
   const { id } = req.params;

@@ -70,6 +70,7 @@ export const SAAS_PLANS: Record<
       "/inventory-check",
       "/shifts",
       "/debts",
+      "/suppliers",
       "/reports",
     ],
   },
@@ -92,6 +93,7 @@ export const SAAS_PLANS: Record<
       "/inventory-check",
       "/shifts",
       "/debts",
+      "/suppliers",
       "/reports",
       "/telegram",
       "/audit",
@@ -130,6 +132,7 @@ export const NAV = [
       { to: "/shifts", labelKey: "nav.shifts", icon: "Calculator" },
       { to: "/returns", labelKey: "nav.returns", icon: "RotateCcw" },
       { to: "/debts", labelKey: "nav.debts", icon: "Wallet" },
+      { to: "/suppliers", labelKey: "nav.supplierDebts", icon: "Truck" },
     ],
   },
   // Kelajakda ochish uchun komentga olindi:
@@ -196,6 +199,9 @@ function matchRouteList(list: string[], routePath: string): boolean {
   }
   if (routePath.startsWith("/barcode")) {
     return list.includes("/products");
+  }
+  if (routePath === "/suppliers" || routePath.startsWith("/suppliers/")) {
+    return list.includes("/suppliers") || list.includes("/debts");
   }
   return list.some((p) => routePath === p || routePath.startsWith(`${p}/`));
 }

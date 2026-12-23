@@ -7,8 +7,10 @@ const { mockDb, clearedKeys } = vi.hoisted(() => ({
   mockDb: {
     products: [{ id: "p1", name: "Kalotka", buyPrice: 50000, sellPrice: 80000, quantity: 10 }],
     customers: [{ id: "c1", name: "Ali", debt: 0, totalPurchases: 0 }],
+    suppliers: [{ id: "sup1", name: "AvtoZapchast Optom", phone: "+998901234567", debt: 0 }],
     sales: [],
     incoming: [],
+    debt_payments: [],
     price_history: [],
     audit_logs: [],
     telegram_configs: {},
@@ -33,6 +35,8 @@ vi.mock("../lib/db.js", () => ({
 
 import salesRouter from "./sales.js";
 import incomingRouter from "./incoming.js";
+import debtsRouter from "./debts.js";
+import suppliersRouter from "./suppliers.js";
 
 const secret = process.env.JWT_SECRET || "test_secret_for_jwt";
 const adminToken = jwt.sign(
@@ -45,6 +49,8 @@ function createApp() {
   app.use(express.json());
   app.use("/api/sales", salesRouter);
   app.use("/api/incoming", incomingRouter);
+  app.use("/api/debts", debtsRouter);
+  app.use("/api/suppliers", suppliersRouter);
   return app;
 }
 
@@ -54,8 +60,12 @@ describe("sales & incoming lifecycle in local DB mode", () => {
       { id: "p1", name: "Kalotka", buyPrice: 50000, sellPrice: 80000, quantity: 10 },
     ];
     mockDb.customers = [{ id: "c1", name: "Ali", debt: 0, totalPurchases: 0 }];
+    mockDb.suppliers = [
+      { id: "sup1", name: "AvtoZapchast Optom", phone: "+998901234567", debt: 0 },
+    ];
     mockDb.sales = [];
     mockDb.incoming = [];
+    mockDb.debt_payments = [];
     mockDb.price_history = [];
     clearedKeys.length = 0;
   });
@@ -152,5 +162,59 @@ describe("sales & incoming lifecycle in local DB mode", () => {
     expect(mockDb.price_history[0].new_value).toBe(55000);
     expect(clearedKeys).toContain("cache:store_default:incoming");
     expect(clearedKeys).toContain("cache:store_default:products");
+  });
+
+  it("creates supplier debt, adds credit batches, and repays debt via /api/debts", async () => {
+    const app = createApp();
+
+    // 1. Add more credit debt to existing supplier (+300,000)
+    const addDebtRes = await request(app)
+      .post("/api/suppliers/sup1/add-debt")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        amount: 300000,
+        product: "Cobalt tormoz kolodka",
+        quantity: 6,
+      });
+
+    expect(addDebtRes.status).toBe(200);
+    expect(mockDb.suppliers[0].debt).toBe(300000);
+    expect(mockDb.suppliers[0].deliveredProduct).toBe("Cobalt tormoz kolodka");
+    expect(mockDb.suppliers[0].deliveredQuantity).toBe(6);
+    expect(clearedKeys).toContain("cache:store_default:suppliers");
+
+    // 2. Create a new supplier with initial debt 500,000
+    const createSupRes = await request(app)
+      .post("/api/suppliers")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        id: "sup_new",
+        name: "GM Optom",
+        phone: "+998909998877",
+        address: "Toshkent",
+        debt: 500000,
+        deliveredProduct: "Moy filtr partiyasi",
+        deliveredQuantity: 20,
+      });
+
+    expect(createSupRes.status).toBe(200);
+    expect(mockDb.suppliers.find((s) => s.id === "sup_new")?.debt).toBe(500000);
+
+    // 3. Pay supplier sup1 150,000 via POST /api/debts => remaining debt 150,000
+    const payRes = await request(app)
+      .post("/api/debts")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        type: "supplier",
+        targetId: "sup1",
+        targetName: "AvtoZapchast Optom",
+        amount: 150000,
+        paymentMethod: "Naqd",
+        note: "Birinchi bo'lib to'lov",
+      });
+
+    expect(payRes.status).toBe(200);
+    expect(mockDb.suppliers.find((s) => s.id === "sup1")?.debt).toBe(150000);
+    expect(mockDb.debt_payments).toHaveLength(1);
   });
 });
