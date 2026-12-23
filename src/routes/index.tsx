@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { SAAS_PLANS } from "@/lib/constants";
+import { isDesktopOrAppMode } from "@/lib/app-mode";
 import { apiGetAuthPlans, apiGetPlatformContact, getToken } from "@/lib/api";
 import { useStore } from "@/lib/store";
 import type { PlatformContactSettings, SaasPlanConfig } from "@/lib/types";
@@ -24,18 +25,23 @@ export const Route = createFileRoute("/")({
     if (typeof window === "undefined") return;
     const token = getToken();
     const raw = window.localStorage.getItem("autoerp-pro-v2");
-    if (!token || !raw) return;
-
-    try {
-      const parsed = raw ? (JSON.parse(raw) as { state?: { user?: { role?: string } } }) : null;
-      const user = parsed?.state?.user;
-      if (!user) return;
-      if (user.role === "SuperAdmin") {
-        throw redirect({ to: "/stores" });
+    if (token && raw) {
+      try {
+        const parsed = JSON.parse(raw) as { state?: { user?: { role?: string } } };
+        const user = parsed?.state?.user;
+        if (user) {
+          if (user.role === "SuperAdmin") {
+            throw redirect({ to: "/stores" });
+          }
+          throw redirect({ to: "/dashboard" });
+        }
+      } catch (e) {
+        if (e && typeof e === "object" && "to" in e) throw e;
       }
-      throw redirect({ to: "/dashboard" });
-    } catch (e) {
-      if (e && typeof e === "object" && "to" in e) throw e;
+    }
+
+    if (isDesktopOrAppMode()) {
+      throw redirect({ to: "/login" });
     }
   },
   component: LandingPage,

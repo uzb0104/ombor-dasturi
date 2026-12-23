@@ -1,0 +1,59 @@
+{
+  "name": "avtostock-desktop",
+  "version": "1.0.0",
+  "description": "AvtoStock — Ombor, Kassa va Qarzlar nazorati (Desktop)",
+  "author": "Omonov Abbosbek",
+  "main": "main.cjs",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "pack:win": "electron-builder --win --x64"
+  },
+  "devDependencies": {
+    "electron": "^33.3.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "uz.avtostock.desktop",
+    "productName": "AvtoStock",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "build/**"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "AvtoStock",
+      "artifactName": "AvtoStock-Setup-${version}.exe"
+    },
+    "portable": {
+      "artifactName": "AvtoStock-Portable-${version}.exe"
+    }
+  },
+  "dependencies": {
+    "ombor-dasturi": "file:.."
+  }
+}

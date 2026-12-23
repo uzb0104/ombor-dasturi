@@ -12,6 +12,8 @@ dist
 dist-ssr
 dist-desktop
 release-desktop
+desktop/dist
+desktop/node_modules
 electron
 .output
 .vinxi

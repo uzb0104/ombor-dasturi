@@ -21,6 +21,7 @@ import { BrandLogo, BrandMark } from "@/components/common/BrandLogo";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useT } from "@/lib/i18n";
+import { isDesktopOrAppMode } from "@/lib/app-mode";
 import { apiGetPlatformContact } from "@/lib/api";
 import {
   formatTelegramDisplay,
@@ -42,6 +43,7 @@ function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [blockedError, setBlockedError] = useState<string | null>(null);
   const [platformContact, setPlatformContact] = useState<PlatformContactSettings | null>(null);
+  const [isAppMode] = useState(() => isDesktopOrAppMode());
 
   useEffect(() => {
     let active = true;
@@ -215,18 +217,20 @@ function LoginPage() {
             </Button>
           </div>
 
-          <div className="mt-4 pt-3 border-t border-border/60 flex items-center justify-between gap-2 text-xs">
-            <Link
-              to="/"
-              className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors"
-            >
-              <ArrowLeft className="h-3 w-3" />
-              Bosh sahifaga qaytish
-            </Link>
-            <Link to="/" hash="demo-form" className="text-primary font-medium hover:underline">
-              Demo so&apos;rash
-            </Link>
-          </div>
+          {!isAppMode && (
+            <div className="mt-4 pt-3 border-t border-border/60 flex items-center justify-between gap-2 text-xs">
+              <Link
+                to="/"
+                className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors"
+              >
+                <ArrowLeft className="h-3 w-3" />
+                Bosh sahifaga qaytish
+              </Link>
+              <Link to="/" hash="demo-form" className="text-primary font-medium hover:underline">
+                Demo so&apos;rash
+              </Link>
+            </div>
+          )}
 
           {blockedError && (
             <div className="mt-4 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs space-y-2 text-amber-900 dark:text-amber-200">

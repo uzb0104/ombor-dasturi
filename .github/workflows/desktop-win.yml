@@ -1,0 +1,49 @@
+name: Build Windows Desktop (.exe)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "desktop/**"
+      - ".github/workflows/desktop-win.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build-win:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.x"
+
+      - name: Install desktop dependencies
+        working-directory: desktop
+        run: npm install
+
+      - name: Build Windows installers (.exe)
+        working-directory: desktop
+        run: npm run pack:win
+
+      - name: Upload Windows .exe artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: AvtoStock-Windows-Desktop
+          path: |
+            desktop/dist/*.exe
+          retention-days: 30
+
+      - name: Publish GitHub Release with .exe downloads
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: desktop-v1.0.0
+          name: AvtoStock Desktop v1.0.0 (.exe)
+          make_latest: true
+          files: |
+            desktop/dist/AvtoStock-Setup-*.exe
+            desktop/dist/AvtoStock-Portable-*.exe

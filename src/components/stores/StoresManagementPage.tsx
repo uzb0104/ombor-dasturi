@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
-import { Banknote, Megaphone, Plus } from "lucide-react";
+import { Banknote, Laptop, Megaphone, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { storesApi } from "@/lib/api";
 import { formatApiError } from "@/lib/api-sync";
@@ -28,6 +28,7 @@ import {
   SaasPlanEditDialog,
   SaasTicketReplyDialog,
 } from "./SaasActionDialogs";
+import { DesktopExeDialog } from "./DesktopExeDialog";
 import { useSaasResources } from "./useSaasResources";
 import { useStoreCrud } from "./useStoreCrud";
 
@@ -92,6 +93,8 @@ export function StoresManagementPage() {
   const canAnnouncements = hasSaasPermission(user, "saas:announcements");
   const { confirm, confirmNode } = useConfirm();
   const [resettingDemo, setResettingDemo] = useState(false);
+  const [desktopExeOpen, setDesktopExeOpen] = useState(false);
+  const isPureSuperAdmin = user?.role === "SuperAdmin" && !activeStoreId;
 
   const saas = useSaasResources({ stores, loadStores, confirm });
 
@@ -140,6 +143,17 @@ export function StoresManagementPage() {
             <Button variant="outline" size="sm" onClick={saas.refreshAll}>
               Yangilash
             </Button>
+            {isPureSuperAdmin && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setDesktopExeOpen(true)}
+                className="gap-1.5"
+              >
+                <Laptop className="h-4 w-4 text-primary" />
+                Desktop (.exe)
+              </Button>
+            )}
             {canAnnouncements && (
               <Button
                 variant="outline"
@@ -437,6 +451,10 @@ export function StoresManagementPage() {
         onSubmit={() => void saas.handleSavePlan()}
         t={t}
       />
+
+      {isPureSuperAdmin && (
+        <DesktopExeDialog open={desktopExeOpen} onOpenChange={setDesktopExeOpen} />
+      )}
     </div>
   );
 }
