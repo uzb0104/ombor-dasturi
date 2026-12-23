@@ -104,6 +104,7 @@ describe("backend RBAC enforcement", () => {
       .send({
         usdRate: 13000,
         usdRateMode: "manual",
+        simpleMode: true,
         receiptTemplate: {
           headerTitle: "AvtoStock Jizzax",
           bodyFontSize: 14,
@@ -116,6 +117,7 @@ describe("backend RBAC enforcement", () => {
       });
     expect(settingsPutAdmin.status).toBe(200);
     expect(settingsPutAdmin.body.usdRate).toBe(13000);
+    expect(settingsPutAdmin.body.simpleMode).toBe(true);
     expect(settingsPutAdmin.body.receiptTemplate.headerTitle).toBe("AvtoStock Jizzax");
     expect(settingsPutAdmin.body.receiptTemplate.bodyFontSize).toBe(14);
     expect(settingsPutAdmin.body.receiptTemplate.numberFontSize).toBe(16);
@@ -126,6 +128,7 @@ describe("backend RBAC enforcement", () => {
       .get("/api/settings")
       .set("Authorization", `Bearer ${sellerToken}`);
     expect(sellerReadSettings.status).toBe(200);
+    expect(sellerReadSettings.body.simpleMode).toBe(true);
     expect(sellerReadSettings.body.receiptTemplate.headerTitle).toBe("AvtoStock Jizzax");
     expect(sellerReadSettings.body.receiptTemplate.qrText).toBe("https://t.me/avtostock_bot");
   });

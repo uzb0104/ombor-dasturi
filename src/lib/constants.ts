@@ -3,7 +3,22 @@ export const DEFAULT_VEHICLE_BRANDS = [] as const;
 export const VEHICLE_BRANDS = DEFAULT_VEHICLE_BRANDS; // backward compat
 export type VehicleBrand = string;
 
-export const DEFAULT_CATEGORIES = ["Akkumulyator", "Dvigatel", "Shinalar (Balon)"] as const;
+export const ACCESSORY_CATEGORIES = [
+  "Aksessuarlar",
+  "Chehollar",
+  "Poliklar",
+  "Aromatizator",
+  "Chiroqlar (LED)",
+  "Videoregistrator",
+  "Yuvish vositalari",
+] as const;
+
+export const DEFAULT_CATEGORIES = [
+  "Akkumulyator",
+  "Dvigatel",
+  "Shinalar (Balon)",
+  ...ACCESSORY_CATEGORIES,
+] as const;
 export const CATEGORIES = DEFAULT_CATEGORIES;
 export type Category = string;
 
@@ -14,7 +29,7 @@ export type Warehouse = string;
 export const ROLES = ["Admin", "Sotuvchi", "Omborchi"] as const;
 export type Role = (typeof ROLES)[number];
 
-export type SaasPlanName = "Free" | "Start" | "Pro" | "Business";
+export type SaasPlanName = "Free" | "Mini" | "Start" | "Pro" | "Business";
 
 export const SAAS_PLANS: Record<
   SaasPlanName,
@@ -34,6 +49,23 @@ export const SAAS_PLANS: Record<
     monthlyPrice: 0,
     description: "7 kun bepul sinov · Faqat Omborxona va Tovarlar",
     modules: ["/inventory", "/products", "/categories"],
+  },
+  Mini: {
+    label: "Mini (Oddiy)",
+    maxUsers: 1,
+    maxBranches: 1,
+    monthlyPrice: 75000,
+    description: "Kichik va aksesuar do'konlar · Oddiy tushunarli rejim",
+    modules: [
+      "/dashboard",
+      "/inventory",
+      "/products",
+      "/categories",
+      "/incoming",
+      "/sales",
+      "/debts",
+      "/suppliers",
+    ],
   },
   Start: {
     label: "Start",

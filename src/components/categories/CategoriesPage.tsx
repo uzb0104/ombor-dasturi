@@ -2,6 +2,7 @@ import { useState, useMemo } from "react";
 import { PageHeader } from "@/components/ui-kit";
 import { useConfirm } from "@/lib/ui-hooks";
 import { useStore } from "@/lib/store";
+import { ACCESSORY_CATEGORIES } from "@/lib/constants";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Plus, Search, X, Package } from "lucide-react";
@@ -78,6 +79,12 @@ export function CategoriesPage() {
     setOpen(true);
   };
 
+  const missingAccessories = ACCESSORY_CATEGORIES.filter((c) => !categories.includes(c));
+  const addAccessoryPresets = () => {
+    missingAccessories.forEach((c) => addCategory(c));
+    toast.success(`${missingAccessories.length} ta aksesuar kategoriyasi qo'shildi`);
+  };
+
   return (
     <div className="space-y-4">
       {confirmNode}
@@ -85,17 +92,25 @@ export function CategoriesPage() {
         title={t("categories.title")}
         subtitle={t("categories.subtitle")}
         actions={
-          <Button
-            className="shadow-xs"
-            onClick={() => {
-              setEditing(null);
-              setName("");
-              setOpen(true);
-            }}
-          >
-            <Plus className="h-4 w-4 mr-1.5" />
-            {t("common.new")}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {missingAccessories.length > 0 && (
+              <Button variant="outline" size="default" onClick={addAccessoryPresets}>
+                <Plus className="h-4 w-4 mr-1.5 text-primary" />
+                Aksesuar toifalari (+{missingAccessories.length})
+              </Button>
+            )}
+            <Button
+              className="shadow-xs"
+              onClick={() => {
+                setEditing(null);
+                setName("");
+                setOpen(true);
+              }}
+            >
+              <Plus className="h-4 w-4 mr-1.5" />
+              {t("common.new")}
+            </Button>
+          </div>
         }
       />
 

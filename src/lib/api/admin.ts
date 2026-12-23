@@ -71,6 +71,7 @@ export type AppSettingsPayload = {
   usdRate: number;
   usdRateMode: "manual" | "cbu";
   cbuRate: number | null;
+  simpleMode?: boolean;
   receiptTemplate?: ReceiptTemplate;
 };
 

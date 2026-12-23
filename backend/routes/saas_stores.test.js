@@ -463,6 +463,7 @@ describe("SaaS multi-tenant isolation & SuperAdmin management", () => {
       .get("/api/stores/plans")
       .set("Authorization", `Bearer ${superToken}`);
     expect(plansInitRes.status).toBe(200);
+    expect(plansInitRes.body.plans.find((p) => p.id === "Mini")?.monthlyPrice).toBe(75000);
     expect(plansInitRes.body.plans.find((p) => p.id === "Start").monthlyPrice).toBe(200000);
 
     const forbiddenPlanUpdate = await request(app)

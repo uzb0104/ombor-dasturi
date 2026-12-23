@@ -4,6 +4,7 @@ import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui-kit";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { toast } from "sonner";
 import { hasRoutePermission, hasSaasPermission } from "@/lib/constants";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/i18n";
@@ -40,6 +41,8 @@ function SettingsPage() {
     activeStoreId,
     theme,
     toggleTheme,
+    simpleMode,
+    setSimpleMode,
     appUsers,
     addAppUser,
     updateAppUser,
@@ -60,15 +63,20 @@ function SettingsPage() {
   const showStoreSettings = !isPureSuperAdmin;
   const isAdmin = user?.role === "Admin" || user?.role === "SuperAdmin";
   const canUseBarcode =
-    showStoreSettings && (isAdmin || hasRoutePermission(user, "/products", activeStoreId));
+    showStoreSettings &&
+    !simpleMode &&
+    (isAdmin || hasRoutePermission(user, "/products", activeStoreId));
   const canViewAudit =
-    showStoreSettings && isAdmin && hasRoutePermission(user, "/audit", activeStoreId);
+    showStoreSettings &&
+    !simpleMode &&
+    isAdmin &&
+    hasRoutePermission(user, "/audit", activeStoreId);
 
   const allowedTabs = new Set<string>(["profile", "appearance"]);
   if (showStoreSettings) allowedTabs.add("currency");
   if (isAdmin && showStoreSettings) {
     allowedTabs.add("users");
-    allowedTabs.add("receipt");
+    if (!simpleMode) allowedTabs.add("receipt");
   }
   if (canUseBarcode) allowedTabs.add("barcode");
   if (canViewAudit) allowedTabs.add("audit");
@@ -200,15 +208,40 @@ function SettingsPage() {
         )}
 
         <TabsContent value="appearance" className="mt-0">
-          <Card className="p-6 rounded-2xl space-y-4 max-w-2xl">
+          <Card className="p-6 rounded-2xl space-y-5 max-w-2xl">
             <h3 className="font-semibold">{t("settings.tab.appearance")}</h3>
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-4">
               <div>
                 <div className="font-medium text-sm">{t("settings.darkMode")}</div>
                 <div className="text-xs text-muted-foreground">{t("settings.darkModeHint")}</div>
               </div>
               <Switch checked={theme === "dark"} onCheckedChange={toggleTheme} />
             </div>
+
+            {showStoreSettings && isAdmin && (
+              <div className="flex items-center justify-between gap-4 pt-4 border-t border-border/60">
+                <div>
+                  <div className="font-medium text-sm">
+                    Oddiy rejim (Kichik / Aksesuar do&apos;koni)
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    Filiallar, Z-otchet, reviziya, audit kabi katta bo&apos;limlarni yashirib, faqat
+                    asosiy (Asosiy, Tovarlar, Kirim, Kassa, Qarzlar) bo&apos;limlarni qoldiradi
+                  </div>
+                </div>
+                <Switch
+                  checked={simpleMode}
+                  onCheckedChange={(checked) => {
+                    setSimpleMode(checked);
+                    toast.success(
+                      checked
+                        ? "Oddiy rejim yoqildi — menyu soddalashtirildi"
+                        : "To'liq rejim yoqildi — barcha bo'limlar ochildi",
+                    );
+                  }}
+                />
+              </div>
+            )}
           </Card>
         </TabsContent>
       </Tabs>

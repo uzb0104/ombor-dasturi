@@ -352,6 +352,10 @@ export const createAuthSlice: SliceCreator<AuthSlice> = (set, get) => {
                 usdRate: appSettings.usdRate > 0 ? appSettings.usdRate : get().usdRate,
                 usdRateMode: appSettings.usdRateMode,
                 cbuRate: appSettings.cbuRate ?? get().cbuRate,
+                simpleMode:
+                  appSettings.simpleMode !== undefined
+                    ? Boolean(appSettings.simpleMode)
+                    : get().simpleMode,
                 receiptTemplate: appSettings.receiptTemplate
                   ? { ...DEFAULT_RECEIPT_TEMPLATE, ...appSettings.receiptTemplate }
                   : get().receiptTemplate,
@@ -464,6 +468,14 @@ export const createAuthSlice: SliceCreator<AuthSlice> = (set, get) => {
       set({ theme: next });
       if (typeof document !== "undefined")
         document.documentElement.classList.toggle("dark", next === "dark");
+    },
+    simpleMode: false,
+    setSimpleMode: (enabled: boolean) => {
+      set({ simpleMode: enabled });
+      const role = get().user?.role;
+      if (role === "Admin" || role === "SuperAdmin") {
+        syncApi(settingsApi.update({ simpleMode: enabled }));
+      }
     },
     sidebarOpen: true,
     toggleSidebar: () => set({ sidebarOpen: !get().sidebarOpen }),

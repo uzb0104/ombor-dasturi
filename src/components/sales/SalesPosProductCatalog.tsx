@@ -12,6 +12,7 @@ import {
 import { Search, Car, Layers, LayoutList, LayoutGrid, Package, Plus, Flame } from "lucide-react";
 import { formatSom, getEffectiveSellPrice } from "@/lib/constants";
 import { useLang } from "@/lib/i18n";
+import { useStore } from "@/lib/store";
 import type { Product } from "@/lib/types";
 import type { CartItem } from "./SalesPosView";
 
@@ -59,6 +60,8 @@ export function SalesPosProductCatalog({
   addToCart,
 }: SalesPosProductCatalogProps) {
   const { lang } = useLang();
+  const simpleMode = useStore((s) => s.simpleMode);
+  const showVehicleFilter = vehicleBrands.length > 0 && !simpleMode;
 
   return (
     <div className="space-y-4">
@@ -89,25 +92,29 @@ export function SalesPosProductCatalog({
         </div>
 
         {/* Quick Filters */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-          <div className="flex items-center gap-1.5 bg-muted/30 px-3 py-1.5 rounded-xl border border-border/60">
-            <Car className="h-4 w-4 text-muted-foreground shrink-0" />
-            <Select value={selectedVehicle} onValueChange={setSelectedVehicle}>
-              <SelectTrigger className="h-7 border-0 bg-transparent shadow-none p-0 focus:ring-0 text-xs font-medium">
-                <SelectValue placeholder={lang === "ru" ? "Марка авто" : "Mashina brendi"} />
-              </SelectTrigger>
-              <SelectContent className="max-h-64">
-                <SelectItem value="all">
-                  {lang === "ru" ? "Все автомобили" : "Barcha mashinalar"}
-                </SelectItem>
-                {vehicleBrands.map((b) => (
-                  <SelectItem key={b} value={b}>
-                    {b}
+        <div
+          className={`grid grid-cols-1 ${showVehicleFilter ? "sm:grid-cols-2" : ""} gap-2.5 pt-1`}
+        >
+          {showVehicleFilter && (
+            <div className="flex items-center gap-1.5 bg-muted/30 px-3 py-1.5 rounded-xl border border-border/60">
+              <Car className="h-4 w-4 text-muted-foreground shrink-0" />
+              <Select value={selectedVehicle} onValueChange={setSelectedVehicle}>
+                <SelectTrigger className="h-7 border-0 bg-transparent shadow-none p-0 focus:ring-0 text-xs font-medium">
+                  <SelectValue placeholder={lang === "ru" ? "Марка авто" : "Mashina brendi"} />
+                </SelectTrigger>
+                <SelectContent className="max-h-64">
+                  <SelectItem value="all">
+                    {lang === "ru" ? "Все автомобили" : "Barcha mashinalar"}
                   </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+                  {vehicleBrands.map((b) => (
+                    <SelectItem key={b} value={b}>
+                      {b}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
 
           <div className="flex items-center gap-1.5 bg-muted/30 px-3 py-1.5 rounded-xl border border-border/60">
             <Layers className="h-4 w-4 text-muted-foreground shrink-0" />

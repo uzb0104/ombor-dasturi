@@ -9,7 +9,18 @@ import {
 
 export const DEFAULT_STORE_ID = "store_default";
 
-export const DEFAULT_STORE_CATEGORIES = ["Akkumulyator", "Dvigatel", "Shinalar (Balon)"];
+export const DEFAULT_STORE_CATEGORIES = [
+  "Akkumulyator",
+  "Dvigatel",
+  "Shinalar (Balon)",
+  "Aksessuarlar",
+  "Chehollar",
+  "Poliklar",
+  "Aromatizator",
+  "Chiroqlar (LED)",
+  "Videoregistrator",
+  "Yuvish vositalari",
+];
 
 export const DEFAULT_STORE_BRANCHES = ["Asosiy ombor", "Filial 1", "Filial 2"];
 

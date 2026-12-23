@@ -49,6 +49,8 @@ export interface AuthSlice {
 
   theme: "light" | "dark";
   toggleTheme: () => void;
+  simpleMode: boolean;
+  setSimpleMode: (enabled: boolean) => void;
   sidebarOpen: boolean;
   toggleSidebar: () => void;
   warehouse: Warehouse;

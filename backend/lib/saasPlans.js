@@ -11,6 +11,24 @@ export const DEFAULT_SAAS_PLANS = [
     modules: ["/inventory", "/products", "/categories"],
   },
   {
+    id: "Mini",
+    label: "Mini (Oddiy)",
+    monthlyPrice: 75000,
+    maxUsers: 1,
+    maxBranches: 1,
+    description: "Kichik va aksesuar do'konlar · Oddiy tushunarli rejim",
+    modules: [
+      "/dashboard",
+      "/inventory",
+      "/products",
+      "/categories",
+      "/incoming",
+      "/sales",
+      "/debts",
+      "/suppliers",
+    ],
+  },
+  {
     id: "Start",
     label: "Start",
     monthlyPrice: 200000,
@@ -77,12 +95,15 @@ export const DEFAULT_SAAS_PLANS = [
   },
 ];
 
-const PLAN_ORDER = { Free: 0, Start: 1, Pro: 2, Business: 3 };
+const PLAN_ORDER = { Free: 0, Mini: 1, Start: 2, Pro: 3, Business: 4 };
 
 function sortAndEnsureFreePlan(list) {
   const mapped = list.map(toFePlan);
-  if (!mapped.some((p) => p.id === "Free")) {
-    mapped.unshift(structuredClone(DEFAULT_SAAS_PLANS[0]));
+  for (const requiredId of ["Free", "Mini"]) {
+    if (!mapped.some((p) => p.id === requiredId)) {
+      const def = DEFAULT_SAAS_PLANS.find((p) => p.id === requiredId);
+      if (def) mapped.push(structuredClone(def));
+    }
   }
   return mapped.sort((a, b) => (PLAN_ORDER[a.id] ?? 99) - (PLAN_ORDER[b.id] ?? 99));
 }

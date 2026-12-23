@@ -214,6 +214,7 @@ export const settingsSchema = z.object({
   usdRate: z.number().positive("Dollar kursi musbat bo'lishi shart").optional(),
   usdRateMode: z.enum(["manual", "cbu"]).optional(),
   cbuRate: z.number().positive().nullable().optional(),
+  simpleMode: z.boolean().optional(),
   receiptTemplate: receiptTemplateSchema.partial().optional(),
 });
 

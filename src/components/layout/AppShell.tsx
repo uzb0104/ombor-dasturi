@@ -53,6 +53,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     logout,
     theme,
     toggleTheme,
+    simpleMode,
     products,
     branches,
     stores,
@@ -258,6 +259,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </Badge>
             ) : (
               (!isSuperAdmin || isInspectingStore) &&
+              !simpleMode &&
               branches.length > 0 && (
                 <Select
                   value={activeBranch}

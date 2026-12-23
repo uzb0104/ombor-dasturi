@@ -8,8 +8,10 @@ import {
   Package,
   ShoppingCart,
   Store,
+  Wallet,
 } from "lucide-react";
 import { hasRoutePermission } from "@/lib/constants";
+import { useStore } from "@/lib/store";
 import type { SessionUser } from "@/lib/types";
 
 interface MobileBottomNavProps {
@@ -26,12 +28,15 @@ export function MobileBottomNav({ user, activeStoreId, onOpenMenu }: MobileBotto
 
   const isSuperAdmin = user?.role === "SuperAdmin";
   const isPureSuperAdmin = isSuperAdmin && !activeStoreId;
+  const simpleMode = useStore((s) => s.simpleMode);
 
   const storeItems = [
     { to: "/dashboard", label: "Asosiy", icon: LayoutDashboard },
     { to: "/sales", label: "Kassa", icon: ShoppingCart },
     { to: "/products", label: "Tovarlar", icon: Package },
-    { to: "/reports", label: "Hisobot", icon: BarChart3 },
+    simpleMode
+      ? { to: "/debts", label: "Qarzlar", icon: Wallet }
+      : { to: "/reports", label: "Hisobot", icon: BarChart3 },
   ].filter((item) => hasRoutePermission(user, item.to, activeStoreId));
 
   const superItems = [

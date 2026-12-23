@@ -63,8 +63,9 @@ export function ProductFormDialog({
   onSaved,
 }: ProductFormDialogProps) {
   const t = useT();
-  const { addProduct, updateProduct } = useStore();
-  const [buyCurrency, setBuyCurrency] = useState<"UZS" | "USD">("USD");
+  const { addProduct, updateProduct, simpleMode } = useStore();
+  const [buyCurrency, setBuyCurrency] = useState<"UZS" | "USD">(() => (simpleMode ? "UZS" : "USD"));
+  const [showVehiclesInSimple, setShowVehiclesInSimple] = useState(false);
   const [categoryComboOpen, setCategoryComboOpen] = useState(false);
   const [entryMode, setEntryMode] = useState<"scanner" | "manual">("scanner");
   const barcodeInputRef = useRef<HTMLInputElement>(null);
@@ -77,7 +78,10 @@ export function ProductFormDialog({
   );
 
   const [form, setForm] = useState<FormState>(() =>
-    emptyProductForm(categories[0] || "Dvigatel", vehicleBrands[0] || ""),
+    emptyProductForm(
+      categories[0] || "Dvigatel",
+      simpleMode ? "Universal" : vehicleBrands[0] || "",
+    ),
   );
 
   useEffect(() => {
@@ -87,13 +91,20 @@ export function ProductFormDialog({
       );
       setForm(productToFormState(editingProduct, categories, vehicleBrands, usdRate));
       setEntryMode(editingProduct.barcode ? "scanner" : "manual");
+      setShowVehiclesInSimple(false);
     } else if (open) {
-      setBuyCurrency("USD");
-      setForm(emptyProductForm(categories[0] || "Dvigatel", vehicleBrands[0] || ""));
+      setBuyCurrency(simpleMode ? "UZS" : "USD");
+      setForm(
+        emptyProductForm(
+          categories[0] || "Dvigatel",
+          simpleMode ? "Universal" : vehicleBrands[0] || "",
+        ),
+      );
       setEntryMode("scanner");
+      setShowVehiclesInSimple(false);
       setTimeout(() => barcodeInputRef.current?.focus(), 60);
     }
-  }, [editingProduct, editingId, open, categories, vehicleBrands, usdRate]);
+  }, [editingProduct, editingId, open, categories, vehicleBrands, usdRate, simpleMode]);
 
   const barcodeMatch = useMemo(() => {
     const code = form.barcode.trim().toLowerCase();
@@ -154,9 +165,11 @@ export function ProductFormDialog({
     const selectedVehicles =
       form.vehicles.length > 0
         ? Array.from(new Set(form.vehicles.filter(Boolean)))
-        : vehicleBrands[0]
-          ? [vehicleBrands[0]]
-          : ["Barchasi"];
+        : simpleMode
+          ? ["Universal"]
+          : vehicleBrands[0]
+            ? [vehicleBrands[0]]
+            : ["Universal"];
     const attrCheck = buildValidatedAttributes(form, category, t);
     if (attrCheck.error) {
       toast.error(attrCheck.error);
@@ -283,13 +296,33 @@ export function ProductFormDialog({
             )}
           </div>
 
-          <ProductVehiclesPicker
-            vehicleBrands={vehicleBrands}
-            selectedVehicles={form.vehicles}
-            onChange={(vehs) =>
-              setForm((f) => ({ ...f, vehicles: vehs, vehicle: vehs.join(", ") }))
-            }
-          />
+          {simpleMode && !showVehiclesInSimple ? (
+            <div className="flex items-center justify-between rounded-xl border border-border/60 bg-muted/20 px-3 py-2 text-xs">
+              <span className="text-muted-foreground">
+                Mashina turi:{" "}
+                <strong className="text-foreground">
+                  {form.vehicles.length > 0 ? form.vehicles.join(", ") : "Universal"}
+                </strong>
+              </span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-7 text-xs text-primary"
+                onClick={() => setShowVehiclesInSimple(true)}
+              >
+                Mashina tanlash (ixtiyoriy)
+              </Button>
+            </div>
+          ) : (
+            <ProductVehiclesPicker
+              vehicleBrands={vehicleBrands}
+              selectedVehicles={form.vehicles}
+              onChange={(vehs) =>
+                setForm((f) => ({ ...f, vehicles: vehs, vehicle: vehs.join(", ") }))
+              }
+            />
+          )}
 
           <div>
             <Label className="text-sm font-semibold text-foreground">Kategoriya</Label>

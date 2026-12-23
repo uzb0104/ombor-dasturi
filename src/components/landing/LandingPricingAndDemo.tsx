@@ -90,7 +90,7 @@ export function LandingPricingAndDemo({ plans, contact }: LandingPricingAndDemoP
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {plans.map((p) => {
             const isPopular = p.id === "Pro";
             const isFree = p.monthlyPrice === 0;

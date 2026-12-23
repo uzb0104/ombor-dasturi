@@ -41,6 +41,7 @@ import {
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { useT } from "@/lib/i18n";
 import { NAV, hasRoutePermission, hasSaasPermission } from "@/lib/constants";
+import { useStore } from "@/lib/store";
 import type { SessionUser } from "@/lib/types";
 
 export const NAV_ICONS = {
@@ -95,6 +96,7 @@ export function AppSidebar({
   onCloseMobile,
 }: AppSidebarProps) {
   const t = useT();
+  const simpleMode = useStore((s) => s.simpleMode);
   const path = useRouterState({ select: (s) => s.location.pathname });
   const rawSearchTab = useRouterState({
     select: (s) => (s.location.search as { tab?: string } | undefined)?.tab,
@@ -108,9 +110,14 @@ export function AppSidebar({
   const isAdmin = user?.role === "Admin" || isSuperAdmin;
   const canManageSaasSettings = hasSaasPermission(user, "saas:settings");
   const canUseBarcode =
-    !isPureSuperAdmin && (isAdmin || hasRoutePermission(user, "/products", activeStoreId));
+    !isPureSuperAdmin &&
+    !simpleMode &&
+    (isAdmin || hasRoutePermission(user, "/products", activeStoreId));
   const canViewAudit =
-    !isPureSuperAdmin && isAdmin && hasRoutePermission(user, "/audit", activeStoreId);
+    !isPureSuperAdmin &&
+    !simpleMode &&
+    isAdmin &&
+    hasRoutePermission(user, "/audit", activeStoreId);
 
   const settingsChildren = [
     { tab: "profile", label: t("settings.tab.profile"), icon: UserIcon, show: true },
@@ -130,7 +137,7 @@ export function AppSidebar({
       tab: "receipt",
       label: "Chek ko'rinishi",
       icon: Receipt,
-      show: isAdmin && !isPureSuperAdmin,
+      show: isAdmin && !isPureSuperAdmin && !simpleMode,
     },
     {
       tab: "barcode",
@@ -327,6 +334,50 @@ export function AppSidebar({
                 );
               },
             )}
+            {renderSettingsGroup()}
+          </>
+        ) : simpleMode ? (
+          <>
+            <Link
+              to="/settings"
+              search={{ tab: "appearance" }}
+              onClick={onCloseMobile}
+              className="mx-1 mb-2.5 flex items-center justify-between rounded-lg border border-primary/25 bg-primary/10 px-2.5 py-1.5 text-[11px] font-medium text-primary hover:bg-primary/15 transition"
+              title="Sozlamalarda to'liq rejimga o'tish mumkin"
+            >
+              <span>Oddiy rejim</span>
+              <span className="opacity-75">Sozlash →</span>
+            </Link>
+            {[
+              { to: "/dashboard", label: t("nav.dashboard"), icon: LayoutDashboard },
+              { to: "/products", label: t("nav.products"), icon: Package },
+              { to: "/categories", label: t("nav.categories"), icon: Tags },
+              { to: "/incoming", label: t("nav.incoming"), icon: PackagePlus },
+              { to: "/sales", label: t("nav.sales"), icon: ShoppingCart },
+              { to: "/debts", label: t("nav.debts"), icon: Wallet },
+              { to: "/suppliers", label: t("nav.supplierDebts"), icon: Truck },
+            ]
+              .filter((item) => hasRoutePermission(user, item.to, activeStoreId))
+              .map((item) => {
+                const Icon = item.icon;
+                const active =
+                  path === item.to || (item.to !== "/dashboard" && path.startsWith(item.to));
+                return (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    onClick={onCloseMobile}
+                    className={`flex items-center gap-3 rounded-lg px-3 py-2 my-0.5 text-sm transition ${
+                      active
+                        ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium"
+                        : "hover:bg-sidebar-accent/40"
+                    }`}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
             {renderSettingsGroup()}
           </>
         ) : (
