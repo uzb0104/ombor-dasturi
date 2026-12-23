@@ -43,7 +43,7 @@ jobs:
         with:
           tag_name: desktop-v1.0.0
           name: AvtoStock Desktop v1.0.0 (.exe)
-          make_latest: true
+          make_latest: false
           files: |
             desktop/dist/AvtoStock-Setup-*.exe
             desktop/dist/AvtoStock-Portable-*.exe

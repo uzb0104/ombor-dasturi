@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { SAAS_PLANS } from "@/lib/constants";
-import { isDesktopOrAppMode } from "@/lib/app-mode";
-import { apiGetAuthPlans, apiGetPlatformContact, getToken } from "@/lib/api";
+import { getAuthenticatedRedirectPath, isDesktopOrAppMode } from "@/lib/app-mode";
+import { apiGetAuthPlans, apiGetPlatformContact } from "@/lib/api";
 import { useStore } from "@/lib/store";
 import type { PlatformContactSettings, SaasPlanConfig } from "@/lib/types";
 import { LandingNavbar } from "@/components/landing/LandingNavbar";
@@ -22,24 +22,10 @@ const FALLBACK_PLANS: SaasPlanConfig[] = Object.entries(SAAS_PLANS).map(([id, p]
 
 export const Route = createFileRoute("/")({
   beforeLoad: () => {
-    if (typeof window === "undefined") return;
-    const token = getToken();
-    const raw = window.localStorage.getItem("autoerp-pro-v2");
-    if (token && raw) {
-      try {
-        const parsed = JSON.parse(raw) as { state?: { user?: { role?: string } } };
-        const user = parsed?.state?.user;
-        if (user) {
-          if (user.role === "SuperAdmin") {
-            throw redirect({ to: "/stores" });
-          }
-          throw redirect({ to: "/dashboard" });
-        }
-      } catch (e) {
-        if (e && typeof e === "object" && "to" in e) throw e;
-      }
+    const target = getAuthenticatedRedirectPath();
+    if (target) {
+      throw redirect({ to: target });
     }
-
     if (isDesktopOrAppMode()) {
       throw redirect({ to: "/login" });
     }

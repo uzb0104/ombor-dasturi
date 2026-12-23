@@ -182,7 +182,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       )}
 
       <div className="flex flex-1 flex-col overflow-hidden">
-        <header className="flex items-center gap-1.5 sm:gap-3 border-b bg-card/80 backdrop-blur px-2.5 sm:px-4 py-2 sm:py-3">
+        <header className="flex items-center gap-1.5 sm:gap-3 border-b bg-card/80 backdrop-blur px-2.5 sm:px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 sm:py-3">
           <button
             type="button"
             className="md:hidden h-9 w-9 grid place-items-center rounded-lg hover:bg-muted/60 shrink-0"
@@ -357,8 +357,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
 
         {/* Mobile quick branch / store switcher bar */}
-        {((!isSuperAdmin && !user?.branch && branches.length > 0) ||
-          (isInspectingStore && (branches.length > 0 || stores.length > 0))) && (
+        {((!isSuperAdmin && !simpleMode && !user?.branch && branches.length > 0) ||
+          (isInspectingStore && ((!simpleMode && branches.length > 0) || stores.length > 0))) && (
           <div className="flex sm:hidden items-center gap-2 border-b border-border/60 bg-muted/20 px-3 py-1.5 overflow-x-auto">
             {isInspectingStore && stores.length > 0 && (
               <Select

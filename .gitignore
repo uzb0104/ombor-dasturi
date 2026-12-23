@@ -14,6 +14,12 @@ dist-desktop
 release-desktop
 desktop/dist
 desktop/node_modules
+mobile/node_modules
+mobile/android/.gradle
+mobile/android/build
+mobile/android/app/build
+mobile/android/.idea
+mobile/dist
 electron
 .output
 .vinxi

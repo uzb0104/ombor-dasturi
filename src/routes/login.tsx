@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useStore } from "@/lib/store";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,7 +21,7 @@ import { BrandLogo, BrandMark } from "@/components/common/BrandLogo";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useT } from "@/lib/i18n";
-import { isDesktopOrAppMode } from "@/lib/app-mode";
+import { getAuthenticatedRedirectPath, isDesktopOrAppMode } from "@/lib/app-mode";
 import { apiGetPlatformContact } from "@/lib/api";
 import {
   formatTelegramDisplay,
@@ -30,7 +30,15 @@ import {
 } from "@/lib/platform-contact";
 import type { PlatformContactSettings } from "@/lib/types";
 
-export const Route = createFileRoute("/login")({ component: LoginPage });
+export const Route = createFileRoute("/login")({
+  beforeLoad: () => {
+    const target = getAuthenticatedRedirectPath();
+    if (target) {
+      throw redirect({ to: target });
+    }
+  },
+  component: LoginPage,
+});
 
 function LoginPage() {
   const t = useT();

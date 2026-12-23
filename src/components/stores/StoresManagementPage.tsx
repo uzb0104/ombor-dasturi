@@ -151,7 +151,7 @@ export function StoresManagementPage() {
                 className="gap-1.5"
               >
                 <Laptop className="h-4 w-4 text-primary" />
-                Desktop (.exe)
+                Ilovalar (.exe / .apk)
               </Button>
             )}
             {canAnnouncements && (

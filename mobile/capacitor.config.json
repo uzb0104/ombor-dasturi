@@ -1,0 +1,16 @@
+{
+  "appId": "uz.avtostock.app",
+  "appName": "AvtoStock",
+  "webDir": "www",
+  "server": {
+    "url": "https://avtostock.vercel.app/login?app=1",
+    "cleartext": false,
+    "androidScheme": "https",
+    "errorPath": "offline.html"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#0b1120",
+    "appendUserAgent": "AvtoStockMobile/1.0"
+  }
+}

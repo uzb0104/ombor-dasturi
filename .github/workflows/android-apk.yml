@@ -1,0 +1,68 @@
+name: Build Android Mobile (.apk)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "mobile/**"
+      - ".github/workflows/android-apk.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.x"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Install mobile Capacitor dependencies
+        working-directory: mobile
+        run: npm install
+
+      - name: Generate Android project and apply AvtoStock icons
+        working-directory: mobile
+        run: |
+          npx cap add android
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          for dir in android/app/src/main/res/mipmap-*; do
+            cp ../public/icon-512.png "$dir/ic_launcher.png"
+            cp ../public/icon-512.png "$dir/ic_launcher_round.png"
+          done
+          cp ../public/icon-192.png android/app/src/main/res/mipmap-mdpi/ic_launcher.png
+          cp ../public/icon-192.png android/app/src/main/res/mipmap-mdpi/ic_launcher_round.png
+          npx cap sync android
+
+      - name: Build Android APK
+        working-directory: mobile/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+          mkdir -p ../dist
+          cp app/build/outputs/apk/debug/app-debug.apk ../dist/AvtoStock-v1.0.0.apk
+
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AvtoStock-Android-APK
+          path: mobile/dist/AvtoStock-v1.0.0.apk
+          retention-days: 30
+
+      - name: Publish GitHub Release with APK download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: mobile-v1.0.0
+          name: AvtoStock Mobile v1.0.0 (.apk)
+          make_latest: false
+          files: mobile/dist/AvtoStock-v1.0.0.apk
