@@ -3,6 +3,7 @@ import type {
   CashShiftsResponse,
   CreateReturnPayload,
   Customer,
+  CustomerOrder,
   DebtPayment,
   Product,
   Sale,
@@ -41,6 +42,24 @@ export const salesApi = {
     request<{ success: boolean }>(`/api/sales/${id}`, {
       method: "DELETE",
       ...(reason ? { body: JSON.stringify({ reason }) } : {}),
+    }),
+};
+
+export const ordersApi = {
+  getAll: () => request<CustomerOrder[]>("/api/sales/orders"),
+  create: (order: CustomerOrder) =>
+    request<CustomerOrder>("/api/sales/orders", {
+      method: "POST",
+      body: JSON.stringify(order),
+    }),
+  update: (id: string, updates: Partial<CustomerOrder>) =>
+    request<CustomerOrder>(`/api/sales/orders/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      body: JSON.stringify(updates),
+    }),
+  delete: (id: string) =>
+    request<{ success: boolean }>(`/api/sales/orders/${encodeURIComponent(id)}`, {
+      method: "DELETE",
     }),
 };
 

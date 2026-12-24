@@ -126,6 +126,7 @@ export function ReportsSalesSection({
                 <SelectItem value="Naqd">Naqd</SelectItem>
                 <SelectItem value="Karta">Karta</SelectItem>
                 <SelectItem value="O'tkazma">O&apos;tkazma</SelectItem>
+                <SelectItem value="Aralash">Aralash</SelectItem>
                 <SelectItem value="Qarz">Qarz</SelectItem>
               </SelectContent>
             </Select>
@@ -180,6 +181,14 @@ export function ReportsSalesSection({
                           >
                             {paymentLabel(t, sale.paymentType)}
                           </Badge>
+                          {sale.paymentType === "Aralash" && (
+                            <div className="text-[10px] text-muted-foreground mt-0.5 tabular-nums">
+                              Naqd: {formatSom(sale.cashPaid ?? 0)} · Karta:{" "}
+                              {formatSom(
+                                sale.cardPaid ?? Math.max(0, sale.total - (sale.cashPaid ?? 0)),
+                              )}
+                            </div>
+                          )}
                         </td>
                         <td className="p-3 text-right text-xs tabular-nums">
                           {sale.discount > 0 ? (

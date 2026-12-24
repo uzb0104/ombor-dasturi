@@ -41,7 +41,15 @@ export const Route = createFileRoute("/_app/employees")({ component: EmployeesPa
 
 function EmployeesPage() {
   const navigate = useNavigate();
-  const { employees, addEmployee, updateEmployee, deleteEmployee } = useStore();
+  const {
+    employees,
+    sales,
+    sellerCommissions,
+    setSellerCommission,
+    addEmployee,
+    updateEmployee,
+    deleteEmployee,
+  } = useStore();
   const [editing, setEditing] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [advanceFor, setAdvanceFor] = useState<string | null>(null);
@@ -52,6 +60,7 @@ function EmployeesPage() {
     phone: "",
     role: ROLES[1] as string,
     salary: 4000000,
+    commissionPct: 0,
     hireDate: new Date().toISOString().slice(0, 10),
   });
   const { confirmWithReason, confirmNode } = useConfirm();
@@ -71,23 +80,42 @@ function EmployeesPage() {
   const advanceThisMonth = (employee: (typeof employees)[number]) =>
     employee.paymentHistory?.length ? paymentsThisMonth(employee, "Avans") : employee.advance;
   const totalAdvance = employees.reduce((sum, employee) => sum + advanceThisMonth(employee), 0);
+  const monthlySalesByEmployee = (empId: string) =>
+    sales
+      .filter((s) => s.sellerId === empId && s.date.startsWith(currentMonth))
+      .reduce((sum, s) => sum + (s.total || 0), 0);
+  const monthlyBonusByEmployee = (empId: string) => {
+    const pct = Number(sellerCommissions[empId] || 0);
+    if (pct <= 0) return 0;
+    return Math.round((monthlySalesByEmployee(empId) * pct) / 100);
+  };
+  const totalBonus = employees.reduce((sum, e) => sum + monthlyBonusByEmployee(e.id), 0);
 
   const submit = () => {
     if (!form.name) {
       toast.error("Ism majburiy");
       return;
     }
+    const { commissionPct, ...empData } = form;
     if (editing) {
-      updateEmployee(editing, { ...form, role: form.role as "Admin" | "Sotuvchi" | "Omborchi" });
+      updateEmployee(editing, {
+        ...empData,
+        role: form.role as "Admin" | "Sotuvchi" | "Omborchi",
+      });
+      setSellerCommission(editing, commissionPct);
       toast.success("Yangilandi");
     } else {
+      const id = `emp_${Math.random().toString(36).slice(2, 9)}`;
       addEmployee({
-        id: `emp_${Math.random().toString(36).slice(2, 9)}`,
-        ...form,
+        id,
+        ...empData,
         role: form.role as "Admin" | "Sotuvchi" | "Omborchi",
         advance: 0,
         status: "Faol",
       });
+      if (commissionPct > 0) {
+        setSellerCommission(id, commissionPct);
+      }
       toast.success("Xodim qo'shildi");
     }
     setOpen(false);
@@ -97,6 +125,7 @@ function EmployeesPage() {
       phone: "",
       role: ROLES[1],
       salary: 4000000,
+      commissionPct: 0,
       hireDate: new Date().toISOString().slice(0, 10),
     });
   };
@@ -105,7 +134,14 @@ function EmployeesPage() {
     const e = employees.find((x) => x.id === id);
     if (!e) return;
     setEditing(id);
-    setForm({ name: e.name, phone: e.phone, role: e.role, salary: e.salary, hireDate: e.hireDate });
+    setForm({
+      name: e.name,
+      phone: e.phone,
+      role: e.role,
+      salary: e.salary,
+      commissionPct: Number(sellerCommissions[e.id] || 0),
+      hireDate: e.hireDate,
+    });
     setOpen(true);
   };
 
@@ -210,13 +246,32 @@ function EmployeesPage() {
                     </SelectContent>
                   </Select>
                 </div>
-                <div>
-                  <Label>Oylik (so'm)</Label>
-                  <Input
-                    type="number"
-                    value={form.salary}
-                    onChange={(e) => setForm({ ...form, salary: +e.target.value })}
-                  />
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label>Oylik (so'm)</Label>
+                    <Input
+                      type="number"
+                      value={form.salary}
+                      onChange={(e) => setForm({ ...form, salary: +e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <Label>Savdodan bonus (% KPI)</Label>
+                    <Input
+                      type="number"
+                      min={0}
+                      max={100}
+                      step="0.5"
+                      value={form.commissionPct || ""}
+                      placeholder="Masalan: 2"
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          commissionPct: Math.max(0, Math.min(100, +e.target.value || 0)),
+                        })
+                      }
+                    />
+                  </div>
                 </div>
                 <div>
                   <Label>Ishga olingan sana</Label>
@@ -235,7 +290,7 @@ function EmployeesPage() {
         }
       />
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <StatCard label="Xodimlar" value={String(employees.length)} icon={Users} accent="primary" />
         <StatCard
           label="Oylik jami (faol)"
@@ -248,6 +303,12 @@ function EmployeesPage() {
           value={formatSom(totalAdvance)}
           icon={TrendingDown}
           accent="warning"
+        />
+        <StatCard
+          label="Shu oy KPI bonuslar"
+          value={formatSom(totalBonus)}
+          icon={Wallet}
+          accent="success"
         />
       </div>
 
@@ -273,6 +334,7 @@ function EmployeesPage() {
                 <TableHead>Lavozim</TableHead>
                 <TableHead className="hidden md:table-cell">Sana</TableHead>
                 <TableHead className="text-right">Oylik</TableHead>
+                <TableHead className="hidden lg:table-cell text-right">KPI Bonus</TableHead>
                 <TableHead className="hidden sm:table-cell text-right">Avans</TableHead>
                 <TableHead className="hidden md:table-cell text-right">Qoldiq</TableHead>
                 <TableHead className="hidden sm:table-cell">Holat</TableHead>
@@ -305,6 +367,20 @@ function EmployeesPage() {
                     {e.hireDate}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">{formatSom(e.salary)}</TableCell>
+                  <TableCell className="hidden lg:table-cell text-right tabular-nums">
+                    {Number(sellerCommissions[e.id] || 0) > 0 ? (
+                      <div className="text-xs">
+                        <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                          +{formatSom(monthlyBonusByEmployee(e.id))}
+                        </span>
+                        <span className="text-[10px] text-muted-foreground block">
+                          {sellerCommissions[e.id]}% savdodan
+                        </span>
+                      </div>
+                    ) : (
+                      <span className="text-muted-foreground text-xs">—</span>
+                    )}
+                  </TableCell>
                   <TableCell className="hidden sm:table-cell text-right tabular-nums text-warning-foreground">
                     {formatSom(advanceThisMonth(e))}
                   </TableCell>

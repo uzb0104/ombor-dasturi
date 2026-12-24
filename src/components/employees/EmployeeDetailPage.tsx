@@ -17,7 +17,7 @@ interface EmployeeDetailPageProps {
 
 export function EmployeeDetailPage({ id }: EmployeeDetailPageProps) {
   const navigate = useNavigate();
-  const { employees, updateEmployee } = useStore();
+  const { employees, sales, sellerCommissions, setSellerCommission, updateEmployee } = useStore();
 
   const employee = employees.find((e) => e.id === id);
 
@@ -32,6 +32,7 @@ export function EmployeeDetailPage({ id }: EmployeeDetailPageProps) {
     phone: "",
     role: "",
     salary: 0,
+    commissionPct: 0,
     hireDate: "",
     status: "Faol",
   });
@@ -65,9 +66,16 @@ export function EmployeeDetailPage({ id }: EmployeeDetailPageProps) {
 
   const totalPaidAllTime = payments.reduce((sum, p) => sum + p.amount, 0);
 
+  const commissionPct = Number(sellerCommissions[employee.id] || 0);
+  const monthlySalesTotal = sales
+    .filter((s) => s.sellerId === employee.id && s.date.startsWith(currentMonth))
+    .reduce((sum, s) => sum + (s.total || 0), 0);
+  const monthlyBonus =
+    commissionPct > 0 ? Math.round((monthlySalesTotal * commissionPct) / 100) : 0;
+
   const remainingThisMonth = Math.max(
     0,
-    (employee.salary || 0) - advanceThisMonth - salaryPaidThisMonth,
+    (employee.salary || 0) + monthlyBonus - advanceThisMonth - salaryPaidThisMonth,
   );
 
   const handlePayment = () => {
@@ -101,6 +109,7 @@ export function EmployeeDetailPage({ id }: EmployeeDetailPageProps) {
       phone: employee.phone,
       role: employee.role,
       salary: employee.salary,
+      commissionPct,
       hireDate: employee.hireDate,
       status: employee.status,
     });
@@ -112,10 +121,12 @@ export function EmployeeDetailPage({ id }: EmployeeDetailPageProps) {
       toast.error("Ism majburiy");
       return;
     }
+    const { commissionPct: nextPct, ...empUpdates } = editForm;
     updateEmployee(employee.id, {
-      ...editForm,
+      ...empUpdates,
       role: editForm.role as "Admin" | "Sotuvchi" | "Omborchi",
     });
+    setSellerCommission(employee.id, nextPct);
     toast.success("Xodim ma'lumotlari yangilandi");
     setEditOpen(false);
   };
@@ -155,6 +166,9 @@ export function EmployeeDetailPage({ id }: EmployeeDetailPageProps) {
         totalAdvanceAllTime={totalAdvanceAllTime}
         totalPaidAllTime={totalPaidAllTime}
         paymentsCount={payments.length}
+        commissionPct={commissionPct}
+        monthlySalesTotal={monthlySalesTotal}
+        monthlyBonus={monthlyBonus}
       />
 
       <EmployeePaymentsTable payments={payments} employeeName={employee.name} />

@@ -18,6 +18,7 @@ import {
   Minus,
   Plus,
   Banknote,
+  BookmarkPlus,
   PauseCircle,
   Tag,
   User,
@@ -39,8 +40,10 @@ interface SalesPosCartProps {
   finalTotal: number;
   priceTier: "retail" | "wholesale";
   onPriceTierChange: (tier: "retail" | "wholesale") => void;
-  paymentType: "Naqd" | "Karta" | "O'tkazma";
-  setPaymentType: (t: "Naqd" | "Karta" | "O'tkazma") => void;
+  paymentType: "Naqd" | "Karta" | "O'tkazma" | "Aralash";
+  setPaymentType: (t: "Naqd" | "Karta" | "O'tkazma" | "Aralash") => void;
+  mixedCash: number;
+  setMixedCash: (v: number) => void;
   receivedCash: number;
   setReceivedCash: (v: number) => void;
   customers: Customer[];
@@ -53,6 +56,7 @@ interface SalesPosCartProps {
   removeFromCart: (productId: string) => void;
   clearCart: () => void;
   onHoldCart: () => void;
+  onOpenOrderDialog?: () => void;
   onOpenDebtDialog: () => void;
   onCheckout: () => void;
 }
@@ -70,6 +74,8 @@ export function SalesPosCart({
   onPriceTierChange,
   paymentType,
   setPaymentType,
+  mixedCash,
+  setMixedCash,
   receivedCash,
   setReceivedCash,
   customers,
@@ -82,6 +88,7 @@ export function SalesPosCart({
   removeFromCart,
   clearCart,
   onHoldCart,
+  onOpenOrderDialog,
   onOpenDebtDialog,
   onCheckout,
 }: SalesPosCartProps) {
@@ -126,7 +133,7 @@ export function SalesPosCart({
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
           {cart.length > 0 && (
             <Button
               type="button"
@@ -144,6 +151,20 @@ export function SalesPosCart({
               <span className="hidden sm:inline">
                 {lang === "ru" ? "Отложить" : "Kechiktirish"}
               </span>
+            </Button>
+          )}
+
+          {onOpenOrderDialog && cart.length > 0 && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onOpenOrderDialog}
+              className="h-8 px-2 text-xs font-semibold border-sky-500/40 text-sky-600 hover:bg-sky-500/10 dark:text-sky-400"
+              title="Mijoz uchun tovarlarni band qilish (Zakaz)"
+            >
+              <BookmarkPlus className="h-3.5 w-3.5 mr-1" />
+              <span>Zakaz</span>
             </Button>
           )}
 
@@ -418,8 +439,8 @@ export function SalesPosCart({
           <Label className="text-xs font-semibold">
             {lang === "ru" ? "Способ оплаты" : "To'lov usuli"}
           </Label>
-          <div className="grid grid-cols-3 gap-1.5">
-            {(["Naqd", "Karta", "O'tkazma"] as const).map((type) => {
+          <div className="grid grid-cols-4 gap-1.5">
+            {(["Naqd", "Karta", "O'tkazma", "Aralash"] as const).map((type) => {
               const isActive = paymentType === type;
               const label =
                 lang === "ru"
@@ -427,14 +448,16 @@ export function SalesPosCart({
                     ? "Наличные"
                     : type === "Karta"
                       ? "Карта"
-                      : "Перевод"
+                      : type === "Aralash"
+                        ? "Смешанная"
+                        : "Перевод"
                   : type;
               return (
                 <button
                   key={type}
                   type="button"
                   onClick={() => setPaymentType(type)}
-                  className={`h-9 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-1 border ${
+                  className={`h-9 rounded-xl text-[11px] sm:text-xs font-semibold transition-all flex items-center justify-center gap-1 border px-1 ${
                     isActive
                       ? "bg-primary text-primary-foreground border-primary shadow-sm"
                       : "bg-background border-border/70 text-foreground hover:bg-muted/50"
@@ -446,6 +469,60 @@ export function SalesPosCart({
             })}
           </div>
         </div>
+
+        {/* Mixed Cash + Card Inputs */}
+        {paymentType === "Aralash" && cart.length > 0 && (
+          <div className="p-2.5 rounded-xl border border-primary/30 bg-primary/5 space-y-2">
+            <div className="text-[11px] font-semibold text-primary flex items-center justify-between">
+              <span>{lang === "ru" ? "Наличные + Карта" : "Aralash to'lov (Naqd + Karta)"}</span>
+              <span className="tabular-nums text-muted-foreground font-normal">
+                Jami: {formatSom(finalTotal)}
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <Label className="text-[10px] text-muted-foreground">
+                  {lang === "ru" ? "Наличные (сум)" : "Naqd (so'm)"}
+                </Label>
+                <Input
+                  type="number"
+                  min={0}
+                  max={finalTotal}
+                  value={mixedCash || ""}
+                  onChange={(e) => {
+                    const val = Math.min(
+                      finalTotal,
+                      Math.max(0, Math.round(Number(e.target.value) || 0)),
+                    );
+                    setMixedCash(val);
+                  }}
+                  placeholder="0"
+                  className="mt-0.5 h-8 text-xs tabular-nums bg-background"
+                />
+              </div>
+              <div>
+                <Label className="text-[10px] text-muted-foreground">
+                  {lang === "ru" ? "Карта (сум)" : "Karta (so'm)"}
+                </Label>
+                <Input
+                  type="number"
+                  min={0}
+                  max={finalTotal}
+                  value={Math.max(0, finalTotal - Math.min(finalTotal, mixedCash)) || ""}
+                  onChange={(e) => {
+                    const cardVal = Math.min(
+                      finalTotal,
+                      Math.max(0, Math.round(Number(e.target.value) || 0)),
+                    );
+                    setMixedCash(Math.max(0, finalTotal - cardVal));
+                  }}
+                  placeholder="0"
+                  className="mt-0.5 h-8 text-xs tabular-nums bg-background"
+                />
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Cash Tendered & Change Calculator */}
         {paymentType === "Naqd" && cart.length > 0 && (

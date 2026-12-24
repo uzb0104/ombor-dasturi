@@ -54,6 +54,7 @@ export function ReportsPage({
     products,
     customers,
     employees,
+    sellerCommissions,
     branches,
     activeBranch,
     usdRate,
@@ -138,8 +139,8 @@ export function ReportsPage({
     [filteredSales, defaultBranch],
   );
   const sellerBreakdown = useMemo(
-    () => buildSellerBreakdown(filteredSales, employees),
-    [filteredSales, employees],
+    () => buildSellerBreakdown(filteredSales, employees, sellerCommissions),
+    [filteredSales, employees, sellerCommissions],
   );
   const productBreakdown = useMemo(
     () => buildProductBreakdown(filteredSales, products),

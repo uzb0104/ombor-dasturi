@@ -263,6 +263,7 @@ export function SalesHistoryView() {
                 <SelectItem value="Naqd">Naqd</SelectItem>
                 <SelectItem value="Karta">Karta</SelectItem>
                 <SelectItem value="O'tkazma">O'tkazma</SelectItem>
+                <SelectItem value="Aralash">Aralash</SelectItem>
                 <SelectItem value="Qarz">Qarz</SelectItem>
               </SelectContent>
             </Select>
@@ -409,6 +410,14 @@ export function SalesHistoryView() {
                         >
                           {sale.paymentType}
                         </Badge>
+                        {sale.paymentType === "Aralash" && (
+                          <div className="text-[9px] text-muted-foreground mt-0.5 tabular-nums">
+                            {formatSom(sale.cashPaid ?? 0)} /{" "}
+                            {formatSom(
+                              sale.cardPaid ?? Math.max(0, sale.total - (sale.cashPaid ?? 0)),
+                            )}
+                          </div>
+                        )}
                       </TableCell>
 
                       {/* Amallar */}

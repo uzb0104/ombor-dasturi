@@ -35,6 +35,8 @@ export type SellerBreakdownItem = {
   avgCheck: number;
   profit: number;
   sharePct: number;
+  commissionPct: number;
+  bonusAmount: number;
 };
 
 export type ProductReportItem = {
@@ -245,7 +247,11 @@ export function buildBranchBreakdown(
     .sort((a, b) => b.total - a.total);
 }
 
-export function buildSellerBreakdown(sales: Sale[], employees: Employee[]): SellerBreakdownItem[] {
+export function buildSellerBreakdown(
+  sales: Sale[],
+  employees: Employee[],
+  sellerCommissions: Record<string, number> = {},
+): SellerBreakdownItem[] {
   const grandTotal = sales.reduce((s, x) => s + (x.total || 0), 0);
   const empMap = new Map(employees.map((e) => [e.id, e.name]));
   const map = new Map<
@@ -264,11 +270,16 @@ export function buildSellerBreakdown(sales: Sale[], employees: Employee[]): Sell
   }
 
   return Array.from(map.values())
-    .map((entry) => ({
-      ...entry,
-      avgCheck: entry.count > 0 ? entry.total / entry.count : 0,
-      sharePct: grandTotal > 0 ? (entry.total / grandTotal) * 100 : 0,
-    }))
+    .map((entry) => {
+      const commissionPct = Math.max(0, Number(sellerCommissions[entry.sellerKey] || 0));
+      return {
+        ...entry,
+        avgCheck: entry.count > 0 ? entry.total / entry.count : 0,
+        sharePct: grandTotal > 0 ? (entry.total / grandTotal) * 100 : 0,
+        commissionPct,
+        bonusAmount: Math.round((entry.total * commissionPct) / 100),
+      };
+    })
     .sort((a, b) => b.total - a.total);
 }
 

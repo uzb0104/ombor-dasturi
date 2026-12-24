@@ -40,6 +40,7 @@ interface SalesPosProductCatalogProps {
   topProducts: Product[];
   usdRate: number;
   priceTier?: "retail" | "wholesale";
+  reservedByProduct?: Map<string, number>;
   cart: CartItem[];
   addToCart: (p: Product) => void;
 }
@@ -63,6 +64,7 @@ export function SalesPosProductCatalog({
   topProducts,
   usdRate,
   priceTier = "retail",
+  reservedByProduct,
   cart,
   addToCart,
 }: SalesPosProductCatalogProps) {
@@ -322,6 +324,11 @@ export function SalesPosProductCatalog({
                             {lang === "ru" ? "Остаток:" : "Qoldiq:"}{" "}
                             <strong className="text-foreground">{p.quantity}</strong>{" "}
                             {getProductUnit(p)}
+                            {(reservedByProduct?.get(p.id) || 0) > 0 && (
+                              <span className="ml-1 text-amber-600 dark:text-amber-400 font-semibold">
+                                · Band: {reservedByProduct!.get(p.id)}
+                              </span>
+                            )}
                           </span>
                         )}
                       </span>
@@ -422,6 +429,11 @@ export function SalesPosProductCatalog({
                           <span>
                             {lang === "ru" ? "Остаток:" : "Qoldiq:"} {p.quantity}{" "}
                             {getProductUnit(p)}
+                            {(reservedByProduct?.get(p.id) || 0) > 0 && (
+                              <span className="ml-1 text-amber-600 dark:text-amber-400 font-semibold">
+                                · Band: {reservedByProduct!.get(p.id)}
+                              </span>
+                            )}
                           </span>
                         )}
                       </span>

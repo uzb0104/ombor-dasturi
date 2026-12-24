@@ -22,6 +22,7 @@ export interface EmployeeEditFormData {
   phone: string;
   role: string;
   salary: number;
+  commissionPct: number;
   hireDate: string;
   status: "Faol" | "Nofaol";
 }
@@ -74,13 +75,32 @@ export function EmployeeEditDialog({
               </SelectContent>
             </Select>
           </div>
-          <div>
-            <Label>Oylik (so'm)</Label>
-            <Input
-              type="number"
-              value={form.salary}
-              onChange={(e) => setForm({ ...form, salary: +e.target.value })}
-            />
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <Label>Oylik (so'm)</Label>
+              <Input
+                type="number"
+                value={form.salary}
+                onChange={(e) => setForm({ ...form, salary: +e.target.value })}
+              />
+            </div>
+            <div>
+              <Label>Savdodan bonus (% KPI)</Label>
+              <Input
+                type="number"
+                min={0}
+                max={100}
+                step="0.5"
+                value={form.commissionPct || ""}
+                placeholder="0"
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    commissionPct: Math.max(0, Math.min(100, +e.target.value || 0)),
+                  })
+                }
+              />
+            </div>
           </div>
           <div>
             <Label>Ishga olingan sana</Label>

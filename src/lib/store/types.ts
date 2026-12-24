@@ -5,6 +5,7 @@ import type {
   CreateReturnPayload,
   CreateTransferPayload,
   Customer,
+  CustomerOrder,
   DebtPayment,
   Employee,
   Expense,
@@ -63,9 +64,15 @@ export interface AuthSlice {
   usdRateMode: "manual" | "cbu";
   cbuRate: number | null;
   receiptTemplate: ReceiptTemplate;
+  sellerCommissions: Record<string, number>;
+  customerOrders: CustomerOrder[];
   setUsdRate: (rate: number) => void;
   setUsdRateMode: (mode: "manual" | "cbu") => void;
   setReceiptTemplate: (tpl: ReceiptTemplate) => void;
+  setSellerCommission: (employeeId: string, pct: number) => void;
+  createCustomerOrder: (order: CustomerOrder) => Promise<void>;
+  updateCustomerOrder: (id: string, updates: Partial<CustomerOrder>) => Promise<void>;
+  deleteCustomerOrder: (id: string) => Promise<void>;
   fetchLiveUsdRate: () => Promise<number | null>;
 }
 

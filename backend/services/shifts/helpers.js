@@ -127,7 +127,16 @@ export async function computeShiftMetrics(
     if (!belongsToBranch(s, branch) || !isWithinShiftWindow(s, startMs, endMs)) continue;
     salesCount += 1;
     const payType = s.payment_type ?? s.paymentType ?? "Naqd";
-    const paid = Number(s.paid ?? s.total ?? 0);
+    const total = Number(s.total ?? 0);
+    const isMixed = payType === "Aralash" || String(s.id || "").startsWith("sale_mix_");
+    if (isMixed) {
+      const cashPart = Math.min(total, Math.max(0, Number(s.cashPaid ?? s.paid ?? 0)));
+      const cardPart = Math.max(0, Number(s.cardPaid ?? total - cashPart));
+      cashSales += cashPart;
+      cardSales += cardPart;
+      continue;
+    }
+    const paid = Number(s.paid ?? total);
     if (payType === "Karta") cardSales += paid;
     else if (payType === "O'tkazma") transferSales += paid;
     else cashSales += paid;

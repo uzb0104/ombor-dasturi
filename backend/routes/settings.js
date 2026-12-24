@@ -51,6 +51,8 @@ const DEFAULT_SETTINGS = {
   cbuRate: null,
   simpleMode: false,
   businessType: "auto",
+  sellerCommissions: {},
+  customerOrders: [],
   receiptTemplate: DEFAULT_RECEIPT_TEMPLATE,
 };
 
@@ -104,6 +106,25 @@ function normalizeBusinessType(val) {
   return val === "construction" || val === "general" ? val : "auto";
 }
 
+function normalizeSellerCommissions(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const out = {};
+  for (const [k, v] of Object.entries(raw)) {
+    const n = Number(v);
+    if (k && Number.isFinite(n) && n >= 0 && n <= 100) {
+      out[k] = Number(n.toFixed(2));
+    }
+  }
+  return out;
+}
+
+function normalizeCustomerOrders(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((o) => o && typeof o === "object" && o.id && Array.isArray(o.items))
+    .slice(0, 200);
+}
+
 function normalizeSettings(raw, fallbackReceipt = null, defaultSimpleMode = false) {
   if (!raw || typeof raw !== "object") {
     return {
@@ -123,6 +144,10 @@ function normalizeSettings(raw, fallbackReceipt = null, defaultSimpleMode = fals
     raw.business_type ??
     rawReceipt?._businessType ??
     fallbackReceipt?._businessType;
+  const rawCommissions =
+    raw.sellerCommissions ?? rawReceipt?._sellerCommissions ?? fallbackReceipt?._sellerCommissions;
+  const rawOrders =
+    raw.customerOrders ?? rawReceipt?._customerOrders ?? fallbackReceipt?._customerOrders;
   return {
     usdRate: Number.isFinite(usdRate) && usdRate > 0 ? usdRate : DEFAULT_SETTINGS.usdRate,
     usdRateMode: mode === "manual" || mode === "cbu" ? mode : DEFAULT_SETTINGS.usdRateMode,
@@ -132,6 +157,8 @@ function normalizeSettings(raw, fallbackReceipt = null, defaultSimpleMode = fals
         : null,
     simpleMode: rawSimple !== undefined ? Boolean(rawSimple) : Boolean(defaultSimpleMode),
     businessType: normalizeBusinessType(rawBizType),
+    sellerCommissions: normalizeSellerCommissions(rawCommissions),
+    customerOrders: normalizeCustomerOrders(rawOrders),
     receiptTemplate: normalizeReceiptTemplate(rawReceipt),
   };
 }
@@ -223,6 +250,8 @@ router.put(
               ...next.receiptTemplate,
               _simpleMode: next.simpleMode,
               _businessType: next.businessType,
+              _sellerCommissions: next.sellerCommissions,
+              _customerOrders: next.customerOrders,
             },
             updated_at: new Date().toISOString(),
           };
@@ -251,6 +280,8 @@ router.put(
                 ...next.receiptTemplate,
                 _simpleMode: next.simpleMode,
                 _businessType: next.businessType,
+                _sellerCommissions: next.sellerCommissions,
+                _customerOrders: next.customerOrders,
               },
               defaultSimple,
             );

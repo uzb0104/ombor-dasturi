@@ -340,6 +340,23 @@ export function ReceiptModal({
                 <span className="tabular-nums text-primary">{formatSom(sale.total)}</span>
               </div>
 
+              {sale.paymentType === "Aralash" && (
+                <div className="pt-1 text-xs space-y-0.5 text-muted-foreground">
+                  <div className="flex justify-between">
+                    <span>{lang === "ru" ? "Наличными:" : "Naqd:"}</span>
+                    <span className="font-semibold tabular-nums text-foreground">
+                      {formatSom(sale.cashPaid ?? 0)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>{lang === "ru" ? "Картой:" : "Karta:"}</span>
+                    <span className="font-semibold tabular-nums text-foreground">
+                      {formatSom(sale.cardPaid ?? Math.max(0, sale.total - (sale.cashPaid ?? 0)))}
+                    </span>
+                  </div>
+                </div>
+              )}
+
               {validReceivedCash > 0 && tpl.showChange && (
                 <div className="pt-1.5 border-t border-dashed border-border/80 space-y-1">
                   <div className="flex justify-between text-muted-foreground">

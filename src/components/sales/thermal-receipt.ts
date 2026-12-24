@@ -19,6 +19,8 @@ export function getPaymentLabel(paymentType: Sale["paymentType"], lang: Lang): s
       return lang === "ru" ? "Карта" : "Karta";
     case "O'tkazma":
       return lang === "ru" ? "Перевод" : "O'tkazma";
+    case "Aralash":
+      return lang === "ru" ? "Нал + Карта" : "Aralash (Naqd+Karta)";
     case "Naqd":
     default:
       return lang === "ru" ? "Наличные" : "Naqd";
@@ -189,6 +191,12 @@ export function printThermalReceipt(sale: Sale, opts: ThermalReceiptOptions): bo
       : ""
   }
   <div class="row"><span>${lang === "ru" ? "Оплата:" : "To'lov:"}</span><span class="bold">${escapeHtml(paymentLabel)}</span></div>
+  ${
+    sale.paymentType === "Aralash"
+      ? `<div class="row"><span>${lang === "ru" ? "Наличными:" : "Naqd:"}</span><span class="num">${escapeHtml(formatSom(sale.cashPaid ?? 0))}</span></div>
+         <div class="row"><span>${lang === "ru" ? "Картой:" : "Karta:"}</span><span class="num">${escapeHtml(formatSom(sale.cardPaid ?? Math.max(0, sale.total - (sale.cashPaid ?? 0))))}</span></div>`
+      : ""
+  }
   <div class="line"></div>
   ${itemsHtml}
   <div class="line"></div>

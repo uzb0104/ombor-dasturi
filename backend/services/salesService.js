@@ -90,13 +90,17 @@ export async function applySaleCostGuard(storeId, user, sale, items) {
 /** Send unified sale-created notification and big-discount check. */
 export function notifySaleCreated(storeId, user, sale, items, branch) {
   triggerBigDiscountAlert(storeId, user, sale, items);
+  const payDesc =
+    sale.paymentType === "Aralash"
+      ? `Aralash: Naqd ${formatSomPlain(sale.cashPaid || 0)} + Karta ${formatSomPlain(sale.cardPaid || 0)}`
+      : sale.paymentType || "Naqd";
   notifyStoreOperation(storeId, user, {
     icon: "🛒",
     title: "Yangi sotuv (Kassa)",
     branch,
     alertKind: "sale_create",
     lines: [
-      `💰 Summa: <b>${formatSomPlain(sale.total)}</b> (${sale.paymentType || "Naqd"})`,
+      `💰 Summa: <b>${formatSomPlain(sale.total)}</b> (${payDesc})`,
       `📦 Tovarlar: <b>${items.length} xil</b>`,
       sale.customerName ? `👤 Mijoz: <b>${sale.customerName}</b>` : "",
     ],

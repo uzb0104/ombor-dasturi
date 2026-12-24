@@ -12,9 +12,10 @@ import {
 import { getProductBranchQty } from "@/lib/branch-stock";
 import { useStore } from "@/lib/store";
 import { useLang } from "@/lib/i18n";
-import type { Product, Sale, Customer } from "@/lib/types";
+import type { Product, Sale, Customer, CustomerOrder } from "@/lib/types";
 import { ReceiptModal } from "./ReceiptModal";
 import { SalesPosDebtDialog } from "./SalesPosDebtDialog";
+import { SalesOrderDialog } from "./SalesOrderDialog";
 import { SalesPosProductCatalog } from "./SalesPosProductCatalog";
 import { SalesPosCart } from "./SalesPosCart";
 import { playPosBeep } from "./pos-audio";
@@ -34,7 +35,13 @@ export interface CartItem {
   buyPrice: number;
 }
 
-export function SalesPosView() {
+export function SalesPosView({
+  loadedOrder = null,
+  onClearLoadedOrder,
+}: {
+  loadedOrder?: CustomerOrder | null;
+  onClearLoadedOrder?: () => void;
+} = {}) {
   const { lang } = useLang();
   const {
     products: rawProducts,
@@ -49,6 +56,9 @@ export function SalesPosView() {
     sales,
     usdRate,
     addSale,
+    customerOrders,
+    createCustomerOrder,
+    updateCustomerOrder,
   } = useStore();
 
   const products = useMemo(
@@ -80,14 +90,17 @@ export function SalesPosView() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [heldCarts, setHeldCarts] = useState<HeldCart[]>([]);
   const [priceTier, setPriceTier] = useState<"retail" | "wholesale">("retail");
-  const [paymentType, setPaymentType] = useState<"Naqd" | "Karta" | "O'tkazma">("Naqd");
+  const [paymentType, setPaymentType] = useState<"Naqd" | "Karta" | "O'tkazma" | "Aralash">("Naqd");
+  const [mixedCash, setMixedCash] = useState<number>(0);
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>("none");
   const [discountMode, setDiscountMode] = useState<"som" | "pct">("pct");
   const [discountInput, setDiscountInput] = useState<number>(0);
   const [receivedCash, setReceivedCash] = useState<number>(0);
 
-  // Debt Sale Dialog State
+  // Debt Sale & Order Reservation Dialog State
   const [debtDialogOpen, setDebtDialogOpen] = useState(false);
+  const [orderDialogOpen, setOrderDialogOpen] = useState(false);
+  const [activeOrderId, setActiveOrderId] = useState<string | null>(null);
   const [customerMode, setCustomerMode] = useState<"existing" | "new">("existing");
   const [selectedDebtCustId, setSelectedDebtCustId] = useState<string>("");
   const [newDebtCustName, setNewDebtCustName] = useState("");
@@ -102,6 +115,44 @@ export function SalesPosView() {
   useEffect(() => {
     searchInputRef.current?.focus();
   }, [isFullscreen]);
+
+  useEffect(() => {
+    if (!loadedOrder) return;
+    const loadedCart: CartItem[] = (loadedOrder.items || []).map((it) => {
+      const prod = products.find((p) => p.id === it.productId);
+      const stock = prod ? prod.quantity : it.qty;
+      return {
+        productId: it.productId,
+        productName: it.productName,
+        vehicle: String(prod?.vehicle || "Universal"),
+        category: String(prod?.category || ""),
+        unit: it.unit || getProductUnit(prod),
+        availableStock: stock,
+        qty: Math.min(stock, it.qty) || it.qty,
+        price: it.price,
+        buyPrice: it.buyPrice,
+      };
+    });
+    setCart(loadedCart);
+    setSelectedCustomerId(loadedOrder.customerId || "none");
+    setDiscountMode("som");
+    setDiscountInput(loadedOrder.discount || 0);
+    setActiveOrderId(loadedOrder.id);
+    setMobilePane("cart");
+    toast.info(`"${loadedOrder.customerName}" buyurtmasi kassaga yuklandi`);
+    onClearLoadedOrder?.();
+  }, [loadedOrder, products, onClearLoadedOrder]);
+
+  const reservedByProduct = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const ord of customerOrders) {
+      if (ord.status !== "Band qilingan" || ord.id === activeOrderId) continue;
+      for (const it of ord.items || []) {
+        map.set(it.productId, (map.get(it.productId) || 0) + (Number(it.qty) || 0));
+      }
+    }
+    return map;
+  }, [customerOrders, activeOrderId]);
 
   const toggleSound = () => {
     const next = !soundEnabled;
@@ -304,8 +355,10 @@ export function SalesPosView() {
     setCart([]);
     setDiscountInput(0);
     setReceivedCash(0);
+    setMixedCash(0);
     setSelectedCustomerId("none");
     setPriceTier("retail");
+    setActiveOrderId(null);
     setMobilePane("catalog");
     searchInputRef.current?.focus();
   }, []);
@@ -341,6 +394,7 @@ export function SalesPosView() {
       discountMode,
       discountInput,
       paymentType,
+      cashPaid: paymentType === "Aralash" ? mixedCash : undefined,
       priceTier,
     };
     setHeldCarts((prev) => [...prev, nextHold]);
@@ -360,6 +414,7 @@ export function SalesPosView() {
           discountMode,
           discountInput,
           paymentType,
+          cashPaid: paymentType === "Aralash" ? mixedCash : undefined,
           priceTier,
         });
       }
@@ -370,6 +425,7 @@ export function SalesPosView() {
     setDiscountMode(hold.discountMode);
     setDiscountInput(hold.discountInput);
     setPaymentType(hold.paymentType);
+    setMixedCash(hold.cashPaid ?? 0);
     setPriceTier(hold.priceTier || "retail");
     setReceivedCash(0);
     searchInputRef.current?.focus();
@@ -416,26 +472,34 @@ export function SalesPosView() {
   }, [cart, finalTotal, user]);
 
   const buildSalePayload = useCallback(
-    (overrides: Pick<Sale, "customerId" | "paymentType" | "paid">): Sale => ({
-      id: `sale_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-      date: new Date().toISOString(),
-      customerId: overrides.customerId,
-      sellerId: resolveSellerId(),
-      vehicle: selectedVehicle !== "all" ? selectedVehicle : "",
-      items: cart.map((item) => ({
-        productId: item.productId,
-        productName: item.productName,
-        qty: item.qty,
-        price: item.price,
-        buyPrice: item.buyPrice,
-      })),
-      discount: discountAmount,
-      paymentType: overrides.paymentType,
-      total: finalTotal,
-      profit: totalProfit,
-      paid: overrides.paid,
-      branch: activeBranch !== "all" ? activeBranch : branches[0] || "Asosiy ombor",
-    }),
+    (
+      overrides: Pick<Sale, "customerId" | "paymentType" | "paid" | "cashPaid" | "cardPaid">,
+    ): Sale => {
+      const isMixed = overrides.paymentType === "Aralash";
+      return {
+        id: `${isMixed ? "sale_mix" : "sale"}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        date: new Date().toISOString(),
+        customerId: overrides.customerId,
+        sellerId: resolveSellerId(),
+        vehicle: selectedVehicle !== "all" ? selectedVehicle : "",
+        items: cart.map((item) => ({
+          productId: item.productId,
+          productName: item.productName,
+          qty: item.qty,
+          price: item.price,
+          buyPrice: item.buyPrice,
+        })),
+        discount: discountAmount,
+        paymentType: overrides.paymentType,
+        total: finalTotal,
+        profit: totalProfit,
+        paid: overrides.paid,
+        ...(isMixed
+          ? { cashPaid: overrides.cashPaid ?? 0, cardPaid: overrides.cardPaid ?? 0 }
+          : {}),
+        branch: activeBranch !== "all" ? activeBranch : branches[0] || "Asosiy ombor",
+      };
+    },
     [
       activeBranch,
       branches,
@@ -459,13 +523,33 @@ export function SalesPosView() {
     }
     if (!validateCartBelowCost()) return;
 
+    let cashPart = 0;
+    let cardPart = 0;
+    if (paymentType === "Aralash") {
+      cashPart = Math.min(finalTotal, Math.max(0, Math.round(Number(mixedCash) || 0)));
+      cardPart = Math.max(0, finalTotal - cashPart);
+      if (cashPart <= 0 || cardPart <= 0) {
+        toast.error(
+          lang === "ru"
+            ? "Для смешанной оплаты укажите суммы наличными и картой (> 0)"
+            : "Aralash to'lov uchun ham Naqd, ham Karta summasini kiriting",
+        );
+        return;
+      }
+    }
+
     const salePayload = buildSalePayload({
       customerId: selectedCustomerId !== "none" ? selectedCustomerId : null,
       paymentType,
       paid: finalTotal,
+      ...(paymentType === "Aralash" ? { cashPaid: cashPart, cardPaid: cardPart } : {}),
     });
     const cashForReceipt = paymentType === "Naqd" ? receivedCash : 0;
+    const finishedOrderId = activeOrderId;
     addSale(salePayload);
+    if (finishedOrderId) {
+      void updateCustomerOrder(finishedOrderId, { status: "Yakunlangan" });
+    }
     setLastSale(salePayload);
     setLastSaleReceivedCash(cashForReceipt);
     setReceiptOpen(true);
@@ -474,15 +558,18 @@ export function SalesPosView() {
       lang === "ru" ? "Продажа успешно завершена!" : "Savdo muvaffaqiyatli yakunlandi!",
     );
   }, [
+    activeOrderId,
     addSale,
     buildSalePayload,
     cart.length,
     finalTotal,
     lang,
+    mixedCash,
     paymentType,
     receivedCash,
     resetCartState,
     selectedCustomerId,
+    updateCustomerOrder,
     validateCartBelowCost,
   ]);
 
@@ -560,7 +647,11 @@ export function SalesPosView() {
       paid: paidVal,
     });
 
+    const finishedOrderId = activeOrderId;
     addSale(salePayload);
+    if (finishedOrderId) {
+      void updateCustomerOrder(finishedOrderId, { status: "Yakunlangan" });
+    }
     setLastSale(salePayload);
     setLastSaleReceivedCash(0);
     setReceiptOpen(true);
@@ -574,10 +665,48 @@ export function SalesPosView() {
     );
   };
 
+  const handleConfirmOrder = (payload: {
+    customerId: string | null;
+    customerName: string;
+    customerPhone: string;
+    dueDate: string;
+    prepaid: number;
+    note: string;
+  }) => {
+    if (cart.length === 0) return;
+    const newOrder: CustomerOrder = {
+      id: `ord_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      createdAt: new Date().toISOString(),
+      dueDate: payload.dueDate,
+      customerId: payload.customerId,
+      customerName: payload.customerName,
+      customerPhone: payload.customerPhone,
+      sellerId: resolveSellerId(),
+      branch: activeBranch !== "all" ? activeBranch : branches[0] || "Asosiy ombor",
+      items: cart.map((it) => ({
+        productId: it.productId,
+        productName: it.productName,
+        unit: it.unit,
+        qty: it.qty,
+        price: it.price,
+        buyPrice: it.buyPrice,
+      })),
+      discount: discountAmount,
+      total: finalTotal,
+      prepaid: payload.prepaid,
+      note: payload.note,
+      status: "Band qilingan",
+    };
+    void createCustomerOrder(newOrder);
+    setOrderDialogOpen(false);
+    resetCartState();
+    toast.success("Buyurtma (Zakaz) saqlandi va tovarlar band qilindi!");
+  };
+
   usePosScannerAndShortcuts({
     products,
     addToCart,
-    disabled: debtDialogOpen || receiptOpen,
+    disabled: debtDialogOpen || orderDialogOpen || receiptOpen,
     cartCount: cart.length,
     isFullscreen,
     setIsFullscreen,
@@ -662,6 +791,7 @@ export function SalesPosView() {
             topProducts={topProducts}
             usdRate={usdRate}
             priceTier={priceTier}
+            reservedByProduct={reservedByProduct}
             cart={cart}
             addToCart={addToCart}
           />
@@ -680,7 +810,14 @@ export function SalesPosView() {
             priceTier={priceTier}
             onPriceTierChange={handlePriceTierChange}
             paymentType={paymentType}
-            setPaymentType={setPaymentType}
+            setPaymentType={(nextType) => {
+              setPaymentType(nextType);
+              if (nextType === "Aralash" && finalTotal > 0 && mixedCash <= 0) {
+                setMixedCash(Math.round(finalTotal / 2));
+              }
+            }}
+            mixedCash={mixedCash}
+            setMixedCash={setMixedCash}
             receivedCash={receivedCash}
             setReceivedCash={setReceivedCash}
             customers={customers}
@@ -693,6 +830,13 @@ export function SalesPosView() {
             removeFromCart={removeFromCart}
             clearCart={resetCartState}
             onHoldCart={handleHoldCart}
+            onOpenOrderDialog={() => {
+              if (cart.length === 0) {
+                toast.error("Savat bo'sh!");
+                return;
+              }
+              setOrderDialogOpen(true);
+            }}
             onOpenDebtDialog={handleOpenDebtDialog}
             onCheckout={handleCheckout}
           />
@@ -740,6 +884,16 @@ export function SalesPosView() {
         debtInitialPaid={debtInitialPaid}
         setDebtInitialPaid={setDebtInitialPaid}
         onConfirm={handleConfirmDebtSale}
+      />
+
+      <SalesOrderDialog
+        open={orderDialogOpen}
+        onOpenChange={setOrderDialogOpen}
+        total={finalTotal}
+        itemsCount={cart.length}
+        customers={customers}
+        initialCustomerId={selectedCustomerId}
+        onConfirm={handleConfirmOrder}
       />
 
       <ReceiptModal

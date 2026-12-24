@@ -130,10 +130,12 @@ export const saleSchema = z.object({
   customerId: z.string().nullable().optional(),
   sellerId: z.string().nullable().optional(),
   discount: z.number().nonnegative().default(0),
-  paymentType: z.enum(["Naqd", "Karta", "Qarz", "O'tkazma"]),
+  paymentType: z.enum(["Naqd", "Karta", "Qarz", "O'tkazma", "Aralash"]),
   total: z.number().nonnegative("Jami summa 0 dan kam bo'lmasligi kerak"),
   profit: z.number().default(0),
   paid: z.number().nonnegative().optional().default(0),
+  cashPaid: z.number().nonnegative().optional(),
+  cardPaid: z.number().nonnegative().optional(),
   branch: z.string().trim().nullable().optional(),
   items: z.array(saleItemSchema).min(1, "Kamida bitta tovar sotilishi kerak"),
 });
@@ -216,7 +218,35 @@ export const settingsSchema = z.object({
   cbuRate: z.number().positive().nullable().optional(),
   simpleMode: z.boolean().optional(),
   businessType: z.enum(["auto", "construction", "general"]).optional(),
+  sellerCommissions: z.record(z.number().min(0).max(100)).optional(),
+  customerOrders: z.array(z.any()).max(250).optional(),
   receiptTemplate: receiptTemplateSchema.partial().optional(),
+});
+
+export const customerOrderItemSchema = z.object({
+  productId: z.string().min(1),
+  productName: z.string().min(1),
+  unit: z.string().optional(),
+  qty: z.number().positive(),
+  price: z.number().nonnegative(),
+  buyPrice: z.number().nonnegative().default(0),
+});
+
+export const customerOrderSchema = z.object({
+  id: z.string().optional(),
+  createdAt: z.string().optional(),
+  dueDate: z.string().optional().default(""),
+  customerId: z.string().nullable().optional(),
+  customerName: z.string().min(1, "Mijoz ismi kiritilishi shart"),
+  customerPhone: z.string().optional().default(""),
+  sellerId: z.string().nullable().optional(),
+  branch: z.string().optional(),
+  items: z.array(customerOrderItemSchema).min(1, "Kamida bitta tovar tanlang"),
+  discount: z.number().nonnegative().default(0),
+  total: z.number().nonnegative(),
+  prepaid: z.number().nonnegative().default(0),
+  note: z.string().optional().default(""),
+  status: z.enum(["Band qilingan", "Yakunlangan", "Bekor qilingan"]).default("Band qilingan"),
 });
 
 export const usedBatterySchema = z.object({

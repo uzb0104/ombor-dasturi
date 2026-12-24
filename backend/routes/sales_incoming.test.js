@@ -13,6 +13,7 @@ const { mockDb, clearedKeys } = vi.hoisted(() => ({
     debt_payments: [],
     price_history: [],
     audit_logs: [],
+    store_settings: {},
     telegram_configs: {},
     telegram_logs: [],
   },
@@ -216,5 +217,71 @@ describe("sales & incoming lifecycle in local DB mode", () => {
     expect(payRes.status).toBe(200);
     expect(mockDb.suppliers.find((s) => s.id === "sup1")?.debt).toBe(150000);
     expect(mockDb.debt_payments).toHaveLength(1);
+  });
+
+  it("handles Aralash (Naqd+Karta) sales and Customer Orders (Zakaz) lifecycle", async () => {
+    const app = createApp();
+
+    // 1. Mixed sale (Naqd 100,000 + Karta 60,000 = 160,000)
+    const mixRes = await request(app)
+      .post("/api/sales")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        customerId: "c1",
+        paymentType: "Aralash",
+        total: 160000,
+        profit: 60000,
+        paid: 160000,
+        cashPaid: 100000,
+        cardPaid: 60000,
+        items: [{ productId: "p1", productName: "Kalotka", qty: 2, price: 80000, buyPrice: 50000 }],
+      });
+
+    expect(mixRes.status).toBe(200);
+    expect(mixRes.body.id).toMatch(/^sale_mix_/);
+    expect(mixRes.body.paymentType).toBe("Aralash");
+    expect(mixRes.body.cashPaid).toBe(100000);
+    expect(mixRes.body.cardPaid).toBe(60000);
+    expect(mockDb.customers[0].debt).toBe(0);
+
+    // 2. Customer Orders (/api/sales/orders)
+    const ordRes = await request(app)
+      .post("/api/sales/orders")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        customerId: "c1",
+        customerName: "Ali",
+        customerPhone: "+998901112233",
+        dueDate: "2026-12-26",
+        total: 160000,
+        prepaid: 50000,
+        note: "Ertaga olib ketadi",
+        items: [
+          {
+            productId: "p1",
+            productName: "Kalotka",
+            unit: "dona",
+            qty: 2,
+            price: 80000,
+            buyPrice: 50000,
+          },
+        ],
+      });
+
+    expect(ordRes.status).toBe(200);
+    expect(ordRes.body.status).toBe("Band qilingan");
+
+    const listOrdRes = await request(app)
+      .get("/api/sales/orders")
+      .set("Authorization", `Bearer ${adminToken}`);
+    expect(listOrdRes.status).toBe(200);
+    expect(listOrdRes.body).toHaveLength(1);
+
+    const updOrdRes = await request(app)
+      .put(`/api/sales/orders/${ordRes.body.id}`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ status: "Yakunlangan" });
+    expect(updOrdRes.status).toBe(200);
+    expect(updOrdRes.body.status).toBe("Yakunlangan");
   });
 });

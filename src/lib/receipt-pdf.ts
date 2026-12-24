@@ -149,6 +149,11 @@ export async function downloadSaleReceiptPdf(
     line(`${L.customer}: ${customer?.name || L.generalCustomer}`, { size: bodyPt });
   }
   line(`${L.payment}: ${sale.paymentType}`, { size: bodyPt });
+  if (sale.paymentType === "Aralash") {
+    const cashPart = sale.cashPaid ?? 0;
+    const cardPart = sale.cardPaid ?? Math.max(0, sale.total - cashPart);
+    line(`  Naqd: ${formatSom(cashPart)} | Karta: ${formatSom(cardPart)}`, { size: subPt });
+  }
   dash();
 
   line(`${L.item} | ${L.qty} | ${L.sum}`, { bold: true, size: bodyPt });

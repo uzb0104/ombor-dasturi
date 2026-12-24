@@ -1,6 +1,7 @@
 import type {
   AppUser,
   AuditEntry,
+  CustomerOrder,
   DemoRequest,
   DemoRequestStatus,
   DemoRequestsResponse,
@@ -73,6 +74,8 @@ export type AppSettingsPayload = {
   cbuRate: number | null;
   simpleMode?: boolean;
   businessType?: "auto" | "construction" | "general";
+  sellerCommissions?: Record<string, number>;
+  customerOrders?: CustomerOrder[];
   receiptTemplate?: ReceiptTemplate;
 };
 

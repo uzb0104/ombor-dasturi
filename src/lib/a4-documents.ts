@@ -124,6 +124,11 @@ export function printA4Nakladnoy(sale: Sale, opts: A4NakladnoyOptions): boolean 
       <h2>${isRu ? "ТОВАРНАЯ НАКЛАДНАЯ" : "YUK XATI (NAKLADNOY)"} #${esc(sale.id.slice(-8).toUpperCase())}</h2>
       <div class="meta">${isRu ? "Дата:" : "Sana:"} <strong>${esc(fmtDateTime(sale.date, opts.lang))}</strong></div>
       <div class="meta">${isRu ? "Оплата:" : "To'lov:"} <strong>${esc(getPaymentLabel(sale.paymentType, opts.lang))}</strong></div>
+      ${
+        sale.paymentType === "Aralash"
+          ? `<div class="meta">Naqd: <strong>${esc(formatSom(sale.cashPaid ?? 0))}</strong> · Karta: <strong>${esc(formatSom(sale.cardPaid ?? Math.max(0, sale.total - (sale.cashPaid ?? 0))))}</strong></div>`
+          : ""
+      }
       ${opts.branchName || sale.branch ? `<div class="meta">${isRu ? "Филиал:" : "Filial:"} <strong>${esc(opts.branchName || sale.branch || "")}</strong></div>` : ""}
     </div>
   </div>

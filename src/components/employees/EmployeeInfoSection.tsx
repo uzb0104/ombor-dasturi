@@ -24,6 +24,9 @@ interface EmployeeInfoSectionProps {
   totalAdvanceAllTime: number;
   totalPaidAllTime: number;
   paymentsCount: number;
+  commissionPct?: number;
+  monthlySalesTotal?: number;
+  monthlyBonus?: number;
 }
 
 export function EmployeeInfoSection({
@@ -34,6 +37,9 @@ export function EmployeeInfoSection({
   totalAdvanceAllTime,
   totalPaidAllTime,
   paymentsCount,
+  commissionPct = 0,
+  monthlySalesTotal = 0,
+  monthlyBonus = 0,
 }: EmployeeInfoSectionProps) {
   return (
     <>
@@ -140,6 +146,18 @@ export function EmployeeInfoSection({
               Barcha o'zgarishlar va to'lovlar soni
             </div>
             <div className="font-medium">{paymentsCount} ta yozuv</div>
+          </div>
+
+          <div className="space-y-1">
+            <div className="text-muted-foreground flex items-center gap-1.5 text-xs">
+              Shu oygi savdo va KPI bonus ({commissionPct}%)
+            </div>
+            <div className="font-semibold text-emerald-600 dark:text-emerald-400">
+              +{formatSom(monthlyBonus)}{" "}
+              <span className="text-[11px] text-muted-foreground font-normal">
+                (savdo: {formatSom(monthlySalesTotal)})
+              </span>
+            </div>
           </div>
         </div>
       </Card>

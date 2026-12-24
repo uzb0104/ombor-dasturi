@@ -20,6 +20,7 @@ import {
   getToken,
   incomingApi,
   incomingCategoriesApi,
+  ordersApi,
   productsApi,
   returnsApi,
   salesApi,
@@ -59,6 +60,8 @@ const EMPTY_TENANT_STATE = {
   appUsers: [],
   usedBatteries: [],
   receiptTemplate: { ...DEFAULT_RECEIPT_TEMPLATE },
+  sellerCommissions: {},
+  customerOrders: [],
   _loading: false,
   _initialized: false,
 };
@@ -357,6 +360,10 @@ export const createAuthSlice: SliceCreator<AuthSlice> = (set, get) => {
                     ? Boolean(appSettings.simpleMode)
                     : get().simpleMode,
                 businessType: appSettings.businessType || get().businessType,
+                sellerCommissions: appSettings.sellerCommissions || get().sellerCommissions,
+                customerOrders: Array.isArray(appSettings.customerOrders)
+                  ? appSettings.customerOrders
+                  : get().customerOrders,
                 receiptTemplate: appSettings.receiptTemplate
                   ? { ...DEFAULT_RECEIPT_TEMPLATE, ...appSettings.receiptTemplate }
                   : get().receiptTemplate,
@@ -496,6 +503,8 @@ export const createAuthSlice: SliceCreator<AuthSlice> = (set, get) => {
     usdRateMode: "manual",
     cbuRate: null,
     receiptTemplate: { ...DEFAULT_RECEIPT_TEMPLATE },
+    sellerCommissions: {},
+    customerOrders: [],
 
     setReceiptTemplate: (tpl) => {
       const merged = { ...DEFAULT_RECEIPT_TEMPLATE, ...tpl };
@@ -504,6 +513,52 @@ export const createAuthSlice: SliceCreator<AuthSlice> = (set, get) => {
       if (role === "Admin" || role === "SuperAdmin") {
         syncApi(settingsApi.update({ receiptTemplate: merged }));
       }
+    },
+
+    setSellerCommission: (employeeId, pct) => {
+      const cleanPct = Math.min(100, Math.max(0, Number(Number(pct).toFixed(2)) || 0));
+      const next = { ...get().sellerCommissions, [employeeId]: cleanPct };
+      if (cleanPct === 0) delete next[employeeId];
+      set({ sellerCommissions: next });
+      const role = get().user?.role;
+      if (role === "Admin" || role === "SuperAdmin") {
+        syncApi(settingsApi.update({ sellerCommissions: next }));
+      }
+    },
+
+    createCustomerOrder: async (order) => {
+      set({ customerOrders: [order, ...get().customerOrders] });
+      syncApi(ordersApi.create(order), { onFail: resync });
+      get().logAudit({
+        action: "create",
+        entity: "order",
+        entityId: order.id,
+        summary: `Yangi buyurtma (Zakaz): ${order.customerName} — ${order.total.toLocaleString()} so'm`,
+      });
+    },
+
+    updateCustomerOrder: async (id, updates) => {
+      set({
+        customerOrders: get().customerOrders.map((o) => (o.id === id ? { ...o, ...updates } : o)),
+      });
+      syncApi(ordersApi.update(id, updates), { onFail: resync });
+      get().logAudit({
+        action: "update",
+        entity: "order",
+        entityId: id,
+        summary: `Buyurtma yangilandi (${updates.status || "tahrir"})`,
+      });
+    },
+
+    deleteCustomerOrder: async (id) => {
+      set({ customerOrders: get().customerOrders.filter((o) => o.id !== id) });
+      syncApi(ordersApi.delete(id), { onFail: resync });
+      get().logAudit({
+        action: "delete",
+        entity: "order",
+        entityId: id,
+        summary: `Buyurtma o'chirildi (${id})`,
+      });
     },
 
     setUsdRate: (rate: number) => {

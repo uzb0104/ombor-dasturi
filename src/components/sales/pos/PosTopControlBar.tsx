@@ -12,7 +12,8 @@ export interface HeldCart {
   customerId: string;
   discountMode: "som" | "pct";
   discountInput: number;
-  paymentType: "Naqd" | "Karta" | "O'tkazma";
+  paymentType: "Naqd" | "Karta" | "O'tkazma" | "Aralash";
+  cashPaid?: number;
   priceTier?: "retail" | "wholesale";
 }
 

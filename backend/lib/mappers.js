@@ -237,26 +237,42 @@ export function toDbSale(s) {
   if (s.customerId !== undefined) dbObj.customer_id = s.customerId || null;
   if (s.sellerId !== undefined) dbObj.seller_id = s.sellerId || null;
   if (s.discount !== undefined) dbObj.discount = s.discount;
-  if (s.paymentType !== undefined) dbObj.payment_type = s.paymentType;
+  const isMixed = s.paymentType === "Aralash" || String(s.id || "").startsWith("sale_mix_");
+  if (isMixed) {
+    // Keep Supabase CHECK constraint ('Naqd','Karta','Qarz','O''tkazma') valid without manual SQL
+    dbObj.payment_type = "Naqd";
+    const totalNum = Number(s.total || 0);
+    const cashNum = Math.min(totalNum, Math.max(0, Number(s.cashPaid ?? s.paid ?? 0)));
+    dbObj.paid = cashNum;
+  } else {
+    if (s.paymentType !== undefined) dbObj.payment_type = s.paymentType;
+    if (s.paid !== undefined) dbObj.paid = s.paid;
+  }
   if (s.total !== undefined) dbObj.total = s.total;
   if (s.profit !== undefined) dbObj.profit = s.profit;
-  if (s.paid !== undefined) dbObj.paid = s.paid;
   if (s.branch !== undefined) dbObj.branch = s.branch || "Asosiy ombor";
   return dbObj;
 }
 
 export function toFeSale(s, items = []) {
   if (!s) return null;
+  const isMixed = s.payment_type === "Aralash" || String(s.id || "").startsWith("sale_mix_");
+  const total = Number(s.total || 0);
+  const cashPaid = isMixed
+    ? Math.min(total, Math.max(0, Number(s.cashPaid ?? s.paid ?? 0)))
+    : undefined;
+  const cardPaid = isMixed ? Math.max(0, Number(s.cardPaid ?? total - (cashPaid || 0))) : undefined;
   return {
     id: s.id,
     date: s.date,
     customerId: s.customer_id,
     sellerId: s.seller_id,
     discount: Number(s.discount || 0),
-    paymentType: s.payment_type,
-    total: Number(s.total || 0),
+    paymentType: isMixed ? "Aralash" : s.payment_type,
+    total,
     profit: Number(s.profit || 0),
-    paid: Number(s.paid || 0),
+    paid: isMixed ? total : Number(s.paid || 0),
+    ...(isMixed ? { cashPaid, cardPaid } : {}),
     branch: s.branch || "Asosiy ombor",
     items: items.map((i) => ({
       productId: i.product_id,

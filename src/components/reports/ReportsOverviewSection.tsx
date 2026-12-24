@@ -227,8 +227,13 @@ export function ReportsOverviewSection({
                         style={{ width: `${Math.min(100, s.sharePct)}%` }}
                       />
                     </div>
-                    <div className="text-[11px] text-muted-foreground text-right tabular-nums">
-                      O&apos;rtacha chek: {formatSom(s.avgCheck)}
+                    <div className="text-[11px] text-muted-foreground text-right tabular-nums flex items-center justify-end gap-2">
+                      <span>O&apos;rtacha chek: {formatSom(s.avgCheck)}</span>
+                      {s.commissionPct > 0 && (
+                        <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                          · Bonus ({s.commissionPct}%): +{formatSom(s.bonusAmount)}
+                        </span>
+                      )}
                     </div>
                   </div>
                 ))

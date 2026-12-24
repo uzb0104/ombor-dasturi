@@ -148,9 +148,12 @@ describe("report analytics helpers", () => {
     expect(branches[0].branch).toBe("Asosiy filial");
     expect(Math.round(branches[0].sharePct)).toBe(80);
 
-    const sellers = buildSellerBreakdown(SAMPLE_SALES, EMPLOYEES);
+    const sellers = buildSellerBreakdown(SAMPLE_SALES, EMPLOYEES, { e1: 2.5 });
     expect(sellers[0].name).toBe("Ali");
+    expect(sellers[0].commissionPct).toBe(2.5);
+    expect(sellers[0].bonusAmount).toBe(9750);
     expect(sellers[1].name).toBe("Vali");
+    expect(sellers[1].bonusAmount).toBe(0);
 
     const payments = buildPaymentBreakdown(SAMPLE_SALES);
     expect(payments[0].type).toBe("Naqd");

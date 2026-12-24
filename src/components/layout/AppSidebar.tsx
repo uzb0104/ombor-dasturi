@@ -5,6 +5,7 @@ import {
   Warehouse as WarehouseIcon,
   Package,
   Tags,
+  Car,
   ShoppingCart,
   PackagePlus,
   Users,
@@ -109,6 +110,11 @@ export function AppSidebar({
   const isSuperAdmin = user?.role === "SuperAdmin";
   const isPureSuperAdmin = isSuperAdmin && !activeStoreId;
   const isAdmin = user?.role === "Admin" || isSuperAdmin;
+  const canManageAutoBrands =
+    !isPureSuperAdmin &&
+    businessType === "auto" &&
+    !user?.branch &&
+    hasRoutePermission(user, "/categories", activeStoreId);
   const canManageSaasSettings = hasSaasPermission(user, "saas:settings");
   const canUseBarcode =
     !isPureSuperAdmin &&
@@ -353,6 +359,9 @@ export function AppSidebar({
               { to: "/dashboard", label: t("nav.dashboard"), icon: LayoutDashboard },
               { to: "/products", label: t("nav.products"), icon: Package },
               { to: "/categories", label: t("nav.categories"), icon: Tags },
+              ...(canManageAutoBrands
+                ? [{ to: "/categories", tab: "brands" as const, label: "Avto modellar", icon: Car }]
+                : []),
               { to: "/incoming", label: t("nav.incoming"), icon: PackagePlus },
               { to: "/sales", label: t("nav.sales"), icon: ShoppingCart },
               { to: "/debts", label: t("nav.debts"), icon: Wallet },
@@ -361,12 +370,17 @@ export function AppSidebar({
               .filter((item) => hasRoutePermission(user, item.to, activeStoreId))
               .map((item) => {
                 const Icon = item.icon;
+                const itemTab = "tab" in item ? item.tab : undefined;
                 const active =
-                  path === item.to || (item.to !== "/dashboard" && path.startsWith(item.to));
+                  item.to === "/categories"
+                    ? path === "/categories" &&
+                      (itemTab ? searchTab === itemTab : searchTab !== "brands")
+                    : path === item.to || (item.to !== "/dashboard" && path.startsWith(item.to));
                 return (
                   <Link
-                    key={item.to}
+                    key={`${item.to}-${itemTab || "default"}`}
                     to={item.to}
+                    search={itemTab ? { tab: itemTab } : {}}
                     onClick={onCloseMobile}
                     className={`flex items-center gap-3 rounded-lg px-3 py-2 my-0.5 text-sm transition ${
                       active
@@ -461,22 +475,41 @@ export function AppSidebar({
                           (child.icon && NAV_ICONS[child.icon as keyof typeof NAV_ICONS]) ||
                           Package;
                         const childActive =
-                          path === child.to ||
-                          (child.to !== "/dashboard" && path.startsWith(child.to));
+                          child.to === "/categories"
+                            ? path === "/categories" && searchTab !== "brands"
+                            : path === child.to ||
+                              (child.to !== "/dashboard" && path.startsWith(child.to));
                         return (
-                          <Link
-                            key={child.to}
-                            to={child.to}
-                            onClick={onCloseMobile}
-                            className={`flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs transition ${
-                              childActive
-                                ? "bg-primary text-primary-foreground font-semibold shadow-sm"
-                                : "text-sidebar-foreground/80 hover:bg-sidebar-accent/40 hover:text-sidebar-foreground"
-                            }`}
-                          >
-                            <ChildIcon className="h-3.5 w-3.5 shrink-0" />
-                            <span>{t(child.labelKey)}</span>
-                          </Link>
+                          <div key={child.to} className="space-y-0.5">
+                            <Link
+                              to={child.to}
+                              search={child.to === "/categories" ? {} : undefined}
+                              onClick={onCloseMobile}
+                              className={`flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs transition ${
+                                childActive
+                                  ? "bg-primary text-primary-foreground font-semibold shadow-sm"
+                                  : "text-sidebar-foreground/80 hover:bg-sidebar-accent/40 hover:text-sidebar-foreground"
+                              }`}
+                            >
+                              <ChildIcon className="h-3.5 w-3.5 shrink-0" />
+                              <span>{t(child.labelKey)}</span>
+                            </Link>
+                            {child.to === "/categories" && canManageAutoBrands && (
+                              <Link
+                                to="/categories"
+                                search={{ tab: "brands" }}
+                                onClick={onCloseMobile}
+                                className={`flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs transition ${
+                                  path === "/categories" && searchTab === "brands"
+                                    ? "bg-primary text-primary-foreground font-semibold shadow-sm"
+                                    : "text-sidebar-foreground/80 hover:bg-sidebar-accent/40 hover:text-sidebar-foreground"
+                                }`}
+                              >
+                                <Car className="h-3.5 w-3.5 shrink-0" />
+                                <span>Avto modellar</span>
+                              </Link>
+                            )}
+                          </div>
                         );
                       })}
                     </div>

@@ -89,11 +89,41 @@ export type Sale = {
   vehicle?: string;
   items: SaleItem[];
   discount: number;
-  paymentType: "Naqd" | "Karta" | "Qarz" | "O'tkazma";
+  paymentType: "Naqd" | "Karta" | "Qarz" | "O'tkazma" | "Aralash";
   total: number;
   profit: number;
   paid?: number;
+  cashPaid?: number;
+  cardPaid?: number;
   branch?: string;
+};
+
+export type CustomerOrderStatus = "Band qilingan" | "Yakunlangan" | "Bekor qilingan";
+
+export type CustomerOrderItem = {
+  productId: string;
+  productName: string;
+  unit?: string;
+  qty: number;
+  price: number;
+  buyPrice: number;
+};
+
+export type CustomerOrder = {
+  id: string;
+  createdAt: string;
+  dueDate?: string;
+  customerId: string | null;
+  customerName: string;
+  customerPhone?: string;
+  sellerId?: string | null;
+  branch?: string;
+  items: CustomerOrderItem[];
+  discount: number;
+  total: number;
+  prepaid: number;
+  note?: string;
+  status: CustomerOrderStatus;
 };
 
 export type Expense = {
