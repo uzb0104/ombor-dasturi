@@ -72,6 +72,7 @@ export type AppSettingsPayload = {
   usdRateMode: "manual" | "cbu";
   cbuRate: number | null;
   simpleMode?: boolean;
+  businessType?: "auto" | "construction" | "general";
   receiptTemplate?: ReceiptTemplate;
 };
 
@@ -94,6 +95,7 @@ export type CreateStorePayload = {
   maxBranches?: number;
   expiresAt?: string | null;
   plan?: string;
+  businessType?: "auto" | "construction" | "general";
   allowedModules?: string[] | null;
   note?: string;
   adminName: string;

@@ -356,6 +356,7 @@ export const createAuthSlice: SliceCreator<AuthSlice> = (set, get) => {
                   appSettings.simpleMode !== undefined
                     ? Boolean(appSettings.simpleMode)
                     : get().simpleMode,
+                businessType: appSettings.businessType || get().businessType,
                 receiptTemplate: appSettings.receiptTemplate
                   ? { ...DEFAULT_RECEIPT_TEMPLATE, ...appSettings.receiptTemplate }
                   : get().receiptTemplate,
@@ -475,6 +476,14 @@ export const createAuthSlice: SliceCreator<AuthSlice> = (set, get) => {
       const role = get().user?.role;
       if (role === "Admin" || role === "SuperAdmin") {
         syncApi(settingsApi.update({ simpleMode: enabled }));
+      }
+    },
+    businessType: "auto",
+    setBusinessType: (bt) => {
+      set({ businessType: bt });
+      const role = get().user?.role;
+      if (role === "Admin" || role === "SuperAdmin") {
+        syncApi(settingsApi.update({ businessType: bt }));
       }
     },
     sidebarOpen: true,

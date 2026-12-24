@@ -2,11 +2,13 @@ import { useState, useMemo } from "react";
 import { PageHeader, StatCard } from "@/components/ui-kit";
 import { useStore } from "@/lib/store";
 import { formatSom } from "@/lib/constants";
-import { ArrowDownCircle } from "lucide-react";
+import { ArrowDownCircle, FileText } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { useT } from "@/lib/i18n";
 import { CustomerDebtsTab } from "./CustomerDebtsTab";
 import { CustomerDebtPayDialog } from "./CustomerDebtPayDialog";
+import { AktSverkaDialog } from "./AktSverkaDialog";
 
 export function DebtsPage() {
   const t = useT();
@@ -31,6 +33,8 @@ export function DebtsPage() {
   const [payAmount, setPayAmount] = useState(0);
   const [payMethod, setPayMethod] = useState<"Naqd" | "Karta">("Naqd");
   const [payNote, setPayNote] = useState("");
+  const [aktOpen, setAktOpen] = useState(false);
+  const [aktCustomerId, setAktCustomerId] = useState<string | null>(null);
 
   const handleOpenSalePay = (saleId: string, total: number, paid: number) => {
     setSelectedSaleId(saleId);
@@ -78,7 +82,24 @@ export function DebtsPage() {
 
   return (
     <div className="space-y-5 animate-fade-in">
-      <PageHeader showBack={false} title={t("debts.title")} subtitle={t("debts.subtitle")} />
+      <PageHeader
+        showBack={false}
+        title={t("debts.title")}
+        subtitle={t("debts.subtitle")}
+        actions={
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setAktCustomerId(null);
+              setAktOpen(true);
+            }}
+          >
+            <FileText className="h-4 w-4 mr-1.5 text-primary" />
+            Akt Sverka
+          </Button>
+        }
+      />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <StatCard
@@ -94,6 +115,17 @@ export function DebtsPage() {
         customers={customers}
         products={products}
         onOpenSalePay={handleOpenSalePay}
+        onOpenAktSverka={(customerId) => {
+          setAktCustomerId(customerId);
+          setAktOpen(true);
+        }}
+      />
+
+      <AktSverkaDialog
+        open={aktOpen}
+        onOpenChange={setAktOpen}
+        mode="customer"
+        initialTargetId={aktCustomerId}
       />
 
       <CustomerDebtPayDialog

@@ -6,6 +6,9 @@ export type ProductAttributes = {
   tireSize?: string; // Balon: "175/70 R13"
   tireSeason?: string; // "Yozgi" | "Qishki" | "Universal"
   unitBrand?: string; // mahsulot brendi (Bosch, Varta, Michelin)
+  unit?: string; // o'lchov birligi (dona, metr, kg, m², qop, litr...)
+  wholesalePrice?: number; // optom (ulgurji) narx (so'm)
+  wholesalePriceUsd?: number; // optom (ulgurji) narx ($)
 };
 
 export type Product = {
@@ -151,6 +154,7 @@ export type StoreTenant = {
   inGrace?: boolean;
   monthPaymentStatus?: "To'langan" | "Qisman" | "Kutilmoqda" | "To'lanmagan";
   plan: string;
+  businessType?: "auto" | "construction" | "general";
   allowedModules?: string[] | null;
   note: string;
   createdAt: string;

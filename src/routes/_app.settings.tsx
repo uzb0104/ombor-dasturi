@@ -5,7 +5,12 @@ import { PageHeader } from "@/components/ui-kit";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { hasRoutePermission, hasSaasPermission } from "@/lib/constants";
+import {
+  BUSINESS_TYPE_LABELS,
+  hasRoutePermission,
+  hasSaasPermission,
+  type StoreBusinessType,
+} from "@/lib/constants";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/i18n";
 import { UsersManagement } from "@/components/settings/UsersManagement";
@@ -43,6 +48,8 @@ function SettingsPage() {
     toggleTheme,
     simpleMode,
     setSimpleMode,
+    businessType,
+    setBusinessType,
     appUsers,
     addAppUser,
     updateAppUser,
@@ -240,6 +247,33 @@ function SettingsPage() {
                     );
                   }}
                 />
+              </div>
+            )}
+
+            {showStoreSettings && isAdmin && (
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-border/60">
+                <div>
+                  <div className="font-medium text-sm">Do&apos;kon sohasi</div>
+                  <div className="text-xs text-muted-foreground">
+                    Qurilish mollari tanlansa mashina brendlari yashirilib, o&apos;lchov birliklari
+                    (metr, kg, m², qop...) va qurilish toifalari moslashadi
+                  </div>
+                </div>
+                <select
+                  value={businessType}
+                  onChange={(e) => {
+                    const next = e.target.value as StoreBusinessType;
+                    setBusinessType(next);
+                    toast.success(`Do'kon sohasi "${BUSINESS_TYPE_LABELS[next]}" ga o'zgartirildi`);
+                  }}
+                  className="h-9 rounded-md border border-input bg-background px-3 text-sm sm:w-56"
+                >
+                  {(Object.keys(BUSINESS_TYPE_LABELS) as StoreBusinessType[]).map((k) => (
+                    <option key={k} value={k}>
+                      {BUSINESS_TYPE_LABELS[k]}
+                    </option>
+                  ))}
+                </select>
               </div>
             )}
           </Card>

@@ -10,7 +10,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Search, Car, Layers, LayoutList, LayoutGrid, Package, Plus, Flame } from "lucide-react";
-import { formatSom, getEffectiveSellPrice } from "@/lib/constants";
+import {
+  formatSom,
+  getEffectiveSellPrice,
+  getEffectiveWholesalePrice,
+  getProductUnit,
+} from "@/lib/constants";
 import { useLang } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import type { Product } from "@/lib/types";
@@ -34,6 +39,7 @@ interface SalesPosProductCatalogProps {
   filteredProducts: Product[];
   topProducts: Product[];
   usdRate: number;
+  priceTier?: "retail" | "wholesale";
   cart: CartItem[];
   addToCart: (p: Product) => void;
 }
@@ -56,12 +62,24 @@ export function SalesPosProductCatalog({
   filteredProducts,
   topProducts,
   usdRate,
+  priceTier = "retail",
   cart,
   addToCart,
 }: SalesPosProductCatalogProps) {
+  const getDisplayPrice = (p: Product) => {
+    const ws = getEffectiveWholesalePrice(p, usdRate);
+    const retail = getEffectiveSellPrice(p, usdRate);
+    return {
+      active: priceTier === "wholesale" && ws > 0 ? ws : retail,
+      wholesale: ws,
+      retail,
+    };
+  };
   const { lang } = useLang();
   const simpleMode = useStore((s) => s.simpleMode);
-  const showVehicleFilter = vehicleBrands.length > 0 && !simpleMode;
+  const businessType = useStore((s) => s.businessType);
+  const isAutoStore = businessType === "auto";
+  const showVehicleFilter = isAutoStore && vehicleBrands.length > 0 && !simpleMode;
 
   return (
     <div className="space-y-4">
@@ -266,14 +284,16 @@ export function SalesPosProductCatalog({
 
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <Badge
-                          variant="outline"
-                          className="text-[10px] px-1.5 py-0 font-medium bg-muted/60 shrink-0"
-                        >
-                          {p.vehicle || "Universal"}
-                        </Badge>
+                        {isAutoStore && (
+                          <Badge
+                            variant="outline"
+                            className="text-[10px] px-1.5 py-0 font-medium bg-muted/60 shrink-0"
+                          >
+                            {p.vehicle || "Universal"}
+                          </Badge>
+                        )}
                         {p.category && (
-                          <span className="text-[11px] text-muted-foreground truncate hidden sm:inline">
+                          <span className="text-[11px] text-muted-foreground truncate">
                             {p.category}
                           </span>
                         )}
@@ -301,13 +321,20 @@ export function SalesPosProductCatalog({
                           <span>
                             {lang === "ru" ? "Остаток:" : "Qoldiq:"}{" "}
                             <strong className="text-foreground">{p.quantity}</strong>{" "}
-                            {lang === "ru" ? "шт." : "ta"}
+                            {getProductUnit(p)}
                           </span>
                         )}
                       </span>
                       <span className="font-bold text-xs sm:text-sm text-foreground tabular-nums">
-                        {formatSom(getEffectiveSellPrice(p, usdRate))}
+                        {formatSom(getDisplayPrice(p).active)}
                       </span>
+                      {getDisplayPrice(p).wholesale > 0 && (
+                        <span className="text-[10px] text-primary block tabular-nums">
+                          {priceTier === "wholesale"
+                            ? `Chakana: ${formatSom(getDisplayPrice(p).retail)}`
+                            : `Optom: ${formatSom(getDisplayPrice(p).wholesale)}`}
+                        </span>
+                      )}
                     </div>
 
                     <Button
@@ -354,15 +381,21 @@ export function SalesPosProductCatalog({
                       </div>
                     )}
                     <div className="flex items-center justify-between gap-1 mb-1.5">
-                      <Badge
-                        variant="outline"
-                        className="text-[10px] px-1.5 py-0 font-normal bg-muted/60 truncate max-w-[100px]"
-                      >
-                        {p.vehicle || "Universal"}
-                      </Badge>
+                      {isAutoStore ? (
+                        <Badge
+                          variant="outline"
+                          className="text-[10px] px-1.5 py-0 font-normal bg-muted/60 truncate max-w-[100px]"
+                        >
+                          {p.vehicle || "Universal"}
+                        </Badge>
+                      ) : (
+                        <span className="text-[10px] text-muted-foreground truncate">
+                          {p.category || getProductUnit(p)}
+                        </span>
+                      )}
                       {inCart && (
                         <Badge className="h-5 px-1.5 text-[10px] font-bold bg-primary text-primary-foreground">
-                          {inCart.qty} {lang === "ru" ? "шт." : "ta"}
+                          {inCart.qty} {getProductUnit(p)}
                         </Badge>
                       )}
                     </div>
@@ -388,13 +421,20 @@ export function SalesPosProductCatalog({
                         ) : (
                           <span>
                             {lang === "ru" ? "Остаток:" : "Qoldiq:"} {p.quantity}{" "}
-                            {lang === "ru" ? "шт." : "ta"}
+                            {getProductUnit(p)}
                           </span>
                         )}
                       </span>
                       <span className="font-bold text-xs sm:text-sm text-foreground tabular-nums">
-                        {formatSom(getEffectiveSellPrice(p, usdRate))}
+                        {formatSom(getDisplayPrice(p).active)}
                       </span>
+                      {getDisplayPrice(p).wholesale > 0 && (
+                        <span className="text-[10px] text-primary block tabular-nums">
+                          {priceTier === "wholesale"
+                            ? `Chakana: ${formatSom(getDisplayPrice(p).retail)}`
+                            : `Optom: ${formatSom(getDisplayPrice(p).wholesale)}`}
+                        </span>
+                      )}
                     </div>
                     <div
                       className={`h-7 w-7 rounded-lg flex items-center justify-center transition-colors ${

@@ -40,7 +40,7 @@ import {
 } from "lucide-react";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { useT } from "@/lib/i18n";
-import { NAV, hasRoutePermission, hasSaasPermission } from "@/lib/constants";
+import { BUSINESS_TYPE_LABELS, NAV, hasRoutePermission, hasSaasPermission } from "@/lib/constants";
 import { useStore } from "@/lib/store";
 import type { SessionUser } from "@/lib/types";
 
@@ -97,6 +97,7 @@ export function AppSidebar({
 }: AppSidebarProps) {
   const t = useT();
   const simpleMode = useStore((s) => s.simpleMode);
+  const businessType = useStore((s) => s.businessType);
   const path = useRouterState({ select: (s) => s.location.pathname });
   const rawSearchTab = useRouterState({
     select: (s) => (s.location.search as { tab?: string } | undefined)?.tab,
@@ -297,7 +298,7 @@ export function AppSidebar({
           subtitle={
             isSuperAdmin
               ? activeStoreName || "SaaS Super Admin"
-              : user?.storeName || "Avto ehtiyot qismlar"
+              : user?.storeName || BUSINESS_TYPE_LABELS[businessType]
           }
           subtitleClassName="max-w-[155px]"
         />

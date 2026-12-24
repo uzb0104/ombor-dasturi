@@ -62,15 +62,38 @@ function LandingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="flex min-h-screen flex-col bg-background text-foreground overflow-x-clip">
       <LandingNavbar theme={theme} onToggleTheme={toggleTheme} onScrollTo={scrollTo} />
-      <main>
+      <main className="flex-1">
         <LandingHeroAndFeatures onScrollToDemo={() => scrollTo("demo-form")} />
         <LandingWorkflowAndFaq />
         <LandingPricingAndDemo plans={plans} contact={contact} />
       </main>
-      <footer className="border-t border-border/60 py-6 text-center text-xs text-muted-foreground">
-        © {new Date().getFullYear()} AvtoStock · Avto-biznes uchun ombor, savdo va POS boshqaruvi
+      <footer className="shrink-0 border-t border-border/60 py-6 px-4 text-center text-xs text-muted-foreground overflow-hidden">
+        <div className="mx-auto max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-3">
+          <span>
+            © {new Date().getFullYear()} AvtoStock · Avto-zapchast, Qurilish mollari va Savdo
+            do&apos;konlari uchun ombor &amp; POS tizimi
+          </span>
+          <div className="flex items-center gap-4">
+            <a
+              href="https://www.instagram.com/avtostock.uz/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-foreground/80 hover:text-primary transition-colors"
+            >
+              Instagram: @avtostock.uz
+            </a>
+            <a
+              href="https://t.me/avtostock_uz"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-foreground/80 hover:text-primary transition-colors"
+            >
+              Telegram: @avtostock_uz
+            </a>
+          </div>
+        </div>
       </footer>
     </div>
   );

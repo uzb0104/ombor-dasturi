@@ -1,4 +1,6 @@
 import type { Employee, Expense, Product, Sale, SaleReturn } from "./types";
+import { getEffectiveBuyPrice, getProductUnit } from "./constants";
+import { getProductBranchQty } from "./branch-stock";
 
 export type ReportPeriod = "today" | "week" | "month" | "year" | "custom" | "all";
 
@@ -39,11 +41,24 @@ export type ProductReportItem = {
   productId: string;
   name: string;
   vehicle: string;
+  unit: string;
   totalQty: number;
   totalRevenue: number;
   totalProfit: number;
   totalBuyValue: number;
   marginPct: number;
+};
+
+export type StaleProductItem = {
+  productId: string;
+  name: string;
+  category: string;
+  unit: string;
+  stockQty: number;
+  buyPrice: number;
+  frozenCapital: number;
+  lastSaleDate: string | null;
+  daysSinceLastSale: number | null;
 };
 
 export type FinancialSummary = {
@@ -269,6 +284,7 @@ export function buildProductBreakdown(sales: Sale[], products: Product[]): Produ
         productId: key,
         name: product?.name || item.productName || "Noma'lum",
         vehicle: String(product?.vehicle || ""),
+        unit: getProductUnit(product),
         totalQty: 0,
         totalRevenue: 0,
         totalProfit: 0,
@@ -285,4 +301,59 @@ export function buildProductBreakdown(sales: Sale[], products: Product[]): Produ
   }
 
   return Array.from(map.values()).sort((a, b) => b.totalRevenue - a.totalRevenue);
+}
+
+export function buildStaleProductsReport(
+  products: Product[],
+  sales: Sale[],
+  opts: {
+    staleDays?: number;
+    branch?: string;
+    branches?: readonly string[];
+    usdRate?: number;
+    now?: Date;
+  } = {},
+): StaleProductItem[] {
+  const staleDays = opts.staleDays ?? 30;
+  const nowMs = (opts.now || new Date()).getTime();
+  const branch = opts.branch && opts.branch !== "all" ? opts.branch : null;
+  const branches = opts.branches || [];
+  const defaultBranch = branches[0] || "Asosiy ombor";
+  const rate = opts.usdRate && opts.usdRate > 0 ? opts.usdRate : 12835;
+
+  const lastSaleMap = new Map<string, number>();
+  for (const sale of sales) {
+    if (branch && (sale.branch || defaultBranch).trim() !== branch) continue;
+    const ts = new Date(sale.date).getTime();
+    if (Number.isNaN(ts)) continue;
+    for (const item of sale.items || []) {
+      const prev = lastSaleMap.get(item.productId) || 0;
+      if (ts > prev) lastSaleMap.set(item.productId, ts);
+    }
+  }
+
+  const out: StaleProductItem[] = [];
+  for (const p of products) {
+    const stockQty = branch ? getProductBranchQty(p, branch, branches) : Number(p.quantity) || 0;
+    if (stockQty <= 0) continue;
+    const lastTs = lastSaleMap.get(p.id) || null;
+    const daysSinceLastSale =
+      lastTs !== null ? Math.max(0, Math.floor((nowMs - lastTs) / 86400000)) : null;
+    if (daysSinceLastSale !== null && daysSinceLastSale < staleDays) continue;
+
+    const buyPrice = getEffectiveBuyPrice(p, rate);
+    out.push({
+      productId: p.id,
+      name: p.name,
+      category: String(p.category || ""),
+      unit: getProductUnit(p),
+      stockQty,
+      buyPrice,
+      frozenCapital: Math.round(stockQty * buyPrice),
+      lastSaleDate: lastTs !== null ? new Date(lastTs).toISOString() : null,
+      daysSinceLastSale,
+    });
+  }
+
+  return out.sort((a, b) => b.frozenCapital - a.frozenCapital);
 }

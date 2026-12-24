@@ -22,7 +22,8 @@ import {
 import { BulkBar, PaginationBar, SelectCell, SortButton, StatusBadge } from "@/components/ui-kit";
 import type { useSelection } from "@/lib/ui-hooks";
 import { Search, Edit, Trash2, Package } from "lucide-react";
-import { formatPriceBoth } from "@/lib/constants";
+import { formatPriceBoth, getEffectiveWholesalePrice, getProductUnit } from "@/lib/constants";
+import { useStore } from "@/lib/store";
 import type { Product } from "@/lib/types";
 
 interface ProductsTableProps {
@@ -80,6 +81,8 @@ export function ProductsTable({
   onBulkDelete,
 }: ProductsTableProps) {
   const [previewProduct, setPreviewProduct] = useState<Product | null>(null);
+  const businessType = useStore((s) => s.businessType);
+  const isAutoStore = businessType === "auto";
 
   return (
     <Card className="p-4 rounded-2xl card-elevated border-border/60">
@@ -93,19 +96,21 @@ export function ProductsTable({
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
-        <Select value={veh} onValueChange={setVeh}>
-          <SelectTrigger className="sm:w-45">
-            <SelectValue placeholder={t("products.brand")} />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{t("products.allBrands")}</SelectItem>
-            {vehicleBrands.map((b) => (
-              <SelectItem key={b} value={b}>
-                {b}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        {isAutoStore && (
+          <Select value={veh} onValueChange={setVeh}>
+            <SelectTrigger className="sm:w-45">
+              <SelectValue placeholder={t("products.brand")} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t("products.allBrands")}</SelectItem>
+              {vehicleBrands.map((b) => (
+                <SelectItem key={b} value={b}>
+                  {b}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
         <Select value={cat} onValueChange={setCat}>
           <SelectTrigger className="sm:w-45">
             <SelectValue placeholder={t("products.category")} />
@@ -151,14 +156,16 @@ export function ProductsTable({
                   onSort={requestSort}
                 />
               </TableHead>
-              <TableHead className="hidden sm:table-cell">
-                <SortButton
-                  label={t("common.brand")}
-                  sortKey="vehicle"
-                  sortConfig={sortConfig}
-                  onSort={requestSort}
-                />
-              </TableHead>
+              {isAutoStore && (
+                <TableHead className="hidden sm:table-cell">
+                  <SortButton
+                    label={t("common.brand")}
+                    sortKey="vehicle"
+                    sortConfig={sortConfig}
+                    onSort={requestSort}
+                  />
+                </TableHead>
+              )}
               <TableHead className="hidden lg:table-cell">
                 <SortButton
                   label={t("products.category")}
@@ -185,6 +192,14 @@ export function ProductsTable({
                   />
                 </TableHead>
               )}
+              <TableHead className="text-right">
+                <SortButton
+                  label="Sotuv / Optom"
+                  sortKey="sellPrice"
+                  sortConfig={sortConfig}
+                  onSort={requestSort}
+                />
+              </TableHead>
               <TableHead className="hidden sm:table-cell text-center">
                 {t("common.status")}
               </TableHead>
@@ -197,7 +212,7 @@ export function ProductsTable({
             {pg.paged.length === 0 && (
               <TableRow>
                 <TableCell
-                  colSpan={canSeeCost ? 8 : 7}
+                  colSpan={canSeeCost ? (isAutoStore ? 9 : 8) : isAutoStore ? 8 : 7}
                   className="text-center py-10 text-muted-foreground"
                 >
                   {t("products.notFound")}
@@ -252,44 +267,66 @@ export function ProductsTable({
                         )}
                       </div>
                       <div className="sm:hidden text-xs text-muted-foreground font-normal mt-0.5">
-                        {p.vehicle} · {p.category}
+                        {isAutoStore && p.vehicle ? `${p.vehicle} · ` : ""}
+                        {p.category}
                       </div>
                     </div>
                   </div>
                 </TableCell>
-                <TableCell className="hidden sm:table-cell font-medium">
-                  <div className="flex flex-wrap gap-1 max-w-[220px]">
-                    {(p.vehicles && p.vehicles.length > 0
-                      ? p.vehicles
-                      : p.vehicle
-                        ? p.vehicle.split(/,\s*/)
-                        : []
-                    )
-                      .slice(0, 3)
-                      .map((v) => (
-                        <span
-                          key={v}
-                          className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-muted text-foreground border border-border/80"
-                        >
-                          {v}
+                {isAutoStore && (
+                  <TableCell className="hidden sm:table-cell font-medium">
+                    <div className="flex flex-wrap gap-1 max-w-[220px]">
+                      {(p.vehicles && p.vehicles.length > 0
+                        ? p.vehicles
+                        : p.vehicle
+                          ? p.vehicle.split(/,\s*/)
+                          : []
+                      )
+                        .slice(0, 3)
+                        .map((v) => (
+                          <span
+                            key={v}
+                            className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-muted text-foreground border border-border/80"
+                          >
+                            {v}
+                          </span>
+                        ))}
+                      {(p.vehicles || (p.vehicle ? p.vehicle.split(/,\s*/) : [])).length > 3 && (
+                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary/10 text-primary">
+                          +{(p.vehicles || (p.vehicle ? p.vehicle.split(/,\s*/) : [])).length - 3}
                         </span>
-                      ))}
-                    {(p.vehicles || (p.vehicle ? p.vehicle.split(/,\s*/) : [])).length > 3 && (
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary/10 text-primary">
-                        +{(p.vehicles || (p.vehicle ? p.vehicle.split(/,\s*/) : [])).length - 3}
-                      </span>
-                    )}
-                  </div>
-                </TableCell>
+                      )}
+                    </div>
+                  </TableCell>
+                )}
                 <TableCell className="hidden lg:table-cell text-sm">{p.category}</TableCell>
-                <TableCell className="text-right tabular-nums font-semibold">
-                  {p.quantity}
+                <TableCell className="text-right tabular-nums font-semibold whitespace-nowrap">
+                  {p.quantity}{" "}
+                  <span className="text-xs font-normal text-muted-foreground">
+                    {getProductUnit(p)}
+                  </span>
                 </TableCell>
                 {canSeeCost && (
                   <TableCell className="text-right tabular-nums text-xs font-semibold whitespace-nowrap">
                     {formatPriceBoth(p.buyPrice, p.buyPriceUsd, usdRate, p.currency)}
                   </TableCell>
                 )}
+                <TableCell className="text-right tabular-nums text-xs whitespace-nowrap">
+                  <div className="font-semibold text-foreground">
+                    {formatPriceBoth(p.sellPrice, p.sellPriceUsd, usdRate, p.currency)}
+                  </div>
+                  {getEffectiveWholesalePrice(p, usdRate) > 0 && (
+                    <div className="text-[10px] text-primary font-medium">
+                      Optom:{" "}
+                      {formatPriceBoth(
+                        p.attributes?.wholesalePrice || 0,
+                        p.attributes?.wholesalePriceUsd,
+                        usdRate,
+                        p.currency,
+                      )}
+                    </div>
+                  )}
+                </TableCell>
                 <TableCell className="hidden sm:table-cell text-center">
                   <StatusBadge qty={p.quantity} min={p.minQty} />
                 </TableCell>

@@ -6,12 +6,13 @@ import { exportToCSV, exportToExcel } from "@/lib/export";
 import { useStore } from "@/lib/store";
 import { canAccessCostAndExport } from "@/lib/constants";
 import { useT } from "@/lib/i18n";
-import { Plus, Download, Users, ShoppingBag } from "lucide-react";
+import { Plus, Download, Users, ShoppingBag, FileText } from "lucide-react";
 import { toast } from "sonner";
 import { CustomerFormDialog, type CustomerFormData } from "./CustomerFormDialog";
 import { CustomerPaymentDialog } from "./CustomerPaymentDialog";
 import { CustomersTable } from "./CustomersTable";
 import { CustomerPurchaseHistoryTab } from "./CustomerPurchaseHistoryTab";
+import { AktSverkaDialog } from "@/components/debts/AktSverkaDialog";
 import type { Customer } from "@/lib/types";
 
 const emptyForm = (firstBrand: string): CustomerFormData => ({
@@ -49,6 +50,8 @@ export function CustomersPage() {
   const [paymentAmount, setPaymentAmount] = useState(0);
   const [paymentMethod, setPaymentMethod] = useState<"Naqd" | "Karta">("Naqd");
   const [paymentNote, setPaymentNote] = useState("");
+  const [aktOpen, setAktOpen] = useState(false);
+  const [aktCustomerId, setAktCustomerId] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
     const s = search.toLowerCase();
@@ -208,6 +211,17 @@ export function CustomersPage() {
                 </>
               )}
               <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setAktCustomerId(null);
+                  setAktOpen(true);
+                }}
+              >
+                <FileText className="h-4 w-4 mr-1 text-primary" />
+                Akt Sverka
+              </Button>
+              <Button
                 size="sm"
                 onClick={() => {
                   setEditing(null);
@@ -220,17 +234,30 @@ export function CustomersPage() {
               </Button>
             </>
           ) : (
-            <Button
-              size="sm"
-              onClick={() => {
-                setEditing(null);
-                setForm(emptyForm(vehicleBrands[0] || ""));
-                setOpen(true);
-              }}
-            >
-              <Plus className="h-4 w-4 mr-1" />
-              {t("crm.new")}
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setAktCustomerId(null);
+                  setAktOpen(true);
+                }}
+              >
+                <FileText className="h-4 w-4 mr-1 text-primary" />
+                Akt Sverka
+              </Button>
+              <Button
+                size="sm"
+                onClick={() => {
+                  setEditing(null);
+                  setForm(emptyForm(vehicleBrands[0] || ""));
+                  setOpen(true);
+                }}
+              >
+                <Plus className="h-4 w-4 mr-1" />
+                {t("crm.new")}
+              </Button>
+            </div>
           )
         }
       />
@@ -274,6 +301,10 @@ export function CustomersPage() {
           sortConfig={sortConfig}
           requestSort={requestSort}
           onOpenPayment={handleOpenPayment}
+          onOpenAktSverka={(id) => {
+            setAktCustomerId(id);
+            setAktOpen(true);
+          }}
           onViewHistory={(id) => {
             setHistoryCustomerId(id);
             setActiveTab("history");
@@ -317,6 +348,13 @@ export function CustomersPage() {
         paymentNote={paymentNote}
         setPaymentNote={setPaymentNote}
         onSubmit={handleSubmitPayment}
+      />
+
+      <AktSverkaDialog
+        open={aktOpen}
+        onOpenChange={setAktOpen}
+        mode="customer"
+        initialTargetId={aktCustomerId}
       />
     </div>
   );

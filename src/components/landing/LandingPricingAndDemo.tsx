@@ -1,5 +1,14 @@
 import { useState } from "react";
-import { Check, CheckCircle2, Clock, Loader2, Phone, Send, Sparkles } from "lucide-react";
+import {
+  Check,
+  CheckCircle2,
+  Clock,
+  Instagram,
+  Loader2,
+  Phone,
+  Send,
+  Sparkles,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -190,41 +199,57 @@ export function LandingPricingAndDemo({ plans, contact }: LandingPricingAndDemoP
               uskunangizda 5 daqiqada ochib beramiz va tovarlarni kiritishda yordamlashamiz.
             </p>
 
-            {(telHref || tgHref) && (
-              <Card className="p-4 rounded-xl space-y-2.5 border-border/70">
-                <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  To&apos;g&apos;ridan-to&apos;g&apos;ri bog&apos;lanish
-                </div>
-                <div className="flex flex-wrap gap-3 text-sm">
-                  {telHref && (
-                    <a
-                      href={telHref}
-                      className="inline-flex items-center gap-2 font-semibold text-foreground hover:text-primary"
-                    >
-                      <Phone className="h-4 w-4 text-primary" />
-                      {contact?.supportPhone}
-                    </a>
-                  )}
-                  {tgHref && (
-                    <a
-                      href={tgHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 font-semibold text-primary hover:underline"
-                    >
-                      <Send className="h-4 w-4" />
-                      {formatTelegramDisplay(contact?.supportTelegram)}
-                    </a>
-                  )}
-                </div>
-                {contact?.workingHours && (
-                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <Clock className="h-3.5 w-3.5" />
-                    {contact.workingHours}
-                  </div>
+            <Card className="p-4 rounded-xl space-y-2.5 border-border/70">
+              <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                To&apos;g&apos;ridan-to&apos;g&apos;ri bog&apos;lanish va sahifalarimiz
+              </div>
+              <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+                {telHref && (
+                  <a
+                    href={telHref}
+                    className="inline-flex items-center gap-2 font-semibold text-foreground hover:text-primary"
+                  >
+                    <Phone className="h-4 w-4 text-primary" />
+                    {contact?.supportPhone}
+                  </a>
                 )}
-              </Card>
-            )}
+                {tgHref && !tgHref.toLowerCase().includes("avtostock_uz") && (
+                  <a
+                    href={tgHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 font-semibold text-primary hover:underline"
+                  >
+                    <Send className="h-4 w-4" />
+                    {formatTelegramDisplay(contact?.supportTelegram)}
+                  </a>
+                )}
+                <a
+                  href="https://t.me/avtostock_uz"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 font-semibold text-primary hover:underline"
+                >
+                  <Send className="h-4 w-4" />
+                  Telegram: @avtostock_uz
+                </a>
+                <a
+                  href="https://www.instagram.com/avtostock.uz/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 font-semibold text-pink-600 dark:text-pink-400 hover:underline"
+                >
+                  <Instagram className="h-4 w-4" />
+                  Instagram: @avtostock.uz
+                </a>
+              </div>
+              {contact?.workingHours && (
+                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <Clock className="h-3.5 w-3.5" />
+                  {contact.workingHours}
+                </div>
+              )}
+            </Card>
           </div>
 
           <Card className="p-6 rounded-2xl border-border/80 shadow-md">

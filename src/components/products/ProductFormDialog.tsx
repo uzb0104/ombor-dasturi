@@ -19,6 +19,7 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Check, ChevronsUpDown, AlertCircle } from "lucide-react";
+import { PRODUCT_UNITS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useT } from "@/lib/i18n";
@@ -63,7 +64,8 @@ export function ProductFormDialog({
   onSaved,
 }: ProductFormDialogProps) {
   const t = useT();
-  const { addProduct, updateProduct, simpleMode } = useStore();
+  const { addProduct, updateProduct, simpleMode, businessType } = useStore();
+  const isAutoStore = businessType === "auto";
   const [buyCurrency, setBuyCurrency] = useState<"UZS" | "USD">(() => (simpleMode ? "UZS" : "USD"));
   const [showVehiclesInSimple, setShowVehiclesInSimple] = useState(false);
   const [categoryComboOpen, setCategoryComboOpen] = useState(false);
@@ -126,6 +128,8 @@ export function ProductFormDialog({
       buyPriceUsd: match.buyPriceUsd || f.buyPriceUsd,
       sellPrice: match.sellPrice || f.sellPrice,
       sellPriceUsd: match.sellPriceUsd || f.sellPriceUsd,
+      wholesalePrice: Number(match.attributes?.wholesalePrice || f.wholesalePrice || 0),
+      wholesalePriceUsd: Number(match.attributes?.wholesalePriceUsd || f.wholesalePriceUsd || 0),
       minQty: match.minQty || f.minQty,
       image: match.image || f.image,
     }));
@@ -162,8 +166,9 @@ export function ProductFormDialog({
     const category = categories.includes(form.category)
       ? form.category
       : categories[0] || "Dvigatel";
-    const selectedVehicles =
-      form.vehicles.length > 0
+    const selectedVehicles = !isAutoStore
+      ? []
+      : form.vehicles.length > 0
         ? Array.from(new Set(form.vehicles.filter(Boolean)))
         : simpleMode
           ? ["Universal"]
@@ -224,6 +229,10 @@ export function ProductFormDialog({
           sellPrice: payload.sellPrice > 0 ? payload.sellPrice : existingProduct.sellPrice,
           sellPriceUsd:
             (payload.sellPriceUsd || 0) > 0 ? payload.sellPriceUsd : existingProduct.sellPriceUsd,
+          attributes:
+            payload.attributes || existingProduct.attributes
+              ? { ...(existingProduct.attributes || {}), ...(payload.attributes || {}) }
+              : undefined,
           minQty: payload.minQty > 0 ? payload.minQty : existingProduct.minQty,
         });
         toast.success(
@@ -280,7 +289,13 @@ export function ProductFormDialog({
               ref={nameInputRef}
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
-              placeholder="Masalan: Tormoz kolodkasi"
+              placeholder={
+                businessType === "construction"
+                  ? "Masalan: Kabel VVG 3x2.5 yoki Sement M400"
+                  : businessType === "general"
+                    ? "Masalan: Mahsulot nomi"
+                    : "Masalan: Tormoz kolodkasi"
+              }
               className="mt-1"
             />
             {duplicateMatch && (
@@ -296,33 +311,34 @@ export function ProductFormDialog({
             )}
           </div>
 
-          {simpleMode && !showVehiclesInSimple ? (
-            <div className="flex items-center justify-between rounded-xl border border-border/60 bg-muted/20 px-3 py-2 text-xs">
-              <span className="text-muted-foreground">
-                Mashina turi:{" "}
-                <strong className="text-foreground">
-                  {form.vehicles.length > 0 ? form.vehicles.join(", ") : "Universal"}
-                </strong>
-              </span>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="h-7 text-xs text-primary"
-                onClick={() => setShowVehiclesInSimple(true)}
-              >
-                Mashina tanlash (ixtiyoriy)
-              </Button>
-            </div>
-          ) : (
-            <ProductVehiclesPicker
-              vehicleBrands={vehicleBrands}
-              selectedVehicles={form.vehicles}
-              onChange={(vehs) =>
-                setForm((f) => ({ ...f, vehicles: vehs, vehicle: vehs.join(", ") }))
-              }
-            />
-          )}
+          {isAutoStore &&
+            (simpleMode && !showVehiclesInSimple ? (
+              <div className="flex items-center justify-between rounded-xl border border-border/60 bg-muted/20 px-3 py-2 text-xs">
+                <span className="text-muted-foreground">
+                  Mashina turi:{" "}
+                  <strong className="text-foreground">
+                    {form.vehicles.length > 0 ? form.vehicles.join(", ") : "Universal"}
+                  </strong>
+                </span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 text-xs text-primary"
+                  onClick={() => setShowVehiclesInSimple(true)}
+                >
+                  Mashina tanlash (ixtiyoriy)
+                </Button>
+              </div>
+            ) : (
+              <ProductVehiclesPicker
+                vehicleBrands={vehicleBrands}
+                selectedVehicles={form.vehicles}
+                onChange={(vehs) =>
+                  setForm((f) => ({ ...f, vehicles: vehs, vehicle: vehs.join(", ") }))
+                }
+              />
+            ))}
 
           <div>
             <Label className="text-sm font-semibold text-foreground">Kategoriya</Label>
@@ -401,13 +417,14 @@ export function ProductFormDialog({
             setTireSeason={(v) => setForm({ ...form, tireSeason: v })}
           />
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <Label className="text-sm font-semibold text-foreground">Soni</Label>
               <Input
                 ref={qtyInputRef}
                 type="number"
                 min="0"
+                step="any"
                 value={form.quantity || ""}
                 placeholder="0"
                 onChange={(e) =>
@@ -420,12 +437,27 @@ export function ProductFormDialog({
               />
             </div>
             <div>
+              <Label className="text-sm font-semibold text-foreground">O&apos;lchov birligi</Label>
+              <select
+                value={form.unit}
+                onChange={(e) => setForm({ ...form, unit: e.target.value })}
+                className="mt-1 flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              >
+                {PRODUCT_UNITS.map((u) => (
+                  <option key={u} value={u}>
+                    {u}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
               <Label className="text-sm font-semibold text-foreground">
                 Min. qoldiq (ogohlantirish)
               </Label>
               <Input
                 type="number"
                 min="0"
+                step="any"
                 value={form.minQty || ""}
                 placeholder="0"
                 onChange={(e) =>
@@ -444,23 +476,65 @@ export function ProductFormDialog({
             setBuyCurrency={setBuyCurrency}
             buyPrice={form.buyPrice}
             buyPriceUsd={form.buyPriceUsd}
+            sellPrice={form.sellPrice}
+            sellPriceUsd={form.sellPriceUsd}
+            wholesalePrice={form.wholesalePrice}
+            wholesalePriceUsd={form.wholesalePriceUsd}
             usdRate={usdRate}
             onPriceChange={(val, isUsd) => {
               if (isUsd) {
+                setForm((f) => {
+                  const shouldSyncSell = !f.sellPriceUsd || f.sellPriceUsd === f.buyPriceUsd;
+                  const buyUzs = Math.round(val * usdRate);
+                  return {
+                    ...f,
+                    buyPriceUsd: val,
+                    buyPrice: buyUzs,
+                    sellPriceUsd: shouldSyncSell ? val : f.sellPriceUsd,
+                    sellPrice: shouldSyncSell ? buyUzs : f.sellPrice,
+                  };
+                });
+              } else {
+                setForm((f) => {
+                  const shouldSyncSell = !f.sellPrice || f.sellPrice === f.buyPrice;
+                  const buyUsd = usdRate > 0 ? Number((val / usdRate).toFixed(2)) : 0;
+                  return {
+                    ...f,
+                    buyPrice: val,
+                    buyPriceUsd: buyUsd,
+                    sellPrice: shouldSyncSell ? val : f.sellPrice,
+                    sellPriceUsd: shouldSyncSell ? buyUsd : f.sellPriceUsd,
+                  };
+                });
+              }
+            }}
+            onSellPriceChange={(val, isUsd) => {
+              if (isUsd) {
                 setForm((f) => ({
                   ...f,
-                  buyPriceUsd: val,
-                  buyPrice: Math.round(val * usdRate),
                   sellPriceUsd: val,
                   sellPrice: Math.round(val * usdRate),
                 }));
               } else {
                 setForm((f) => ({
                   ...f,
-                  buyPrice: val,
-                  buyPriceUsd: usdRate > 0 ? Number((val / usdRate).toFixed(2)) : 0,
                   sellPrice: val,
                   sellPriceUsd: usdRate > 0 ? Number((val / usdRate).toFixed(2)) : 0,
+                }));
+              }
+            }}
+            onWholesalePriceChange={(val, isUsd) => {
+              if (isUsd) {
+                setForm((f) => ({
+                  ...f,
+                  wholesalePriceUsd: val,
+                  wholesalePrice: Math.round(val * usdRate),
+                }));
+              } else {
+                setForm((f) => ({
+                  ...f,
+                  wholesalePrice: val,
+                  wholesalePriceUsd: usdRate > 0 ? Number((val / usdRate).toFixed(2)) : 0,
                 }));
               }
             }}

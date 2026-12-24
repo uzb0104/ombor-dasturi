@@ -45,10 +45,11 @@ export function IncomingPriceSection({
           </Label>
           <Input
             type="number"
-            min={1}
+            min={0.01}
+            step="any"
             className="mt-1 h-10"
             value={qty}
-            onChange={(e) => setQty(Math.max(1, +e.target.value))}
+            onChange={(e) => setQty(Math.max(0.01, +e.target.value))}
           />
         </div>
 

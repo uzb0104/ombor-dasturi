@@ -64,6 +64,10 @@ function resolveMonthPaymentStatus(payments, targetYm) {
   return "To'lanmagan";
 }
 
+function normalizeStoreBusinessType(value) {
+  return value === "construction" || value === "general" ? value : "auto";
+}
+
 function buildEnrichedStore({
   store,
   storeUsers,
@@ -71,6 +75,7 @@ function buildEnrichedStore({
   storeSales,
   storePayments,
   branchNames,
+  businessType,
   currentMonth,
 }) {
   const feStore = toFeStore(store);
@@ -85,6 +90,7 @@ function buildEnrichedStore({
   const branchDetails = buildStoreBranchDetails(branchNames, storeUsers, storeSales);
   return {
     ...feStore,
+    businessType: normalizeStoreBusinessType(businessType ?? feStore.businessType),
     inGrace: isStoreInGrace(feStore),
     monthPaymentStatus,
     usersCount: storeUsers.length,
@@ -107,34 +113,44 @@ router.get("/", authenticateToken, requireRole("SuperAdmin"), async (_req, res) 
   const currentMonth = new Date(Date.now() + 5 * 3600000).toISOString().slice(0, 7);
   try {
     if (isSupabaseConfigured) {
-      const [storesRes, usersRes, prodsRes, salesRes, payRes, branchesRes] = await Promise.all([
-        fetchAllSupabaseRows((from, to) =>
-          supabaseClient
-            .from("stores")
-            .select("*")
-            .order("created_at", { ascending: false })
-            .range(from, to),
-        ),
-        fetchAllSupabaseRows((from, to) =>
-          supabaseClient.from("app_users").select("id, store_id, role, branch").range(from, to),
-        ),
-        fetchAllSupabaseRows((from, to) =>
-          supabaseClient.from("products").select("id, store_id").range(from, to),
-        ),
-        fetchAllSupabaseRows((from, to) =>
-          supabaseClient.from("sales").select("id, store_id, total, date, branch").range(from, to),
-        ),
-        fetchAllSupabaseRows((from, to) =>
-          supabaseClient
-            .from("saas_payments")
-            .select("*")
-            .order("paid_at", { ascending: false })
-            .range(from, to),
-        ),
-        fetchAllSupabaseRows((from, to) =>
-          supabaseClient.from("branches").select("store_id, name").range(from, to),
-        ),
-      ]);
+      const [storesRes, usersRes, prodsRes, salesRes, payRes, branchesRes, settingsRes] =
+        await Promise.all([
+          fetchAllSupabaseRows((from, to) =>
+            supabaseClient
+              .from("stores")
+              .select("*")
+              .order("created_at", { ascending: false })
+              .range(from, to),
+          ),
+          fetchAllSupabaseRows((from, to) =>
+            supabaseClient.from("app_users").select("id, store_id, role, branch").range(from, to),
+          ),
+          fetchAllSupabaseRows((from, to) =>
+            supabaseClient.from("products").select("id, store_id").range(from, to),
+          ),
+          fetchAllSupabaseRows((from, to) =>
+            supabaseClient
+              .from("sales")
+              .select("id, store_id, total, date, branch")
+              .range(from, to),
+          ),
+          fetchAllSupabaseRows((from, to) =>
+            supabaseClient
+              .from("saas_payments")
+              .select("*")
+              .order("paid_at", { ascending: false })
+              .range(from, to),
+          ),
+          fetchAllSupabaseRows((from, to) =>
+            supabaseClient.from("branches").select("store_id, name").range(from, to),
+          ),
+          fetchAllSupabaseRows((from, to) =>
+            supabaseClient
+              .from("app_settings")
+              .select("store_id, receipt_template")
+              .range(from, to),
+          ),
+        ]);
       if (storesRes.error) throw storesRes.error;
 
       const users = usersRes.data || [];
@@ -143,6 +159,13 @@ router.get("/", authenticateToken, requireRole("SuperAdmin"), async (_req, res) 
       const payments = !payRes.error && Array.isArray(payRes.data) ? payRes.data : [];
       const branches =
         !branchesRes.error && Array.isArray(branchesRes.data) ? branchesRes.data : [];
+      const settingsMap = new Map();
+      if (!settingsRes.error && Array.isArray(settingsRes.data)) {
+        for (const row of settingsRes.data) {
+          const sid = row.store_id || DEFAULT_STORE_ID;
+          settingsMap.set(sid, row.receipt_template?._businessType);
+        }
+      }
 
       const enriched = (storesRes.data || []).map((s) => {
         const sid = s.id;
@@ -157,6 +180,7 @@ router.get("/", authenticateToken, requireRole("SuperAdmin"), async (_req, res) 
           branchNames: branches
             .filter((b) => (b.store_id || DEFAULT_STORE_ID) === sid)
             .map((b) => b.name),
+          businessType: settingsMap.get(sid),
           currentMonth,
         });
       });
@@ -180,6 +204,7 @@ router.get("/", authenticateToken, requireRole("SuperAdmin"), async (_req, res) 
         storeSales: sales.filter((x) => belongsToStore(x, sid)),
         storePayments: payments.filter((p) => p.storeId === sid),
         branchNames: getLocalStoreConstants(db, "branches", sid, DEFAULT_STORE_BRANCHES),
+        businessType: db.store_settings?.[sid]?.businessType,
         currentMonth,
       });
     });
@@ -195,7 +220,7 @@ router.get("/:id/details", authenticateToken, requireRole("SuperAdmin"), async (
   const { id } = req.params;
   try {
     if (isSupabaseConfigured) {
-      const [storeRes, usersRes, prodsRes, salesRes, branchesRes] = await Promise.all([
+      const [storeRes, usersRes, prodsRes, salesRes, branchesRes, settingsRes] = await Promise.all([
         supabaseClient.from("stores").select("*").eq("id", id).maybeSingle(),
         supabaseClient
           .from("app_users")
@@ -210,6 +235,11 @@ router.get("/:id/details", authenticateToken, requireRole("SuperAdmin"), async (
           .eq("store_id", id)
           .order("date", { ascending: false }),
         supabaseClient.from("branches").select("name").eq("store_id", id),
+        supabaseClient
+          .from("app_settings")
+          .select("receipt_template")
+          .eq("store_id", id)
+          .maybeSingle(),
       ]);
       if (storeRes.error) throw storeRes.error;
       if (!storeRes.data) return res.status(404).json({ error: "Do'kon topilmadi" });
@@ -227,6 +257,7 @@ router.get("/:id/details", authenticateToken, requireRole("SuperAdmin"), async (
 
       return res.json({
         ...toFeStore(storeRes.data),
+        businessType: normalizeStoreBusinessType(settingsRes.data?.receipt_template?._businessType),
         usersCount: users.length,
         branchesCount: branches.length,
         branches,
@@ -260,6 +291,7 @@ router.get("/:id/details", authenticateToken, requireRole("SuperAdmin"), async (
 
     return res.json({
       ...toFeStore(found),
+      businessType: normalizeStoreBusinessType(db.store_settings?.[id]?.businessType),
       usersCount: users.length,
       branchesCount: branches.length,
       branches,

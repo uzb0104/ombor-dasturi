@@ -6,6 +6,8 @@ import {
   getEffectiveBuyPrice,
   daysUntilExpiry,
   canAccessCostAndExport,
+  getProductUnit,
+  getEffectiveWholesalePrice,
 } from "./constants";
 
 describe("route permissions & USD pricing", () => {
@@ -107,5 +109,25 @@ describe("route permissions & USD pricing", () => {
     expect(canAccessCostAndExport({ role: "Admin", branch: "Chilonzor" })).toBe(false);
     expect(canAccessCostAndExport({ role: "Sotuvchi", branch: null })).toBe(false);
     expect(canAccessCostAndExport({ role: "Omborchi", branch: "Filial 1" })).toBe(false);
+  });
+
+  it("resolves product measurement unit with fallback to dona", () => {
+    expect(getProductUnit()).toBe("dona");
+    expect(getProductUnit({ attributes: {} })).toBe("dona");
+    expect(getProductUnit({ attributes: { unit: "metr" } })).toBe("metr");
+    expect(getProductUnit({ attributes: { unit: "  qop  " } })).toBe("qop");
+  });
+
+  it("computes effective UZS wholesale price cleanly from USD or UZS", () => {
+    expect(
+      getEffectiveWholesalePrice(
+        { currency: "USD", attributes: { wholesalePriceUsd: 12, wholesalePrice: 140000 } },
+        13000,
+      ),
+    ).toBe(156000);
+    expect(
+      getEffectiveWholesalePrice({ currency: "UZS", attributes: { wholesalePrice: 95000 } }, 13000),
+    ).toBe(95000);
+    expect(getEffectiveWholesalePrice({ currency: "UZS", attributes: {} }, 13000)).toBe(0);
   });
 });

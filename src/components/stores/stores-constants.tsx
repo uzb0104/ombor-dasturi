@@ -1,3 +1,4 @@
+import type { StoreBusinessType } from "@/lib/constants";
 import type { SaasPaymentStatus } from "@/lib/types";
 
 export function isExpiredDate(expiresAt: string | null | undefined): boolean {
@@ -85,6 +86,7 @@ export interface StoreCreateFormState {
   phone: string;
   address: string;
   plan: string;
+  businessType: StoreBusinessType;
   maxUsers: number;
   maxBranches: number;
   allowedModules: string[] | null;
@@ -100,6 +102,7 @@ export interface StoreEditFormState {
   phone: string;
   address: string;
   plan: string;
+  businessType: StoreBusinessType;
   maxUsers: number;
   maxBranches: number;
   allowedModules: string[] | null;

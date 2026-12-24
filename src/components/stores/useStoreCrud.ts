@@ -57,6 +57,7 @@ export function useStoreCrud({
     phone: "",
     address: "",
     plan: "Start",
+    businessType: "auto",
     maxUsers: SAAS_PLANS.Start.maxUsers,
     maxBranches: 1,
     allowedModules: [...SAAS_PLANS.Start.modules],
@@ -73,6 +74,7 @@ export function useStoreCrud({
     phone: "",
     address: "",
     plan: "Start",
+    businessType: "auto",
     maxUsers: 10,
     maxBranches: 3,
     allowedModules: null,
@@ -172,6 +174,7 @@ export function useStoreCrud({
       maxBranches: startPlan?.maxBranches ?? 1,
       allowedModules: startPlan ? [...startPlan.modules] : [...SAAS_PLANS.Start.modules],
       expiresAt: addMonthsIso(1),
+      businessType: "auto",
       adminName: "",
       adminEmail: "",
       adminPassword: "",
@@ -210,6 +213,7 @@ export function useStoreCrud({
         allowedModules: createForm.allowedModules,
         expiresAt: createForm.expiresAt.trim() ? createForm.expiresAt.trim() : null,
         active: true,
+        businessType: createForm.businessType,
         adminName: createForm.adminName.trim(),
         adminEmail: createForm.adminEmail.trim().toLowerCase(),
         adminPassword: createForm.adminPassword,
@@ -238,6 +242,7 @@ export function useStoreCrud({
       expiresAt: s.expiresAt ? String(s.expiresAt).slice(0, 10) : "",
       active: s.active,
       note: s.note || "",
+      businessType: s.businessType || "auto",
     });
   };
 
@@ -261,6 +266,7 @@ export function useStoreCrud({
         expiresAt: editForm.expiresAt.trim() ? editForm.expiresAt.trim() : null,
         active: editForm.active,
         note: editForm.note.trim(),
+        businessType: editForm.businessType,
       });
       toast.success("Do'kon ma'lumotlari yangilandi");
       setEditingStore(null);

@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { formatSom } from "@/lib/constants";
 import { useLang } from "@/lib/i18n";
+import { useStore } from "@/lib/store";
 import type { Customer } from "@/lib/types";
 import type { CartItem } from "./SalesPosView";
 
@@ -36,6 +37,8 @@ interface SalesPosCartProps {
   discountInput: number;
   setDiscountInput: (v: number) => void;
   finalTotal: number;
+  priceTier: "retail" | "wholesale";
+  onPriceTierChange: (tier: "retail" | "wholesale") => void;
   paymentType: "Naqd" | "Karta" | "O'tkazma";
   setPaymentType: (t: "Naqd" | "Karta" | "O'tkazma") => void;
   receivedCash: number;
@@ -63,6 +66,8 @@ export function SalesPosCart({
   discountInput,
   setDiscountInput,
   finalTotal,
+  priceTier,
+  onPriceTierChange,
   paymentType,
   setPaymentType,
   receivedCash,
@@ -81,6 +86,8 @@ export function SalesPosCart({
   onCheckout,
 }: SalesPosCartProps) {
   const { lang } = useLang();
+  const businessType = useStore((s) => s.businessType);
+  const isAutoStore = businessType === "auto";
   const [showDiscountBox, setShowDiscountBox] = useState(false);
 
   const quickCashOptions = useMemo(() => {
@@ -192,19 +199,20 @@ export function SalesPosCart({
               <div className="flex items-start justify-between gap-2">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <Badge
-                      variant="outline"
-                      className="text-[9px] px-1 py-0 font-normal bg-muted/60 shrink-0"
-                    >
-                      {item.vehicle}
-                    </Badge>
+                    {isAutoStore && (
+                      <Badge
+                        variant="outline"
+                        className="text-[9px] px-1 py-0 font-normal bg-muted/60 shrink-0"
+                      >
+                        {item.vehicle}
+                      </Badge>
+                    )}
                     <h5 className="font-semibold text-xs text-foreground truncate">
                       {item.productName}
                     </h5>
                   </div>
                   <span className="text-[10px] text-muted-foreground">
-                    {lang === "ru" ? "На складе:" : "Omborda:"} {item.availableStock}{" "}
-                    {lang === "ru" ? "шт." : "ta"}
+                    {lang === "ru" ? "На складе:" : "Omborda:"} {item.availableStock} {item.unit}
                   </span>
                 </div>
 
@@ -276,6 +284,37 @@ export function SalesPosCart({
 
       {/* Checkout Section */}
       <div className="p-4 border-t border-border/70 bg-muted/15 space-y-3">
+        {/* Price Tier (Chakana / Optom) Switch */}
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-border/70 bg-background px-2.5 py-1.5">
+          <span className="text-[11px] font-semibold text-muted-foreground">
+            {lang === "ru" ? "Тип цены:" : "Narx turi:"}
+          </span>
+          <div className="inline-flex rounded-lg bg-muted/60 p-0.5 border border-border/50">
+            <button
+              type="button"
+              onClick={() => onPriceTierChange("retail")}
+              className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition cursor-pointer ${
+                priceTier === "retail"
+                  ? "bg-background text-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {lang === "ru" ? "Розница" : "Chakana"}
+            </button>
+            <button
+              type="button"
+              onClick={() => onPriceTierChange("wholesale")}
+              className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition cursor-pointer ${
+                priceTier === "wholesale"
+                  ? "bg-primary text-primary-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {lang === "ru" ? "Оптом" : "Optom"}
+            </button>
+          </div>
+        </div>
+
         {/* Optional Customer + Discount toggle row */}
         <div className="grid grid-cols-[1fr_auto] gap-2 items-center">
           <div className="flex items-center gap-1.5 bg-background px-2.5 h-8 rounded-xl border border-border/70">

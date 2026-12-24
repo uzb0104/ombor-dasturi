@@ -13,6 +13,54 @@ export const ACCESSORY_CATEGORIES = [
   "Yuvish vositalari",
 ] as const;
 
+export const CONSTRUCTION_CATEGORIES = [
+  "Santexnika",
+  "Elektr jihozlari",
+  "Bo'yoq va Laklar",
+  "Quruq aralashmalar",
+  "Mix va Samorezlar",
+  "Instrumentlar",
+  "Kabel va Simlar",
+  "Kafel va Laminat",
+  "Eshik va Deraza",
+  "Boshqa",
+] as const;
+
+export const GENERAL_CATEGORIES = [
+  "Asosiy tovarlar",
+  "Aksessuarlar",
+  "Elektronika",
+  "Asbob-uskunalar",
+  "Boshqa",
+] as const;
+
+export type StoreBusinessType = "auto" | "construction" | "general";
+
+export const BUSINESS_TYPE_LABELS: Record<StoreBusinessType, string> = {
+  auto: "Avto-zapchast / Aksesuar",
+  construction: "Qurilish mollari",
+  general: "Umumiy savdo",
+};
+
+export const PRODUCT_UNITS = [
+  "dona",
+  "metr",
+  "kg",
+  "m²",
+  "qop",
+  "litr",
+  "pachka",
+  "rulon",
+  "komplekt",
+] as const;
+
+export function getProductUnit(
+  product?: { attributes?: { unit?: string | null } | null } | null,
+): string {
+  const u = product?.attributes?.unit;
+  return typeof u === "string" && u.trim() ? u.trim() : "dona";
+}
+
 export const DEFAULT_CATEGORIES = [
   "Akkumulyator",
   "Dvigatel",
@@ -356,6 +404,24 @@ export function getEffectiveBuyPrice(
     return Math.round(p.buyPriceUsd * activeRate);
   }
   return p.buyPrice || 0;
+}
+
+export function getEffectiveWholesalePrice(
+  p: {
+    currency?: string;
+    attributes?: { wholesalePrice?: number | null; wholesalePriceUsd?: number | null } | null;
+  },
+  usdRate: number = 12835,
+): number {
+  const activeRate = usdRate > 0 ? usdRate : 12835;
+  const wsUsd = Number(p.attributes?.wholesalePriceUsd || 0);
+  const wsUzs = Number(p.attributes?.wholesalePrice || 0);
+  if (p.currency === "USD" && wsUsd > 0) {
+    return Math.round(wsUsd * activeRate);
+  }
+  if (wsUzs > 0) return wsUzs;
+  if (wsUsd > 0) return Math.round(wsUsd * activeRate);
+  return 0;
 }
 
 export function canAccessCostAndExport(

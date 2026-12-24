@@ -175,8 +175,8 @@
   }
   html,
   body {
-    height: 100%;
-    overflow-x: hidden;
+    min-height: 100%;
+    overflow-x: clip;
     -webkit-tap-highlight-color: transparent;
   }
   button,

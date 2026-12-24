@@ -13,6 +13,7 @@ export interface HeldCart {
   discountMode: "som" | "pct";
   discountInput: number;
   paymentType: "Naqd" | "Karta" | "O'tkazma";
+  priceTier?: "retail" | "wholesale";
 }
 
 interface PosTopControlBarProps {

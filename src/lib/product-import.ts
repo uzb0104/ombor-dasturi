@@ -2,31 +2,58 @@ import type { Product } from "./types";
 
 export type ImportRow = Partial<Product> & { name: string };
 
-const HEADER_MAP: Record<string, keyof ImportRow | "buyPrice" | "sellPrice"> = {
+const HEADER_MAP: Record<
+  string,
+  keyof ImportRow | "buyPrice" | "sellPrice" | "wholesalePrice" | "unit"
+> = {
   nom: "name",
   name: "name",
   nomi: "name",
   tovar: "name",
+  наименование: "name",
+  товар: "name",
   kod: "barcode",
   barcode: "barcode",
+  штрихкод: "barcode",
   sku: "sku",
+  артикул: "sku",
   brend: "vehicle",
   vehicle: "vehicle",
   avtomobil: "vehicle",
   kategoriya: "category",
   category: "category",
+  группа: "category",
+  категория: "category",
   miqdor: "quantity",
   quantity: "quantity",
   qty: "quantity",
+  остаток: "quantity",
+  количество: "quantity",
+  birlik: "unit",
+  unit: "unit",
+  "o'lchovbirligi": "unit",
+  olchovbirligi: "unit",
+  единица: "unit",
+  единицаизмерения: "unit",
+  ед: "unit",
   min: "minQty",
   minqty: "minQty",
   sotib: "buyPrice",
   buy: "buyPrice",
   buyprice: "buyPrice",
+  закупочнаяцена: "buyPrice",
+  себестоимость: "buyPrice",
   sotuv: "sellPrice",
   sell: "sellPrice",
   sellprice: "sellPrice",
   narx: "sellPrice",
+  ценапродажи: "sellPrice",
+  розничнаяцена: "sellPrice",
+  optom: "wholesalePrice",
+  ulgurji: "wholesalePrice",
+  wholesale: "wholesalePrice",
+  wholesaleprice: "wholesalePrice",
+  оптоваяцена: "wholesalePrice",
 };
 
 function normHeader(h: string): string {
@@ -54,12 +81,21 @@ function rowToProduct(
   const vehicle = String(mapped.vehicle || brands[0] || "").trim();
   const cat = categories.includes(category) ? category : categories[0] || category;
   const veh = brands.includes(vehicle) ? vehicle : brands[0] || vehicle;
+  const rawUnit = String(mapped.unit || "").trim();
+  const wholesalePrice = Math.max(0, Number(mapped.wholesalePrice) || 0);
+  const attributes =
+    (rawUnit && rawUnit !== "dona") || wholesalePrice > 0
+      ? {
+          ...(rawUnit && rawUnit !== "dona" ? { unit: rawUnit } : {}),
+          ...(wholesalePrice > 0 ? { wholesalePrice: Math.round(wholesalePrice) } : {}),
+        }
+      : undefined;
 
   return {
     id: `prd_${Math.random().toString(36).slice(2, 9)}`,
     name,
     sku: String(mapped.sku || ""),
-    barcode: "",
+    barcode: String(mapped.barcode || "").trim(),
     vehicle: veh as Product["vehicle"],
     category: cat as Product["category"],
     supplierId: "",
@@ -67,6 +103,7 @@ function rowToProduct(
     sellPrice: Number(mapped.sellPrice) || 0,
     quantity: Number(mapped.quantity) || 0,
     minQty: Number(mapped.minQty) || 5,
+    ...(attributes ? { attributes } : {}),
   };
 }
 
@@ -113,8 +150,19 @@ export function parseProductCsv(
 export async function downloadImportTemplate() {
   const XLSX = await import("xlsx");
   const ws = XLSX.utils.aoa_to_sheet([
-    ["nom", "brend", "kategoriya", "miqdor", "sotib", "sotuv", "min"],
-    ["Tormoz kolodkasi", "Chevrolet", "Tormoz tizimi", 10, 50000, 75000, 5],
+    ["nom", "kod", "brend", "kategoriya", "miqdor", "birlik", "sotib", "sotuv", "optom", "min"],
+    [
+      "Tormoz kolodkasi",
+      "4870001",
+      "Chevrolet",
+      "Tormoz tizimi",
+      10,
+      "dona",
+      50000,
+      75000,
+      65000,
+      5,
+    ],
   ]);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Tovarlar");

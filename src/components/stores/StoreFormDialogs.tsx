@@ -18,6 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { BUSINESS_TYPE_LABELS, type StoreBusinessType } from "@/lib/constants";
 import type { SaasPlanConfig, StoreTenant } from "@/lib/types";
 import {
   addMonthsIso,
@@ -158,6 +159,27 @@ export function CreateStoreDialog({
                 onChange={(e) => onChange({ ...form, maxBranches: Number(e.target.value) || 1 })}
                 className="mt-1 h-9"
               />
+            </div>
+            <div className="sm:col-span-2">
+              <Label className="text-xs">Do&apos;kon sohasi</Label>
+              <Select
+                value={form.businessType}
+                onValueChange={(v) => onChange({ ...form, businessType: v as StoreBusinessType })}
+              >
+                <SelectTrigger className="mt-1 h-9">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {(Object.keys(BUSINESS_TYPE_LABELS) as StoreBusinessType[]).map((k) => (
+                    <option key={k} value={k} className="hidden" />
+                  ))}
+                  {(Object.keys(BUSINESS_TYPE_LABELS) as StoreBusinessType[]).map((k) => (
+                    <SelectItem key={k} value={k}>
+                      {BUSINESS_TYPE_LABELS[k]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
 
@@ -350,6 +372,24 @@ export function EditStoreDialog({
                 onChange={(e) => onChange({ ...form, maxBranches: Number(e.target.value) || 1 })}
                 className="mt-1 h-9"
               />
+            </div>
+            <div className="sm:col-span-2">
+              <Label className="text-xs">Do&apos;kon sohasi</Label>
+              <Select
+                value={form.businessType}
+                onValueChange={(v) => onChange({ ...form, businessType: v as StoreBusinessType })}
+              >
+                <SelectTrigger className="mt-1 h-9">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {(Object.keys(BUSINESS_TYPE_LABELS) as StoreBusinessType[]).map((k) => (
+                    <SelectItem key={k} value={k}>
+                      {BUSINESS_TYPE_LABELS[k]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
 

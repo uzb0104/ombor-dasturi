@@ -22,6 +22,27 @@ export const DEFAULT_STORE_CATEGORIES = [
   "Yuvish vositalari",
 ];
 
+export const CONSTRUCTION_STORE_CATEGORIES = [
+  "Santexnika",
+  "Elektr jihozlari",
+  "Bo'yoq va Laklar",
+  "Quruq aralashmalar",
+  "Mix va Samorezlar",
+  "Instrumentlar",
+  "Kabel va Simlar",
+  "Kafel va Laminat",
+  "Eshik va Deraza",
+  "Boshqa",
+];
+
+export const GENERAL_STORE_CATEGORIES = [
+  "Asosiy tovarlar",
+  "Aksessuarlar",
+  "Elektronika",
+  "Asbob-uskunalar",
+  "Boshqa",
+];
+
 export const DEFAULT_STORE_BRANCHES = ["Asosiy ombor", "Filial 1", "Filial 2"];
 
 export function getStoreId(req) {

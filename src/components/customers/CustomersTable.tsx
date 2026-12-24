@@ -15,7 +15,16 @@ import { PaginationBar, BulkBar, SelectCell, SortButton } from "@/components/ui-
 import { usePagination, type useSelection, type useSortableData } from "@/lib/ui-hooks";
 import { formatSom } from "@/lib/constants";
 import { useT } from "@/lib/i18n";
-import { Phone, MapPin, Edit, Trash2, Search, DollarSign, ShoppingBag } from "lucide-react";
+import {
+  Phone,
+  MapPin,
+  Edit,
+  Trash2,
+  Search,
+  DollarSign,
+  ShoppingBag,
+  FileText,
+} from "lucide-react";
 import type { Customer } from "@/lib/types";
 
 interface CustomersTableProps {
@@ -26,6 +35,7 @@ interface CustomersTableProps {
   sortConfig: ReturnType<typeof useSortableData<Customer>>["sortConfig"];
   requestSort: ReturnType<typeof useSortableData<Customer>>["requestSort"];
   onOpenPayment: (id: string, name: string, debt: number) => void;
+  onOpenAktSverka?: (id: string) => void;
   onViewHistory: (id: string) => void;
   onEdit: (id: string) => void;
   onDeleteOne: (id: string, name: string) => void;
@@ -40,6 +50,7 @@ export function CustomersTable({
   sortConfig,
   requestSort,
   onOpenPayment,
+  onOpenAktSverka,
   onViewHistory,
   onEdit,
   onDeleteOne,
@@ -178,6 +189,17 @@ export function CustomersTable({
                   )}
                 </TableCell>
                 <TableCell className="text-right whitespace-nowrap pr-4">
+                  {onOpenAktSverka && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => onOpenAktSverka(c.id)}
+                      className="h-8 w-8 hover:bg-primary/10"
+                      title="Akt Sverka"
+                    >
+                      <FileText className="h-4 w-4 text-primary" />
+                    </Button>
+                  )}
                   <Button
                     variant="ghost"
                     size="icon"

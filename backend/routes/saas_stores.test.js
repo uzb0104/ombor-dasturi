@@ -1161,5 +1161,32 @@ describe("SaaS multi-tenant isolation & SuperAdmin management", () => {
     } finally {
       globalThis.fetch = prevFetch;
     }
+
+    // 25. Construction businessType store creation seeds construction categories and persists businessType
+    const constrStoreRes = await request(app)
+      .post("/api/stores")
+      .set("Authorization", `Bearer ${superToken}`)
+      .send({
+        name: "Qurilish Baza Pro",
+        ownerName: "Jamshid",
+        plan: "Pro",
+        maxUsers: 15,
+        businessType: "construction",
+        adminName: "Jamshid Admin",
+        adminEmail: "qurilish_admin",
+        adminPassword: "pass_qurilish_1",
+      });
+    expect(constrStoreRes.status).toBe(200);
+    const constrStoreId = constrStoreRes.body.id;
+    expect(mockDb.store_settings[constrStoreId]?.businessType).toBe("construction");
+    expect(mockDb.store_constants[constrStoreId]?.categories).toContain("Santexnika");
+    expect(mockDb.store_constants[constrStoreId]?.categories).toContain("Mix va Samorezlar");
+
+    const storesListRes = await request(app)
+      .get("/api/stores")
+      .set("Authorization", `Bearer ${superToken}`);
+    expect(storesListRes.status).toBe(200);
+    const listedConstr = storesListRes.body.find((s) => s.id === constrStoreId);
+    expect(listedConstr?.businessType).toBe("construction");
   });
 });

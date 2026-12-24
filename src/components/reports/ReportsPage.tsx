@@ -20,6 +20,7 @@ import {
   buildPaymentBreakdown,
   buildProductBreakdown,
   buildSellerBreakdown,
+  buildStaleProductsReport,
   computeFinancialSummary,
   filterRecordsByPeriodAndBranch,
   toLocalDateKey,
@@ -75,6 +76,7 @@ export function ReportsPage({
   });
   const [customTo, setCustomTo] = useState<string>(() => toLocalDateKey(new Date()));
   const [productSearch, setProductSearch] = useState("");
+  const [staleDays, setStaleDays] = useState<number>(30);
   const [salesSearch, setSalesSearch] = useState("");
   const [salesPaymentFilter, setSalesPaymentFilter] = useState<string>("all");
   const [printDialogOpen, setPrintDialogOpen] = useState(false);
@@ -151,6 +153,17 @@ export function ReportsPage({
       (p) => p.name.toLowerCase().includes(q) || p.vehicle.toLowerCase().includes(q),
     );
   }, [productBreakdown, productSearch]);
+
+  const staleProducts = useMemo(
+    () =>
+      buildStaleProductsReport(products, sales, {
+        staleDays,
+        branch: branchFilter,
+        branches,
+        usdRate: activeRate,
+      }),
+    [products, sales, staleDays, branchFilter, branches, activeRate],
+  );
 
   const empMap = useMemo(() => new Map(employees.map((e) => [e.id, e.name])), [employees]);
 
@@ -366,6 +379,9 @@ export function ReportsPage({
         <ReportsProductsSection
           productBreakdown={productBreakdown}
           filteredProducts={filteredProducts}
+          staleProducts={staleProducts}
+          staleDays={staleDays}
+          setStaleDays={setStaleDays}
           summary={summary}
           productSearch={productSearch}
           setProductSearch={setProductSearch}

@@ -5,7 +5,9 @@ import {
   formatSom,
   canAccessCostAndExport,
   getEffectiveSellPrice,
+  getEffectiveWholesalePrice,
   getEffectiveBuyPrice,
+  getProductUnit,
 } from "@/lib/constants";
 import { getProductBranchQty } from "@/lib/branch-stock";
 import { useStore } from "@/lib/store";
@@ -25,6 +27,7 @@ export interface CartItem {
   productName: string;
   vehicle: string;
   category: string;
+  unit: string;
   availableStock: number;
   qty: number;
   price: number;
@@ -76,6 +79,7 @@ export function SalesPosView() {
   // Active Cart & Checkout State
   const [cart, setCart] = useState<CartItem[]>([]);
   const [heldCarts, setHeldCarts] = useState<HeldCart[]>([]);
+  const [priceTier, setPriceTier] = useState<"retail" | "wholesale">("retail");
   const [paymentType, setPaymentType] = useState<"Naqd" | "Karta" | "O'tkazma">("Naqd");
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>("none");
   const [discountMode, setDiscountMode] = useState<"som" | "pct">("pct");
@@ -131,6 +135,17 @@ export function SalesPosView() {
     });
   }, [products, search, selectedVehicle, selectedCategory, inStockOnly]);
 
+  const resolveTierPrice = useCallback(
+    (product: Product, tier: "retail" | "wholesale"): number => {
+      if (tier === "wholesale") {
+        const ws = getEffectiveWholesalePrice(product, usdRate);
+        if (ws > 0) return ws;
+      }
+      return getEffectiveSellPrice(product, usdRate);
+    },
+    [usdRate],
+  );
+
   // Cart operations
   const addToCart = useCallback(
     (product: Product) => {
@@ -156,7 +171,9 @@ export function SalesPosView() {
         if (cur) {
           if (cur.qty >= product.quantity) return prev;
           return prev.map((item) =>
-            item.productId === product.id ? { ...item, qty: item.qty + 1 } : item,
+            item.productId === product.id
+              ? { ...item, qty: Math.round((item.qty + 1) * 1000) / 1000 }
+              : item,
           );
         }
         return [
@@ -166,9 +183,10 @@ export function SalesPosView() {
             productName: product.name,
             vehicle: String(product.vehicle || "Universal"),
             category: String(product.category || ""),
+            unit: getProductUnit(product),
             availableStock: product.quantity,
-            qty: 1,
-            price: getEffectiveSellPrice(product, usdRate),
+            qty: product.quantity < 1 ? product.quantity : 1,
+            price: resolveTierPrice(product, priceTier),
             buyPrice: getEffectiveBuyPrice(product, usdRate),
           },
         ];
@@ -181,7 +199,7 @@ export function SalesPosView() {
         { duration: 1300 },
       );
     },
-    [cart, lang, soundEnabled, usdRate],
+    [cart, lang, priceTier, resolveTierPrice, soundEnabled, usdRate],
   );
 
   const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -243,13 +261,13 @@ export function SalesPosView() {
       prev
         .map((item) => {
           if (item.productId !== productId) return item;
-          const nextQty = item.qty + delta;
+          const nextQty = Math.round((item.qty + delta) * 1000) / 1000;
           if (nextQty <= 0) return null;
           if (nextQty > item.availableStock) {
             toast.warning(
               lang === "ru"
-                ? `На складе только ${item.availableStock} шт.!`
-                : `Omborda faqat ${item.availableStock} ta mavjud!`,
+                ? `На складе только ${item.availableStock} ${item.unit}!`
+                : `Omborda faqat ${item.availableStock} ${item.unit} mavjud!`,
             );
             return item;
           }
@@ -260,15 +278,16 @@ export function SalesPosView() {
   };
 
   const setItemExactQty = (productId: string, rawVal: number) => {
-    const qty = Math.max(1, Number(rawVal) || 1);
+    const parsed = Number(rawVal);
+    const qty = Number.isFinite(parsed) && parsed > 0 ? Math.round(parsed * 1000) / 1000 : 0.1;
     setCart((prev) =>
       prev.map((item) => {
         if (item.productId !== productId) return item;
         if (qty > item.availableStock) {
           toast.warning(
             lang === "ru"
-              ? `На складе только ${item.availableStock} шт.!`
-              : `Omborda faqat ${item.availableStock} ta mavjud!`,
+              ? `На складе только ${item.availableStock} ${item.unit}!`
+              : `Omborda faqat ${item.availableStock} ${item.unit} mavjud!`,
           );
           return { ...item, qty: item.availableStock };
         }
@@ -286,9 +305,27 @@ export function SalesPosView() {
     setDiscountInput(0);
     setReceivedCash(0);
     setSelectedCustomerId("none");
+    setPriceTier("retail");
     setMobilePane("catalog");
     searchInputRef.current?.focus();
   }, []);
+
+  const handlePriceTierChange = useCallback(
+    (nextTier: "retail" | "wholesale") => {
+      setPriceTier(nextTier);
+      setCart((prev) =>
+        prev.map((item) => {
+          const prod = products.find((p) => p.id === item.productId);
+          if (!prod) return item;
+          return { ...item, price: resolveTierPrice(prod, nextTier) };
+        }),
+      );
+      toast.info(nextTier === "wholesale" ? "Optom (ulgurji) narx rejimi" : "Chakana narx rejimi", {
+        duration: 1300,
+      });
+    },
+    [products, resolveTierPrice],
+  );
 
   const handleHoldCart = () => {
     if (cart.length === 0) return;
@@ -304,6 +341,7 @@ export function SalesPosView() {
       discountMode,
       discountInput,
       paymentType,
+      priceTier,
     };
     setHeldCarts((prev) => [...prev, nextHold]);
     resetCartState();
@@ -322,6 +360,7 @@ export function SalesPosView() {
           discountMode,
           discountInput,
           paymentType,
+          priceTier,
         });
       }
       return remaining;
@@ -331,6 +370,7 @@ export function SalesPosView() {
     setDiscountMode(hold.discountMode);
     setDiscountInput(hold.discountInput);
     setPaymentType(hold.paymentType);
+    setPriceTier(hold.priceTier || "retail");
     setReceivedCash(0);
     searchInputRef.current?.focus();
   };
@@ -621,6 +661,7 @@ export function SalesPosView() {
             filteredProducts={filteredProducts}
             topProducts={topProducts}
             usdRate={usdRate}
+            priceTier={priceTier}
             cart={cart}
             addToCart={addToCart}
           />
@@ -636,6 +677,8 @@ export function SalesPosView() {
             discountInput={discountInput}
             setDiscountInput={setDiscountInput}
             finalTotal={finalTotal}
+            priceTier={priceTier}
+            onPriceTierChange={handlePriceTierChange}
             paymentType={paymentType}
             setPaymentType={setPaymentType}
             receivedCash={receivedCash}

@@ -12,6 +12,7 @@ import { PaginationBar } from "@/components/ui-kit";
 import { usePagination } from "@/lib/ui-hooks";
 import { formatSom, formatDate } from "@/lib/constants";
 import { useT } from "@/lib/i18n";
+import { FileText } from "lucide-react";
 import type { Sale, Customer, Product } from "@/lib/types";
 
 interface CustomerDebtsTabProps {
@@ -19,6 +20,7 @@ interface CustomerDebtsTabProps {
   customers: Customer[];
   products: Product[];
   onOpenSalePay: (saleId: string, total: number, paid: number) => void;
+  onOpenAktSverka?: (customerId: string) => void;
 }
 
 export function CustomerDebtsTab({
@@ -26,6 +28,7 @@ export function CustomerDebtsTab({
   customers,
   products,
   onOpenSalePay,
+  onOpenAktSverka,
 }: CustomerDebtsTabProps) {
   const t = useT();
   const pgDebtSales = usePagination(debtSales, 50);
@@ -94,9 +97,22 @@ export function CustomerDebtsTab({
                       {formatSom(remaining)}
                     </TableCell>
                     <TableCell className="text-right pr-4" onClick={(e) => e.stopPropagation()}>
-                      <Button size="sm" onClick={() => onOpenSalePay(sale.id, sale.total, paid)}>
-                        {t("debts.payDebt")}
-                      </Button>
+                      <div className="inline-flex items-center gap-1.5">
+                        {onOpenAktSverka && sale.customerId && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => onOpenAktSverka(sale.customerId!)}
+                            title="Akt Sverka"
+                          >
+                            <FileText className="h-3.5 w-3.5 mr-1 text-primary" />
+                            Akt
+                          </Button>
+                        )}
+                        <Button size="sm" onClick={() => onOpenSalePay(sale.id, sale.total, paid)}>
+                          {t("debts.payDebt")}
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 );

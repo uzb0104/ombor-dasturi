@@ -9,6 +9,8 @@ import {
 } from "../../lib/db.js";
 import {
   DEFAULT_STORE_CATEGORIES,
+  CONSTRUCTION_STORE_CATEGORIES,
+  GENERAL_STORE_CATEGORIES,
   DEFAULT_STORE_BRANCHES,
   belongsToStore,
   storeCacheKey,
@@ -65,6 +67,16 @@ router.post(
     const storeId = body.id || `store_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
     const adminEmail = body.adminEmail.trim().toLowerCase();
     const adminPasswordHash = bcrypt.hashSync(body.adminPassword, 10);
+    const businessType =
+      body.businessType === "construction" || body.businessType === "general"
+        ? body.businessType
+        : "auto";
+    const initialCategories =
+      businessType === "construction"
+        ? CONSTRUCTION_STORE_CATEGORIES
+        : businessType === "general"
+          ? GENERAL_STORE_CATEGORIES
+          : DEFAULT_STORE_CATEGORIES;
 
     const newStore = {
       id: storeId,
@@ -132,15 +144,25 @@ router.post(
         await Promise.allSettled([
           supabaseClient
             .from("categories")
-            .insert(DEFAULT_STORE_CATEGORIES.map((name) => ({ store_id: storeId, name }))),
+            .insert(initialCategories.map((name) => ({ store_id: storeId, name }))),
           supabaseClient
             .from("branches")
             .insert(DEFAULT_STORE_BRANCHES.map((name) => ({ store_id: storeId, name }))),
-          supabaseClient
-            .from("app_settings")
-            .upsert([{ id: storeId, store_id: storeId, usd_rate: 12835, usd_rate_mode: "cbu" }], {
-              onConflict: "id",
-            }),
+          supabaseClient.from("app_settings").upsert(
+            [
+              {
+                id: storeId,
+                store_id: storeId,
+                usd_rate: 12835,
+                usd_rate_mode: "cbu",
+                receipt_template: {
+                  _simpleMode: newStore.plan === "Mini",
+                  _businessType: businessType,
+                },
+              },
+            ],
+            { onConflict: "id" },
+          ),
         ]);
 
         await clearStoreMetaCache(storeId);
@@ -176,12 +198,18 @@ router.post(
 
       db.stores.unshift(newStore);
       db.app_users.unshift(newAdmin);
-      setLocalStoreConstants(db, "categories", storeId, [...DEFAULT_STORE_CATEGORIES]);
+      setLocalStoreConstants(db, "categories", storeId, [...initialCategories]);
       setLocalStoreConstants(db, "branches", storeId, [...DEFAULT_STORE_BRANCHES]);
       setLocalStoreConstants(db, "vehicle_brands", storeId, []);
       setLocalStoreConstants(db, "incoming_categories", storeId, []);
       if (!db.store_settings) db.store_settings = {};
-      db.store_settings[storeId] = { usdRate: 12835, usdRateMode: "cbu", cbuRate: null };
+      db.store_settings[storeId] = {
+        usdRate: 12835,
+        usdRateMode: "cbu",
+        cbuRate: null,
+        simpleMode: newStore.plan === "Mini",
+        businessType,
+      };
 
       writeLocalDb(db);
       await recordIssuedCredentials({
@@ -231,7 +259,8 @@ router.put(
   validate(updateStoreSchema),
   async (req, res) => {
     const { id } = req.params;
-    const updates = req.body;
+    const { businessType: nextBusinessType, ...storeUpdates } = req.body;
+    const updates = storeUpdates;
     try {
       if (isSupabaseConfigured) {
         const { data, error } = await supabaseClient
@@ -241,8 +270,37 @@ router.put(
           .select()
           .single();
         if (error) throw error;
+        if (nextBusinessType) {
+          try {
+            const { data: curSettings } = await supabaseClient
+              .from("app_settings")
+              .select("receipt_template")
+              .eq("id", id)
+              .maybeSingle();
+            const curTpl =
+              curSettings?.receipt_template && typeof curSettings.receipt_template === "object"
+                ? curSettings.receipt_template
+                : {};
+            await supabaseClient.from("app_settings").upsert(
+              [
+                {
+                  id,
+                  store_id: id,
+                  receipt_template: { ...curTpl, _businessType: nextBusinessType },
+                },
+              ],
+              { onConflict: "id" },
+            );
+          } catch {
+            // ignore missing app_settings
+          }
+          await clearCached(storeCacheKey(id, "settings"));
+        }
         await clearStoreMetaCache(id);
-        const feStore = toFeStore(data);
+        const feStore = {
+          ...toFeStore(data),
+          ...(nextBusinessType ? { businessType: nextBusinessType } : {}),
+        };
         const audit = buildStoreUpdateAudit(updates, feStore);
         await recordSaasAudit({
           actorId: req.user?.id,
@@ -259,9 +317,20 @@ router.put(
       const idx = db.stores.findIndex((s) => s.id === id);
       if (idx === -1) return res.status(404).json({ error: "Do'kon topilmadi" });
       db.stores[idx] = { ...db.stores[idx], ...updates };
+      if (nextBusinessType) {
+        if (!db.store_settings) db.store_settings = {};
+        db.store_settings[id] = {
+          ...(db.store_settings[id] || { usdRate: 12835, usdRateMode: "cbu", cbuRate: null }),
+          businessType: nextBusinessType,
+        };
+        await clearCached(storeCacheKey(id, "settings"));
+      }
       writeLocalDb(db);
       await clearStoreMetaCache(id);
-      const feStore = toFeStore(db.stores[idx]);
+      const feStore = {
+        ...toFeStore(db.stores[idx]),
+        ...(nextBusinessType ? { businessType: nextBusinessType } : {}),
+      };
       const audit = buildStoreUpdateAudit(updates, feStore);
       await recordSaasAudit({
         actorId: req.user?.id,

@@ -22,8 +22,8 @@ const WORKFLOW_STEPS = [
   {
     step: "02",
     icon: Upload,
-    title: "Tovarlar va qarz daftarini kiriting",
-    desc: "Excel faylni bir zumda yuklaysiz yoki jamoamiz kelib asosiy tovarlaringizni bazaga kiritib, sotuvchilaringizni o'rgatib beradi.",
+    title: "MoySklad / Excel bazasini kiriting",
+    desc: "MoySklad yoki Excel faylingizni (qoldiq, birlik, chakana va optom narxlar bilan) bir zumda yuklaysiz yoki jamoamiz kiritib beradi.",
   },
   {
     step: "03",
@@ -46,8 +46,8 @@ const HARDWARE_AND_EXTRAS = [
   },
   {
     icon: Printer,
-    title: "To'liq POS uskuna qo'llab-quvvatlovi",
-    desc: "Xohlasangiz istalgan 80mm/58mm termo chek printer (QR kodli), shtrix-kod skaneri va barkod etiketka printeri to'liq ishlaydi.",
+    title: "80mm chek, A4 Nakladnoy va Akt Sverka",
+    desc: "Xprinter chek, QR/barkod etiketka, skaner bilan birga ulgurji mijozlar uchun A4 Yuk xati va Akt Sverka hujjatlari ham tayyor.",
   },
   {
     icon: Lock,
@@ -58,24 +58,28 @@ const HARDWARE_AND_EXTRAS = [
 
 const FAQ_ITEMS = [
   {
+    q: "Faqat avto-zapchast emas, qurilish mollari yoki oddiy savdo do'koniga ham tushadimi?",
+    a: "Ha! Do'kon sohasi sozlamasidan 'Avto-zapchast', 'Qurilish mollari' yoki 'Umumiy savdo' rejimini tanlashingiz mumkin. Qurilish mollari rejimida metr, kg, m², qop, litr kabi o'lchov birliklari va kasr sonli (12.5 metr, 0.5 kg) sotuv to'liq ishlaydi, mashinaga oid menyular esa yashiriladi.",
+  },
+  {
+    q: "Optom (ulgurji) narx, A4 Nakladnoy va Akt Sverka bormi?",
+    a: "Ha! Har bir mahsulotga chakana va optom narxlarni alohida belgilab, kassada 1 bosishda almashtirib sotish mumkin. Mijoz va ta'minotchilar bilan A4 Yuk xati (Nakladnoy) hamda sana oralig'ida Akt Sverka (PDF va Excel) bir zumda chiqariladi.",
+  },
+  {
+    q: "MoySklad yoki Exceldagi tayyor bazamizni ko'chirib o'tkazsa bo'ladimi?",
+    a: "Ha. Agar ro'yxatingiz MoySklad yoki Excel/CSV faylda bo'lsa, tayyor import bo'limi orqali tovarlar, qoldiq, o'lchov birligi, chakana va optom narxlarni bir necha soniyada yuklay olasiz.",
+  },
+  {
     q: "Monoblok, printer yoki shtrix-kod skaneri sotib olishim shartmi?",
     a: "Majburiy emas! AvtoStock telefon, planshet va kompyuterda hech qanday qo'shimcha uskunasisiz ham to'liq ishlaydi. Shu bilan birga, to'liq POS kassa xohlagan do'konlar uchun istalgan shtrix-kod skaneri, 80mm/58mm chek printeri va QR/barkod etiketkalar ham tayyor ulangan.",
   },
   {
-    q: "Minglab mayda zapchastlarga shtrix-kod yopishtirib chiqish kerakmi?",
-    a: "Yo'q, shtrix-kod yopishtirish shart emas. Qidiruvga mashina brendi, detal nomi yoki kodi yozilsa 2 soniyada chiqadi. Shtrix-kod esa faqat o'zingiz xohlagan tovarlar uchun ixtiyoriy.",
-  },
-  {
-    q: "O'rnatib berish va xodimlarga o'rgatish qancha turadi?",
-    a: "Tizimni ulab, sozlab berish mutlaqo bepul (7 kun bepul sinov bilan). Agar omboringizdagi tovarlarni kiritib berishimiz va xodimlaringizni jonli o'qitishimizni xohlasangiz, hamyonbop bir martalik xizmat haqi evaziga tez bitirib beramiz.",
+    q: "Minglab mayda tovarlarga shtrix-kod yopishtirib chiqish kerakmi?",
+    a: "Yo'q, shtrix-kod yopishtirish shart emas. Qidiruvga detal nomi, kodi yoki mashina brendi yozilsa 2 soniyada chiqadi. Shtrix-kod esa faqat o'zingiz xohlagan tovarlar uchun ixtiyoriy.",
   },
   {
     q: "Sotuvchi sotuvni o'chirib yuborsa yoki ruxsatsiz chegirma bersa bilsam bo'ladimi?",
     a: "Albatta. Sotuv o'chirilganda yoki siz belgilagan foizdan katta chegirma berilganda 24/7 Telegram botingizga darhol ogohlantirish xabari keladi. Har bir amal Audit jurnalida saqlanadi.",
-  },
-  {
-    q: "Omborda 500–2000 xil ehtiyot qism bor, hammasini qo'lda kiritish kerakmi?",
-    a: "Shart emas. Agar ro'yxatingiz Excel yoki CSV faylda bo'lsa, tayyor import bo'limi orqali yuzlab tovarlarni bir necha soniyada tizimga yuklash mumkin. Boshlanishiga jamoamiz ham kiritishda yordam beradi.",
   },
   {
     q: "Dollar kursi o'zgarsa narxlarni har kuni almashtirish kerakmi?",
@@ -84,10 +88,6 @@ const FAQ_ITEMS = [
   {
     q: "7 kunlik bepul sinov qanday ishlaydi?",
     a: "Pastdagi ariza formasiga telefon raqamingizni qoldirasiz — mutaxassisimiz do'koningiz uchun 7 kunlik bepul sinov hisobini ochib, qisqa tushuntirib beradi. Yoqmasa hech qanday to'lov qilmaysiz.",
-  },
-  {
-    q: "Keyinchalik tarifni o'zgartirsam ma'lumotlarim saqlanib qoladimi?",
-    a: "Ha, barcha tovarlar, mijozlar, qarzlar va savdo tarixi xavfsiz bulutli bazada saqlanadi. Istalgan vaqt Start, Pro yoki Business tarifiga ma'lumotlarni yo'qotmasdan o'tishingiz mumkin.",
   },
 ] as const;
 

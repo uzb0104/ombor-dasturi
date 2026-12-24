@@ -50,6 +50,7 @@ const DEFAULT_SETTINGS = {
   usdRateMode: "cbu",
   cbuRate: null,
   simpleMode: false,
+  businessType: "auto",
   receiptTemplate: DEFAULT_RECEIPT_TEMPLATE,
 };
 
@@ -99,6 +100,10 @@ function normalizeReceiptTemplate(raw) {
   };
 }
 
+function normalizeBusinessType(val) {
+  return val === "construction" || val === "general" ? val : "auto";
+}
+
 function normalizeSettings(raw, fallbackReceipt = null, defaultSimpleMode = false) {
   if (!raw || typeof raw !== "object") {
     return {
@@ -113,6 +118,11 @@ function normalizeSettings(raw, fallbackReceipt = null, defaultSimpleMode = fals
   const rawReceipt = raw.receiptTemplate ?? raw.receipt_template ?? fallbackReceipt;
   const rawSimple =
     raw.simpleMode ?? raw.simple_mode ?? rawReceipt?._simpleMode ?? fallbackReceipt?._simpleMode;
+  const rawBizType =
+    raw.businessType ??
+    raw.business_type ??
+    rawReceipt?._businessType ??
+    fallbackReceipt?._businessType;
   return {
     usdRate: Number.isFinite(usdRate) && usdRate > 0 ? usdRate : DEFAULT_SETTINGS.usdRate,
     usdRateMode: mode === "manual" || mode === "cbu" ? mode : DEFAULT_SETTINGS.usdRateMode,
@@ -121,6 +131,7 @@ function normalizeSettings(raw, fallbackReceipt = null, defaultSimpleMode = fals
         ? Number(cbuRateRaw)
         : null,
     simpleMode: rawSimple !== undefined ? Boolean(rawSimple) : Boolean(defaultSimpleMode),
+    businessType: normalizeBusinessType(rawBizType),
     receiptTemplate: normalizeReceiptTemplate(rawReceipt),
   };
 }
@@ -208,7 +219,11 @@ router.put(
             usd_rate: next.usdRate,
             usd_rate_mode: next.usdRateMode,
             cbu_rate: next.cbuRate,
-            receipt_template: { ...next.receiptTemplate, _simpleMode: next.simpleMode },
+            receipt_template: {
+              ...next.receiptTemplate,
+              _simpleMode: next.simpleMode,
+              _businessType: next.businessType,
+            },
             updated_at: new Date().toISOString(),
           };
           let { data, error } = await supabaseClient
@@ -232,7 +247,11 @@ router.put(
             writeLocalDb(db);
             const mapped = normalizeSettings(
               data,
-              { ...next.receiptTemplate, _simpleMode: next.simpleMode },
+              {
+                ...next.receiptTemplate,
+                _simpleMode: next.simpleMode,
+                _businessType: next.businessType,
+              },
               defaultSimple,
             );
             await clearCached(storeCacheKey(storeId, "settings"));

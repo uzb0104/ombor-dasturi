@@ -29,12 +29,14 @@ import {
   Edit,
   Trash2,
   Wallet,
+  FileText,
 } from "lucide-react";
 import { toast } from "sonner";
 import { SupplierCreditDialog } from "./SupplierCreditDialog";
 import { SupplierFormDialog, type SupForm } from "@/components/incoming/SupplierFormDialog";
 import { SupplierDebtPayDialog } from "@/components/debts/SupplierDebtPayDialog";
 import { DebtPaymentHistoryTab } from "@/components/debts/DebtPaymentHistoryTab";
+import { AktSverkaDialog } from "@/components/debts/AktSverkaDialog";
 
 export function SupplierDebtsPage() {
   const t = useT();
@@ -71,6 +73,8 @@ export function SupplierDebtsPage() {
   const [payAmount, setPayAmount] = useState(0);
   const [payMethod, setPayMethod] = useState<"Naqd" | "Karta" | "O'tkazma">("Naqd");
   const [payNote, setPayNote] = useState("");
+  const [aktOpen, setAktOpen] = useState(false);
+  const [aktSupplierId, setAktSupplierId] = useState<string | null>(null);
 
   const supplierPayments = useMemo(
     () =>
@@ -181,10 +185,22 @@ export function SupplierDebtsPage() {
             : "Ta'minotchilardan qarzga olingan tovarlar, qarz hisobi va to'lovlar tarixi"
         }
         actions={
-          <Button onClick={() => openCreditFor(null)}>
-            <Plus className="h-4 w-4 mr-1.5" />
-            {isRu ? "Взять в долг" : "Qarzga olish"}
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setAktSupplierId(null);
+                setAktOpen(true);
+              }}
+            >
+              <FileText className="h-4 w-4 mr-1.5 text-primary" />
+              Akt Sverka
+            </Button>
+            <Button onClick={() => openCreditFor(null)}>
+              <Plus className="h-4 w-4 mr-1.5" />
+              {isRu ? "Взять в долг" : "Qarzga olish"}
+            </Button>
+          </div>
         }
       />
 
@@ -345,6 +361,19 @@ export function SupplierDebtsPage() {
                                 size="sm"
                                 variant="outline"
                                 className="h-8 text-xs"
+                                onClick={() => {
+                                  setAktSupplierId(s.id);
+                                  setAktOpen(true);
+                                }}
+                                title="Akt Sverka"
+                              >
+                                <FileText className="h-3.5 w-3.5 mr-1 text-primary" />
+                                Akt
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-8 text-xs"
                                 onClick={() => openCreditFor(s.id)}
                               >
                                 <Plus className="h-3.5 w-3.5 mr-1" />
@@ -423,6 +452,13 @@ export function SupplierDebtsPage() {
         note={payNote}
         setNote={setPayNote}
         onSubmit={handlePaySubmit}
+      />
+
+      <AktSverkaDialog
+        open={aktOpen}
+        onOpenChange={setAktOpen}
+        mode="supplier"
+        initialTargetId={aktSupplierId}
       />
     </div>
   );

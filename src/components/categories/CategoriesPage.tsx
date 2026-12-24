@@ -2,7 +2,7 @@ import { useState, useMemo } from "react";
 import { PageHeader } from "@/components/ui-kit";
 import { useConfirm } from "@/lib/ui-hooks";
 import { useStore } from "@/lib/store";
-import { ACCESSORY_CATEGORIES } from "@/lib/constants";
+import { ACCESSORY_CATEGORIES, CONSTRUCTION_CATEGORIES, GENERAL_CATEGORIES } from "@/lib/constants";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Plus, Search, X, Package } from "lucide-react";
@@ -13,7 +13,8 @@ import { CategoryFormDialog } from "./CategoryFormDialog";
 
 export function CategoriesPage() {
   const t = useT();
-  const { products, categories, addCategory, updateCategory, deleteCategory } = useStore();
+  const { products, categories, businessType, addCategory, updateCategory, deleteCategory } =
+    useStore();
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
@@ -79,10 +80,22 @@ export function CategoriesPage() {
     setOpen(true);
   };
 
-  const missingAccessories = ACCESSORY_CATEGORIES.filter((c) => !categories.includes(c));
-  const addAccessoryPresets = () => {
-    missingAccessories.forEach((c) => addCategory(c));
-    toast.success(`${missingAccessories.length} ta aksesuar kategoriyasi qo'shildi`);
+  const presetList =
+    businessType === "construction"
+      ? CONSTRUCTION_CATEGORIES
+      : businessType === "general"
+        ? GENERAL_CATEGORIES
+        : ACCESSORY_CATEGORIES;
+  const presetLabel =
+    businessType === "construction"
+      ? "Qurilish toifalari"
+      : businessType === "general"
+        ? "Umumiy toifalar"
+        : "Aksesuar toifalari";
+  const missingPresets = presetList.filter((c) => !categories.includes(c));
+  const addPresets = () => {
+    missingPresets.forEach((c) => addCategory(c));
+    toast.success(`${missingPresets.length} ta kategoriya qo'shildi`);
   };
 
   return (
@@ -93,10 +106,10 @@ export function CategoriesPage() {
         subtitle={t("categories.subtitle")}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            {missingAccessories.length > 0 && (
-              <Button variant="outline" size="default" onClick={addAccessoryPresets}>
+            {missingPresets.length > 0 && (
+              <Button variant="outline" size="default" onClick={addPresets}>
                 <Plus className="h-4 w-4 mr-1.5 text-primary" />
-                Aksesuar toifalari (+{missingAccessories.length})
+                {presetLabel} (+{missingPresets.length})
               </Button>
             )}
             <Button

@@ -105,6 +105,7 @@ describe("backend RBAC enforcement", () => {
         usdRate: 13000,
         usdRateMode: "manual",
         simpleMode: true,
+        businessType: "construction",
         receiptTemplate: {
           headerTitle: "AvtoStock Jizzax",
           bodyFontSize: 14,
@@ -129,6 +130,7 @@ describe("backend RBAC enforcement", () => {
       .set("Authorization", `Bearer ${sellerToken}`);
     expect(sellerReadSettings.status).toBe(200);
     expect(sellerReadSettings.body.simpleMode).toBe(true);
+    expect(sellerReadSettings.body.businessType).toBe("construction");
     expect(sellerReadSettings.body.receiptTemplate.headerTitle).toBe("AvtoStock Jizzax");
     expect(sellerReadSettings.body.receiptTemplate.qrText).toBe("https://t.me/avtostock_bot");
   });

@@ -12,8 +12,11 @@ export type FormState = {
   buyPriceUsd: number;
   sellPrice: number;
   sellPriceUsd: number;
+  wholesalePrice: number;
+  wholesalePriceUsd: number;
   quantity: number;
   minQty: number;
+  unit: string;
   unitBrand: string;
   amperage: string;
   voltage: string;
@@ -35,8 +38,11 @@ export function emptyProductForm(firstCategory: string, firstBrand: string): For
     buyPriceUsd: 0,
     sellPrice: 0,
     sellPriceUsd: 0,
+    wholesalePrice: 0,
+    wholesalePriceUsd: 0,
     quantity: 0,
     minQty: 0,
+    unit: "dona",
     unitBrand: "Xitoy",
     amperage: "",
     voltage: "12V",
@@ -80,6 +86,13 @@ export function productToFormState(
   const sellUsd =
     product.sellPriceUsd ??
     (usdRate > 0 && product.sellPrice > 0 ? Number((product.sellPrice / usdRate).toFixed(2)) : 0);
+  const wsPrice = Number(a.wholesalePrice || 0);
+  const wsUsd =
+    a.wholesalePriceUsd !== undefined && a.wholesalePriceUsd !== null
+      ? Number(a.wholesalePriceUsd)
+      : usdRate > 0 && wsPrice > 0
+        ? Number((wsPrice / usdRate).toFixed(2))
+        : 0;
   const initialVehicles = extractProductVehicles(product, vehicleBrands[0]);
 
   return {
@@ -93,8 +106,11 @@ export function productToFormState(
     buyPriceUsd: buyUsd,
     sellPrice: product.sellPrice || product.buyPrice,
     sellPriceUsd: sellUsd || buyUsd,
+    wholesalePrice: wsPrice,
+    wholesalePriceUsd: wsUsd,
     quantity: product.quantity,
     minQty: product.minQty,
+    unit: a.unit || "dona",
     unitBrand: a.unitBrand || "Xitoy",
     amperage: a.amperage || "",
     voltage: isPreset ? v : "custom",
@@ -111,7 +127,12 @@ export function buildValidatedAttributes(
   t: (key: string) => string,
 ): { attributes?: ProductAttributes; error?: string } {
   const attributes: ProductAttributes = {};
+  if (form.unit && form.unit !== "dona") attributes.unit = form.unit;
   if (form.unitBrand.trim()) attributes.unitBrand = form.unitBrand.trim();
+  if (form.wholesalePrice > 0) attributes.wholesalePrice = Math.round(form.wholesalePrice);
+  if (form.wholesalePriceUsd > 0) {
+    attributes.wholesalePriceUsd = Number(form.wholesalePriceUsd.toFixed(2));
+  }
   if (isBattery(category)) {
     if (!form.amperage.trim()) return { error: t("products.batteryRequired") };
     attributes.amperage = form.amperage.trim();

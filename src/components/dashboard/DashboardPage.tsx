@@ -39,6 +39,7 @@ export function DashboardPage() {
     vehicleFilter,
     setVehicleFilter,
     vehicleBrands,
+    businessType,
     usdRate,
     usdRateMode,
   } = useStore();
@@ -113,12 +114,12 @@ export function DashboardPage() {
         showBack={false}
         title="Dashboard"
         subtitle={
-          vehicleFilter === "all"
+          businessType !== "auto" || vehicleFilter === "all"
             ? t("dashboard.subtitleAll")
             : t("dashboard.subtitleFilter", { brand: vehicleFilter })
         }
         actions={
-          vehicleBrands.length > 0 ? (
+          businessType === "auto" && vehicleBrands.length > 0 ? (
             <Select value={vehicleFilter} onValueChange={setVehicleFilter}>
               <SelectTrigger className="w-full sm:w-48">
                 <SelectValue />

@@ -1,11 +1,14 @@
 import { Link } from "@tanstack/react-router";
 import {
+  AlertTriangle,
   ArrowRight,
-  BatteryCharging,
   Building2,
   Calculator,
-  Car,
   CheckCircle2,
+  FileSpreadsheet,
+  FileText,
+  Hammer,
+  Layers,
   Send,
   ShieldCheck,
   Smartphone,
@@ -24,63 +27,78 @@ interface LandingHeroAndFeaturesProps {
 
 const FEATURES = [
   {
-    icon: Car,
-    title: "Skaner va nom bilan tez qidiruv",
-    desc: "Shtrix-kod skaneri bilan ham, skanersiz (mashina brendi va detal nomi orqali) ham 2 soniyada topib soting.",
+    icon: Layers,
+    title: "Optom va Chakana narxlar (1 bosishda)",
+    desc: "Har bir tovarga ham chakana, ham ulgurji (optom) narx belgilang — kassada bitta tugma bilan mijozga qarab almashtirib soting.",
+  },
+  {
+    icon: FileText,
+    title: "A4 Nakladnoy va Akt Sverka",
+    desc: "80mm/58mm chekdan tashqari muhr va imzo joyli A4 Yuk xati hamda mijoz/ta'minotchilar bilan o'zaro hisob-kitob akti (PDF/Excel).",
   },
   {
     icon: Smartphone,
-    title: "Telefon, kompyuter va POS tayyor",
-    desc: "Boshlash uchun apparat majburiy emas — telefon va kompyuterda ishlaydi. Xohlovchilar uchun chek printer va QR/barkod etiketka ham tayyor.",
+    title: "Telefon, kompyuter (.exe / .apk) va POS",
+    desc: "Boshlash uchun qimmat apparat shart emas — telefon va kompyuterda ishlaydi. Xohlovchilar uchun chek printer va skaner ham ulanadi.",
   },
   {
-    icon: Wallet,
-    title: "Nasiya daftaridan qutuling",
-    desc: "Mijoz va yetkazib beruvchilar qarzi, bo'lib to'lash tarixi va qaytarishlar (vozvrat) avtomatik hisoblanadi.",
+    icon: Hammer,
+    title: "Avto-zapchast va Qurilish mollari",
+    desc: "Mashina rusumlari va eski akkumulyator bilan birga metr, kg, qop, m² birliklari hamda kasr sonli (12.5 metr) savdo to'liq ishlaydi.",
+  },
+  {
+    icon: AlertTriangle,
+    title: "Nelikvid va Ombor reviziyasi",
+    desc: "14/30/60/90 kunda sotilmay yotib qolgan tovarlardagi muzlagan mablag'ni ko'ring, omborni to'xtatmasdan reviziya qiling.",
   },
   {
     icon: Calculator,
-    title: "Kassa smenasi va Sotuvchi nazorati",
-    desc: "Kunlik naqd/karta/o'tkazma tushumlari, xarajatlar va sotuvchi huquqlari (tannarx va o'chirishni yopish) nazoratda.",
+    title: "Parallel cheklar (Hold) va Smena",
+    desc: "Bir mijoz o'ylanib qolganda chekni kutishga olib qo'yib ikkinchisini soting. Sotuvchilar huquqi (tannarx, o'chirish) yopiladi.",
   },
   {
-    icon: BatteryCharging,
-    title: "Eski akkumulyator va Reviziya",
-    desc: "Eski akkumulyator almashinuvi (kirim-chiqim) hamda ombordagi haqiqiy qoldiqni sanab tekshirish (reviziya) tayyor.",
+    icon: Wallet,
+    title: "Mijoz va Ta'minotchi qarzlari",
+    desc: "Nasiya daftaridan qutuling — mijoz qarzlari, bo'lib to'lash, vozvrat hamda ta'minotchidan qarzga tovar olish tarixi aniq yuradi.",
+  },
+  {
+    icon: FileSpreadsheet,
+    title: "MoySklad va Exceldan tez ko'chish",
+    desc: "MoySklad yoki Exceldagi tayyor bazangizni (qoldiq, birlik, chakana va optom narxlar bilan) bir necha soniyada import qiling.",
   },
   {
     icon: Send,
-    title: "24/7 Telegram Bot hisobotlari",
-    desc: "Kompyuter o'chiq bo'lsa ham har kuni bugungi, kechagi va haftalik sof foyda hamda shubhali o'chirishlar Telegramga boradi.",
+    title: "24/7 Telegram Bot nazorati",
+    desc: "Uyda o'tirib ham kunlik sof foyda, kassa, qarzlar va sotuvchining shubhali o'chirish/chegirmalarini Telegramda ko'rib turing.",
   },
 ] as const;
 
 const AUDIENCES = [
   {
     icon: Store,
-    title: "Avto ehtiyot qismlar do'konlari",
+    title: "Avto-zapchast va Aksesuarlar",
     points: [
-      "Shtrix-kod skaneri va qo'lda qidiruv orqali tezkor savdo",
-      "Sotuvchini cheklash va katta chegirma nazorati",
-      "Mijoz qarzdorligi va har kechki sof foyda hisoboti",
+      "Mashina rusumlari, skaner va eski akkumulyator hisobi",
+      "Chakana / Optom narxlar va ustalarga A4 Nakladnoy",
+      "Sotuvchini cheklash va Telegramda kunlik sof foyda",
     ],
   },
   {
     icon: Building2,
-    title: "Akkumulyator, shina va aksessuarlar",
+    title: "Qurilish mollari va Xo'jalik",
     points: [
-      "Eski akkumulyator qabuli va almashtirish hisobi",
-      "Amperaj, shina o'lchami va brend bo'yicha saralash",
-      "Qaytarilgan tovar (vozvrat) va kassa tafsiloti",
+      "Dona, metr, kg, m², qop, litr birliklari va kasr miqdor (0.5 kg)",
+      "Santexnika, Bo'yoq, Kabel, Mix kabi tayyor toifalar",
+      "Prorab va mijozlar uchun A4 Yuk xati va Akt Sverka",
     ],
   },
   {
     icon: Warehouse,
-    title: "Ulgurji (Optom) avto-omborlar",
+    title: "Ulgurji (Optom) omborlar va Tarmoqlar",
     points: [
-      "USD va Markaziy Bank kursi bo'yicha avtomatik hisob",
-      "Exceldan minglab tovarni bir zumda import qilish",
-      "Kam qolgan tovarlar va yetkazib beruvchi qarzlari",
+      "Markaziy Bank (CBU) kursi bo'yicha avtomatik USD/UZS hisobi",
+      "Yotib qolgan (Nelikvid) tovarlar va filiallar transferi",
+      "MoySklad / Exceldan minglab tovarlarni tezkor ko'chirish",
     ],
   },
 ] as const;
@@ -95,19 +113,18 @@ export function LandingHeroAndFeatures({ onScrollToDemo }: LandingHeroAndFeature
               variant="outline"
               className="border-primary/30 bg-primary/10 px-3 py-1 text-xs font-medium text-primary"
             >
-              Telefon, kompyuter va POS uskunalarga mos · Avto-biznes tizimi
+              Avto-zapchast · Qurilish mollari · Ulgurji va Chakana savdo
             </Badge>
 
             <h1 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-5xl sm:leading-[1.12]">
-              Avto-do&apos;koningizni telefonda ham,{" "}
+              Do&apos;kon va omboringizni telefonda ham,{" "}
               <span className="text-primary">to&apos;liq POS kassa</span> sifatida ham boshqaring
             </h1>
 
             <p className="max-w-xl text-base text-muted-foreground sm:text-lg">
-              AvtoStock — avto ehtiyot qismlar, akkumulyator, shina va aksessuar do&apos;konlari
-              uchun yaratilgan bulutli tizim. Boshlash uchun qimmat apparat shart emas — telefon va
-              kompyuterda ishlaydi, xohlovchilar uchun shtrix-kod skaner va chek printeri ham
-              ulanadi.
+              AvtoStock — avto ehtiyot qismlar, qurilish mollari va savdo do&apos;konlari uchun
+              yaratilgan zamonaviy tizim. Optom va chakana narxlar, A4 Nakladnoy, Akt Sverka,
+              nelikvid tahlili va 24/7 Telegram nazorati — barchasi bitta qulay dasturda.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -123,11 +140,11 @@ export function LandingHeroAndFeatures({ onScrollToDemo }: LandingHeroAndFeature
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-xs text-muted-foreground">
               <span className="inline-flex items-center gap-1.5">
                 <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-                Apparat majburiy emas
+                Optom &amp; Chakana + A4 Nakladnoy
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-                Chek printer va skaner qo&apos;llab-quvvatlovi
+                Akt Sverka &amp; Nelikvid tahlili
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <CheckCircle2 className="h-4 w-4 text-emerald-500" />
@@ -144,7 +161,9 @@ export function LandingHeroAndFeatures({ onScrollToDemo }: LandingHeroAndFeature
                 </div>
                 <div>
                   <div className="text-xs font-bold">Jonli nazorat paneli</div>
-                  <div className="text-[11px] text-muted-foreground">Telefon · Kompyuter · POS</div>
+                  <div className="text-[11px] text-muted-foreground">
+                    Web · Windows (.exe) · Android (.apk)
+                  </div>
                 </div>
               </div>
               <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-none text-[10px]">
@@ -159,7 +178,7 @@ export function LandingHeroAndFeatures({ onScrollToDemo }: LandingHeroAndFeature
                   18 450 000 so&apos;m
                 </div>
                 <div className="mt-0.5 text-[11px] text-emerald-600 dark:text-emerald-400">
-                  34 ta savdo · Smena ochiq
+                  Chakana + Optom · Smena ochiq
                 </div>
               </div>
               <div className="rounded-xl border border-border/70 bg-muted/30 p-3">
@@ -175,21 +194,21 @@ export function LandingHeroAndFeatures({ onScrollToDemo }: LandingHeroAndFeature
 
             <div className="space-y-2 rounded-xl border border-border/70 bg-background/70 p-3 text-xs">
               <div className="flex items-center justify-between font-semibold">
-                <span>Ombor va qarzdorlik holati</span>
-                <span className="text-primary">Avto-katalog</span>
+                <span>Ombor, hujjatlar va tahlil</span>
+                <span className="text-primary">Pro &amp; Business</span>
               </div>
               <div className="grid grid-cols-3 gap-2 pt-1 text-[11px]">
                 <div className="rounded-lg bg-muted/40 p-2">
-                  <div className="font-medium truncate">Jami tovarlar</div>
-                  <div className="text-muted-foreground">1 240 xil detal</div>
+                  <div className="font-medium truncate">A4 &amp; Sverka</div>
+                  <div className="text-muted-foreground">Nakladnoy · Akt</div>
                 </div>
                 <div className="rounded-lg bg-muted/40 p-2">
-                  <div className="font-medium truncate">Nasiya nazorati</div>
-                  <div className="text-muted-foreground">18 ta faol qarz</div>
+                  <div className="font-medium truncate">Nelikvid nazorat</div>
+                  <div className="text-muted-foreground">Yotib qolgan mol</div>
                 </div>
                 <div className="rounded-lg bg-muted/40 p-2">
-                  <div className="font-medium truncate">Kam qolgan</div>
-                  <div className="text-muted-foreground">12 ta ogohlantirish</div>
+                  <div className="font-medium truncate">O&apos;lchov birlik</div>
+                  <div className="text-muted-foreground">dona · metr · qop</div>
                 </div>
               </div>
             </div>
@@ -208,11 +227,11 @@ export function LandingHeroAndFeatures({ onScrollToDemo }: LandingHeroAndFeature
       <section id="features" className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
         <div className="mx-auto max-w-2xl text-center space-y-2 mb-10">
           <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
-            Do&apos;kon nazorati uchun barcha kerakli modullar
+            Do&apos;kon nazorati uchun barcha professional modullar
           </h2>
           <p className="text-sm text-muted-foreground sm:text-base">
-            Daftar va Exceldagi chalkashliklarni unuting — kirimdan tortib sof foydagacha hammasi
-            avtomatik hisoblanadi.
+            Kichik do&apos;kondan katta ulgurji bazagacha — optom narxlar, A4 hujjatlar, nelikvid
+            tahlili va Telegram nazorati bir joyda.
           </p>
         </div>
 
@@ -233,10 +252,11 @@ export function LandingHeroAndFeatures({ onScrollToDemo }: LandingHeroAndFeature
         <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
           <div className="mx-auto max-w-2xl text-center space-y-2 mb-10">
             <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
-              Har qanday avto-do&apos;kon uchun tayyor
+              Har qanday savdo sohasi uchun tayyor
             </h2>
             <p className="text-sm text-muted-foreground sm:text-base">
-              Yakka do&apos;kondan tortib yirik ulgurji avto-omborgacha qulay tizimda ish boshlang.
+              Avto-zapchast, qurilish mollari, aksessuar yoki ulgurji ombor — o&apos;z sohangizga
+              mos rejimni yoqib darrov ish boshlang.
             </p>
           </div>
 

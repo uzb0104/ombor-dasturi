@@ -5,6 +5,7 @@ import {
   buildPaymentBreakdown,
   buildProductBreakdown,
   buildSellerBreakdown,
+  buildStaleProductsReport,
   computeFinancialSummary,
   filterRecordsByPeriodAndBranch,
 } from "./report-analytics";
@@ -157,5 +158,37 @@ describe("report analytics helpers", () => {
     const prodItems = buildProductBreakdown(SAMPLE_SALES, PRODUCTS);
     expect(prodItems[0].totalRevenue).toBe(400000);
     expect(prodItems[0].marginPct).toBe(25);
+  });
+
+  it("identifies stale (nelikvid) stock and computes frozen capital accurately", () => {
+    const stale = buildStaleProductsReport(
+      [
+        ...PRODUCTS,
+        {
+          id: "p3",
+          name: "Sement M400",
+          vehicle: "",
+          category: "Quruq aralashmalar",
+          buyPrice: 40000,
+          sellPrice: 48000,
+          quantity: 15,
+          minQty: 5,
+          attributes: { unit: "qop" },
+        },
+      ],
+      SAMPLE_SALES,
+      {
+        staleDays: 30,
+        now: new Date("2027-01-25T10:00:00.000Z"),
+      },
+    );
+
+    expect(stale.map((x) => x.productId)).toEqual(["p1", "p3", "p2"]);
+    expect(stale.find((x) => x.productId === "p3")).toMatchObject({
+      unit: "qop",
+      frozenCapital: 600000,
+      daysSinceLastSale: null,
+    });
+    expect(stale.find((x) => x.productId === "p1")?.daysSinceLastSale).toBeGreaterThanOrEqual(30);
   });
 });

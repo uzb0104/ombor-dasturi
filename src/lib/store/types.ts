@@ -19,7 +19,7 @@ import type {
   Supplier,
   UsedBatteryEntry,
 } from "../types";
-import type { Warehouse } from "../constants";
+import type { StoreBusinessType, Warehouse } from "../constants";
 import type { CreateStorePayload } from "../api";
 
 export interface AuthSlice {
@@ -51,6 +51,8 @@ export interface AuthSlice {
   toggleTheme: () => void;
   simpleMode: boolean;
   setSimpleMode: (enabled: boolean) => void;
+  businessType: StoreBusinessType;
+  setBusinessType: (bt: StoreBusinessType) => void;
   sidebarOpen: boolean;
   toggleSidebar: () => void;
   warehouse: Warehouse;

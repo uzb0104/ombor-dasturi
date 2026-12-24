@@ -215,6 +215,7 @@ export const settingsSchema = z.object({
   usdRateMode: z.enum(["manual", "cbu"]).optional(),
   cbuRate: z.number().positive().nullable().optional(),
   simpleMode: z.boolean().optional(),
+  businessType: z.enum(["auto", "construction", "general"]).optional(),
   receiptTemplate: receiptTemplateSchema.partial().optional(),
 });
 
@@ -247,6 +248,7 @@ export const createStoreSchema = z.object({
   maxBranches: z.number().int().min(1).max(200).optional().default(3),
   expiresAt: z.string().nullable().optional(),
   plan: z.string().optional().default("Start"),
+  businessType: z.enum(["auto", "construction", "general"]).optional().default("auto"),
   allowedModules: z.array(z.string()).nullable().optional().default(null),
   note: z.string().optional().default(""),
   adminName: z.string().min(1, "Do'kon admini ismi kiritilishi shart"),
@@ -266,6 +268,7 @@ export const updateStoreSchema = z.object({
   graceUntil: z.string().nullable().optional(),
   graceNote: z.string().optional(),
   plan: z.string().optional(),
+  businessType: z.enum(["auto", "construction", "general"]).optional(),
   allowedModules: z.array(z.string()).nullable().optional(),
   note: z.string().optional(),
 });

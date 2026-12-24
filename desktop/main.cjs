@@ -123,7 +123,21 @@ function createWindow() {
     void win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(buildOfflineHtml())}`);
   });
 
-  void win.loadURL(START_URL);
+  win.webContents.on("before-input-event", (event, input) => {
+    const key = (input.key || "").toLowerCase();
+    const isReload = input.key === "F5" || ((input.control || input.meta) && key === "r");
+    if (isReload) {
+      event.preventDefault();
+      win.webContents.reloadIgnoringCache();
+    }
+  });
+
+  void win.webContents.session
+    .clearCache()
+    .catch(() => {})
+    .finally(() => {
+      void win.loadURL(START_URL);
+    });
   mainWindow = win;
 }
 

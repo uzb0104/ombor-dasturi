@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { Printer, Download, CheckCircle2, ShoppingBag } from "lucide-react";
+import { Printer, Download, CheckCircle2, ShoppingBag, FileText } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -9,11 +9,12 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { DEFAULT_RECEIPT_TEMPLATE, formatSom } from "@/lib/constants";
+import { DEFAULT_RECEIPT_TEMPLATE, formatSom, getProductUnit } from "@/lib/constants";
 import { buildQrDataUrl } from "@/lib/qr-svg";
 import { useStore } from "@/lib/store";
 import { useLang } from "@/lib/i18n";
 import { downloadSaleReceiptPdf } from "@/lib/receipt-pdf";
+import { printA4Nakladnoy } from "@/lib/a4-documents";
 import type { ReceiptTemplate, Sale } from "@/lib/types";
 import { toast } from "sonner";
 import { getPaymentLabel, printThermalReceipt } from "./thermal-receipt";
@@ -68,6 +69,24 @@ export function ReceiptModal({
       products,
       receivedCash: validReceivedCash || undefined,
       template: tpl,
+    });
+    if (!ok) {
+      toast.error(
+        lang === "ru" ? "Браузер заблокировал окно печати" : "Brauzer chop etish oynasini blokladi",
+      );
+    }
+  };
+
+  const handleA4Print = () => {
+    const ok = printA4Nakladnoy(sale, {
+      storeName,
+      branchName: sale.branch,
+      customer,
+      sellerName: seller?.name || user?.name,
+      lang,
+      products,
+      template: tpl,
+      receivedCash: validReceivedCash || undefined,
     });
     if (!ok) {
       toast.error(
@@ -284,6 +303,7 @@ export function ReceiptModal({
                       className={`col-span-2 text-center text-foreground tabular-nums ${numberWeightClass}`}
                     >
                       {item.qty}
+                      {getProductUnit(p) !== "dona" ? ` ${getProductUnit(p)}` : ""}
                     </div>
                     <div
                       style={numberFontStyle}
@@ -406,6 +426,16 @@ export function ReceiptModal({
             >
               <Download className="h-4 w-4 mr-1.5" />
               PDF
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleA4Print}
+              className="flex-1 sm:flex-initial"
+              title="A4 formatda Yuk xati (Nakladnoy) chop etish"
+            >
+              <FileText className="h-4 w-4 mr-1.5 text-primary" />
+              A4 Nakladnoy
             </Button>
             <Button
               variant={tpl.paperWidth === 58 ? "default" : "outline"}
