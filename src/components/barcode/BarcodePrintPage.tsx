@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/table";
 import { PageHeader } from "@/components/ui-kit";
 import { useStore } from "@/lib/store";
-import { formatSom, getEffectiveSellPrice } from "@/lib/constants";
+import { formatSom, getEffectiveSellPrice, getProductUnit } from "@/lib/constants";
 import { renderCode128Svg } from "@/lib/barcode-svg";
 import type { Product } from "@/lib/types";
 
@@ -50,7 +50,8 @@ function resolveBarcodeValue(p: Product): string {
 }
 
 export function BarcodePrintPage({ embedded = false }: { embedded?: boolean }) {
-  const { products, incoming, usdRate, user } = useStore();
+  const { products, incoming, usdRate, user, businessType } = useStore();
+  const isAutoStore = businessType === "auto";
   const [search, setSearch] = useState("");
   const [preset, setPreset] = useState<LabelPreset>("40x30");
   const [showStoreName, setShowStoreName] = useState(true);
@@ -67,11 +68,11 @@ export function BarcodePrintPage({ embedded = false }: { embedded?: boolean }) {
           p.name.toLowerCase().includes(q) ||
           (p.barcode && p.barcode.toLowerCase().includes(q)) ||
           (p.sku && p.sku.toLowerCase().includes(q)) ||
-          (p.vehicle && p.vehicle.toLowerCase().includes(q))
+          (isAutoStore && p.vehicle && p.vehicle.toLowerCase().includes(q))
         );
       })
       .slice(0, 60);
-  }, [products, search]);
+  }, [products, search, isAutoStore]);
 
   const totalLabels = useMemo(() => queue.reduce((s, q) => s + q.copies, 0), [queue]);
 
@@ -140,7 +141,10 @@ export function BarcodePrintPage({ embedded = false }: { embedded?: boolean }) {
         barWidth: preset === "40x30" ? 1.25 : 1.5,
         showText: true,
       });
-      const metaParts = [item.product.sku ? `SKU: ${item.product.sku}` : "", item.product.vehicle]
+      const metaParts = [
+        item.product.sku ? `SKU: ${item.product.sku}` : "",
+        isAutoStore ? item.product.vehicle : getProductUnit(item.product),
+      ]
         .filter(Boolean)
         .join(" · ");
 
@@ -248,7 +252,11 @@ export function BarcodePrintPage({ embedded = false }: { embedded?: boolean }) {
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Nomi, shtrix-kod, SKU yoki mashina..."
+              placeholder={
+                isAutoStore
+                  ? "Nomi, shtrix-kod, SKU yoki mashina..."
+                  : "Nomi, shtrix-kod yoki SKU..."
+              }
               className="pl-9 h-9"
             />
           </div>
@@ -311,7 +319,7 @@ export function BarcodePrintPage({ embedded = false }: { embedded?: boolean }) {
               </label>
               <label className="flex items-center justify-between sm:justify-start gap-2 text-xs pt-4">
                 <Switch checked={showMeta} onCheckedChange={setShowMeta} />
-                <span>SKU / Mashina</span>
+                <span>{isAutoStore ? "SKU / Mashina" : "SKU / Birlik"}</span>
               </label>
             </div>
           </Card>
@@ -437,11 +445,20 @@ export function BarcodePrintPage({ embedded = false }: { embedded?: boolean }) {
                         <div className="text-[11px] font-bold leading-tight line-clamp-2">
                           {item.product.name}
                         </div>
-                        {showMeta && (item.product.sku || item.product.vehicle) && (
-                          <div className="text-[9px] text-neutral-500 truncate">
-                            {[item.product.sku, item.product.vehicle].filter(Boolean).join(" · ")}
-                          </div>
-                        )}
+                        {showMeta &&
+                          (item.product.sku ||
+                            (isAutoStore
+                              ? item.product.vehicle
+                              : getProductUnit(item.product))) && (
+                            <div className="text-[9px] text-neutral-500 truncate">
+                              {[
+                                item.product.sku,
+                                isAutoStore ? item.product.vehicle : getProductUnit(item.product),
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </div>
+                          )}
                         <div className="py-0.5" dangerouslySetInnerHTML={{ __html: svg }} />
                         {showPrice && (
                           <div className="text-xs font-extrabold">

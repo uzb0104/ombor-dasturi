@@ -151,7 +151,36 @@ async function dispatchReportCommand(platformToken, chatId, cmd) {
   }
 }
 
-function buildBotHelpText() {
+async function resolveChatBusinessType(chatId) {
+  try {
+    const linked = await findStoresByChatId(chatId);
+    const sid = linked?.[0];
+    if (!sid) return "auto";
+    if (isSupabaseConfigured) {
+      const { data } = await supabaseClient
+        .from("app_settings")
+        .select("receipt_template")
+        .eq("id", sid)
+        .maybeSingle();
+      const bt = data?.receipt_template?._businessType;
+      if (bt === "construction" || bt === "general") return bt;
+      return "auto";
+    }
+    const db = readLocalDb();
+    const bt = db.store_settings?.[sid]?.businessType;
+    return bt === "construction" || bt === "general" ? bt : "auto";
+  } catch {
+    return "auto";
+  }
+}
+
+function buildBotHelpText(businessType = "auto") {
+  const hint =
+    businessType === "construction"
+      ? "Istalgan tovar nomi yoki kodini to'g'ridan-to'g'ri yozib yuboring (masalan: <code>Sement</code>)"
+      : businessType === "general"
+        ? "Istalgan tovar nomi yoki kodini to'g'ridan-to'g'ri yozib yuboring"
+        : "Istalgan tovar nomi, mashina rusumi yoki kodini to'g'ridan-to'g'ri yozib yuboring (masalan: <code>Cobalt</code>)";
   return [
     `🤖 <b>AvtoStock Bot — Tezkor qo'llanma</b>`,
     ``,
@@ -167,7 +196,7 @@ function buildBotHelpText() {
     `↩️ /vozvrat — Bugungi qaytarishlar`,
     `🔄 /filiallar — Filiallar kesimidagi qoldiq`,
     ``,
-    `💡 <i>Maslahat:</i> Istalgan tovar nomi, mashina rusumi yoki kodini to'g'ridan-to'g'ri yozib yuboring (masalan: <code>Cobalt</code>) — narx va qoldig'ini darrov chiqarib beraman!`,
+    `💡 <i>Maslahat:</i> ${hint} — narx va qoldig'ini darrov chiqarib beraman!`,
   ].join("\n");
 }
 
@@ -230,10 +259,17 @@ async function handleStartCommand(platformToken, chatId, chatLabel, text) {
       const st = await getStoreById(sid).catch(() => null);
       names.push(st?.name || sid);
     }
+    const bt = await resolveChatBusinessType(chatId);
+    const sample =
+      bt === "construction"
+        ? " (masalan: <code>Sement</code>)"
+        : bt === "general"
+          ? ""
+          : " (masalan: <code>Cobalt</code>)";
     await sendRawTelegramApi(
       platformToken,
       chatId,
-      `👋 Assalomu alaykum!\n\nSiz ulangan do'kon(lar): <b>${escapeTgHtml(names.join(", "))}</b>\nPastdagi tugmalardan kerakli bo'limni bosing yoki tovar nomini yozing (masalan: <code>Cobalt</code>) 👇`,
+      `👋 Assalomu alaykum!\n\nSiz ulangan do'kon(lar): <b>${escapeTgHtml(names.join(", "))}</b>\nPastdagi tugmalardan kerakli bo'limni bosing yoki tovar nomini yozing${sample} 👇`,
       { reply_markup: CONNECTED_KEYBOARD },
     );
     return { handled: true };
@@ -392,7 +428,8 @@ export async function handleIncomingTelegramUpdate(update) {
   if (cmd === "/yordam") {
     await setChatLoginState(chatId, "");
     if (platformToken) {
-      await sendRawTelegramApi(platformToken, chatId, buildBotHelpText(), {
+      const bt = await resolveChatBusinessType(chatId);
+      await sendRawTelegramApi(platformToken, chatId, buildBotHelpText(bt), {
         reply_markup: CONNECTED_KEYBOARD,
       });
     }
@@ -406,12 +443,16 @@ export async function handleIncomingTelegramUpdate(update) {
     } else {
       await setChatLoginState(chatId, "step:search");
       if (platformToken) {
-        await sendRawTelegramApi(
-          platformToken,
-          chatId,
-          `🔍 Qidirmoqchi bo'lgan <b>tovar nomi, mashina rusumi, SKU yoki shtrix-kod</b>ni yozing:\n<i>(Masalan: Cobalt yoki 5W-30)</i>`,
-          { reply_markup: CONNECTED_KEYBOARD },
-        );
+        const bt = await resolveChatBusinessType(chatId);
+        const searchPrompt =
+          bt === "construction"
+            ? `🔍 Qidirmoqchi bo'lgan <b>tovar nomi, SKU yoki shtrix-kod</b>ni yozing:\n<i>(Masalan: Sement yoki Kabel)</i>`
+            : bt === "general"
+              ? `🔍 Qidirmoqchi bo'lgan <b>tovar nomi, SKU yoki shtrix-kod</b>ni yozing:`
+              : `🔍 Qidirmoqchi bo'lgan <b>tovar nomi, mashina rusumi, SKU yoki shtrix-kod</b>ni yozing:\n<i>(Masalan: Cobalt yoki 5W-30)</i>`;
+        await sendRawTelegramApi(platformToken, chatId, searchPrompt, {
+          reply_markup: CONNECTED_KEYBOARD,
+        });
       }
     }
     return { handled: true };

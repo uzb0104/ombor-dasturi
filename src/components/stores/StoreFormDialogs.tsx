@@ -69,7 +69,13 @@ export function CreateStoreDialog({
               <Input
                 value={form.name}
                 onChange={(e) => onChange({ ...form, name: e.target.value })}
-                placeholder="Masalan: Sergeli Avto Ehtiyot Qismlari"
+                placeholder={
+                  form.businessType === "construction"
+                    ? "Masalan: Chilonzor Qurilish Mollari"
+                    : form.businessType === "general"
+                      ? "Masalan: Baraka Savdo Markazi"
+                      : "Masalan: Sergeli Avto Ehtiyot Qismlari"
+                }
                 className="mt-1"
               />
             </div>

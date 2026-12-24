@@ -3,7 +3,8 @@ import { TableCell, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Eye } from "lucide-react";
-import { formatSom, formatUsd } from "@/lib/constants";
+import { formatSom, formatUsd, getProductUnit } from "@/lib/constants";
+import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import type { Product, IncomingStock } from "@/lib/types";
 
@@ -51,6 +52,7 @@ export function PriceComparisonRow({
   isRu,
   onSelectProductForHistory,
 }: PriceComparisonRowProps) {
+  const isAutoStore = useStore((s) => s.businessType) === "auto";
   const p = row.product;
   const hasMulti = row.regionsCount >= 2;
 
@@ -86,11 +88,18 @@ export function PriceComparisonRow({
           {p?.name || "Noma'lum tovar"}
         </div>
         <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
-          <Badge variant="outline" className="text-[10px] px-1.5 py-0 font-normal">
-            🚗 {row.vehicle || p?.vehicle || "Universal"}
-          </Badge>
+          {isAutoStore ? (
+            <Badge variant="outline" className="text-[10px] px-1.5 py-0 font-normal">
+              🚗 {row.vehicle || p?.vehicle || "Universal"}
+            </Badge>
+          ) : p?.category ? (
+            <Badge variant="outline" className="text-[10px] px-1.5 py-0 font-normal">
+              {p.category}
+            </Badge>
+          ) : null}
           <span className="text-[10px] text-muted-foreground">
-            {isRu ? "Остаток:" : "Qoldiq:"} {p?.quantity ?? 0}
+            {isRu ? "Остаток:" : "Qoldiq:"} {p?.quantity ?? 0}{" "}
+            {p ? getProductUnit(p) : isRu ? "шт." : "dona"}
           </span>
         </div>
       </TableCell>

@@ -12,13 +12,15 @@ import {
   DIVIDER,
   buildChunkedMessages,
   fetchStoreReportData,
+  getProductUnitLabel,
   getProductVehicleLabel,
 } from "./reportData.js";
 
 export async function buildLowStockMessages(storeId) {
   const store = await getStoreById(storeId).catch(() => null);
   const storeName = store?.name || "Do'kon";
-  const { products } = await fetchStoreReportData(storeId);
+  const { products, businessType } = await fetchStoreReportData(storeId);
+  const isAutoStore = businessType === "auto";
   const low = products
     .filter((p) => Number(p.quantity || 0) <= Number(p.min_qty ?? p.minQty ?? 0))
     .sort((a, b) => Number(a.quantity || 0) - Number(b.quantity || 0));
@@ -31,15 +33,21 @@ export async function buildLowStockMessages(storeId) {
   const warnCount = low.length - outCount;
 
   const lines = low.map((p, idx) => {
-    const veh = getProductVehicleLabel(p);
+    const veh = isAutoStore ? getProductVehicleLabel(p) : "";
+    const cat = !isAutoStore && p.category ? String(p.category).trim() : "";
     const sku = p.sku ? String(p.sku).trim() : "";
-    const meta = [veh ? `🚗 ${escapeTgHtml(veh)}` : "", sku ? `Kod: ${escapeTgHtml(sku)}` : ""]
+    const meta = [
+      veh ? `🚗 ${escapeTgHtml(veh)}` : "",
+      cat ? escapeTgHtml(cat) : "",
+      sku ? `Kod: ${escapeTgHtml(sku)}` : "",
+    ]
       .filter(Boolean)
       .join(" · ");
     const qty = Number(p.quantity || 0);
     const minQty = Number(p.min_qty ?? p.minQty ?? 0);
+    const unit = getProductUnitLabel(p);
     const icon = qty <= 0 ? "🔴" : "🟡";
-    return `${idx + 1}. ${icon} <b>${escapeTgHtml(p.name)}</b>${meta ? ` <i>(${meta})</i>` : ""} — <b>${qty} dona</b>${minQty > 0 ? ` <i>[min: ${minQty}]</i>` : ""}`;
+    return `${idx + 1}. ${icon} <b>${escapeTgHtml(p.name)}</b>${meta ? ` <i>(${meta})</i>` : ""} — <b>${qty} ${escapeTgHtml(unit)}</b>${minQty > 0 ? ` <i>[min: ${minQty}]</i>` : ""}`;
   });
 
   return buildChunkedMessages(
@@ -52,7 +60,8 @@ export async function buildLowStockMessages(storeId) {
 export async function buildDebtorsMessages(storeId) {
   const store = await getStoreById(storeId).catch(() => null);
   const storeName = store?.name || "Do'kon";
-  const { customers } = await fetchStoreReportData(storeId);
+  const { customers, businessType } = await fetchStoreReportData(storeId);
+  const isAutoStore = businessType === "auto";
   const sorted = customers
     .filter((c) => Number(c.debt || 0) > 0)
     .sort((a, b) => Number(b.debt || 0) - Number(a.debt || 0));
@@ -65,7 +74,7 @@ export async function buildDebtorsMessages(storeId) {
   const lines = sorted.map((c, i) => {
     const extra = [
       c.phone ? escapeTgHtml(c.phone) : "",
-      c.vehicle ? `🚗 ${escapeTgHtml(c.vehicle)}` : "",
+      isAutoStore && c.vehicle ? `🚗 ${escapeTgHtml(c.vehicle)}` : "",
     ]
       .filter(Boolean)
       .join(" · ");
@@ -83,17 +92,24 @@ export async function buildProductSearchMessages(storeId, rawQuery) {
   const query = String(rawQuery || "").trim();
   const store = await getStoreById(storeId).catch(() => null);
   const storeName = store?.name || "Do'kon";
+  const { products, branches, businessType } = await fetchStoreReportData(storeId);
+  const isAutoStore = businessType === "auto";
   if (query.length < 2) {
+    const example =
+      businessType === "construction"
+        ? "<code>Sement</code> yoki <code>Kabel</code>"
+        : businessType === "general"
+          ? "<code>tovar nomi</code>"
+          : "<code>Cobalt</code> yoki <code>5W-30</code>";
     return [
-      `🔍 <b>${escapeTgHtml(storeName)}</b>\nKamida 2 ta harf/raqam kiriting (masalan: <code>Cobalt</code> yoki <code>5W-30</code>).`,
+      `🔍 <b>${escapeTgHtml(storeName)}</b>\nKamida 2 ta harf/raqam kiriting (masalan: ${example}).`,
     ];
   }
 
   const q = query.toLowerCase();
-  const { products, branches } = await fetchStoreReportData(storeId);
   const matches = products
     .filter((p) => {
-      const veh = getProductVehicleLabel(p);
+      const veh = isAutoStore ? getProductVehicleLabel(p) : "";
       return [p.name, p.sku, p.barcode, p.category, veh].some((v) =>
         String(v || "")
           .toLowerCase()
@@ -111,18 +127,24 @@ export async function buildProductSearchMessages(storeId, rawQuery) {
   const lines = matches.slice(0, 10).map((p, idx) => {
     const qty = Number(p.quantity || 0);
     const sellPrice = Number(p.sell_price ?? p.sellPrice ?? 0);
-    const veh = getProductVehicleLabel(p);
+    const veh = isAutoStore ? getProductVehicleLabel(p) : "";
+    const cat = !isAutoStore && p.category ? String(p.category).trim() : "";
     const sku = p.sku ? String(p.sku).trim() : "";
-    const meta = [veh ? `🚗 ${escapeTgHtml(veh)}` : "", sku ? `Kod: ${escapeTgHtml(sku)}` : ""]
+    const meta = [
+      veh ? `🚗 ${escapeTgHtml(veh)}` : "",
+      cat ? escapeTgHtml(cat) : "",
+      sku ? `Kod: ${escapeTgHtml(sku)}` : "",
+    ]
       .filter(Boolean)
       .join(" · ");
+    const unit = getProductUnitLabel(p);
     const bs = normalizeBranchStock(p, branches);
     const branchParts = Object.entries(bs)
       .filter(([, count]) => count > 0)
       .map(([br, count]) => `${escapeTgHtml(br)}: ${count}`);
     const stockIcon = qty <= 0 ? "🔴" : qty <= Number(p.min_qty ?? p.minQty ?? 0) ? "🟡" : "🟢";
     const branchLine = branchParts.length > 0 ? `\n   🏢 ${branchParts.join(" · ")}` : "";
-    return `${idx + 1}. ${stockIcon} <b>${escapeTgHtml(p.name)}</b>${meta ? ` <i>(${meta})</i>` : ""}\n   💰 Sotuv: <b>${formatSomPlain(sellPrice)}</b> · 📦 Jami: <b>${qty} dona</b>${branchLine}`;
+    return `${idx + 1}. ${stockIcon} <b>${escapeTgHtml(p.name)}</b>${meta ? ` <i>(${meta})</i>` : ""}\n   💰 Sotuv: <b>${formatSomPlain(sellPrice)}</b> · 📦 Jami: <b>${qty} ${escapeTgHtml(unit)}</b>${branchLine}`;
   });
 
   if (matches.length > 10) {

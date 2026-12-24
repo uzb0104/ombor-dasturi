@@ -114,9 +114,13 @@ export function DashboardPage() {
         showBack={false}
         title="Dashboard"
         subtitle={
-          businessType !== "auto" || vehicleFilter === "all"
-            ? t("dashboard.subtitleAll")
-            : t("dashboard.subtitleFilter", { brand: vehicleFilter })
+          businessType === "construction"
+            ? "Qurilish mollari do'koni — ombor, savdo va moliya ko'rsatkichlari"
+            : businessType === "general"
+              ? "Do'kon — ombor, savdo va moliya ko'rsatkichlari"
+              : businessType !== "auto" || vehicleFilter === "all"
+                ? t("dashboard.subtitleAll")
+                : t("dashboard.subtitleFilter", { brand: vehicleFilter })
         }
         actions={
           businessType === "auto" && vehicleBrands.length > 0 ? (

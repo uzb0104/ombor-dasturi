@@ -29,6 +29,7 @@ import {
 import { authenticateToken, requireRole } from "../../middleware/auth.js";
 import { recordSaasAudit } from "../../lib/saasAudit.js";
 import { ensureDemoStoreSeeded } from "../../lib/demoStore.js";
+import { getDefaultReceiptSubtitle } from "../settings.js";
 import {
   assertUniqueCredentials,
   CredentialConflictError,
@@ -156,6 +157,7 @@ router.post(
                 usd_rate: 12835,
                 usd_rate_mode: "cbu",
                 receipt_template: {
+                  headerSubtitle: getDefaultReceiptSubtitle(businessType),
                   _simpleMode: newStore.plan === "Mini",
                   _businessType: businessType,
                 },
@@ -209,6 +211,9 @@ router.post(
         cbuRate: null,
         simpleMode: newStore.plan === "Mini",
         businessType,
+        receiptTemplate: {
+          headerSubtitle: getDefaultReceiptSubtitle(businessType),
+        },
       };
 
       writeLocalDb(db);
@@ -286,7 +291,11 @@ router.put(
                 {
                   id,
                   store_id: id,
-                  receipt_template: { ...curTpl, _businessType: nextBusinessType },
+                  receipt_template: {
+                    ...curTpl,
+                    headerSubtitle: getDefaultReceiptSubtitle(nextBusinessType),
+                    _businessType: nextBusinessType,
+                  },
                 },
               ],
               { onConflict: "id" },
@@ -322,6 +331,10 @@ router.put(
         db.store_settings[id] = {
           ...(db.store_settings[id] || { usdRate: 12835, usdRateMode: "cbu", cbuRate: null }),
           businessType: nextBusinessType,
+          receiptTemplate: {
+            ...(db.store_settings[id]?.receiptTemplate || {}),
+            headerSubtitle: getDefaultReceiptSubtitle(nextBusinessType),
+          },
         };
         await clearCached(storeCacheKey(id, "settings"));
       }

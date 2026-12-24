@@ -11,6 +11,8 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { ChevronsUpDown, Check, Plus } from "lucide-react";
+import { getProductUnit } from "@/lib/constants";
+import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import type { Product } from "@/lib/types";
 
@@ -35,6 +37,7 @@ export function IncomingProductCombobox({
   onSetCustomName,
   isRu,
 }: IncomingProductComboboxProps) {
+  const isAutoStore = useStore((s) => s.businessType) === "auto";
   const [productComboOpen, setProductComboOpen] = useState(false);
   const [productSearchQuery, setProductSearchQuery] = useState("");
 
@@ -66,9 +69,13 @@ export function IncomingProductCombobox({
   const selectedProduct = products.find((p) => p.id === productId);
 
   return (
-    <div>
+    <div className="mt-1">
       <Label className="text-xs font-semibold text-muted-foreground uppercase">
-        {isRu ? "Товар (Наименование запчасти) *" : "Mahsulot (Tovar nomi) *"}
+        {isRu
+          ? isAutoStore
+            ? "Товар (Наименование запчасти) *"
+            : "Товар *"
+          : "Mahsulot (Tovar nomi) *"}
       </Label>
       <div className="mt-1">
         <Popover open={productComboOpen} onOpenChange={setProductComboOpen}>
@@ -82,7 +89,9 @@ export function IncomingProductCombobox({
               <span className="truncate">
                 {productCustomName ||
                   (selectedProduct
-                    ? `${selectedProduct.name} (${selectedProduct.vehicle || "Universal"})`
+                    ? isAutoStore
+                      ? `${selectedProduct.name} (${selectedProduct.vehicle || "Universal"})`
+                      : selectedProduct.name
                     : isRu
                       ? "Поиск или выбор товара..."
                       : "Tovarni qidirish yoki tanlash...")}
@@ -127,8 +136,12 @@ export function IncomingProductCombobox({
                       <div>
                         {hasFiltersApplied
                           ? isRu
-                            ? "По выбранной модели или категории товары не найдены."
-                            : "Tanlangan mashina yoki kategoriya bo'yicha tovar topilmadi."
+                            ? isAutoStore
+                              ? "По выбранной модели или категории товары не найдены."
+                              : "По выбранной категории товары не найдены."
+                            : isAutoStore
+                              ? "Tanlangan mashina yoki kategoriya bo'yicha tovar topilmadi."
+                              : "Tanlangan kategoriya bo'yicha tovar topilmadi."
                           : isRu
                             ? "Товар не найден."
                             : "Tovar topilmadi."}
@@ -169,12 +182,14 @@ export function IncomingProductCombobox({
                           <div className="flex flex-col">
                             <span className="font-semibold text-sm text-foreground">{p.name}</span>
                             <span className="text-[11px] text-muted-foreground">
-                              🚗 {p.vehicle || "Universal"} · {p.category || "Kategoriyasiz"}
+                              {isAutoStore
+                                ? `🚗 ${p.vehicle || "Universal"} · ${p.category || "Kategoriyasiz"}`
+                                : `${p.category || "Kategoriyasiz"} · ${getProductUnit(p)}`}
                             </span>
                           </div>
                         </div>
                         <span className="text-[11px] text-muted-foreground font-semibold shrink-0 pl-2">
-                          Omborda: {p.quantity} ta
+                          Omborda: {p.quantity} {getProductUnit(p)}
                         </span>
                       </CommandItem>
                     ))}

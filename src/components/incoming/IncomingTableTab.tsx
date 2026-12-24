@@ -32,7 +32,8 @@ import {
   CheckCircle2,
   X,
 } from "lucide-react";
-import { formatSom, formatUsd, formatDate } from "@/lib/constants";
+import { formatSom, formatUsd, formatDate, getProductUnit } from "@/lib/constants";
+import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import type { IncomingStock, Product } from "@/lib/types";
 
@@ -87,6 +88,7 @@ export function IncomingTableTab({
   onBulkDelete,
   onOpenApplyModal,
 }: IncomingTableTabProps) {
+  const isAutoStore = useStore((s) => s.businessType) === "auto";
   return (
     <Card className="rounded-2xl p-3 md:p-4 card-elevated border-border/60">
       {/* Filters Bar */}
@@ -235,9 +237,13 @@ export function IncomingTableTab({
                     </TableCell>
                     <TableCell>
                       <div className="font-semibold text-sm">{p?.name || "Noma'lum tovar"}</div>
-                      {p?.vehicle && (
+                      {isAutoStore && p?.vehicle ? (
                         <div className="text-[11px] text-muted-foreground">🚗 {p.vehicle}</div>
-                      )}
+                      ) : !isAutoStore && p?.category ? (
+                        <div className="text-[11px] text-muted-foreground">
+                          {p.category} · {getProductUnit(p)}
+                        </div>
+                      ) : null}
                     </TableCell>
                     <TableCell className="text-right tabular-nums font-semibold">{i.qty}</TableCell>
                     <TableCell className="text-right tabular-nums">

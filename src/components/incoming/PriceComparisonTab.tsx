@@ -21,6 +21,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Package, MapPin, Search, X, ArrowUpDown, Plus } from "lucide-react";
+import { useStore } from "@/lib/store";
 import type { IncomingStock, Product, Supplier } from "@/lib/types";
 import { PriceComparisonRow } from "./PriceComparisonRow";
 
@@ -44,6 +45,7 @@ export function PriceComparisonTab({
   onOpenNewIncoming,
   onSelectProductForHistory,
 }: PriceComparisonTabProps) {
+  const isAutoStore = useStore((s) => s.businessType) === "auto";
   const [compareSearch, setCompareSearch] = useState("");
   const [compareVehicleFilter, setCompareVehicleFilter] = useState("all");
   const [onlyMultiRegion, setOnlyMultiRegion] = useState(false);
@@ -243,8 +245,12 @@ export function PriceComparisonTab({
                 <Input
                   placeholder={
                     isRu
-                      ? "Поиск товара или модели авто..."
-                      : "Tovar yoki moshina modelini qidirish..."
+                      ? isAutoStore
+                        ? "Поиск товара или модели авто..."
+                        : "Поиск товара..."
+                      : isAutoStore
+                        ? "Tovar yoki moshina modelini qidirish..."
+                        : "Tovar nomini qidirish..."
                   }
                   value={compareSearch}
                   onChange={(e) => setCompareSearch(e.target.value)}
@@ -261,21 +267,23 @@ export function PriceComparisonTab({
               </div>
 
               {/* Car Model Filter */}
-              <Select value={compareVehicleFilter} onValueChange={setCompareVehicleFilter}>
-                <SelectTrigger className="w-[170px] h-9 text-xs">
-                  <SelectValue placeholder={isRu ? "Модель авто" : "Moshina modeli"} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">
-                    {isRu ? "Все модели авто" : "Barcha modellar"}
-                  </SelectItem>
-                  {comparisonData.availableVehicles.map((v) => (
-                    <SelectItem key={v} value={v}>
-                      {v}
+              {isAutoStore && (
+                <Select value={compareVehicleFilter} onValueChange={setCompareVehicleFilter}>
+                  <SelectTrigger className="w-[170px] h-9 text-xs">
+                    <SelectValue placeholder={isRu ? "Модель авто" : "Moshina modeli"} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">
+                      {isRu ? "Все модели авто" : "Barcha modellar"}
                     </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                    {comparisonData.availableVehicles.map((v) => (
+                      <SelectItem key={v} value={v}>
+                        {v}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
 
               <div className="flex items-center gap-2 pl-2">
                 <Checkbox
@@ -294,7 +302,7 @@ export function PriceComparisonTab({
 
             <div className="text-xs text-muted-foreground shrink-0 self-center">
               {isRu ? "Найдено:" : "Ko'rsatildi:"} <strong>{comparisonData.rows.length}</strong>{" "}
-              {isRu ? "запчастей" : "ta tovar"}
+              {isRu ? (isAutoStore ? "запчастей" : "товаров") : "ta tovar"}
             </div>
           </div>
         </Card>
@@ -308,7 +316,13 @@ export function PriceComparisonTab({
               <TableRow>
                 <TableHead className="w-12 text-center text-xs">№</TableHead>
                 <TableHead className="min-w-[180px]">
-                  {isRu ? "Товар и модель авто" : "Tovar va Moshina modeli"}
+                  {isRu
+                    ? isAutoStore
+                      ? "Товар и модель авто"
+                      : "Товар и категория"
+                    : isAutoStore
+                      ? "Tovar va Moshina modeli"
+                      : "Tovar va Kategoriya"}
                 </TableHead>
                 <TableHead className="text-center min-w-[90px]">
                   {isRu ? "Регионы" : "Hududlar"}

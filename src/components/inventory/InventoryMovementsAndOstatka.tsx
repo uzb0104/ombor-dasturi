@@ -21,7 +21,8 @@ import {
 import { StatCard, StatusBadge, PaginationBar } from "@/components/ui-kit";
 import { usePagination } from "@/lib/ui-hooks";
 import { exportToExcel } from "@/lib/export";
-import { formatDateTime, formatNumber, formatSom } from "@/lib/constants";
+import { formatDateTime, formatNumber, formatSom, getProductUnit } from "@/lib/constants";
+import { useStore } from "@/lib/store";
 import type { ProductOstatkaRow, StockMovementEntry } from "@/lib/inventory-movements";
 import {
   ArrowDownCircle,
@@ -50,6 +51,7 @@ export function OstatkaTableTab({
   activeBranch,
   canSeeCostAndExport,
 }: OstatkaTableTabProps) {
+  const isAutoStore = useStore((s) => s.businessType) === "auto";
   const [search, setSearch] = useState("");
   const [catFilter, setCatFilter] = useState("all");
   const [vehFilter, setVehFilter] = useState("all");
@@ -89,11 +91,13 @@ export function OstatkaTableTab({
   const handleExport = () => {
     const headers = [
       { label: "Tovar nomi", key: "name" },
-      { label: "Mashina", key: "vehicle" },
+      ...(isAutoStore
+        ? [{ label: "Mashina", key: "vehicle" }]
+        : [{ label: "Birlik", key: "unit" }]),
       { label: "Kategoriya", key: "category" },
       { label: "Kirim (+)", key: "inQty" },
       { label: "Chiqim (-)", key: "outQty" },
-      { label: "Ostatka (dona)", key: "qty" },
+      { label: "Ostatka", key: "qty" },
       { label: "Tan narxi", key: "buyPrice" },
       { label: "Sotuv narxi", key: "sellPrice" },
       { label: "Ostatka (tan narxda)", key: "buyValue" },
@@ -103,6 +107,7 @@ export function OstatkaTableTab({
     const exportRows = filtered.map((r) => ({
       name: r.product.name,
       vehicle: r.product.vehicle || "",
+      unit: getProductUnit(r.product),
       category: r.product.category || "",
       inQty: r.inQty,
       outQty: r.outQty,
@@ -128,25 +133,29 @@ export function OstatkaTableTab({
           <div className="relative min-w-[210px] flex-1 max-w-xs">
             <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder="Tovar, SKU yoki mashina..."
+              placeholder={
+                isAutoStore ? "Tovar, SKU yoki mashina..." : "Tovar, SKU yoki kategoriya..."
+              }
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="pl-9 h-9 text-sm"
             />
           </div>
-          <Select value={vehFilter} onValueChange={setVehFilter}>
-            <SelectTrigger className="w-[155px] h-9 text-xs">
-              <SelectValue placeholder="Mashina" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Barcha mashinalar</SelectItem>
-              {vehicleBrands.map((b) => (
-                <SelectItem key={b} value={b}>
-                  {b}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {isAutoStore && (
+            <Select value={vehFilter} onValueChange={setVehFilter}>
+              <SelectTrigger className="w-[155px] h-9 text-xs">
+                <SelectValue placeholder="Mashina" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Barcha mashinalar</SelectItem>
+                {vehicleBrands.map((b) => (
+                  <SelectItem key={b} value={b}>
+                    {b}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
           <Select value={catFilter} onValueChange={setCatFilter}>
             <SelectTrigger className="w-[155px] h-9 text-xs">
               <SelectValue placeholder="Kategoriya" />
@@ -229,7 +238,11 @@ export function OstatkaTableTab({
                   <TableCell>
                     <div className="font-semibold text-sm">{row.product.name}</div>
                     <div className="text-[11px] text-muted-foreground">
-                      {[row.product.vehicle, row.product.category, row.product.sku]
+                      {[
+                        isAutoStore ? row.product.vehicle : null,
+                        row.product.category,
+                        row.product.sku,
+                      ]
                         .filter(Boolean)
                         .join(" · ")}
                     </div>
@@ -307,6 +320,7 @@ export function StockMovementsTab({
   totalOstatkaQty,
   canSeeCostAndExport,
 }: StockMovementsTabProps) {
+  const isAutoMovements = useStore((s) => s.businessType) === "auto";
   const [search, setSearch] = useState("");
   const [period, setPeriod] = useState<"today" | "week" | "month" | "all">("month");
   const [dirFilter, setDirFilter] = useState<"all" | "in" | "out" | "transfer">("all");
@@ -504,7 +518,7 @@ export function StockMovementsTab({
                       </TableCell>
                       <TableCell>
                         <div className="font-semibold text-sm">{e.productName}</div>
-                        {e.vehicle && (
+                        {isAutoMovements && e.vehicle && (
                           <div className="text-[11px] text-muted-foreground">{e.vehicle}</div>
                         )}
                       </TableCell>

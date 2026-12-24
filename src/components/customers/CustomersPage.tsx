@@ -26,12 +26,14 @@ export function CustomersPage() {
   const {
     customers,
     vehicleBrands,
+    businessType,
     user,
     addCustomer,
     updateCustomer,
     deleteCustomer,
     addDebtPayment,
   } = useStore();
+  const isAutoStore = businessType === "auto";
   const canExport = canAccessCostAndExport(user);
   const t = useT();
   const [open, setOpen] = useState(false);
@@ -74,11 +76,15 @@ export function CustomersPage() {
       toast.error(t("crm.required.name"));
       return;
     }
-    if (vehicleBrands.length === 0) {
+    if (isAutoStore && vehicleBrands.length === 0) {
       toast.error(t("crm.brandRequired"));
       return;
     }
-    const vehicle = vehicleBrands.includes(form.vehicle) ? form.vehicle : vehicleBrands[0];
+    const vehicle = isAutoStore
+      ? vehicleBrands.includes(form.vehicle)
+        ? form.vehicle
+        : vehicleBrands[0]
+      : form.vehicle || "";
     if (editing) {
       updateCustomer(editing, { ...form, vehicle });
       toast.success(t("crm.updated"));
@@ -169,7 +175,7 @@ export function CustomersPage() {
     { label: t("crm.name"), key: "name" },
     { label: t("common.phone"), key: "phone" },
     { label: t("common.address"), key: "address" },
-    { label: t("crm.vehicle"), key: "vehicle" },
+    ...(isAutoStore ? [{ label: t("crm.vehicle"), key: "vehicle" }] : []),
     { label: t("crm.exportPurchases"), key: "totalPurchases" },
     { label: t("crm.exportDebt"), key: "debt" },
   ];

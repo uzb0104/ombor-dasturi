@@ -25,6 +25,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatDateTime, formatSom } from "@/lib/constants";
+import { useStore } from "@/lib/store";
 import type { Sale, SaleReturn } from "@/lib/types";
 
 export interface ReturnSaleRow {
@@ -99,6 +100,7 @@ export function CreateReturnDialog({
   saving,
   onSubmit,
 }: CreateReturnDialogProps) {
+  const isAutoStore = useStore((s) => s.businessType) === "auto";
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -247,7 +249,11 @@ export function CreateReturnDialog({
             <Input
               value={reason}
               onChange={(e) => onReasonChange(e.target.value)}
-              placeholder="Masalan: Avtomobilga mos kelmadi, zavod brak..."
+              placeholder={
+                isAutoStore
+                  ? "Masalan: Avtomobilga mos kelmadi, zavod brak..."
+                  : "Masalan: O'lchami to'g'ri kelmadi, ortiqcha qoldi..."
+              }
               className="mt-1 h-9 text-xs"
             />
           </div>

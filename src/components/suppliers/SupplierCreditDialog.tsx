@@ -18,6 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { formatSom } from "@/lib/constants";
+import { useStore } from "@/lib/store";
 import type { Supplier } from "@/lib/types";
 import { toast } from "sonner";
 import { Truck, UserPlus, Check } from "lucide-react";
@@ -44,6 +45,7 @@ export function SupplierCreditDialog({
   onAddCreditToSupplier,
   isRu,
 }: SupplierCreditDialogProps) {
+  const businessType = useStore((s) => s.businessType);
   const [mode, setMode] = useState<"existing" | "new">("existing");
   const [selectedId, setSelectedId] = useState("");
   const [name, setName] = useState("");
@@ -248,7 +250,17 @@ export function SupplierCreditDialog({
                 value={product}
                 onChange={(e) => setProduct(e.target.value)}
                 placeholder={
-                  isRu ? "например: Колодки Cobalt" : "masalan: Cobalt kolodka, moy filtr"
+                  businessType === "construction"
+                    ? isRu
+                      ? "например: Цемент М400, кабель"
+                      : "masalan: Sement M400, kabel 3x2.5"
+                    : businessType === "general"
+                      ? isRu
+                        ? "например: Партия товара"
+                        : "masalan: Tovar partiyasi"
+                      : isRu
+                        ? "например: Колодки Cobalt"
+                        : "masalan: Cobalt kolodka, moy filtr"
                 }
                 className="mt-1"
               />

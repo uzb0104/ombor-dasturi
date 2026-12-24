@@ -182,7 +182,11 @@ export function CategoriesPage({
         subtitle={
           activeTab === "brands"
             ? "Avtomobil brendlari va modellarini qo'shish, tahrirlash va boshqarish"
-            : t("categories.subtitle")
+            : businessType === "construction"
+              ? "Qurilish materiallari va xo'jalik tovarlari toifalari"
+              : businessType === "general"
+                ? "Do'kon tovarlari toifalari va guruhlari"
+                : t("categories.subtitle")
         }
         actions={
           <div className="flex flex-wrap items-center gap-2">

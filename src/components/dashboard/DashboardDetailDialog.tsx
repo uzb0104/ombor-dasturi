@@ -1,8 +1,8 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { formatSom, formatDate } from "@/lib/constants";
+import { formatSom, formatDate, getProductUnit } from "@/lib/constants";
 import { useT } from "@/lib/i18n";
 import { paymentLabel } from "@/lib/i18n/helpers";
-import type { useStore } from "@/lib/store";
+import { useStore } from "@/lib/store";
 
 export type DetailKind =
   | "warehouse"
@@ -33,6 +33,7 @@ export interface DashboardDetailDialogProps {
 
 export function DashboardDetailDialog({ kind, onClose, ctx }: DashboardDetailDialogProps) {
   const t = useT();
+  const isAutoStore = useStore((s) => s.businessType) === "auto";
   if (!kind) return null;
 
   const titles: Record<Exclude<DetailKind, null>, string> = {
@@ -73,7 +74,7 @@ export function DashboardDetailDialog({ kind, onClose, ctx }: DashboardDetailDia
                 .map((p) => ({
                   key: p.id,
                   title: p.name,
-                  sub: `${p.vehicle} · ${p.quantity} ${t("common.pcsUnit")} × ${formatSom(p.buyPrice)}`,
+                  sub: `${isAutoStore && p.vehicle ? `${p.vehicle} · ` : p.category ? `${p.category} · ` : ""}${p.quantity} ${getProductUnit(p)} × ${formatSom(p.buyPrice)}`,
                   amount: formatSom(p.buyPrice * p.quantity),
                 }))}
             />

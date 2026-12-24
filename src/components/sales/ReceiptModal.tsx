@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { DEFAULT_RECEIPT_TEMPLATE, formatSom, getProductUnit } from "@/lib/constants";
+import { formatSom, getDefaultReceiptTemplate, getProductUnit } from "@/lib/constants";
 import { buildQrDataUrl } from "@/lib/qr-svg";
 import { useStore } from "@/lib/store";
 import { useLang } from "@/lib/i18n";
@@ -37,12 +37,12 @@ export function ReceiptModal({
   receivedCash,
 }: ReceiptModalProps) {
   const { lang } = useLang();
-  const { products, customers, employees, user, receiptTemplate } = useStore();
+  const { products, customers, employees, user, receiptTemplate, businessType } = useStore();
   const receiptRef = useRef<HTMLDivElement>(null);
 
   if (!sale) return null;
 
-  const tpl: ReceiptTemplate = { ...DEFAULT_RECEIPT_TEMPLATE, ...receiptTemplate };
+  const tpl: ReceiptTemplate = { ...getDefaultReceiptTemplate(businessType), ...receiptTemplate };
   const customer = customers.find((c) => c.id === sale.customerId);
   const seller = employees.find((e) => e.id === sale.sellerId);
   const storeName = user?.storeName || "AvtoStock";

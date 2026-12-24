@@ -1,6 +1,7 @@
 import { Package } from "lucide-react";
 import { useT } from "@/lib/i18n";
-import { NAV, hasRoutePermission } from "@/lib/constants";
+import { NAV, getProductUnit, hasRoutePermission } from "@/lib/constants";
+import { useStore } from "@/lib/store";
 import type { Product, SessionUser } from "@/lib/types";
 import {
   CommandDialog,
@@ -30,6 +31,7 @@ export function AppCommandSearch({
   onNavigate,
 }: AppCommandSearchProps) {
   const t = useT();
+  const isAutoStore = useStore((s) => s.businessType) === "auto";
 
   return (
     <CommandDialog open={open} onOpenChange={onOpenChange}>
@@ -66,7 +68,13 @@ export function AppCommandSearch({
                 className="cursor-pointer"
               >
                 <Package className="mr-2 h-4 w-4" />
-                {p.name} ({p.vehicle}) - {p.quantity} {t("nav.pcs")}
+                {p.name}
+                {isAutoStore && p.vehicle
+                  ? ` (${p.vehicle})`
+                  : p.category
+                    ? ` (${p.category})`
+                    : ""}{" "}
+                - {p.quantity} {getProductUnit(p)}
               </CommandItem>
             ))}
           </CommandGroup>

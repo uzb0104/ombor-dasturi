@@ -1,8 +1,11 @@
 import { toast } from "sonner";
 import {
   ALL_PERMISSIONS,
+  DEFAULT_RECEIPT_SUBTITLES,
   DEFAULT_RECEIPT_TEMPLATE,
   fetchCbuRate,
+  getDefaultReceiptSubtitle,
+  getDefaultReceiptTemplate,
   hasRoutePermission,
 } from "../constants";
 import {
@@ -365,7 +368,10 @@ export const createAuthSlice: SliceCreator<AuthSlice> = (set, get) => {
                   ? appSettings.customerOrders
                   : get().customerOrders,
                 receiptTemplate: appSettings.receiptTemplate
-                  ? { ...DEFAULT_RECEIPT_TEMPLATE, ...appSettings.receiptTemplate }
+                  ? {
+                      ...getDefaultReceiptTemplate(appSettings.businessType || get().businessType),
+                      ...appSettings.receiptTemplate,
+                    }
                   : get().receiptTemplate,
               }
             : {}),
@@ -487,10 +493,22 @@ export const createAuthSlice: SliceCreator<AuthSlice> = (set, get) => {
     },
     businessType: "auto",
     setBusinessType: (bt) => {
-      set({ businessType: bt });
+      const curTpl = get().receiptTemplate;
+      const defaultSubs = Object.values(DEFAULT_RECEIPT_SUBTITLES) as string[];
+      const shouldUpdateSub =
+        !curTpl.headerSubtitle.trim() || defaultSubs.includes(curTpl.headerSubtitle);
+      const nextTpl = shouldUpdateSub
+        ? { ...curTpl, headerSubtitle: getDefaultReceiptSubtitle(bt) }
+        : curTpl;
+      set({ businessType: bt, receiptTemplate: nextTpl });
       const role = get().user?.role;
       if (role === "Admin" || role === "SuperAdmin") {
-        syncApi(settingsApi.update({ businessType: bt }));
+        syncApi(
+          settingsApi.update({
+            businessType: bt,
+            ...(shouldUpdateSub ? { receiptTemplate: nextTpl } : {}),
+          }),
+        );
       }
     },
     sidebarOpen: true,

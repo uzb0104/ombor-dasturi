@@ -431,9 +431,22 @@ export function canAccessCostAndExport(
   return user.role === "SuperAdmin" || (user.role === "Admin" && !user.branch);
 }
 
+export const DEFAULT_RECEIPT_SUBTITLES: Record<StoreBusinessType, string> = {
+  auto: "Avto ehtiyot qismlari & Akkumulyatorlar",
+  construction: "Qurilish mollari & Xo'jalik tovarlari",
+  general: "Sifatli mahsulotlar do'koni",
+};
+
+export function getDefaultReceiptSubtitle(businessType?: StoreBusinessType | null): string {
+  if (businessType === "construction" || businessType === "general") {
+    return DEFAULT_RECEIPT_SUBTITLES[businessType];
+  }
+  return DEFAULT_RECEIPT_SUBTITLES.auto;
+}
+
 export const DEFAULT_RECEIPT_TEMPLATE = {
   headerTitle: "",
-  headerSubtitle: "Avto ehtiyot qismlari & Akkumulyatorlar",
+  headerSubtitle: DEFAULT_RECEIPT_SUBTITLES.auto,
   address: "",
   phone: "",
   socialText: "",
@@ -462,6 +475,13 @@ export const DEFAULT_RECEIPT_TEMPLATE = {
   footerBold: true,
   footerItalic: false,
 };
+
+export function getDefaultReceiptTemplate(businessType?: StoreBusinessType | null) {
+  return {
+    ...DEFAULT_RECEIPT_TEMPLATE,
+    headerSubtitle: getDefaultReceiptSubtitle(businessType),
+  };
+}
 
 export async function fetchCbuRate(): Promise<number | null> {
   try {

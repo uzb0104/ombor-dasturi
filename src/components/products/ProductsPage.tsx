@@ -7,7 +7,7 @@ import { exportToCSV, exportToExcel } from "@/lib/export";
 import { useStore } from "@/lib/store";
 import { getProductBranchQty } from "@/lib/branch-stock";
 import { productsApi } from "@/lib/api";
-import { formatSom, canAccessCostAndExport } from "@/lib/constants";
+import { formatSom, canAccessCostAndExport, getProductUnit } from "@/lib/constants";
 import { Plus, Download, ShoppingCart } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { ProductImportDialog } from "@/components/ProductImportDialog";
@@ -47,10 +47,12 @@ export function ProductsPage() {
     user,
     categories,
     vehicleBrands,
+    businessType,
     addProduct,
     deleteProduct,
     usdRate,
   } = useStore();
+  const isAutoStore = businessType === "auto";
   const canManageCatalog = !user?.branch;
   const canSeeCostAndExport = canAccessCostAndExport(user);
   const products = useMemo(
@@ -220,19 +222,38 @@ export function ProductsPage() {
     });
   };
 
-  const productExportHeaders = [
-    { label: "ID", key: "id" },
-    { label: "Nomi", key: "name" },
-    { label: "Kategoriya", key: "category" },
-    { label: "Mashina rusumi", key: "vehicle" },
-    { label: "Sotib olish narxi", key: "buyPrice" },
-    { label: "Soni", key: "quantity" },
-    { label: "Min qoldiq", key: "minQty" },
-  ];
+  const productExportHeaders = isAutoStore
+    ? [
+        { label: "ID", key: "id" },
+        { label: "Nomi", key: "name" },
+        { label: "Kategoriya", key: "category" },
+        { label: "Mashina rusumi", key: "vehicle" },
+        { label: "Sotib olish narxi", key: "buyPrice" },
+        { label: "Soni", key: "quantity" },
+        { label: "Min qoldiq", key: "minQty" },
+      ]
+    : [
+        { label: "ID", key: "id" },
+        { label: "Nomi", key: "name" },
+        { label: "Kategoriya", key: "category" },
+        { label: "Birlik", key: "unit" },
+        { label: "Sotib olish narxi", key: "buyPrice" },
+        { label: "Soni", key: "quantity" },
+        { label: "Min qoldiq", key: "minQty" },
+      ];
+
+  const productExportRows = useMemo(
+    () =>
+      allFilteredProducts.map((p) => ({
+        ...p,
+        unit: getProductUnit(p),
+      })),
+    [allFilteredProducts],
+  );
 
   const handleExportCSV = () => {
     exportToCSV(
-      allFilteredProducts as unknown as Record<string, unknown>[],
+      productExportRows as unknown as Record<string, unknown>[],
       productExportHeaders,
       `mahsulotlar_${new Date().toISOString().slice(0, 10)}.csv`,
     );
@@ -240,12 +261,19 @@ export function ProductsPage() {
 
   const handleExportExcel = () => {
     exportToExcel(
-      allFilteredProducts as unknown as Record<string, unknown>[],
+      productExportRows as unknown as Record<string, unknown>[],
       productExportHeaders,
       "Mahsulotlar Ro'yxati",
       `mahsulotlar_${new Date().toISOString().slice(0, 10)}.xls`,
     );
   };
+
+  const baseSubtitle =
+    businessType === "construction"
+      ? "Qurilish mollari katalogi, o'lchov birliklari va narxlari"
+      : businessType === "general"
+        ? "Do'kon mahsulotlari katalogi va narxlari"
+        : t("products.subtitle");
 
   return (
     <div className="space-y-5 animate-fade-in">
@@ -256,8 +284,8 @@ export function ProductsPage() {
         title={t("products.title")}
         subtitle={
           activeBranch === "all"
-            ? t("products.subtitle")
-            : `${t("products.subtitle")} · Filial: ${activeBranch} (narxlar Bosh do'kondan)`
+            ? baseSubtitle
+            : `${baseSubtitle} · Filial: ${activeBranch} (narxlar Bosh do'kondan)`
         }
         actions={
           <div className="flex flex-wrap items-center gap-2">

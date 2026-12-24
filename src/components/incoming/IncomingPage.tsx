@@ -312,8 +312,8 @@ export function IncomingPage({ initialRegion, initialTab }: IncomingPageProps) {
           subtitle={
             activeTab === "price-comparison"
               ? isRu
-                ? "Анализ цен на одни и те же запчасти из разных областей"
-                : "Bir xil ehtiyot qismlarni viloyatlar kesimida tahlil qilish"
+                ? "Анализ цен на одинаковые товары по регионам"
+                : "Bir xil tovarlar narxlarini viloyatlar kesimida tahlil qilish"
               : isRu
                 ? "Omborga kirgan tovarlar va kirim narxlari boshqaruvi"
                 : "Omborga kirgan tovarlar va narxlar tahlili"

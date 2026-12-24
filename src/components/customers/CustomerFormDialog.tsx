@@ -16,6 +16,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useT } from "@/lib/i18n";
+import { useStore } from "@/lib/store";
 
 export type CustomerFormData = {
   name: string;
@@ -44,6 +45,7 @@ export function CustomerFormDialog({
   onSubmit,
 }: CustomerFormDialogProps) {
   const t = useT();
+  const isAutoStore = useStore((s) => s.businessType) === "auto";
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -77,21 +79,23 @@ export function CustomerFormDialog({
               className="mt-1"
             />
           </div>
-          <div>
-            <Label>{t("crm.vehicle")}</Label>
-            <Select value={form.vehicle} onValueChange={(v) => setForm({ ...form, vehicle: v })}>
-              <SelectTrigger className="mt-1">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {vehicleBrands.map((b: string) => (
-                  <SelectItem key={b} value={b}>
-                    {b}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          {isAutoStore && vehicleBrands.length > 0 && (
+            <div>
+              <Label>{t("crm.vehicle")}</Label>
+              <Select value={form.vehicle} onValueChange={(v) => setForm({ ...form, vehicle: v })}>
+                <SelectTrigger className="mt-1">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {vehicleBrands.map((b: string) => (
+                    <SelectItem key={b} value={b}>
+                      {b}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
         </div>
         <DialogFooter>
           <Button onClick={onSubmit}>{t("common.save")}</Button>

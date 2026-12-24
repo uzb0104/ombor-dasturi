@@ -12,9 +12,10 @@ export async function fetchStoreReportData(storeId) {
   let products = [];
   let customers = [];
   let branches = [...DEFAULT_STORE_BRANCHES];
+  let businessType = "auto";
 
   if (isSupabaseConfigured) {
-    const [sRes, eRes, rRes, dRes, pRes, cRes, bRes] = await Promise.all([
+    const [sRes, eRes, rRes, dRes, pRes, cRes, bRes, setRes] = await Promise.all([
       fetchAllSupabaseRows((from, to) =>
         supabaseClient.from("sales").select("*").eq("store_id", storeId).range(from, to),
       ),
@@ -44,6 +45,11 @@ export async function fetchStoreReportData(storeId) {
           .range(from, to),
       ),
       supabaseClient.from("branches").select("name").eq("store_id", storeId),
+      supabaseClient
+        .from("app_settings")
+        .select("receipt_template")
+        .eq("id", storeId)
+        .maybeSingle(),
     ]);
 
     sales = sRes.data || [];
@@ -54,6 +60,10 @@ export async function fetchStoreReportData(storeId) {
     customers = cRes.data || [];
     if (Array.isArray(bRes.data) && bRes.data.length > 0) {
       branches = bRes.data.map((x) => x.name);
+    }
+    const rawBt = setRes?.data?.receipt_template?._businessType;
+    if (rawBt === "construction" || rawBt === "general") {
+      businessType = rawBt;
     }
 
     const minDate = getTashkentOffsetDateStr(-14);
@@ -85,9 +95,13 @@ export async function fetchStoreReportData(storeId) {
     products = (db.products || []).filter((x) => belongsToStore(x, storeId));
     customers = (db.customers || []).filter((x) => belongsToStore(x, storeId));
     branches = getLocalStoreConstants(db, "branches", storeId, DEFAULT_STORE_BRANCHES);
+    const localBt = db.store_settings?.[storeId]?.businessType;
+    if (localBt === "construction" || localBt === "general") {
+      businessType = localBt;
+    }
   }
 
-  return { sales, expenses, returns, debtPayments, products, customers, branches };
+  return { sales, expenses, returns, debtPayments, products, customers, branches, businessType };
 }
 
 export function summarizePeriod(
@@ -242,4 +256,9 @@ export function getProductVehicleLabel(p) {
     ? p.attributes.vehicles.filter(Boolean).join(", ")
     : "";
   return String(p?.vehicle || attrVeh || "").trim();
+}
+
+export function getProductUnitLabel(p) {
+  const u = p?.attributes?.unit;
+  return typeof u === "string" && u.trim() ? u.trim() : "dona";
 }

@@ -66,7 +66,8 @@ export function IncomingFormDialog({
   isRu,
   defaultRegion,
 }: IncomingFormDialogProps) {
-  const { addProduct } = useStore();
+  const { addProduct, businessType } = useStore();
+  const isAutoStore = businessType === "auto";
 
   const [region, setRegion] = useState("");
   const [selectedVehicles, setSelectedVehicles] = useState<string[]>([]);
@@ -282,9 +283,9 @@ export function IncomingFormDialog({
           id: newId,
           name: trimmedCustomName,
           barcode: entryMode === "scanner" ? barcodeInput.trim() : "",
-          category: category || "Dvigatel",
-          vehicle: selectedVehicles.join(", "),
-          vehicles: selectedVehicles,
+          category: category || categories[0] || "Boshqa",
+          vehicle: isAutoStore ? selectedVehicles.join(", ") : "",
+          vehicles: isAutoStore ? selectedVehicles : [],
           buyPrice: buyPrice,
           buyPriceUsd: buyPriceUsd,
           sellPrice: buyPrice,
@@ -453,12 +454,14 @@ export function IncomingFormDialog({
           </div>
 
           {/* 2. Mos keladigan avtomobillar */}
-          <IncomingVehiclePicker
-            vehicleBrands={effectiveVehicleBrands}
-            selectedVehicles={selectedVehicles}
-            onChange={setSelectedVehicles}
-            isRu={isRu}
-          />
+          {isAutoStore && (
+            <IncomingVehiclePicker
+              vehicleBrands={effectiveVehicleBrands}
+              selectedVehicles={selectedVehicles}
+              onChange={setSelectedVehicles}
+              isRu={isRu}
+            />
+          )}
 
           {/* 3. Kategoriya */}
           <IncomingCategoryPicker

@@ -15,6 +15,7 @@ import { PaginationBar, BulkBar, SelectCell, SortButton } from "@/components/ui-
 import { usePagination, type useSelection, type useSortableData } from "@/lib/ui-hooks";
 import { formatSom } from "@/lib/constants";
 import { useT } from "@/lib/i18n";
+import { useStore } from "@/lib/store";
 import {
   Phone,
   MapPin,
@@ -57,6 +58,7 @@ export function CustomersTable({
   onDeleteBulk,
 }: CustomersTableProps) {
   const t = useT();
+  const isAutoStore = useStore((s) => s.businessType) === "auto";
   const pg = usePagination(customers, 50);
   const pageIds = pg.paged.map((p) => p.id);
   const allChecked = pageIds.length > 0 && pageIds.every((id) => sel.has(id));
@@ -115,14 +117,16 @@ export function CustomersTable({
                   onSort={requestSort}
                 />
               </TableHead>
-              <TableHead className="hidden sm:table-cell">
-                <SortButton
-                  label={t("crm.vehicle")}
-                  sortKey="vehicle"
-                  sortConfig={sortConfig}
-                  onSort={requestSort}
-                />
-              </TableHead>
+              {isAutoStore && (
+                <TableHead className="hidden sm:table-cell">
+                  <SortButton
+                    label={t("crm.vehicle")}
+                    sortKey="vehicle"
+                    sortConfig={sortConfig}
+                    onSort={requestSort}
+                  />
+                </TableHead>
+              )}
               <TableHead className="hidden md:table-cell text-right">
                 <SortButton
                   label={t("crm.purchases")}
@@ -145,7 +149,10 @@ export function CustomersTable({
           <TableBody>
             {pg.paged.length === 0 && (
               <TableRow>
-                <TableCell colSpan={8} className="text-center py-10 text-muted-foreground">
+                <TableCell
+                  colSpan={isAutoStore ? 8 : 7}
+                  className="text-center py-10 text-muted-foreground"
+                >
                   {t("crm.notFound")}
                 </TableCell>
               </TableRow>
@@ -162,7 +169,8 @@ export function CustomersTable({
                 <TableCell className="font-semibold">
                   {c.name}
                   <div className="sm:hidden text-xs text-muted-foreground font-normal mt-0.5">
-                    {c.phone} · {c.vehicle}
+                    {c.phone}
+                    {isAutoStore && c.vehicle ? ` · ${c.vehicle}` : ""}
                   </div>
                 </TableCell>
                 <TableCell className="hidden sm:table-cell text-sm font-medium">
@@ -173,11 +181,13 @@ export function CustomersTable({
                   <MapPin className="h-3 w-3 inline mr-1 opacity-60" />
                   {c.address}
                 </TableCell>
-                <TableCell className="hidden sm:table-cell">
-                  <Badge variant="secondary" className="font-medium">
-                    {c.vehicle}
-                  </Badge>
-                </TableCell>
+                {isAutoStore && (
+                  <TableCell className="hidden sm:table-cell">
+                    <Badge variant="secondary" className="font-medium">
+                      {c.vehicle}
+                    </Badge>
+                  </TableCell>
+                )}
                 <TableCell className="hidden md:table-cell text-right tabular-nums font-bold text-foreground">
                   {formatSom(c.totalPurchases)}
                 </TableCell>

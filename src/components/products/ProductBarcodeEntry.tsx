@@ -1,5 +1,6 @@
 import type { RefObject } from "react";
 import { Hand, ScanBarcode, Sparkles } from "lucide-react";
+import { useStore } from "@/lib/store";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -33,6 +34,7 @@ export function ProductBarcodeEntry({
   barcodeMatch,
   onApplyMatch,
 }: ProductBarcodeEntryProps) {
+  const isAutoStore = useStore((s) => s.businessType) === "auto";
   return (
     <div className="rounded-xl border border-border/70 bg-muted/25 p-3 space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -114,8 +116,9 @@ export function ProductBarcodeEntry({
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-[11px] text-muted-foreground">
-            Shtrix-kod talab qilinmaydi — tovar nomi va mashina rusumi bo&apos;yicha qo&apos;lda
-            kiritiladi.
+            {isAutoStore
+              ? "Shtrix-kod talab qilinmaydi — tovar nomi va mashina rusumi bo'yicha qo'lda kiritiladi."
+              : "Shtrix-kod talab qilinmaydi — tovar nomi va kategoriya bo'yicha qo'lda kiritiladi."}
           </p>
           <Input
             value={sku}

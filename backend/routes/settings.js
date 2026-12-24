@@ -13,9 +13,22 @@ import { validate, settingsSchema } from "../lib/validators.js";
 import { authenticateToken, requireRole } from "../middleware/auth.js";
 
 const router = express.Router();
+const DEFAULT_RECEIPT_SUBTITLES = {
+  auto: "Avto ehtiyot qismlari & Akkumulyatorlar",
+  construction: "Qurilish mollari & Xo'jalik tovarlari",
+  general: "Sifatli mahsulotlar do'koni",
+};
+
+function getDefaultReceiptSubtitle(businessType) {
+  if (businessType === "construction" || businessType === "general") {
+    return DEFAULT_RECEIPT_SUBTITLES[businessType];
+  }
+  return DEFAULT_RECEIPT_SUBTITLES.auto;
+}
+
 const DEFAULT_RECEIPT_TEMPLATE = {
   headerTitle: "",
-  headerSubtitle: "Avto ehtiyot qismlari & Akkumulyatorlar",
+  headerSubtitle: DEFAULT_RECEIPT_SUBTITLES.auto,
   address: "",
   phone: "",
   socialText: "",
@@ -62,14 +75,18 @@ function clampFont(val, min, max, fallback) {
   return Math.min(max, Math.max(min, Math.round(n)));
 }
 
-function normalizeReceiptTemplate(raw) {
+function normalizeReceiptTemplate(raw, businessType = "auto") {
   const obj = raw && typeof raw === "object" ? raw : {};
+  const defaultSub = getDefaultReceiptSubtitle(businessType);
+  const rawSub = typeof obj.headerSubtitle === "string" ? obj.headerSubtitle : "";
+  const isLegacyAutoDefault = businessType !== "auto" && rawSub === DEFAULT_RECEIPT_SUBTITLES.auto;
+  const headerSubtitle =
+    typeof obj.headerSubtitle === "string" && !isLegacyAutoDefault
+      ? obj.headerSubtitle
+      : defaultSub;
   return {
     headerTitle: typeof obj.headerTitle === "string" ? obj.headerTitle : "",
-    headerSubtitle:
-      typeof obj.headerSubtitle === "string"
-        ? obj.headerSubtitle
-        : DEFAULT_RECEIPT_TEMPLATE.headerSubtitle,
+    headerSubtitle,
     address: typeof obj.address === "string" ? obj.address : "",
     phone: typeof obj.phone === "string" ? obj.phone : "",
     socialText: typeof obj.socialText === "string" ? obj.socialText : "",
@@ -130,7 +147,7 @@ function normalizeSettings(raw, fallbackReceipt = null, defaultSimpleMode = fals
     return {
       ...DEFAULT_SETTINGS,
       simpleMode: Boolean(defaultSimpleMode),
-      receiptTemplate: normalizeReceiptTemplate(fallbackReceipt),
+      receiptTemplate: normalizeReceiptTemplate(fallbackReceipt, DEFAULT_SETTINGS.businessType),
     };
   }
   const usdRate = Number(raw.usdRate ?? raw.usd_rate);
@@ -144,6 +161,7 @@ function normalizeSettings(raw, fallbackReceipt = null, defaultSimpleMode = fals
     raw.business_type ??
     rawReceipt?._businessType ??
     fallbackReceipt?._businessType;
+  const businessType = normalizeBusinessType(rawBizType);
   const rawCommissions =
     raw.sellerCommissions ?? rawReceipt?._sellerCommissions ?? fallbackReceipt?._sellerCommissions;
   const rawOrders =
@@ -156,10 +174,10 @@ function normalizeSettings(raw, fallbackReceipt = null, defaultSimpleMode = fals
         ? Number(cbuRateRaw)
         : null,
     simpleMode: rawSimple !== undefined ? Boolean(rawSimple) : Boolean(defaultSimpleMode),
-    businessType: normalizeBusinessType(rawBizType),
+    businessType,
     sellerCommissions: normalizeSellerCommissions(rawCommissions),
     customerOrders: normalizeCustomerOrders(rawOrders),
-    receiptTemplate: normalizeReceiptTemplate(rawReceipt),
+    receiptTemplate: normalizeReceiptTemplate(rawReceipt, businessType),
   };
 }
 
@@ -219,6 +237,16 @@ router.put(
       const rawCurrent =
         db.store_settings?.[storeId] || (storeId === DEFAULT_STORE_ID ? db.settings : null);
       const current = normalizeSettings(rawCurrent, null, defaultSimple);
+      const nextBusinessType = req.body?.businessType
+        ? normalizeBusinessType(req.body.businessType)
+        : current.businessType;
+      const incomingSub = req.body?.receiptTemplate?.headerSubtitle;
+      const curSub = current.receiptTemplate?.headerSubtitle;
+      const shouldResetSub =
+        req.body?.businessType &&
+        nextBusinessType !== current.businessType &&
+        !incomingSub &&
+        Object.values(DEFAULT_RECEIPT_SUBTITLES).includes(curSub);
       const next = normalizeSettings(
         {
           ...current,
@@ -226,6 +254,9 @@ router.put(
           receiptTemplate: {
             ...current.receiptTemplate,
             ...(req.body?.receiptTemplate || {}),
+            ...(shouldResetSub
+              ? { headerSubtitle: getDefaultReceiptSubtitle(nextBusinessType) }
+              : {}),
           },
         },
         null,
@@ -302,5 +333,5 @@ router.put(
   },
 );
 
-export { DEFAULT_RECEIPT_TEMPLATE, isReceiptColMissing };
+export { DEFAULT_RECEIPT_TEMPLATE, getDefaultReceiptSubtitle, isReceiptColMissing };
 export default router;

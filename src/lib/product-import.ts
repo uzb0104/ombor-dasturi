@@ -1,3 +1,4 @@
+import type { StoreBusinessType } from "./constants";
 import type { Product } from "./types";
 
 export type ImportRow = Partial<Product> & { name: string };
@@ -147,23 +148,56 @@ export function parseProductCsv(
   });
 }
 
-export async function downloadImportTemplate() {
+export async function downloadImportTemplate(businessType: StoreBusinessType = "auto") {
   const XLSX = await import("xlsx");
-  const ws = XLSX.utils.aoa_to_sheet([
-    ["nom", "kod", "brend", "kategoriya", "miqdor", "birlik", "sotib", "sotuv", "optom", "min"],
-    [
-      "Tormoz kolodkasi",
-      "4870001",
-      "Chevrolet",
-      "Tormoz tizimi",
-      10,
-      "dona",
-      50000,
-      75000,
-      65000,
-      5,
-    ],
-  ]);
+  const rows =
+    businessType === "construction"
+      ? [
+          ["nom", "kod", "kategoriya", "miqdor", "birlik", "sotib", "sotuv", "optom", "min"],
+          [
+            "Sement M400 (50 kg)",
+            "4870001",
+            "Quruq aralashmalar",
+            50,
+            "qop",
+            38000,
+            46000,
+            43000,
+            10,
+          ],
+        ]
+      : businessType === "general"
+        ? [
+            ["nom", "kod", "kategoriya", "miqdor", "birlik", "sotib", "sotuv", "optom", "min"],
+            ["Namuna mahsulot", "4870001", "Asosiy tovarlar", 20, "dona", 50000, 75000, 65000, 5],
+          ]
+        : [
+            [
+              "nom",
+              "kod",
+              "brend",
+              "kategoriya",
+              "miqdor",
+              "birlik",
+              "sotib",
+              "sotuv",
+              "optom",
+              "min",
+            ],
+            [
+              "Tormoz kolodkasi",
+              "4870001",
+              "Chevrolet",
+              "Tormoz tizimi",
+              10,
+              "dona",
+              50000,
+              75000,
+              65000,
+              5,
+            ],
+          ];
+  const ws = XLSX.utils.aoa_to_sheet(rows);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Tovarlar");
   XLSX.writeFile(wb, "tovarlar_import_shablon.xlsx");

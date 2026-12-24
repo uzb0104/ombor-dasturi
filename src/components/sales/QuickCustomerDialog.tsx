@@ -32,11 +32,12 @@ interface QuickCustomerDialogProps {
 export function QuickCustomerDialog({ open, onOpenChange, onSuccess }: QuickCustomerDialogProps) {
   const t = useT();
   const { lang } = useLang();
-  const { vehicleBrands } = useStore();
+  const { vehicleBrands, businessType } = useStore();
+  const isAutoStore = businessType === "auto";
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
-  const [vehicle, setVehicle] = useState("Universal");
+  const [vehicle, setVehicle] = useState(isAutoStore ? "Universal" : "");
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -59,7 +60,7 @@ export function QuickCustomerDialog({ open, onOpenChange, onSuccess }: QuickCust
         name: name.trim(),
         phone: phone.trim(),
         address: address.trim(),
-        vehicle: vehicle || "Universal",
+        vehicle: isAutoStore ? vehicle || "Universal" : "",
         totalPurchases: 0,
         debt: 0,
       };
@@ -79,7 +80,7 @@ export function QuickCustomerDialog({ open, onOpenChange, onSuccess }: QuickCust
       setName("");
       setPhone("");
       setAddress("");
-      setVehicle("Universal");
+      setVehicle(isAutoStore ? "Universal" : "");
     } catch (err) {
       toast.error(
         err instanceof Error
@@ -146,24 +147,26 @@ export function QuickCustomerDialog({ open, onOpenChange, onSuccess }: QuickCust
             />
           </div>
 
-          <div>
-            <Label>{lang === "ru" ? "Марка автомобиля" : "Avtomobil markasi"}</Label>
-            <Select value={vehicle} onValueChange={setVehicle}>
-              <SelectTrigger>
-                <SelectValue placeholder={lang === "ru" ? "Выберите марку" : "Mashina tanlang"} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="Universal">
-                  {lang === "ru" ? "Универсальный / Все" : "Universal / Barchasi"}
-                </SelectItem>
-                {vehicleBrands.map((b) => (
-                  <SelectItem key={b} value={b}>
-                    {b}
+          {isAutoStore && (
+            <div>
+              <Label>{lang === "ru" ? "Марка автомобиля" : "Avtomobil markasi"}</Label>
+              <Select value={vehicle} onValueChange={setVehicle}>
+                <SelectTrigger>
+                  <SelectValue placeholder={lang === "ru" ? "Выберите марку" : "Mashina tanlang"} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Universal">
+                    {lang === "ru" ? "Универсальный / Все" : "Universal / Barchasi"}
                   </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+                  {vehicleBrands.map((b) => (
+                    <SelectItem key={b} value={b}>
+                      {b}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
 
           <DialogFooter className="pt-2">
             <Button

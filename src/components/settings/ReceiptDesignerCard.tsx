@@ -3,7 +3,7 @@ import { Printer, Receipt, RotateCcw, Save } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { DEFAULT_RECEIPT_TEMPLATE } from "@/lib/constants";
+import { getDefaultReceiptTemplate, type StoreBusinessType } from "@/lib/constants";
 import { useStore } from "@/lib/store";
 import { useLang } from "@/lib/i18n";
 import type { Product, ReceiptTemplate, Sale } from "@/lib/types";
@@ -65,22 +65,137 @@ const SAMPLE_SALE: Sale = {
   branch: "Asosiy filial",
 };
 
+function buildSampleReceiptData(businessType: StoreBusinessType): {
+  products: Product[];
+  sale: Sale;
+} {
+  if (businessType === "construction") {
+    const products: Product[] = [
+      {
+        id: "demo-1",
+        name: "Sement M400 (50 kg)",
+        vehicle: "",
+        category: "Quruq aralashmalar",
+        buyPrice: 38000,
+        sellPrice: 46000,
+        quantity: 40,
+        minQty: 10,
+        attributes: { unit: "qop" },
+      },
+      {
+        id: "demo-2",
+        name: "Kabel VVGng 3x2.5",
+        vehicle: "",
+        category: "Kabel va Simlar",
+        buyPrice: 11000,
+        sellPrice: 14000,
+        quantity: 120,
+        minQty: 20,
+        attributes: { unit: "metr" },
+      },
+    ];
+    return {
+      products,
+      sale: {
+        id: "demo-chek-20260042",
+        date: new Date().toISOString(),
+        customerId: null,
+        sellerId: null,
+        vehicle: "",
+        items: [
+          {
+            productId: "demo-1",
+            productName: "Sement M400 (50 kg)",
+            qty: 10,
+            price: 46000,
+            buyPrice: 38000,
+          },
+          {
+            productId: "demo-2",
+            productName: "Kabel VVGng 3x2.5",
+            qty: 10,
+            price: 14000,
+            buyPrice: 11000,
+          },
+        ],
+        discount: 20000,
+        paymentType: "Naqd",
+        total: 580000,
+        profit: 90000,
+        paid: 580000,
+        branch: "Asosiy filial",
+      },
+    };
+  }
+
+  if (businessType === "general") {
+    const products: Product[] = [
+      {
+        id: "demo-1",
+        name: "Namuna mahsulot 1",
+        vehicle: "",
+        category: "Asosiy tovarlar",
+        buyPrice: 360000,
+        sellPrice: 430000,
+        quantity: 12,
+        minQty: 2,
+      },
+      {
+        id: "demo-2",
+        name: "Namuna mahsulot 2",
+        vehicle: "",
+        category: "Aksessuarlar",
+        buyPrice: 55000,
+        sellPrice: 85000,
+        quantity: 20,
+        minQty: 5,
+      },
+    ];
+    return {
+      products,
+      sale: {
+        ...SAMPLE_SALE,
+        vehicle: "",
+        items: [
+          {
+            productId: "demo-1",
+            productName: "Namuna mahsulot 1",
+            qty: 1,
+            price: 430000,
+            buyPrice: 360000,
+          },
+          {
+            productId: "demo-2",
+            productName: "Namuna mahsulot 2",
+            qty: 2,
+            price: 85000,
+            buyPrice: 55000,
+          },
+        ],
+      },
+    };
+  }
+
+  return { products: SAMPLE_PRODUCTS, sale: SAMPLE_SALE };
+}
+
 export function ReceiptDesignerCard() {
   const { lang } = useLang();
-  const { receiptTemplate, setReceiptTemplate, user } = useStore();
+  const { receiptTemplate, setReceiptTemplate, user, businessType } = useStore();
+  const defaultTemplate = useMemo(() => getDefaultReceiptTemplate(businessType), [businessType]);
+  const sampleData = useMemo(() => buildSampleReceiptData(businessType), [businessType]);
   const [draft, setDraft] = useState<ReceiptTemplate>(() => ({
-    ...DEFAULT_RECEIPT_TEMPLATE,
+    ...defaultTemplate,
     ...receiptTemplate,
   }));
 
   useEffect(() => {
-    setDraft({ ...DEFAULT_RECEIPT_TEMPLATE, ...receiptTemplate });
-  }, [receiptTemplate]);
+    setDraft({ ...defaultTemplate, ...receiptTemplate });
+  }, [defaultTemplate, receiptTemplate]);
 
   const isDirty = useMemo(
-    () =>
-      JSON.stringify(draft) !== JSON.stringify({ ...DEFAULT_RECEIPT_TEMPLATE, ...receiptTemplate }),
-    [draft, receiptTemplate],
+    () => JSON.stringify(draft) !== JSON.stringify({ ...defaultTemplate, ...receiptTemplate }),
+    [defaultTemplate, draft, receiptTemplate],
   );
 
   const patch = (next: Partial<ReceiptTemplate>) => setDraft((prev) => ({ ...prev, ...next }));
@@ -91,12 +206,12 @@ export function ReceiptDesignerCard() {
   };
 
   const handleReset = () => {
-    setDraft({ ...DEFAULT_RECEIPT_TEMPLATE });
+    setDraft({ ...defaultTemplate });
     toast.info("Standart shablon tiklandi (saqlash uchun Saqlash tugmasini bosing).");
   };
 
   const handleTestPrint = () => {
-    const ok = printThermalReceipt(SAMPLE_SALE, {
+    const ok = printThermalReceipt(sampleData.sale, {
       widthMm: draft.paperWidth,
       storeName: user?.storeName || "AvtoStock",
       branchName: user?.branch || "Asosiy filial",
@@ -104,7 +219,7 @@ export function ReceiptDesignerCard() {
       customerPhone: "+998 90 123 45 67",
       sellerName: user?.name || "Kassir",
       lang,
-      products: SAMPLE_PRODUCTS,
+      products: sampleData.products,
       receivedCash: 600000,
       template: draft,
     });
@@ -153,12 +268,18 @@ export function ReceiptDesignerCard() {
       </Card>
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-        <ReceiptDesignerControls draft={draft} patch={patch} storeName={user?.storeName} />
+        <ReceiptDesignerControls
+          draft={draft}
+          patch={patch}
+          storeName={user?.storeName}
+          businessType={businessType}
+        />
         <ReceiptLivePreview
           draft={draft}
           storeName={user?.storeName}
           branchName={user?.branch}
           sellerName={user?.name}
+          businessType={businessType}
         />
       </div>
     </div>

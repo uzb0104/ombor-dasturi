@@ -17,7 +17,7 @@ import { useStore } from "@/lib/store";
 
 export function ProductImportDialog() {
   const t = useT();
-  const { categories, vehicleBrands, loadFromBackend } = useStore();
+  const { categories, vehicleBrands, businessType, loadFromBackend } = useStore();
   const inputRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -58,9 +58,19 @@ export function ProductImportDialog() {
         <DialogHeader>
           <DialogTitle>{t("products.import")}</DialogTitle>
         </DialogHeader>
-        <p className="text-sm text-muted-foreground">{t("products.importHint")}</p>
+        <p className="text-sm text-muted-foreground">
+          {businessType === "construction"
+            ? "Excel yoki CSV fayldan qurilish tovarlarini yuklang (nom, kod, kategoriya, miqdor, birlik, sotib, sotuv, optom, min)."
+            : businessType === "general"
+              ? "Excel yoki CSV fayldan tovarlarni yuklang (nom, kod, kategoriya, miqdor, birlik, sotib, sotuv, optom, min)."
+              : t("products.importHint")}
+        </p>
         <div className="flex flex-col gap-2 py-2">
-          <Button type="button" variant="secondary" onClick={downloadImportTemplate}>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => void downloadImportTemplate(businessType)}
+          >
             <FileSpreadsheet className="h-4 w-4 mr-2" />
             {t("products.importTemplate")}
           </Button>

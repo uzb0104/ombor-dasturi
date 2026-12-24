@@ -51,7 +51,8 @@ export function CustomerPurchaseHistoryTab({
   selectedCustomerId,
   setSelectedCustomerId,
 }: CustomerPurchaseHistoryTabProps) {
-  const { sales, customers, products } = useStore();
+  const { sales, customers, products, businessType } = useStore();
+  const isAutoStore = businessType === "auto";
   const [search, setSearch] = useState("");
   const [period, setPeriod] = useState("all");
   const [paymentFilter, setPaymentFilter] = useState("all");
@@ -389,7 +390,9 @@ export function CustomerPurchaseHistoryTab({
                         <TableCell className="text-xs">
                           <div className="font-semibold text-foreground">{row.productName}</div>
                           <div className="text-[10px] text-muted-foreground">
-                            {row.vehicle} · {row.branch}
+                            {[isAutoStore ? row.vehicle : null, row.branch]
+                              .filter(Boolean)
+                              .join(" · ")}
                           </div>
                         </TableCell>
                         <TableCell className="text-right text-xs font-semibold tabular-nums">

@@ -218,7 +218,7 @@ export function ProductImagePicker({ value, onChange }: ProductImagePickerProps)
         <Input
           value={value.startsWith("data:") ? "" : value}
           onChange={(e) => onChange(e.target.value)}
-          placeholder="https://example.com/zapchast.jpg"
+          placeholder="https://example.com/mahsulot.jpg"
           className="h-8 text-xs"
         />
       )}

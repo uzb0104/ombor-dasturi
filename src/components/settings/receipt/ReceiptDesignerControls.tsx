@@ -5,43 +5,109 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { DEFAULT_RECEIPT_TEMPLATE } from "@/lib/constants";
+import {
+  getDefaultReceiptSubtitle,
+  getDefaultReceiptTemplate,
+  type StoreBusinessType,
+} from "@/lib/constants";
 import type { ReceiptFontFamily, ReceiptQrSize, ReceiptTemplate } from "@/lib/types";
 import { ReceiptFontSizeSection, WordFormatBar } from "./WordFormatBar";
 
-const PRESETS: Array<{ id: string; label: string; patch: Partial<ReceiptTemplate> }> = [
-  { id: "default", label: "Standart", patch: DEFAULT_RECEIPT_TEMPLATE },
-  {
-    id: "parts",
-    label: "Avto-zapchast",
-    patch: {
-      headerSubtitle: "Original avto ehtiyot qismlar va akkumulyatorlar",
-      footerTitle: "Xaridingiz uchun rahmat!",
-      footerNote: "Qaytarish va almashtirish — chek bilan 3 kun ichida.",
-      extraNote: "Telegram orqali buyurtma va maslahat olishingiz mumkin.",
-      headerAlign: "center",
-      headerBold: true,
-      headerItalic: false,
-      headerSize: "lg",
-      fontFamily: "mono",
+function getPresetsForBusiness(businessType: StoreBusinessType): Array<{
+  id: string;
+  label: string;
+  patch: Partial<ReceiptTemplate>;
+}> {
+  const baseDefault = getDefaultReceiptTemplate(businessType);
+  if (businessType === "construction") {
+    return [
+      { id: "default", label: "Standart", patch: baseDefault },
+      {
+        id: "construction",
+        label: "Qurilish mollari",
+        patch: {
+          headerSubtitle: "Qurilish materiallari va xo'jalik tovarlari",
+          footerTitle: "Xaridingiz uchun rahmat!",
+          footerNote: "Qaytarish va almashtirish — chek bilan 3 kun ichida.",
+          extraNote: "Yetkazib berish va ulgurji buyurtmalar uchun bog'laning.",
+          headerAlign: "center",
+          headerBold: true,
+          headerItalic: false,
+          headerSize: "lg",
+          fontFamily: "mono",
+        },
+      },
+      {
+        id: "sanitary",
+        label: "Santexnika & Elektr",
+        patch: {
+          headerSubtitle: "Santexnika, elektr jihozlari va asbob-uskunalar",
+          footerTitle: "Uyingiz obod bo'lsin!",
+          footerNote: "Sifat va kafolat — chek taqdim etilganda amal qiladi.",
+          extraNote: "Ustalar va quruvchilar uchun maxsus optom narxlar.",
+          headerAlign: "center",
+          headerBold: true,
+          headerItalic: false,
+          headerSize: "lg",
+          fontFamily: "sans",
+        },
+      },
+    ];
+  }
+  if (businessType === "general") {
+    return [
+      { id: "default", label: "Standart", patch: baseDefault },
+      {
+        id: "retail",
+        label: "Chakana savdo",
+        patch: {
+          headerSubtitle: "Sifatli mahsulotlar va qulay narxlar",
+          footerTitle: "Xaridingiz uchun rahmat!",
+          footerNote: "Qaytarish va almashtirish — chek bilan 3 kun ichida.",
+          extraNote: "Yana tashrif buyuring!",
+          headerAlign: "center",
+          headerBold: true,
+          headerItalic: false,
+          headerSize: "lg",
+          fontFamily: "mono",
+        },
+      },
+    ];
+  }
+  return [
+    { id: "default", label: "Standart", patch: baseDefault },
+    {
+      id: "parts",
+      label: "Avto-zapchast",
+      patch: {
+        headerSubtitle: "Original avto ehtiyot qismlar va akkumulyatorlar",
+        footerTitle: "Xaridingiz uchun rahmat!",
+        footerNote: "Qaytarish va almashtirish — chek bilan 3 kun ichida.",
+        extraNote: "Telegram orqali buyurtma va maslahat olishingiz mumkin.",
+        headerAlign: "center",
+        headerBold: true,
+        headerItalic: false,
+        headerSize: "lg",
+        fontFamily: "mono",
+      },
     },
-  },
-  {
-    id: "service",
-    label: "Avto-moy / Servis",
-    patch: {
-      headerSubtitle: "Avto-moy almashtirish va tezkor texnik xizmat",
-      footerTitle: "Yo'lingiz bexatar bo'lsin!",
-      footerNote: "Keyingi moy almashtirish muddati uchun chekni saqlang.",
-      extraNote: "Har 8,000 km da moy va filtrni tekshirtirishni unutmang.",
-      headerAlign: "center",
-      headerBold: true,
-      headerItalic: false,
-      headerSize: "lg",
-      fontFamily: "sans",
+    {
+      id: "service",
+      label: "Avto-moy / Servis",
+      patch: {
+        headerSubtitle: "Avto-moy almashtirish va tezkor texnik xizmat",
+        footerTitle: "Yo'lingiz bexatar bo'lsin!",
+        footerNote: "Keyingi moy almashtirish muddati uchun chekni saqlang.",
+        extraNote: "Har 8,000 km da moy va filtrni tekshirtirishni unutmang.",
+        headerAlign: "center",
+        headerBold: true,
+        headerItalic: false,
+        headerSize: "lg",
+        fontFamily: "sans",
+      },
     },
-  },
-];
+  ];
+}
 
 const VISIBILITY_OPTIONS = [
   { key: "showBranch" as const, label: "Filial nomi", desc: "Qaysi filialdan sotilgani" },
@@ -71,11 +137,16 @@ export function ReceiptDesignerControls({
   draft,
   patch,
   storeName,
+  businessType = "auto",
 }: {
   draft: ReceiptTemplate;
   patch: (next: Partial<ReceiptTemplate>) => void;
   storeName?: string;
+  businessType?: StoreBusinessType;
 }) {
+  const presets = getPresetsForBusiness(businessType);
+  const subtitlePlaceholder = getDefaultReceiptSubtitle(businessType);
+
   return (
     <div className="xl:col-span-7 space-y-4">
       <Card className="p-5 rounded-2xl space-y-4">
@@ -85,7 +156,7 @@ export function ReceiptDesignerControls({
             Tayyor shablonlar
           </div>
           <div className="flex flex-wrap gap-1.5">
-            {PRESETS.map((p) => (
+            {presets.map((p) => (
               <Button
                 key={p.id}
                 type="button"
@@ -179,7 +250,7 @@ export function ReceiptDesignerControls({
             </Label>
             <Input
               id="rc-sub"
-              placeholder="Avto ehtiyot qismlari & Akkumulyatorlar"
+              placeholder={subtitlePlaceholder}
               value={draft.headerSubtitle}
               onChange={(e) => patch({ headerSubtitle: e.target.value })}
             />

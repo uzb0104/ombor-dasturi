@@ -26,7 +26,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatNumber } from "@/lib/constants";
+import { formatNumber, getProductUnit } from "@/lib/constants";
+import { useStore } from "@/lib/store";
 import type { Product } from "@/lib/types";
 import type { DraftItem } from "./TransferDialogs";
 
@@ -57,6 +58,7 @@ export function TransferProductPickerDialog({
   existingItems,
   onConfirmSelection,
 }: TransferProductPickerDialogProps) {
+  const isAutoStore = useStore((s) => s.businessType) === "auto";
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
   const [onlyAvailable, setOnlyAvailable] = useState(false);
@@ -169,7 +171,11 @@ export function TransferProductPickerDialog({
               autoFocus
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Nomi, SKU, barkod yoki avtomobil rusumi bo'yicha qidirish..."
+              placeholder={
+                isAutoStore
+                  ? "Nomi, SKU, barkod yoki avtomobil rusumi bo'yicha qidirish..."
+                  : "Nomi, SKU, barkod yoki kategoriya bo'yicha qidirish..."
+              }
               className="pl-9 h-9 text-xs"
             />
           </div>
@@ -201,7 +207,9 @@ export function TransferProductPickerDialog({
             <TableHeader className="bg-muted/40 sticky top-0 z-10">
               <TableRow>
                 <TableHead className="w-10" />
-                <TableHead>Tovar / Avto / SKU</TableHead>
+                <TableHead>
+                  {isAutoStore ? "Tovar / Avto / SKU" : "Tovar / Kategoriya / SKU"}
+                </TableHead>
                 <TableHead className="text-right w-32">{fromBranch}</TableHead>
                 <TableHead className="text-right w-28 hidden sm:table-cell">{toBranch}</TableHead>
                 <TableHead className="w-44 text-center">O&apos;tkazish miqdori</TableHead>
@@ -253,8 +261,10 @@ export function TransferProductPickerDialog({
                       <TableCell>
                         <div className="font-medium text-xs text-foreground">{p.name}</div>
                         <div className="text-[11px] text-muted-foreground flex flex-wrap gap-1.5 mt-0.5">
-                          {p.vehicle && <span>{p.vehicle}</span>}
-                          {p.category && <span>· {p.category}</span>}
+                          {isAutoStore && p.vehicle && <span>{p.vehicle}</span>}
+                          {p.category && (
+                            <span>{isAutoStore && p.vehicle ? `· ${p.category}` : p.category}</span>
+                          )}
                           {(p.sku || p.barcode) && (
                             <span className="font-mono">· {p.sku || p.barcode}</span>
                           )}
@@ -266,11 +276,11 @@ export function TransferProductPickerDialog({
                             avail > 0 ? "font-semibold text-foreground" : "text-muted-foreground"
                           }
                         >
-                          {formatNumber(avail)} dona
+                          {formatNumber(avail)} {getProductUnit(p)}
                         </span>
                       </TableCell>
                       <TableCell className="text-right text-xs tabular-nums text-muted-foreground hidden sm:table-cell">
-                        {formatNumber(destAvail)} dona
+                        {formatNumber(destAvail)} {getProductUnit(p)}
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center justify-center gap-1">

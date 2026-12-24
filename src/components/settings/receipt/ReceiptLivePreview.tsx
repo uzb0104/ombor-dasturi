@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { formatSom } from "@/lib/constants";
+import { formatSom, type StoreBusinessType } from "@/lib/constants";
 import { buildQrDataUrl } from "@/lib/qr-svg";
 import type { ReceiptTemplate } from "@/lib/types";
 
@@ -10,12 +10,33 @@ export function ReceiptLivePreview({
   storeName,
   branchName,
   sellerName,
+  businessType = "auto",
 }: {
   draft: ReceiptTemplate;
   storeName?: string;
   branchName?: string | null;
   sellerName?: string;
+  businessType?: StoreBusinessType;
 }) {
+  const sampleItems =
+    businessType === "construction"
+      ? [
+          { name: "Sement M400 (50 kg)", qtyLabel: "10 × 46,000 so'm", total: "460,000 so'm" },
+          { name: "Kabel VVGng 3x2.5", qtyLabel: "10 × 14,000 so'm", total: "140,000 so'm" },
+        ]
+      : businessType === "general"
+        ? [
+            { name: "Namuna mahsulot 1", qtyLabel: "1 × 430,000 so'm", total: "430,000 so'm" },
+            { name: "Namuna mahsulot 2", qtyLabel: "2 × 85,000 so'm", total: "170,000 so'm" },
+          ]
+        : [
+            {
+              name: "Castrol EDGE 5W-30 (4L)",
+              qtyLabel: "1 × 430,000 so'm",
+              total: "430,000 so'm",
+            },
+            { name: "Moy filtri MANN W712/95", qtyLabel: "2 × 85,000 so'm", total: "170,000 so'm" },
+          ];
   const storeTitle = draft.headerTitle.trim() || storeName || "AvtoStock";
   const fontClass =
     draft.fontFamily === "mono"
@@ -133,34 +154,22 @@ export function ReceiptLivePreview({
             )}
 
             <div className="space-y-2 border-b border-dashed border-zinc-300 pb-2.5">
-              <div>
-                <div className="font-semibold">Castrol EDGE 5W-30 (4L)</div>
-                <div className="flex justify-between text-zinc-700">
-                  <span style={numberFontStyle} className={`tabular-nums ${numberWeightClass}`}>
-                    1 × 430,000 so&apos;m
-                  </span>
-                  <span
-                    style={numberFontStyle}
-                    className={`tabular-nums text-zinc-900 ${numberWeightClass}`}
-                  >
-                    430,000 so&apos;m
-                  </span>
+              {sampleItems.map((it) => (
+                <div key={it.name}>
+                  <div className="font-semibold">{it.name}</div>
+                  <div className="flex justify-between text-zinc-700">
+                    <span style={numberFontStyle} className={`tabular-nums ${numberWeightClass}`}>
+                      {it.qtyLabel}
+                    </span>
+                    <span
+                      style={numberFontStyle}
+                      className={`tabular-nums text-zinc-900 ${numberWeightClass}`}
+                    >
+                      {it.total}
+                    </span>
+                  </div>
                 </div>
-              </div>
-              <div>
-                <div className="font-semibold">Moy filtri MANN W712/95</div>
-                <div className="flex justify-between text-zinc-700">
-                  <span style={numberFontStyle} className={`tabular-nums ${numberWeightClass}`}>
-                    2 × 85,000 so&apos;m
-                  </span>
-                  <span
-                    style={numberFontStyle}
-                    className={`tabular-nums text-zinc-900 ${numberWeightClass}`}
-                  >
-                    170,000 so&apos;m
-                  </span>
-                </div>
-              </div>
+              ))}
             </div>
 
             <div className="space-y-1">
