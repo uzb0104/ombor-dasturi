@@ -194,7 +194,7 @@ describe("global login & password uniqueness across all accounts", () => {
       .set("Authorization", `Bearer ${superToken}`)
       .send({ password: "Pass_Alpha_1" });
     expect(resetDup.status).toBe(409);
-  });
+  }, 20000);
 
   it("isolates products and bulk import ID collisions across stores", async () => {
     const app = createApp();

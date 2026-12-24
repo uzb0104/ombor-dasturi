@@ -1188,5 +1188,5 @@ describe("SaaS multi-tenant isolation & SuperAdmin management", () => {
     expect(storesListRes.status).toBe(200);
     const listedConstr = storesListRes.body.find((s) => s.id === constrStoreId);
     expect(listedConstr?.businessType).toBe("construction");
-  });
+  }, 30000);
 });

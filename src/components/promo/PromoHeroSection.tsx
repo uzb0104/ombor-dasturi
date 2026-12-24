@@ -151,8 +151,8 @@ export function PromoHeroSection({ onScrollToDemo, onScrollToShowcase }: PromoHe
             </Badge>
 
             <h1 className="text-3xl font-black tracking-tight text-foreground sm:text-5xl sm:leading-[1.1]">
-              Do&apos;kon va omborni{" "}
-              <span className="text-primary">real vaqtda</span> to‘liq nazoratga oling
+              Do&apos;kon va omborni <span className="text-primary">real vaqtda</span> to‘liq
+              nazoratga oling
             </h1>
 
             <p className="max-w-xl text-base text-muted-foreground sm:text-lg leading-relaxed">
