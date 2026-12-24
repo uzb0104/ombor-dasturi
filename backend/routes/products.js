@@ -21,12 +21,9 @@ import {
 } from "../lib/tenant.js";
 import { validate, productSchema } from "../lib/validators.js";
 import { authenticateToken, requirePermission } from "../middleware/auth.js";
-import { recordPriceChanges, fetchPriceHistory } from "../services/priceHistoryService.js";
-import {
-  safeSupabaseProductUpsert,
-  findExistingProduct,
-  bulkImportProducts,
-} from "../services/productService.js";
+import { recordPriceChanges } from "../services/priceHistoryService.js";
+import { safeSupabaseProductUpsert, findExistingProduct } from "../services/productService.js";
+import productsImportRouter from "./productsImport.js";
 import { escapeTgHtml } from "../lib/telegram.js";
 import {
   formatSomPlain,
@@ -446,45 +443,6 @@ router.delete(
   },
 );
 
-// ─────────────── PRICE HISTORY ROUTES ───────────────
-router.get("/price-history", authenticateToken, async (req, res) => {
-  const storeId = getStoreId(req);
-  try {
-    const list = await fetchPriceHistory(req.query.productId, req.query.limit, storeId);
-    res.json(list);
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
-
-router.get("/:id/price-history", authenticateToken, async (req, res) => {
-  const storeId = getStoreId(req);
-  try {
-    const list = await fetchPriceHistory(req.params.id, req.query.limit, storeId);
-    res.json(list);
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
-
-// ─────────────── BULK IMPORT ───────────────
-router.post("/import", authenticateToken, requirePermission("/products"), async (req, res) => {
-  if (getUserBranch(req)) {
-    return res
-      .status(403)
-      .json({ error: "Tovarlarni import qilish faqat Bosh do'kon uchun ruxsat etilgan" });
-  }
-  const storeId = getStoreId(req);
-  const items = Array.isArray(req.body.items) ? req.body.items : [];
-  if (!items.length) return res.status(400).json({ error: "Import ro'yxati bo'sh" });
-  if (items.length > 20000) {
-    return res
-      .status(413)
-      .json({ error: "Bir importda ko'pi bilan 20000 ta mahsulot yuborish mumkin" });
-  }
-
-  const result = await bulkImportProducts(items, req.user, storeId);
-  res.json(result);
-});
+router.use("/", productsImportRouter);
 
 export default router;

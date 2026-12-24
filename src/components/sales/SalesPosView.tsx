@@ -1,18 +1,11 @@
 import { useState, useMemo, useRef, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { ArrowRight, Package, ShoppingCart } from "lucide-react";
-import {
-  formatSom,
-  canAccessCostAndExport,
-  getEffectiveSellPrice,
-  getEffectiveWholesalePrice,
-  getEffectiveBuyPrice,
-  getProductUnit,
-} from "@/lib/constants";
+import { formatSom, canAccessCostAndExport } from "@/lib/constants";
 import { getProductBranchQty } from "@/lib/branch-stock";
 import { useStore } from "@/lib/store";
 import { useLang } from "@/lib/i18n";
-import type { Product, Sale, Customer, CustomerOrder } from "@/lib/types";
+import type { Sale, Customer, CustomerOrder } from "@/lib/types";
 import { ReceiptModal } from "./ReceiptModal";
 import {
   SalesPosCheckoutConfirmDialog,
@@ -22,8 +15,8 @@ import { SalesPosDebtDialog } from "./SalesPosDebtDialog";
 import { SalesOrderDialog } from "./SalesOrderDialog";
 import { SalesPosProductCatalog } from "./SalesPosProductCatalog";
 import { SalesPosCart } from "./SalesPosCart";
-import { playPosBeep } from "./pos-audio";
-import { PosTopControlBar, type HeldCart } from "./pos/PosTopControlBar";
+import { PosTopControlBar } from "./pos/PosTopControlBar";
+import { usePosCartState } from "./pos/usePosCartState";
 import { usePosScannerAndShortcuts } from "./pos/usePosScannerAndShortcuts";
 import { toast } from "sonner";
 
@@ -90,21 +83,57 @@ export function SalesPosView({
   });
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  // Active Cart & Checkout State
-  const [cart, setCart] = useState<CartItem[]>([]);
-  const [heldCarts, setHeldCarts] = useState<HeldCart[]>([]);
-  const [priceTier, setPriceTier] = useState<"retail" | "wholesale">("retail");
-  const [paymentType, setPaymentType] = useState<"Naqd" | "Karta" | "O'tkazma" | "Aralash">("Naqd");
-  const [mixedCash, setMixedCash] = useState<number>(0);
-  const [selectedCustomerId, setSelectedCustomerId] = useState<string>("none");
-  const [discountMode, setDiscountMode] = useState<"som" | "pct">("pct");
-  const [discountInput, setDiscountInput] = useState<number>(0);
-  const [receivedCash, setReceivedCash] = useState<number>(0);
+  // Cart & Checkout State Hook
+  const handleSwitchToCart = useCallback(() => setMobilePane("cart"), []);
+  const handleSwitchToCatalog = useCallback(() => setMobilePane("catalog"), []);
+  const {
+    cart,
+    heldCarts,
+    setHeldCarts,
+    priceTier,
+    paymentType,
+    setPaymentType,
+    mixedCash,
+    setMixedCash,
+    selectedCustomerId,
+    setSelectedCustomerId,
+    discountMode,
+    setDiscountMode,
+    discountInput,
+    setDiscountInput,
+    receivedCash,
+    setReceivedCash,
+    activeOrderId,
+    subtotal,
+    discountAmount,
+    finalTotal,
+    totalProfit,
+    addToCart,
+    setItemPrice,
+    updateItemQty,
+    setItemExactQty,
+    removeFromCart,
+    resetCartState,
+    handlePriceTierChange,
+    handleHoldCart,
+    handleRestoreHeldCart,
+    validateCartBelowCost,
+  } = usePosCartState({
+    products,
+    usdRate,
+    lang,
+    user,
+    soundEnabled,
+    loadedOrder,
+    onClearLoadedOrder,
+    onMobileSwitchToCart: handleSwitchToCart,
+    onMobileSwitchToCatalog: handleSwitchToCatalog,
+    searchInputRef,
+  });
 
   // Debt Sale & Order Reservation Dialog State
   const [debtDialogOpen, setDebtDialogOpen] = useState(false);
   const [orderDialogOpen, setOrderDialogOpen] = useState(false);
-  const [activeOrderId, setActiveOrderId] = useState<string | null>(null);
   const [customerMode, setCustomerMode] = useState<"existing" | "new">("existing");
   const [selectedDebtCustId, setSelectedDebtCustId] = useState<string>("");
   const [newDebtCustName, setNewDebtCustName] = useState("");
@@ -120,33 +149,6 @@ export function SalesPosView({
   useEffect(() => {
     searchInputRef.current?.focus();
   }, [isFullscreen]);
-
-  useEffect(() => {
-    if (!loadedOrder) return;
-    const loadedCart: CartItem[] = (loadedOrder.items || []).map((it) => {
-      const prod = products.find((p) => p.id === it.productId);
-      const stock = prod ? prod.quantity : it.qty;
-      return {
-        productId: it.productId,
-        productName: it.productName,
-        vehicle: String(prod?.vehicle || "Universal"),
-        category: String(prod?.category || ""),
-        unit: it.unit || getProductUnit(prod),
-        availableStock: stock,
-        qty: Math.min(stock, it.qty) || it.qty,
-        price: it.price,
-        buyPrice: it.buyPrice,
-      };
-    });
-    setCart(loadedCart);
-    setSelectedCustomerId(loadedOrder.customerId || "none");
-    setDiscountMode("som");
-    setDiscountInput(loadedOrder.discount || 0);
-    setActiveOrderId(loadedOrder.id);
-    setMobilePane("cart");
-    toast.info(`"${loadedOrder.customerName}" buyurtmasi kassaga yuklandi`);
-    onClearLoadedOrder?.();
-  }, [loadedOrder, products, onClearLoadedOrder]);
 
   const reservedByProduct = useMemo(() => {
     const map = new Map<string, number>();
@@ -191,73 +193,6 @@ export function SalesPosView({
     });
   }, [products, search, selectedVehicle, selectedCategory, inStockOnly]);
 
-  const resolveTierPrice = useCallback(
-    (product: Product, tier: "retail" | "wholesale"): number => {
-      if (tier === "wholesale") {
-        const ws = getEffectiveWholesalePrice(product, usdRate);
-        if (ws > 0) return ws;
-      }
-      return getEffectiveSellPrice(product, usdRate);
-    },
-    [usdRate],
-  );
-
-  // Cart operations
-  const addToCart = useCallback(
-    (product: Product) => {
-      if (product.quantity <= 0) {
-        toast.error(
-          lang === "ru"
-            ? `«${product.name}» нет на складе!`
-            : `"${product.name}" omborda qolmagan!`,
-        );
-        return;
-      }
-      const existing = cart.find((item) => item.productId === product.id);
-      if (existing && existing.qty >= product.quantity) {
-        toast.warning(
-          lang === "ru"
-            ? `На складе только ${product.quantity} шт.!`
-            : `Omborda faqat ${product.quantity} ta mavjud!`,
-        );
-        return;
-      }
-      setCart((prev) => {
-        const cur = prev.find((item) => item.productId === product.id);
-        if (cur) {
-          if (cur.qty >= product.quantity) return prev;
-          return prev.map((item) =>
-            item.productId === product.id
-              ? { ...item, qty: Math.round((item.qty + 1) * 1000) / 1000 }
-              : item,
-          );
-        }
-        return [
-          ...prev,
-          {
-            productId: product.id,
-            productName: product.name,
-            vehicle: String(product.vehicle || "Universal"),
-            category: String(product.category || ""),
-            unit: getProductUnit(product),
-            availableStock: product.quantity,
-            qty: product.quantity < 1 ? product.quantity : 1,
-            price: resolveTierPrice(product, priceTier),
-            buyPrice: getEffectiveBuyPrice(product, usdRate),
-          },
-        ];
-      });
-      if (soundEnabled) playPosBeep();
-      toast.success(
-        lang === "ru"
-          ? `«${product.name}» добавлено в корзину`
-          : `"${product.name}" savatga qo'shildi`,
-        { duration: 1300 },
-      );
-    },
-    [cart, lang, priceTier, resolveTierPrice, soundEnabled, usdRate],
-  );
-
   const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && search.trim()) {
       const q = search.trim().toLowerCase();
@@ -274,13 +209,6 @@ export function SalesPosView({
         setSearch("");
       }
     }
-  };
-
-  const setItemPrice = (productId: string, nextPrice: number) => {
-    const clean = Math.max(0, Math.round(Number(nextPrice) || 0));
-    setCart((prev) =>
-      prev.map((item) => (item.productId === productId ? { ...item, price: clean } : item)),
-    );
   };
 
   const topProducts = useMemo(() => {
@@ -312,149 +240,6 @@ export function SalesPosView({
     };
   }, [sales, branches, activeBranch]);
 
-  const updateItemQty = (productId: string, delta: number) => {
-    setCart((prev) =>
-      prev
-        .map((item) => {
-          if (item.productId !== productId) return item;
-          const nextQty = Math.round((item.qty + delta) * 1000) / 1000;
-          if (nextQty <= 0) return null;
-          if (nextQty > item.availableStock) {
-            toast.warning(
-              lang === "ru"
-                ? `На складе только ${item.availableStock} ${item.unit}!`
-                : `Omborda faqat ${item.availableStock} ${item.unit} mavjud!`,
-            );
-            return item;
-          }
-          return { ...item, qty: nextQty };
-        })
-        .filter((x): x is CartItem => x !== null),
-    );
-  };
-
-  const setItemExactQty = (productId: string, rawVal: number) => {
-    const parsed = Number(rawVal);
-    const qty = Number.isFinite(parsed) && parsed > 0 ? Math.round(parsed * 1000) / 1000 : 0.1;
-    setCart((prev) =>
-      prev.map((item) => {
-        if (item.productId !== productId) return item;
-        if (qty > item.availableStock) {
-          toast.warning(
-            lang === "ru"
-              ? `На складе только ${item.availableStock} ${item.unit}!`
-              : `Omborda faqat ${item.availableStock} ${item.unit} mavjud!`,
-          );
-          return { ...item, qty: item.availableStock };
-        }
-        return { ...item, qty };
-      }),
-    );
-  };
-
-  const removeFromCart = (productId: string) => {
-    setCart((prev) => prev.filter((item) => item.productId !== productId));
-  };
-
-  const resetCartState = useCallback(() => {
-    setCart([]);
-    setDiscountInput(0);
-    setReceivedCash(0);
-    setMixedCash(0);
-    setSelectedCustomerId("none");
-    setPriceTier("retail");
-    setActiveOrderId(null);
-    setMobilePane("catalog");
-    searchInputRef.current?.focus();
-  }, []);
-
-  const handlePriceTierChange = useCallback(
-    (nextTier: "retail" | "wholesale") => {
-      setPriceTier(nextTier);
-      setCart((prev) =>
-        prev.map((item) => {
-          const prod = products.find((p) => p.id === item.productId);
-          if (!prod) return item;
-          return { ...item, price: resolveTierPrice(prod, nextTier) };
-        }),
-      );
-      toast.info(nextTier === "wholesale" ? "Optom (ulgurji) narx rejimi" : "Chakana narx rejimi", {
-        duration: 1300,
-      });
-    },
-    [products, resolveTierPrice],
-  );
-
-  const handleHoldCart = () => {
-    if (cart.length === 0) return;
-    if (heldCarts.length >= 4) {
-      toast.warning("Ko'pi bilan 4 ta savatni kutishga olib turish mumkin");
-      return;
-    }
-    const nextHold: HeldCart = {
-      id: `hold_${Date.now()}`,
-      createdAt: new Date().toLocaleTimeString("uz-UZ", { hour: "2-digit", minute: "2-digit" }),
-      items: cart,
-      customerId: selectedCustomerId,
-      discountMode,
-      discountInput,
-      paymentType,
-      cashPaid: paymentType === "Aralash" ? mixedCash : undefined,
-      priceTier,
-    };
-    setHeldCarts((prev) => [...prev, nextHold]);
-    resetCartState();
-    toast.info("Chek kutishga olib qo'yildi");
-  };
-
-  const handleRestoreHeldCart = (hold: HeldCart) => {
-    setHeldCarts((prev) => {
-      const remaining = prev.filter((h) => h.id !== hold.id);
-      if (cart.length > 0 && remaining.length < 4) {
-        remaining.push({
-          id: `hold_${Date.now()}`,
-          createdAt: new Date().toLocaleTimeString("uz-UZ", { hour: "2-digit", minute: "2-digit" }),
-          items: cart,
-          customerId: selectedCustomerId,
-          discountMode,
-          discountInput,
-          paymentType,
-          cashPaid: paymentType === "Aralash" ? mixedCash : undefined,
-          priceTier,
-        });
-      }
-      return remaining;
-    });
-    setCart(hold.items);
-    setSelectedCustomerId(hold.customerId || "none");
-    setDiscountMode(hold.discountMode);
-    setDiscountInput(hold.discountInput);
-    setPaymentType(hold.paymentType);
-    setMixedCash(hold.cashPaid ?? 0);
-    setPriceTier(hold.priceTier || "retail");
-    setReceivedCash(0);
-    searchInputRef.current?.focus();
-  };
-
-  const subtotal = useMemo(
-    () => cart.reduce((sum, item) => sum + item.qty * item.price, 0),
-    [cart],
-  );
-  const discountAmount = useMemo(() => {
-    if (subtotal <= 0 || discountInput <= 0) return 0;
-    const raw =
-      discountMode === "pct"
-        ? Math.round((subtotal * Math.min(100, discountInput)) / 100)
-        : Math.round(discountInput);
-    return Math.min(subtotal, Math.max(0, raw));
-  }, [subtotal, discountMode, discountInput]);
-  const finalTotal = Math.max(0, subtotal - discountAmount);
-  const totalProfit = useMemo(
-    () =>
-      cart.reduce((sum, item) => sum + (item.price - item.buyPrice) * item.qty, 0) - discountAmount,
-    [cart, discountAmount],
-  );
-
   const resolveSellerId = useCallback(() => {
     const seller =
       employees.find((e) => e.id === user?.id) ||
@@ -462,19 +247,6 @@ export function SalesPosView({
       employees[0];
     return seller?.id || "";
   }, [employees, user?.id]);
-
-  const validateCartBelowCost = useCallback(() => {
-    if (canAccessCostAndExport(user)) return true;
-    const totalCartCost = cart.reduce((s, it) => s + (it.buyPrice || 0) * it.qty, 0);
-    if (
-      cart.some((it) => it.buyPrice > 0 && it.price < it.buyPrice) ||
-      (totalCartCost > 0 && finalTotal < totalCartCost)
-    ) {
-      toast.error("Tan narxidan past narxda yoki zararga sotish taqiqlangan!");
-      return false;
-    }
-    return true;
-  }, [cart, finalTotal, user]);
 
   const buildSalePayload = useCallback(
     (

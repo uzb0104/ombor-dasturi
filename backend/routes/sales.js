@@ -21,10 +21,10 @@ import {
   storeCacheKey,
 } from "../lib/tenant.js";
 import { applyBranchStockDelta, isBranchColMissing } from "../lib/branchDb.js";
-import { validate, saleSchema, customerOrderSchema } from "../lib/validators.js";
+import { validate, saleSchema } from "../lib/validators.js";
 import { authenticateToken, requirePermission } from "../middleware/auth.js";
 import { recordDeleteAuditAndAlert, requireDeleteReason } from "../lib/storeActivity.js";
-import { listCustomerOrders, persistCustomerOrders } from "../services/ordersService.js";
+import salesOrdersRouter from "./salesOrders.js";
 import {
   applyLocalCustomerSaleDelta,
   applySaleCostGuard,
@@ -40,79 +40,7 @@ import {
 const router = express.Router();
 
 // CUSTOMER ORDERS (ZAKAZ / REZERV)
-router.get("/orders", authenticateToken, requirePermission("/sales"), async (req, res) => {
-  try {
-    const orders = await listCustomerOrders(getStoreId(req));
-    return res.json(orders);
-  } catch (error) {
-    return res.status(500).json({ error: error.message });
-  }
-});
-
-router.post(
-  "/orders",
-  authenticateToken,
-  requirePermission("/sales"),
-  validate(customerOrderSchema),
-  async (req, res) => {
-    const storeId = getStoreId(req);
-    const branch = getWriteBranch(req);
-    try {
-      const current = await listCustomerOrders(storeId);
-      const nextOrder = {
-        ...req.body,
-        id: req.body.id || `ord_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-        createdAt: req.body.createdAt || new Date().toISOString(),
-        branch: req.body.branch || branch,
-        status: req.body.status || "Band qilingan",
-      };
-      await persistCustomerOrders(storeId, [nextOrder, ...current]);
-      return res.json(nextOrder);
-    } catch (error) {
-      return res.status(500).json({ error: error.message });
-    }
-  },
-);
-
-router.put(
-  "/orders/:orderId",
-  authenticateToken,
-  requirePermission("/sales"),
-  validate(customerOrderSchema.partial()),
-  async (req, res) => {
-    const storeId = getStoreId(req);
-    const { orderId } = req.params;
-    try {
-      const current = await listCustomerOrders(storeId);
-      const found = current.find((o) => o.id === orderId);
-      if (!found) return res.status(404).json({ error: "Buyurtma topilmadi" });
-      const updatedOrder = { ...found, ...req.body, id: orderId };
-      const nextList = current.map((o) => (o.id === orderId ? updatedOrder : o));
-      await persistCustomerOrders(storeId, nextList);
-      return res.json(updatedOrder);
-    } catch (error) {
-      return res.status(500).json({ error: error.message });
-    }
-  },
-);
-
-router.delete(
-  "/orders/:orderId",
-  authenticateToken,
-  requirePermission("/sales"),
-  async (req, res) => {
-    const storeId = getStoreId(req);
-    const { orderId } = req.params;
-    try {
-      const current = await listCustomerOrders(storeId);
-      const nextList = current.filter((o) => o.id !== orderId);
-      await persistCustomerOrders(storeId, nextList);
-      return res.json({ success: true });
-    } catch (error) {
-      return res.status(500).json({ error: error.message });
-    }
-  },
-);
+router.use("/orders", salesOrdersRouter);
 
 // GET ALL SALES
 router.get("/", authenticateToken, requirePermission("/sales"), async (req, res) => {
