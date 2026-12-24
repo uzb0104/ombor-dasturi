@@ -41,11 +41,10 @@ export interface ThermalReceiptOptions {
 }
 
 /**
- * Xprinter (80mm / 58mm) termo-printerlar uchun moslashtirilgan chek chop etish oynasi.
+ * Xprinter (80mm / 58mm) termo-printerlar uchun to'g'ridan-to'g'ri chop etish (qo'shimcha oyna ochmasdan).
  */
 export function printThermalReceipt(sale: Sale, opts: ThermalReceiptOptions): boolean {
-  const win = window.open("", "_blank", "width=420,height=720");
-  if (!win) return false;
+  if (typeof document === "undefined") return false;
 
   const tpl: ReceiptTemplate = { ...DEFAULT_RECEIPT_TEMPLATE, ...opts.template };
   const widthMm = opts.widthMm ?? tpl.paperWidth ?? 80;
@@ -235,9 +234,53 @@ export function printThermalReceipt(sale: Sale, opts: ThermalReceiptOptions): bo
 </body>
 </html>`;
 
-  win.document.write(html);
-  win.document.close();
-  win.focus();
-  setTimeout(() => win.print(), 200);
+  const PRINT_FRAME_ID = "avtostock-thermal-print-frame";
+  document.getElementById(PRINT_FRAME_ID)?.remove();
+
+  const iframe = document.createElement("iframe");
+  iframe.id = PRINT_FRAME_ID;
+  iframe.setAttribute("aria-hidden", "true");
+  iframe.style.position = "fixed";
+  iframe.style.right = "0";
+  iframe.style.bottom = "0";
+  iframe.style.width = "0";
+  iframe.style.height = "0";
+  iframe.style.border = "0";
+  iframe.style.opacity = "0";
+  iframe.style.pointerEvents = "none";
+  document.body.appendChild(iframe);
+
+  const win = iframe.contentWindow;
+  const doc = iframe.contentDocument || win?.document;
+  if (!win || !doc) {
+    iframe.remove();
+    return false;
+  }
+
+  doc.open();
+  doc.write(html);
+  doc.close();
+
+  let cleaned = false;
+  const cleanup = () => {
+    if (cleaned) return;
+    cleaned = true;
+    setTimeout(() => {
+      if (iframe.parentNode) iframe.remove();
+    }, 300);
+  };
+
+  win.addEventListener("afterprint", cleanup, { once: true });
+  setTimeout(cleanup, 60_000);
+
+  setTimeout(() => {
+    try {
+      win.focus();
+      win.print();
+    } catch {
+      cleanup();
+    }
+  }, 120);
+
   return true;
 }

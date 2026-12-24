@@ -152,9 +152,9 @@ export function ReceiptModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md p-0 overflow-hidden bg-background border-border/80 shadow-2xl">
-        <DialogHeader className="p-5 pb-3 border-b border-border/60 bg-muted/20">
-          <div className="flex items-center justify-between">
+      <DialogContent className="flex flex-col gap-0 max-w-lg max-h-[90dvh] p-0 overflow-hidden bg-background border-border/80 shadow-2xl">
+        <DialogHeader className="shrink-0 p-4 pr-11 pb-3 border-b border-border/60 bg-muted/20 text-left">
+          <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               {isNewSaleSuccess ? (
                 <div className="h-9 w-9 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
@@ -195,7 +195,7 @@ export function ReceiptModal({
         </DialogHeader>
 
         {/* PRINTABLE RECEIPT CONTENT */}
-        <div className="p-5 max-h-[60vh] overflow-y-auto">
+        <div className="flex-1 min-h-0 p-4 sm:p-5 overflow-y-auto overflow-x-hidden scrollbar-thin">
           <div
             id="print-area"
             ref={receiptRef}
@@ -433,27 +433,31 @@ export function ReceiptModal({
           </div>
         </div>
 
-        <DialogFooter className="p-4 bg-muted/30 border-t border-border/60 flex flex-col sm:flex-row gap-2 sm:justify-between items-center">
-          <div className="flex flex-wrap gap-1.5 w-full sm:w-auto">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleDownloadPdf}
-              className="flex-1 sm:flex-initial"
-            >
-              <Download className="h-4 w-4 mr-1.5" />
-              PDF
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleA4Print}
-              className="flex-1 sm:flex-initial"
-              title="A4 formatda Yuk xati (Nakladnoy) chop etish"
-            >
-              <FileText className="h-4 w-4 mr-1.5 text-primary" />
-              A4 Nakladnoy
-            </Button>
+        <DialogFooter className="shrink-0 p-3.5 sm:p-4 bg-muted/30 border-t border-border/60 flex flex-col sm:flex-row gap-2 sm:justify-between sm:items-center sm:space-x-0">
+          <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
+            {!isNewSaleSuccess && (
+              <>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleDownloadPdf}
+                  className="flex-1 sm:flex-initial"
+                >
+                  <Download className="h-4 w-4 mr-1.5" />
+                  PDF
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleA4Print}
+                  className="flex-1 sm:flex-initial"
+                  title="A4 formatda Yuk xati (Nakladnoy) chop etish"
+                >
+                  <FileText className="h-4 w-4 mr-1.5 text-primary" />
+                  A4 Nakladnoy
+                </Button>
+              </>
+            )}
             <Button
               variant={tpl.paperWidth === 58 ? "default" : "outline"}
               size="sm"
@@ -478,13 +482,13 @@ export function ReceiptModal({
 
           {isNewSaleSuccess && onNewSale ? (
             <Button
-              variant="outline"
+              variant="default"
               size="sm"
               onClick={() => {
                 onOpenChange(false);
                 onNewSale();
               }}
-              className="w-full sm:w-auto bg-primary text-primary-foreground hover:bg-primary/90"
+              className="w-full sm:w-auto shrink-0"
             >
               {lang === "ru" ? "Начать новую продажу" : "Yangi savdo boshlash"}
             </Button>
@@ -493,7 +497,7 @@ export function ReceiptModal({
               variant="ghost"
               size="sm"
               onClick={() => onOpenChange(false)}
-              className="w-full sm:w-auto"
+              className="w-full sm:w-auto shrink-0"
             >
               {lang === "ru" ? "Закрыть" : "Yopish"}
             </Button>

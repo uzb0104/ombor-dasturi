@@ -41,6 +41,7 @@ interface SalesPosProductCatalogProps {
   usdRate: number;
   priceTier?: "retail" | "wholesale";
   reservedByProduct?: Map<string, number>;
+  isFullscreen?: boolean;
   cart: CartItem[];
   addToCart: (p: Product) => void;
 }
@@ -65,6 +66,7 @@ export function SalesPosProductCatalog({
   usdRate,
   priceTier = "retail",
   reservedByProduct,
+  isFullscreen = false,
   cart,
   addToCart,
 }: SalesPosProductCatalogProps) {
@@ -82,11 +84,14 @@ export function SalesPosProductCatalog({
   const businessType = useStore((s) => s.businessType);
   const isAutoStore = businessType === "auto";
   const showVehicleFilter = isAutoStore && vehicleBrands.length > 0 && !simpleMode;
+  const paneHeightClass = isFullscreen
+    ? "lg:h-[calc(100dvh-6.25rem)]"
+    : "lg:h-[calc(100dvh-13.75rem)] lg:min-h-[470px]";
 
   return (
-    <div className="space-y-4">
+    <div className={`flex flex-col gap-3 min-w-0 ${paneHeightClass}`}>
       {/* Search & Barcode Header */}
-      <Card className="p-4 rounded-2xl border-border/70 shadow-sm bg-card/70 backdrop-blur-sm space-y-3">
+      <Card className="p-3.5 rounded-2xl border-border/70 shadow-sm bg-card/70 backdrop-blur-sm space-y-2.5 shrink-0">
         <div className="relative">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
           <Input
@@ -178,8 +183,8 @@ export function SalesPosProductCatalog({
       </Card>
 
       {/* Product Cards / List View */}
-      <div className="space-y-2">
-        <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground px-1 flex-wrap">
+      <div className="flex-1 min-h-0 flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground px-1 flex-wrap shrink-0">
           <div className="flex items-center gap-2">
             <span>
               {lang === "ru" ? "Найдено:" : "Topildi:"}{" "}
@@ -244,7 +249,7 @@ export function SalesPosProductCatalog({
           </Card>
         ) : viewMode === "list" ? (
           /* ── RO'YXAT (LIST) SHAKLI ── */
-          <div className="space-y-1.5 lg:max-h-[calc(100vh-280px)] lg:overflow-y-auto pr-1 pb-2">
+          <div className="flex-1 min-h-0 space-y-1.5 overflow-x-hidden lg:overflow-y-auto scrollbar-thin px-0.5 pr-1 pb-2">
             {filteredProducts.map((p) => {
               const inCart = cart.find((item) => item.productId === p.id);
               const isOutOfStock = p.quantity <= 0;
@@ -285,11 +290,11 @@ export function SalesPosProductCatalog({
                     </div>
 
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5 flex-wrap">
+                      <div className="flex items-center gap-1.5 flex-wrap min-w-0">
                         {isAutoStore && (
                           <Badge
                             variant="outline"
-                            className="text-[10px] px-1.5 py-0 font-medium bg-muted/60 shrink-0"
+                            className="text-[10px] px-1.5 py-0 font-medium bg-muted/60 shrink-0 max-w-[140px] truncate"
                           >
                             {p.vehicle || "Universal"}
                           </Badge>
@@ -300,7 +305,7 @@ export function SalesPosProductCatalog({
                           </span>
                         )}
                         {p.barcode && (
-                          <span className="text-[10px] font-mono text-muted-foreground/70 hidden md:inline">
+                          <span className="text-[10px] font-mono text-muted-foreground/70 hidden md:inline truncate max-w-[120px]">
                             #{p.barcode}
                           </span>
                         )}
@@ -364,7 +369,7 @@ export function SalesPosProductCatalog({
           </div>
         ) : (
           /* ── KATAKLAR (GRID) SHAKLI ── */
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3 lg:max-h-[calc(100vh-280px)] lg:overflow-y-auto pr-1 pb-2">
+          <div className="flex-1 min-h-0 grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3 overflow-x-hidden lg:overflow-y-auto scrollbar-thin content-start px-0.5 pr-1 pb-2">
             {filteredProducts.map((p) => {
               const inCart = cart.find((item) => item.productId === p.id);
               const isOutOfStock = p.quantity <= 0;

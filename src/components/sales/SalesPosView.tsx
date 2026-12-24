@@ -14,6 +14,10 @@ import { useStore } from "@/lib/store";
 import { useLang } from "@/lib/i18n";
 import type { Product, Sale, Customer, CustomerOrder } from "@/lib/types";
 import { ReceiptModal } from "./ReceiptModal";
+import {
+  SalesPosCheckoutConfirmDialog,
+  type PendingCheckoutData,
+} from "./SalesPosCheckoutConfirmDialog";
 import { SalesPosDebtDialog } from "./SalesPosDebtDialog";
 import { SalesOrderDialog } from "./SalesOrderDialog";
 import { SalesPosProductCatalog } from "./SalesPosProductCatalog";
@@ -107,7 +111,8 @@ export function SalesPosView({
   const [newDebtCustPhone, setNewDebtCustPhone] = useState("");
   const [debtInitialPaid, setDebtInitialPaid] = useState<number>(0);
 
-  // Receipt Modal State
+  // Receipt Modal & Checkout Confirm State
+  const [pendingCheckout, setPendingCheckout] = useState<PendingCheckoutData | null>(null);
   const [receiptOpen, setReceiptOpen] = useState(false);
   const [lastSale, setLastSale] = useState<Sale | null>(null);
   const [lastSaleReceivedCash, setLastSaleReceivedCash] = useState<number>(0);
@@ -545,33 +550,58 @@ export function SalesPosView({
       ...(paymentType === "Aralash" ? { cashPaid: cashPart, cardPaid: cardPart } : {}),
     });
     const cashForReceipt = paymentType === "Naqd" ? receivedCash : 0;
-    const finishedOrderId = activeOrderId;
-    addSale(salePayload);
-    if (finishedOrderId) {
-      void updateCustomerOrder(finishedOrderId, { status: "Yakunlangan" });
-    }
-    setLastSale(salePayload);
-    setLastSaleReceivedCash(cashForReceipt);
-    setReceiptOpen(true);
-    resetCartState();
-    toast.success(
-      lang === "ru" ? "Продажа успешно завершена!" : "Savdo muvaffaqiyatli yakunlandi!",
-    );
+    const customerName =
+      selectedCustomerId !== "none"
+        ? customers.find((c) => c.id === selectedCustomerId)?.name || null
+        : null;
+    const changeAmount =
+      paymentType === "Naqd" && receivedCash > finalTotal ? receivedCash - finalTotal : 0;
+
+    setPendingCheckout({
+      salePayload,
+      cashForReceipt,
+      customerName,
+      itemsCount: cart.length,
+      changeAmount,
+    });
   }, [
-    activeOrderId,
-    addSale,
     buildSalePayload,
     cart.length,
+    customers,
     finalTotal,
     lang,
     mixedCash,
     paymentType,
     receivedCash,
-    resetCartState,
     selectedCustomerId,
-    updateCustomerOrder,
     validateCartBelowCost,
   ]);
+
+  const handleFinalizePendingCheckout = useCallback(
+    (withReceipt: boolean) => {
+      if (!pendingCheckout) return;
+      const { salePayload, cashForReceipt } = pendingCheckout;
+      const finishedOrderId = activeOrderId;
+      addSale(salePayload);
+      if (finishedOrderId) {
+        void updateCustomerOrder(finishedOrderId, { status: "Yakunlangan" });
+      }
+      setLastSale(salePayload);
+      setLastSaleReceivedCash(cashForReceipt);
+      setPendingCheckout(null);
+      resetCartState();
+      if (withReceipt) {
+        setReceiptOpen(true);
+        toast.success(
+          lang === "ru" ? "Продажа успешно завершена!" : "Savdo muvaffaqiyatli yakunlandi!",
+        );
+      } else {
+        toast.success(lang === "ru" ? "Продажа сохранена без чека!" : "Savdo cheksiz saqlandi!");
+        setTimeout(() => searchInputRef.current?.focus(), 60);
+      }
+    },
+    [activeOrderId, addSale, lang, pendingCheckout, resetCartState, updateCustomerOrder],
+  );
 
   const selectedDebtCust = useMemo(
     () => customers.find((c) => c.id === selectedDebtCustId) || null,
@@ -706,7 +736,7 @@ export function SalesPosView({
   usePosScannerAndShortcuts({
     products,
     addToCart,
-    disabled: debtDialogOpen || orderDialogOpen || receiptOpen,
+    disabled: debtDialogOpen || orderDialogOpen || receiptOpen || Boolean(pendingCheckout),
     cartCount: cart.length,
     isFullscreen,
     setIsFullscreen,
@@ -766,9 +796,9 @@ export function SalesPosView({
         </button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         <div
-          className={`lg:col-span-7 ${mobilePane === "catalog" ? "block" : "hidden lg:block"} ${
+          className={`lg:col-span-7 min-w-0 lg:sticky lg:top-0 ${mobilePane === "catalog" ? "block" : "hidden lg:block"} ${
             mobilePane === "catalog" && cart.length > 0 ? "pb-16 lg:pb-0" : ""
           }`}
         >
@@ -792,12 +822,15 @@ export function SalesPosView({
             usdRate={usdRate}
             priceTier={priceTier}
             reservedByProduct={reservedByProduct}
+            isFullscreen={isFullscreen}
             cart={cart}
             addToCart={addToCart}
           />
         </div>
 
-        <div className={`lg:col-span-5 ${mobilePane === "cart" ? "block" : "hidden lg:block"}`}>
+        <div
+          className={`lg:col-span-5 min-w-0 lg:sticky lg:top-0 ${mobilePane === "cart" ? "block" : "hidden lg:block"}`}
+        >
           <SalesPosCart
             cart={cart}
             subtotal={subtotal}
@@ -839,6 +872,7 @@ export function SalesPosView({
             }}
             onOpenDebtDialog={handleOpenDebtDialog}
             onCheckout={handleCheckout}
+            isFullscreen={isFullscreen}
           />
         </div>
       </div>
@@ -894,6 +928,15 @@ export function SalesPosView({
         customers={customers}
         initialCustomerId={selectedCustomerId}
         onConfirm={handleConfirmOrder}
+      />
+
+      <SalesPosCheckoutConfirmDialog
+        open={Boolean(pendingCheckout)}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) setPendingCheckout(null);
+        }}
+        pending={pendingCheckout}
+        onConfirm={handleFinalizePendingCheckout}
       />
 
       <ReceiptModal
