@@ -91,9 +91,66 @@ const FAQ_ITEMS = [
   },
 ] as const;
 
-export function LandingWorkflowAndFaq() {
+export function LandingFaqSection() {
   const [openIdx, setOpenIdx] = useState<number | null>(0);
 
+  return (
+    <section id="faq" className="border-t border-border/60 bg-muted/15">
+      <div className="mx-auto max-w-4xl px-4 py-14 sm:px-6">
+        <div className="mx-auto max-w-2xl text-center space-y-2 mb-9">
+          <Badge variant="outline" className="border-primary/30 text-primary gap-1">
+            <HelpCircle className="h-3.5 w-3.5" />
+            FAQ
+          </Badge>
+          <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+            Ko&apos;p beriladigan savollar
+          </h2>
+          <p className="text-sm text-muted-foreground sm:text-base">
+            Do&apos;kon egalari ulanishdan oldin eng ko&apos;p so&apos;raydigan savollarga aniq
+            javoblar.
+          </p>
+        </div>
+
+        <div className="space-y-2.5">
+          {FAQ_ITEMS.map((item, idx) => {
+            const isOpen = openIdx === idx;
+            return (
+              <Card
+                key={item.q}
+                className={`rounded-2xl border transition-colors ${
+                  isOpen ? "border-primary/40 bg-card shadow-xs" : "border-border/70 bg-card/70"
+                }`}
+              >
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  onClick={() => setOpenIdx(isOpen ? null : idx)}
+                  className="flex w-full items-center justify-between gap-4 p-4 sm:p-5 text-left cursor-pointer"
+                >
+                  <span className="text-sm sm:text-base font-semibold text-foreground">
+                    {item.q}
+                  </span>
+                  <ChevronDown
+                    className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 ${
+                      isOpen ? "rotate-180 text-primary" : ""
+                    }`}
+                  />
+                </button>
+                {isOpen && (
+                  <div className="px-4 pb-4 sm:px-5 sm:pb-5 pt-3 text-xs sm:text-sm text-muted-foreground leading-relaxed border-t border-border/40">
+                    {item.a}
+                  </div>
+                )}
+              </Card>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function LandingWorkflowAndFaq() {
   return (
     <>
       {/* 3-step workflow */}
@@ -145,59 +202,7 @@ export function LandingWorkflowAndFaq() {
         </div>
       </section>
 
-      {/* FAQ Section */}
-      <section id="faq" className="border-t border-border/60 bg-muted/15">
-        <div className="mx-auto max-w-4xl px-4 py-14 sm:px-6">
-          <div className="mx-auto max-w-2xl text-center space-y-2 mb-9">
-            <Badge variant="outline" className="border-primary/30 text-primary gap-1">
-              <HelpCircle className="h-3.5 w-3.5" />
-              FAQ
-            </Badge>
-            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
-              Ko&apos;p beriladigan savollar
-            </h2>
-            <p className="text-sm text-muted-foreground sm:text-base">
-              Do&apos;kon egalari ulanishdan oldin eng ko&apos;p so&apos;raydigan savollarga aniq
-              javoblar.
-            </p>
-          </div>
-
-          <div className="space-y-2.5">
-            {FAQ_ITEMS.map((item, idx) => {
-              const isOpen = openIdx === idx;
-              return (
-                <Card
-                  key={item.q}
-                  className={`rounded-2xl border transition-colors ${
-                    isOpen ? "border-primary/40 bg-card shadow-xs" : "border-border/70 bg-card/70"
-                  }`}
-                >
-                  <button
-                    type="button"
-                    aria-expanded={isOpen}
-                    onClick={() => setOpenIdx(isOpen ? null : idx)}
-                    className="flex w-full items-center justify-between gap-4 p-4 sm:p-5 text-left cursor-pointer"
-                  >
-                    <span className="text-sm sm:text-base font-semibold text-foreground">
-                      {item.q}
-                    </span>
-                    <ChevronDown
-                      className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 ${
-                        isOpen ? "rotate-180 text-primary" : ""
-                      }`}
-                    />
-                  </button>
-                  {isOpen && (
-                    <div className="px-4 pb-4 sm:px-5 sm:pb-5 pt-3 text-xs sm:text-sm text-muted-foreground leading-relaxed border-t border-border/40">
-                      {item.a}
-                    </div>
-                  )}
-                </Card>
-              );
-            })}
-          </div>
-        </div>
-      </section>
+      <LandingFaqSection />
     </>
   );
 }

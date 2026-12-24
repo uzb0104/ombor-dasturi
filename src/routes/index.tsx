@@ -5,9 +5,11 @@ import { getAuthenticatedRedirectPath, isDesktopOrAppMode } from "@/lib/app-mode
 import { apiGetAuthPlans, apiGetPlatformContact } from "@/lib/api";
 import { useStore } from "@/lib/store";
 import type { PlatformContactSettings, SaasPlanConfig } from "@/lib/types";
-import { LandingNavbar } from "@/components/landing/LandingNavbar";
-import { LandingHeroAndFeatures } from "@/components/landing/LandingHeroAndFeatures";
-import { LandingWorkflowAndFaq } from "@/components/landing/LandingWorkflowAndFaq";
+import { PromoNavbar } from "@/components/promo/PromoNavbar";
+import { PromoHeroSection } from "@/components/promo/PromoHeroSection";
+import { PromoShowcaseSection } from "@/components/promo/PromoShowcaseSection";
+import { PromoSectorsAndComparison } from "@/components/promo/PromoSectorsAndComparison";
+import { LandingFaqSection } from "@/components/landing/LandingWorkflowAndFaq";
 import { LandingPricingAndDemo } from "@/components/landing/LandingPricingAndDemo";
 
 const FALLBACK_PLANS: SaasPlanConfig[] = Object.entries(SAAS_PLANS).map(([id, p]) => ({
@@ -63,10 +65,15 @@ function LandingPage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground overflow-x-clip">
-      <LandingNavbar theme={theme} onToggleTheme={toggleTheme} onScrollTo={scrollTo} />
+      <PromoNavbar theme={theme} onToggleTheme={toggleTheme} onScrollTo={scrollTo} />
       <main className="flex-1">
-        <LandingHeroAndFeatures onScrollToDemo={() => scrollTo("demo-form")} />
-        <LandingWorkflowAndFaq />
+        <PromoHeroSection
+          onScrollToDemo={() => scrollTo("demo-form")}
+          onScrollToShowcase={() => scrollTo("promo-showcase")}
+        />
+        <PromoShowcaseSection />
+        <PromoSectorsAndComparison />
+        <LandingFaqSection />
         <LandingPricingAndDemo plans={plans} contact={contact} />
       </main>
       <footer className="shrink-0 border-t border-border/60 py-6 px-4 text-center text-xs text-muted-foreground overflow-hidden">
