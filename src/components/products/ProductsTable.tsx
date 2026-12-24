@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/select";
 import { BulkBar, PaginationBar, SelectCell, SortButton, StatusBadge } from "@/components/ui-kit";
 import type { useSelection } from "@/lib/ui-hooks";
-import { Search, Edit, Trash2, Package } from "lucide-react";
+import { Search, Edit, Trash2, Package, ScanBarcode } from "lucide-react";
 import { formatPriceBoth, getEffectiveWholesalePrice, getProductUnit } from "@/lib/constants";
 import { useStore } from "@/lib/store";
 import type { Product } from "@/lib/types";
@@ -55,6 +55,7 @@ interface ProductsTableProps {
   onEdit: (id: string) => void;
   onDelete: (id: string, name: string) => void;
   onBulkDelete: () => void;
+  onBarcodeEnter?: (code: string) => void;
 }
 
 export function ProductsTable({
@@ -79,6 +80,7 @@ export function ProductsTable({
   onEdit,
   onDelete,
   onBulkDelete,
+  onBarcodeEnter,
 }: ProductsTableProps) {
   const [previewProduct, setPreviewProduct] = useState<Product | null>(null);
   const businessType = useStore((s) => s.businessType);
@@ -91,10 +93,23 @@ export function ProductsTable({
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder={t("products.search")}
-            className="pl-9"
+            className="pl-9 pr-28"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && search.trim() && onBarcodeEnter) {
+                e.preventDefault();
+                onBarcodeEnter(search.trim());
+              }
+            }}
           />
+          <span
+            title="USB/Bluetooth shtrix-kod skaner bilan istalgan payt urib topishingiz mumkin"
+            className="pointer-events-none hidden sm:inline-flex items-center gap-1 absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md border border-primary/25 bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary"
+          >
+            <ScanBarcode className="h-3 w-3" />
+            Skaner tayyor
+          </span>
         </div>
         {isAutoStore && (
           <Select value={veh} onValueChange={setVeh}>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,7 +24,10 @@ import { exportToExcel } from "@/lib/export";
 import { formatNumber, formatSom, getProductUnit } from "@/lib/constants";
 import type { ProductOstatkaRow } from "@/lib/inventory-movements";
 import { useStore } from "@/lib/store";
-import { Download, Search } from "lucide-react";
+import { findProductByScanCode, useHardwareBarcodeScanner } from "@/lib/use-hardware-scanner";
+import { ScannedProductDialog } from "@/components/products/ScannedProductDialog";
+import { Download, ScanBarcode, Search } from "lucide-react";
+import { toast } from "sonner";
 
 interface OstatkaTableTabProps {
   rows: ProductOstatkaRow[];
@@ -44,10 +47,38 @@ export function OstatkaTableTab({
   canSeeCostAndExport,
 }: OstatkaTableTabProps) {
   const isAutoStore = useStore((s) => s.businessType) === "auto";
+  const usdRate = useStore((s) => s.usdRate);
   const [search, setSearch] = useState("");
   const [catFilter, setCatFilter] = useState("all");
   const [vehFilter, setVehFilter] = useState("all");
   const [stockFilter, setStockFilter] = useState<"all" | "out" | "low" | "ok">("all");
+  const [scannedRow, setScannedRow] = useState<ProductOstatkaRow | null>(null);
+
+  const handleScanCode = useCallback(
+    (rawCode: string) => {
+      const code = rawCode.trim();
+      if (!code) return;
+      const matchedProduct = findProductByScanCode(
+        rows.map((r) => r.product),
+        code,
+      );
+      const matchedRow = matchedProduct
+        ? rows.find((r) => r.product.id === matchedProduct.id) || null
+        : null;
+      setSearch(code);
+      if (matchedRow) {
+        setScannedRow(matchedRow);
+      } else {
+        toast.error(`Ostatkada bunday shtrix-kod topilmadi: ${code}`);
+      }
+    },
+    [rows],
+  );
+
+  useHardwareBarcodeScanner({
+    enabled: true,
+    onScan: handleScanCode,
+  });
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim();
@@ -122,16 +153,31 @@ export function OstatkaTableTab({
     <Card className="p-4 rounded-2xl border-border/60 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2 flex-1">
-          <div className="relative min-w-[210px] flex-1 max-w-xs">
+          <div className="relative min-w-[230px] flex-1 max-w-sm">
             <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input
               placeholder={
-                isAutoStore ? "Tovar, SKU yoki mashina..." : "Tovar, SKU yoki kategoriya..."
+                isAutoStore
+                  ? "Tovar, shtrix-kod, SKU yoki mashina..."
+                  : "Tovar, shtrix-kod, SKU yoki kategoriya..."
               }
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-9 h-9 text-sm"
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && search.trim()) {
+                  e.preventDefault();
+                  handleScanCode(search.trim());
+                }
+              }}
+              className="pl-9 pr-24 h-9 text-sm"
             />
+            <span
+              title="USB/Bluetooth shtrix-kod skaner bilan istalgan payt urib topishingiz mumkin"
+              className="pointer-events-none hidden sm:inline-flex items-center gap-1 absolute right-2 top-1/2 -translate-y-1/2 rounded border border-primary/25 bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary"
+            >
+              <ScanBarcode className="h-3 w-3" />
+              Skaner
+            </span>
           </div>
           {isAutoStore && (
             <Select value={vehFilter} onValueChange={setVehFilter}>
@@ -297,6 +343,19 @@ export function OstatkaTableTab({
       </div>
 
       <PaginationBar {...pg} />
+
+      <ScannedProductDialog
+        product={scannedRow ? { ...scannedRow.product, quantity: scannedRow.qty } : null}
+        onOpenChange={(open) => {
+          if (!open) setScannedRow(null);
+        }}
+        usdRate={usdRate}
+        isAutoStore={isAutoStore}
+        canSeeCost={canSeeCostAndExport}
+        branches={branches}
+        activeBranch={activeBranch}
+        branchMap={scannedRow?.branchMap}
+      />
     </Card>
   );
 }

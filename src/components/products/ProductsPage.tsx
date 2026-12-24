@@ -1,12 +1,13 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo, useCallback } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui-kit";
 import { useConfirm, useSelection, useSortableData } from "@/lib/ui-hooks";
 import { exportToCSV, exportToExcel } from "@/lib/export";
 import { useStore } from "@/lib/store";
-import { getProductBranchQty } from "@/lib/branch-stock";
+import { getProductBranchQty, normalizeBranchStock } from "@/lib/branch-stock";
 import { productsApi } from "@/lib/api";
+import { findProductByScanCode, useHardwareBarcodeScanner } from "@/lib/use-hardware-scanner";
 import { formatSom, canAccessCostAndExport, getProductUnit } from "@/lib/constants";
 import { Plus, Download, ShoppingCart } from "lucide-react";
 import { useT } from "@/lib/i18n";
@@ -15,6 +16,7 @@ import type { Product } from "@/lib/types";
 import { toast } from "sonner";
 import { ProductFormDialog } from "./ProductFormDialog";
 import { ProductsTable } from "./ProductsTable";
+import { ScannedProductDialog } from "./ScannedProductDialog";
 
 function matchProductSearch(p: Product, query: string, includeBuyPrice = true): boolean {
   if (!query || !query.trim()) return true;
@@ -70,6 +72,49 @@ export function ProductsPage() {
   const [veh, setVeh] = useState<string>("all");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [scannedProduct, setScannedProduct] = useState<Product | null>(null);
+
+  const handleBarcodeScan = useCallback(
+    async (rawCode: string) => {
+      const code = rawCode.trim();
+      if (!code) return;
+
+      let matched = findProductByScanCode(products, code);
+      if (!matched) {
+        try {
+          const res = await productsApi.getPage({ page: 1, limit: 15, search: code });
+          const fromServer = findProductByScanCode(res.items, code);
+          if (fromServer) {
+            matched =
+              activeBranch === "all"
+                ? fromServer
+                : {
+                    ...fromServer,
+                    quantity: getProductBranchQty(fromServer, activeBranch, branches),
+                  };
+          }
+        } catch {
+          // Ignore server fallback errors when offline
+        }
+      }
+
+      if (matched) {
+        setSearch(code);
+        setScannedProduct(matched);
+      } else {
+        setSearch(code);
+        toast.error(`Shtrix-kod bo'yicha tovar topilmadi: ${code}`);
+      }
+    },
+    [products, activeBranch, branches],
+  );
+
+  useHardwareBarcodeScanner({
+    enabled: !dialogOpen,
+    onScan: (code) => {
+      void handleBarcodeScan(code);
+    },
+  });
 
   const sortedCategories = useMemo(
     () => [...categories].sort((a, b) => a.localeCompare(b, "uz", { sensitivity: "base" })),
@@ -373,6 +418,31 @@ export function ProductsPage() {
         onEdit={startEdit}
         onDelete={removeOne}
         onBulkDelete={removeBulk}
+        onBarcodeEnter={(code) => {
+          void handleBarcodeScan(code);
+        }}
+      />
+
+      <ScannedProductDialog
+        product={scannedProduct}
+        onOpenChange={(open) => {
+          if (!open) setScannedProduct(null);
+        }}
+        usdRate={usdRate}
+        isAutoStore={isAutoStore}
+        canSeeCost={canSeeCostAndExport}
+        canEdit={canManageCatalog}
+        onEdit={startEdit}
+        branches={branches}
+        activeBranch={activeBranch}
+        branchMap={
+          scannedProduct
+            ? normalizeBranchStock(
+                rawProducts.find((r) => r.id === scannedProduct.id) || scannedProduct,
+                branches,
+              )
+            : undefined
+        }
       />
 
       {/* Form Dialog */}

@@ -1,5 +1,6 @@
 import { useEffect, type RefObject } from "react";
 import type { Product } from "@/lib/types";
+import { findProductByScanCode, useHardwareBarcodeScanner } from "@/lib/use-hardware-scanner";
 
 interface UsePosScannerAndShortcutsProps {
   products: Product[];
@@ -25,46 +26,13 @@ export function usePosScannerAndShortcuts({
   onOpenDebtDialog,
   onCheckout,
 }: UsePosScannerAndShortcutsProps) {
-  // Global hardware barcode scanner listener (works even when search input isn't focused)
-  useEffect(() => {
-    let buffer = "";
-    let lastKeyTime = 0;
-
-    const onScannerKey = (e: KeyboardEvent) => {
-      if (disabled) return;
-      const target = e.target as HTMLElement | null;
-      const tag = target?.tagName?.toLowerCase();
-      if (tag === "input" || tag === "textarea" || tag === "select") return;
-
-      const now = Date.now();
-      if (now - lastKeyTime > 80) buffer = "";
-      lastKeyTime = now;
-
-      if (e.key === "Enter") {
-        const code = buffer.trim().toLowerCase();
-        buffer = "";
-        if (code.length >= 4) {
-          const match = products.find(
-            (p) =>
-              (p.barcode && p.barcode.toLowerCase() === code) ||
-              (p.sku && p.sku.toLowerCase() === code),
-          );
-          if (match) {
-            e.preventDefault();
-            addToCart(match);
-          }
-        }
-        return;
-      }
-
-      if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
-        buffer += e.key;
-      }
-    };
-
-    window.addEventListener("keydown", onScannerKey);
-    return () => window.removeEventListener("keydown", onScannerKey);
-  }, [products, addToCart, disabled]);
+  useHardwareBarcodeScanner({
+    enabled: !disabled,
+    onScan: (code) => {
+      const match = findProductByScanCode(products, code);
+      if (match) addToCart(match);
+    },
+  });
 
   // Global keyboard shortcuts for POS speed
   useEffect(() => {
