@@ -256,7 +256,7 @@ export function PromoShowcaseSection() {
             </div>
             <div className="rounded-xl border border-border/60 bg-muted/25 p-5 space-y-2">
               <Monitor className="h-6 w-6 text-primary" />
-              <h4 className="font-bold text-base">Kompyuter (.exe &amp; Brauzer)</h4>
+              <h4 className="font-bold text-base">Kompyuter versiya va Brauzer</h4>
               <p className="text-xs text-muted-foreground leading-relaxed">
                 Kassa kompyuteriga 80mm / 58mm Xprinter, barkod printer va USB skanerni ulab tezkor
                 ishlatish.

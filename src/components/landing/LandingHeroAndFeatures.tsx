@@ -38,7 +38,7 @@ const FEATURES = [
   },
   {
     icon: Smartphone,
-    title: "Telefon, kompyuter (.exe / .apk) va POS",
+    title: "Telefon, kompyuter versiya va POS",
     desc: "Boshlash uchun qimmat apparat shart emas — telefon va kompyuterda ishlaydi. Xohlovchilar uchun chek printer va skaner ham ulanadi.",
   },
   {
@@ -162,7 +162,7 @@ export function LandingHeroAndFeatures({ onScrollToDemo }: LandingHeroAndFeature
                 <div>
                   <div className="text-xs font-bold">Jonli nazorat paneli</div>
                   <div className="text-[11px] text-muted-foreground">
-                    Web · Windows (.exe) · Android (.apk)
+                    Web · Kompyuter versiya · Android (.apk)
                   </div>
                 </div>
               </div>
