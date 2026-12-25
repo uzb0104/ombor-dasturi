@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { useStore } from "@/lib/store";
 import { StatCard, PageHeader } from "@/components/ui-kit";
 import {
@@ -8,7 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { formatSom } from "@/lib/constants";
+import { formatSom, hasRoutePermission } from "@/lib/constants";
 import { getProductBranchQty } from "@/lib/branch-stock";
 import {
   Wallet,
@@ -18,6 +19,8 @@ import {
   PiggyBank,
   AlertTriangle,
   Package,
+  ShoppingCart,
+  ArrowDownToLine,
 } from "lucide-react";
 import { useT, useLang } from "@/lib/i18n";
 import { DashboardHeroBanner } from "./DashboardHeroBanner";
@@ -27,6 +30,8 @@ export function DashboardPage() {
   const t = useT();
   const { lang } = useLang();
   const {
+    user,
+    activeStoreId,
     products: rawProducts,
     branches,
     activeBranch,
@@ -107,6 +112,32 @@ export function DashboardPage() {
     .filter((p) => p.quantity > 0 && p.quantity <= p.minQty)
     .slice(0, 6);
   const outStock = filtered.products.filter((p) => p.quantity === 0).slice(0, 4);
+  const mobileQuickActions = [
+    {
+      to: "/sales",
+      label: "Kassa",
+      icon: ShoppingCart,
+      tone: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/25",
+    },
+    {
+      to: "/products",
+      label: "Tovarlar",
+      icon: Package,
+      tone: "bg-primary/15 text-primary border-primary/25",
+    },
+    {
+      to: "/incoming",
+      label: "Kirim",
+      icon: ArrowDownToLine,
+      tone: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/25",
+    },
+    {
+      to: "/debts",
+      label: "Qarzlar",
+      icon: Wallet,
+      tone: "bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/25",
+    },
+  ].filter((a) => hasRoutePermission(user, a.to, activeStoreId));
 
   return (
     <div className="space-y-6">
@@ -156,6 +187,28 @@ export function DashboardPage() {
         usdRateMode={usdRateMode}
         lang={lang}
       />
+
+      {mobileQuickActions.length > 0 && (
+        <div className="grid grid-cols-4 gap-2 md:hidden">
+          {mobileQuickActions.map((act) => {
+            const Icon = act.icon;
+            return (
+              <Link
+                key={act.to}
+                to={act.to}
+                className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-border/70 bg-card p-2.5 shadow-xs active:scale-95 transition"
+              >
+                <span className={`grid h-10 w-10 place-items-center rounded-xl border ${act.tone}`}>
+                  <Icon className="h-5 w-5" />
+                </span>
+                <span className="text-[11px] font-semibold text-foreground truncate max-w-full">
+                  {act.label}
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      )}
 
       {/* Asosiy ko'rsatkichlar kartochkalari */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">

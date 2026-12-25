@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getAuthenticatedRedirectPath, isDesktopOrAppMode } from "./app-mode";
+import { getAuthenticatedRedirectPath, isDesktopOrAppMode, isMobileApp } from "./app-mode";
 
 const { tokenRef } = vi.hoisted(() => ({ tokenRef: { current: null as string | null } }));
 
@@ -43,6 +43,21 @@ describe("app-mode helpers", () => {
       avtostockDesktop: { isDesktop: true },
     } as unknown as Window & typeof globalThis;
     expect(isDesktopOrAppMode()).toBe(true);
+  });
+
+  it("detects Capacitor / ?mobile=1 mobile app shell", () => {
+    globalThis.window = {
+      location: { search: "?mobile=1" },
+      sessionStorage: { getItem: () => null, setItem: () => {} },
+    } as unknown as Window & typeof globalThis;
+    expect(isMobileApp()).toBe(true);
+
+    globalThis.window = {
+      location: { search: "" },
+      sessionStorage: { getItem: () => null, setItem: () => {} },
+      Capacitor: {},
+    } as unknown as Window & typeof globalThis;
+    expect(isMobileApp()).toBe(true);
   });
 
   it("redirects signed-in users directly to /dashboard or /stores", () => {

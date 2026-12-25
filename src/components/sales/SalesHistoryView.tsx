@@ -293,8 +293,126 @@ export function SalesHistoryView() {
           </div>
         </div>
 
-        {/* Table */}
-        <div className="overflow-x-auto rounded-xl border border-border/60">
+        {/* Mobile Cards View */}
+        <div className="md:hidden space-y-2.5">
+          {paged.length === 0 ? (
+            <div className="rounded-xl border border-border/60 py-10 text-center text-sm text-muted-foreground">
+              Sotuvlar topilmadi.
+            </div>
+          ) : (
+            paged.map((sale, idx) => {
+              const isDebt = sale.paymentType === "Qarz";
+              const paid = isDebt ? (sale.paid ?? 0) : sale.total;
+              const remaining = isDebt ? Math.max(0, sale.total - paid) : 0;
+              const orderNumber = (page - 1) * pageSize + idx + 1;
+              return (
+                <div
+                  key={sale.id}
+                  className="rounded-2xl border border-border/70 bg-card/80 p-3 space-y-2 shadow-xs"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <span className="inline-flex h-6 px-2 items-center justify-center rounded-md bg-muted font-bold text-foreground tabular-nums">
+                        #{orderNumber}
+                      </span>
+                      <span>
+                        {formatDate(sale.date)} ·{" "}
+                        {new Date(sale.date).toLocaleTimeString("uz-UZ", {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </span>
+                    </div>
+                    <Badge
+                      variant={
+                        sale.paymentType === "Qarz"
+                          ? "destructive"
+                          : sale.paymentType === "Karta"
+                            ? "secondary"
+                            : "outline"
+                      }
+                      className="text-[10px]"
+                    >
+                      {sale.paymentType}
+                    </Badge>
+                  </div>
+
+                  <div className="space-y-1 text-xs">
+                    {sale.items.slice(0, 3).map((item, itemIdx) => {
+                      const p = products.find((prod) => prod.id === item.productId);
+                      const name = p?.name || item.productName || "Mahsulot";
+                      return (
+                        <div key={itemIdx} className="flex justify-between gap-2">
+                          <span className="font-semibold text-foreground truncate">{name}</span>
+                          <span className="text-muted-foreground shrink-0 tabular-nums">
+                            {item.qty} {getProductUnit(p)}
+                          </span>
+                        </div>
+                      );
+                    })}
+                    {sale.items.length > 3 && (
+                      <div className="text-[11px] text-primary font-medium">
+                        + yana {sale.items.length - 3} ta tovar
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 border-t border-border/50 pt-2">
+                    <div className="text-xs">
+                      <div className="font-extrabold text-foreground tabular-nums">
+                        {formatSom(sale.total)}
+                      </div>
+                      {remaining > 0 && (
+                        <div className="text-[11px] font-semibold text-destructive tabular-nums">
+                          Qarz: {formatSom(remaining)}
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        className="h-8 w-8 rounded-lg"
+                        onClick={() => {
+                          setPreviewSale(sale);
+                          setPreviewOpen(true);
+                        }}
+                        title="Chek"
+                      >
+                        <Eye className="h-3.5 w-3.5 text-primary" />
+                      </Button>
+                      {canReturn && (
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          className="h-8 w-8 rounded-lg"
+                          onClick={() =>
+                            void navigate({ to: "/returns", search: { saleId: sale.id } })
+                          }
+                          title="Vozvrat"
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" />
+                        </Button>
+                      )}
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        className="h-8 w-8 rounded-lg text-destructive"
+                        onClick={() => handleDelete(sale.id)}
+                        title="Bekor qilish"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden md:block overflow-x-auto rounded-xl border border-border/60">
           <Table>
             <TableHeader className="bg-muted/40">
               <TableRow>

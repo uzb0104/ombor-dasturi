@@ -82,7 +82,111 @@ export function CustomersTable({
         label={t("crm.bulk.label")}
       />
 
-      <div className="overflow-x-auto rounded-xl border border-border/60">
+      {/* Mobile Cards View */}
+      <div className="md:hidden space-y-2.5">
+        {pg.paged.length === 0 ? (
+          <div className="rounded-xl border border-border/60 py-10 text-center text-sm text-muted-foreground">
+            {t("crm.notFound")}
+          </div>
+        ) : (
+          pg.paged.map((c) => (
+            <div
+              key={c.id}
+              className="rounded-2xl border border-border/70 bg-card/80 p-3 space-y-2 shadow-xs"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="font-bold text-sm text-foreground truncate">{c.name}</div>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+                    {c.phone && (
+                      <a
+                        href={`tel:${c.phone.replace(/[^\d+]/g, "")}`}
+                        className="inline-flex items-center gap-1 text-primary font-medium"
+                      >
+                        <Phone className="h-3 w-3" />
+                        {c.phone}
+                      </a>
+                    )}
+                    {isAutoStore && c.vehicle && (
+                      <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+                        {c.vehicle}
+                      </Badge>
+                    )}
+                  </div>
+                </div>
+                {c.debt > 0 ? (
+                  <Badge variant="destructive" className="text-xs font-bold shrink-0 tabular-nums">
+                    {formatSom(c.debt)}
+                  </Badge>
+                ) : (
+                  <Badge variant="outline" className="text-[10px] shrink-0">
+                    Qarzsiz
+                  </Badge>
+                )}
+              </div>
+
+              <div className="flex items-center justify-between gap-2 border-t border-border/50 pt-2">
+                <span className="text-[11px] text-muted-foreground tabular-nums">
+                  Xaridlar:{" "}
+                  <strong className="text-foreground">{formatSom(c.totalPurchases)}</strong>
+                </span>
+                <div className="flex items-center gap-1">
+                  {onOpenAktSverka && (
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className="h-8 w-8 rounded-lg"
+                      onClick={() => onOpenAktSverka(c.id)}
+                      title="Akt Sverka"
+                    >
+                      <FileText className="h-3.5 w-3.5 text-primary" />
+                    </Button>
+                  )}
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="h-8 w-8 rounded-lg"
+                    onClick={() => onViewHistory(c.id)}
+                    title="Tarix"
+                  >
+                    <ShoppingBag className="h-3.5 w-3.5 text-primary" />
+                  </Button>
+                  {c.debt > 0 && (
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className="h-8 w-8 rounded-lg"
+                      onClick={() => onOpenPayment(c.id, c.name, c.debt)}
+                      title={t("debts.payDebt")}
+                    >
+                      <DollarSign className="h-3.5 w-3.5 text-success" />
+                    </Button>
+                  )}
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="h-8 w-8 rounded-lg"
+                    onClick={() => onEdit(c.id)}
+                  >
+                    <Edit className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="h-8 w-8 rounded-lg text-destructive"
+                    onClick={() => onDeleteOne(c.id, c.name)}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop Table View */}
+      <div className="hidden md:block overflow-x-auto rounded-xl border border-border/60">
         <Table>
           <TableHeader className="bg-muted/30">
             <TableRow>

@@ -3,7 +3,7 @@
   "appName": "AvtoStock",
   "webDir": "www",
   "server": {
-    "url": "https://avtostock.vercel.app/login?app=1",
+    "url": "https://avtostock.vercel.app/login?app=1&mobile=1",
     "cleartext": false,
     "androidScheme": "https",
     "errorPath": "offline.html"

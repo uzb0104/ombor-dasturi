@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   Bell,
   Search,
@@ -45,8 +45,32 @@ import { AppTopBanners } from "./AppTopBanners";
 import { LangSwitcher } from "./LangSwitcher";
 import { MobileBottomNav } from "./MobileBottomNav";
 
+const MOBILE_ROUTE_TITLES: Array<{ prefix: string; title: string }> = [
+  { prefix: "/dashboard", title: "Bosh sahifa" },
+  { prefix: "/sales", title: "Kassa (POS)" },
+  { prefix: "/products", title: "Tovarlar" },
+  { prefix: "/incoming", title: "Kirim" },
+  { prefix: "/inventory", title: "Ostatka" },
+  { prefix: "/debts", title: "Qarzlar" },
+  { prefix: "/customers", title: "Mijozlar" },
+  { prefix: "/suppliers", title: "Ta'minotchilar" },
+  { prefix: "/categories", title: "Toifalar" },
+  { prefix: "/reports", title: "Hisobotlar" },
+  { prefix: "/transfers", title: "Filiallar" },
+  { prefix: "/returns", title: "Vozvrat" },
+  { prefix: "/stock-checks", title: "Reviziya" },
+  { prefix: "/shifts", title: "Smenalar" },
+  { prefix: "/barcode-print", title: "Barkod" },
+  { prefix: "/telegram", title: "Telegram Bot" },
+  { prefix: "/audit", title: "Audit" },
+  { prefix: "/employees", title: "Xodimlar" },
+  { prefix: "/settings", title: "Sozlamalar" },
+  { prefix: "/stores", title: "Do'konlar" },
+];
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
   const t = useT();
   const {
     user,
@@ -155,6 +179,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   const visibleAnnouncements = announcements.filter((a) => !dismissedAnnIds.includes(a.id));
+  const mobileTitle =
+    MOBILE_ROUTE_TITLES.find((r) => pathname === r.prefix || pathname.startsWith(`${r.prefix}/`))
+      ?.title || "AvtoStock";
 
   return (
     <div className="flex h-dvh w-full overflow-hidden bg-background">
@@ -191,6 +218,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           >
             <Menu className="h-5 w-5" />
           </button>
+
+          <div className="md:hidden min-w-0 flex-1 pr-1">
+            <div className="text-sm font-bold leading-tight truncate text-foreground">
+              {mobileTitle}
+            </div>
+            {(activeStoreObj?.name || user?.storeName) && (
+              <div className="text-[10px] text-muted-foreground truncate">
+                {activeStoreObj?.name || user?.storeName}
+              </div>
+            )}
+          </div>
 
           <div className="relative hidden md:block w-72" onClick={() => setSearchOpen(true)}>
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -299,11 +337,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </Button>
             )}
 
-            <LangSwitcher />
+            <div className="hidden sm:flex items-center gap-1.5">
+              <LangSwitcher />
 
-            <Button variant="ghost" size="icon" onClick={toggleTheme}>
-              {theme === "light" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
-            </Button>
+              <Button variant="ghost" size="icon" onClick={toggleTheme}>
+                {theme === "light" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+              </Button>
+            </div>
 
             {(!isSuperAdmin || isInspectingStore) && (
               <Button
@@ -340,6 +380,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <DropdownMenuContent align="end">
                 <DropdownMenuLabel>{user?.email}</DropdownMenuLabel>
                 <DropdownMenuSeparator />
+                <div className="sm:hidden px-2 py-1.5 flex items-center justify-between gap-2">
+                  <LangSwitcher />
+                  <Button variant="outline" size="sm" className="h-8 gap-1.5" onClick={toggleTheme}>
+                    {theme === "light" ? (
+                      <Moon className="h-3.5 w-3.5" />
+                    ) : (
+                      <Sun className="h-3.5 w-3.5" />
+                    )}
+                    <span className="text-xs">{theme === "light" ? "Tungi" : "Kunduzgi"}</span>
+                  </Button>
+                </div>
+                <DropdownMenuSeparator className="sm:hidden" />
                 <DropdownMenuItem onClick={() => navigate({ to: "/settings" })}>
                   {t("nav.settings")}
                 </DropdownMenuItem>

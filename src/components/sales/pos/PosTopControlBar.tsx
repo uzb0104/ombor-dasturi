@@ -2,6 +2,7 @@ import { Maximize2, Minimize2, PauseCircle, Receipt, Volume2, VolumeX, X } from 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { formatSom } from "@/lib/constants";
+import { isMobileApp } from "@/lib/app-mode";
 import type { Sale } from "@/lib/types";
 import type { CartItem } from "../SalesPosView";
 
@@ -132,25 +133,27 @@ export function PosTopControlBar({
           <span className="hidden sm:inline">{soundEnabled ? "Ovoz yoniq" : "Ovoz o'chiq"}</span>
         </Button>
 
-        <Button
-          type="button"
-          variant={isFullscreen ? "default" : "outline"}
-          size="sm"
-          onClick={onToggleFullscreen}
-          className="h-8 px-2.5 text-xs gap-1.5"
-        >
-          {isFullscreen ? (
-            <>
-              <Minimize2 className="h-3.5 w-3.5" />
-              <span>Chiqish</span>
-            </>
-          ) : (
-            <>
-              <Maximize2 className="h-3.5 w-3.5" />
-              <span>To&apos;liq ekran</span>
-            </>
-          )}
-        </Button>
+        {!isMobileApp() && (
+          <Button
+            type="button"
+            variant={isFullscreen ? "default" : "outline"}
+            size="sm"
+            onClick={onToggleFullscreen}
+            className="h-8 px-2.5 text-xs gap-1.5"
+          >
+            {isFullscreen ? (
+              <>
+                <Minimize2 className="h-3.5 w-3.5" />
+                <span>Chiqish</span>
+              </>
+            ) : (
+              <>
+                <Maximize2 className="h-3.5 w-3.5" />
+                <span>To&apos;liq ekran</span>
+              </>
+            )}
+          </Button>
+        )}
       </div>
     </div>
   );

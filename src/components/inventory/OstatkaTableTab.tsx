@@ -236,7 +236,89 @@ export function OstatkaTableTab({
         )}
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-border/50">
+      {/* Mobile Cards View */}
+      <div className="md:hidden space-y-2.5">
+        {pg.paged.length === 0 ? (
+          <div className="rounded-xl border border-border/50 py-10 text-center text-sm text-muted-foreground">
+            Mos tovarlar topilmadi.
+          </div>
+        ) : (
+          pg.paged.map((row) => (
+            <div
+              key={row.product.id}
+              className="rounded-2xl border border-border/70 bg-card/80 p-3 space-y-2.5 shadow-xs"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="font-bold text-sm text-foreground leading-snug">
+                    {row.product.name}
+                  </div>
+                  <div className="text-[11px] text-muted-foreground mt-0.5 truncate">
+                    {[
+                      isAutoStore ? row.product.vehicle : null,
+                      row.product.category,
+                      row.product.sku,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </div>
+                </div>
+                <StatusBadge qty={row.qty} min={row.product.minQty} />
+              </div>
+
+              <div className="grid grid-cols-3 gap-1.5 text-center rounded-xl bg-muted/35 p-2 text-xs tabular-nums">
+                <div>
+                  <div className="text-[10px] text-muted-foreground">Kirim</div>
+                  <div className="font-bold text-emerald-600 dark:text-emerald-400">
+                    +{formatNumber(row.inQty)}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[10px] text-muted-foreground">Chiqim</div>
+                  <div className="font-bold text-rose-600 dark:text-rose-400">
+                    -{formatNumber(row.outQty)}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[10px] text-muted-foreground">Ostatka</div>
+                  <div className="font-extrabold text-foreground">{formatNumber(row.qty)}</div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs border-t border-border/50 pt-2">
+                <span className="font-semibold text-foreground tabular-nums">
+                  Sotuv: {formatSom(row.sellPrice)}
+                </span>
+                {canSeeCostAndExport && (
+                  <span className="text-muted-foreground tabular-nums">
+                    Qiymat: <strong className="text-foreground">{formatSom(row.buyValue)}</strong>
+                  </span>
+                )}
+              </div>
+
+              {activeBranch === "all" && branches.length > 1 && (
+                <div className="flex flex-wrap gap-1">
+                  {branches.map((br) => {
+                    const q = row.branchMap[br] || 0;
+                    return (
+                      <Badge
+                        key={br}
+                        variant={q > 0 ? "secondary" : "outline"}
+                        className="text-[10px] px-1.5 py-0"
+                      >
+                        {br}: {q}
+                      </Badge>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop Table View */}
+      <div className="hidden md:block overflow-x-auto rounded-xl border border-border/50">
         <Table>
           <TableHeader className="bg-muted/40">
             <TableRow>

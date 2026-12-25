@@ -1,6 +1,34 @@
 import { getToken } from "./api";
 
 const APP_MODE_SESSION_KEY = "avtostock-app-shell";
+const MOBILE_APP_SESSION_KEY = "avtostock-mobile-shell";
+
+/**
+ * Returns true when running inside the dedicated Android APK (`AvtoStockMobile` / Capacitor)
+ * or explicit `?mobile=1` mode.
+ */
+export function isMobileApp(): boolean {
+  if (typeof window === "undefined") return false;
+
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("mobile") === "1") {
+      window.sessionStorage.setItem(MOBILE_APP_SESSION_KEY, "1");
+      return true;
+    }
+    if (window.sessionStorage.getItem(MOBILE_APP_SESSION_KEY) === "1") {
+      return true;
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+
+  const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
+  if (ua.includes("AvtoStockMobile")) return true;
+
+  const win = window as unknown as { Capacitor?: unknown };
+  return Boolean(win.Capacitor);
+}
 
 /**
  * Returns true when running inside the dedicated Desktop (.exe), Android (.apk),
