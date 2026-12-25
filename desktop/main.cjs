@@ -17,6 +17,7 @@ function buildOfflineHtml() {
 <html lang="uz">
 <head>
   <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AvtoStock — Aloqa tekshiruvi</title>
   <style>
     body {
@@ -57,7 +58,7 @@ function buildOfflineHtml() {
   <div class="card">
     <h1>Internet aloqasi uzilgan</h1>
     <p>AvtoStock dasturi serverga ulana olmadi. Internet ulanishini tekshirib, qayta urinib ko'ring.</p>
-    <button onclick="window.location.href='${START_URL}'">Qayta urinish</button>
+    <button onclick="window.location.replace('${START_URL}')">Qayta urinish</button>
   </div>
 </body>
 </html>`;

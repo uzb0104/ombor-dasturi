@@ -3,18 +3,23 @@ import { useStore } from "@/lib/store";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Card } from "@/components/ui/card";
 import {
   AlertTriangle,
   ArrowLeft,
+  ArrowRight,
   BarChart3,
   CreditCard,
   Eye,
   EyeOff,
   Loader2,
+  Lock,
+  Moon,
   Phone,
   Send,
+  ShieldCheck,
+  Sun,
+  User,
   Warehouse,
 } from "lucide-react";
 import { BrandLogo, BrandMark } from "@/components/common/BrandLogo";
@@ -44,14 +49,19 @@ function LoginPage() {
   const t = useT();
   const navigate = useNavigate();
   const login = useStore((s) => s.login);
+  const theme = useStore((s) => s.theme);
+  const toggleTheme = useStore((s) => s.toggleTheme);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [remember, setRemember] = useState(true);
   const [loading, setLoading] = useState(false);
   const [blockedError, setBlockedError] = useState<string | null>(null);
   const [platformContact, setPlatformContact] = useState<PlatformContactSettings | null>(null);
   const [isAppMode] = useState(() => isDesktopOrAppMode());
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", theme === "dark");
+  }, [theme]);
 
   useEffect(() => {
     let active = true;
@@ -74,7 +84,7 @@ function LoginPage() {
     setLoading(true);
     setBlockedError(null);
     try {
-      const ok = await login(email, password, remember);
+      const ok = await login(email, password, true);
       if (ok) {
         toast.success(t("login.success"));
         const loggedUser = useStore.getState().user;
@@ -114,13 +124,42 @@ function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-2 bg-background">
-      <div className="hidden lg:flex relative overflow-hidden bg-sidebar text-sidebar-foreground p-12 flex-col justify-between">
-        <BrandLogo size="lg" subtitle={t("login.brandSubtitle")} />
-        <div className="space-y-4 max-w-md relative z-10">
-          <h2 className="text-4xl font-bold leading-tight">{t("login.tagline")}</h2>
-          <p className="text-sm opacity-80">{t("login.taglineDesc")}</p>
-          <div className="grid grid-cols-3 gap-3 pt-4">
+    <div className="min-h-dvh grid lg:grid-cols-[1.05fr_0.95fr] bg-background">
+      {/* Left Desktop Showcase Panel */}
+      <div className="hidden lg:flex relative overflow-hidden bg-slate-950 text-slate-50 p-12 flex-col justify-between border-r border-white/10">
+        <div
+          className="absolute inset-0 opacity-20 pointer-events-none"
+          style={{
+            backgroundImage:
+              "linear-gradient(to right, rgba(148,163,184,0.12) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.12) 1px, transparent 1px)",
+            backgroundSize: "48px 48px",
+          }}
+        />
+        <div className="absolute -top-28 -left-24 h-80 w-80 rounded-full bg-primary/25 blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-32 -right-28 h-96 w-96 rounded-full bg-emerald-500/20 blur-3xl pointer-events-none" />
+
+        <div className="relative z-10 flex items-center justify-between">
+          <BrandLogo
+            size="lg"
+            subtitle={t("login.brandSubtitle")}
+            className="text-white"
+            subtitleClassName="text-slate-400 opacity-100"
+          />
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300">
+            <ShieldCheck className="h-3.5 w-3.5" />
+            24/7 Xavfsiz
+          </span>
+        </div>
+
+        <div className="space-y-6 max-w-lg relative z-10">
+          <div className="space-y-3">
+            <h2 className="text-4xl font-extrabold leading-[1.15] tracking-tight text-white">
+              {t("login.tagline")}
+            </h2>
+            <p className="text-sm text-slate-300 leading-relaxed">{t("login.taglineDesc")}</p>
+          </div>
+
+          <div className="grid grid-cols-3 gap-3">
             {[
               {
                 icon: Warehouse,
@@ -140,132 +179,187 @@ function LoginPage() {
             ].map(({ icon: Icon, title, desc }) => (
               <div
                 key={title}
-                className="rounded-xl bg-sidebar-accent/30 p-3 border border-sidebar-border space-y-1.5"
+                className="rounded-2xl bg-white/[0.04] backdrop-blur-sm p-3.5 border border-white/10 space-y-2"
               >
-                <Icon className="h-5 w-5 text-primary" />
-                <div className="text-sm font-semibold leading-tight">{title}</div>
-                <div className="text-[11px] opacity-70 leading-snug">{desc}</div>
+                <div className="grid h-8 w-8 place-items-center rounded-xl bg-primary/20 text-primary">
+                  <Icon className="h-4 w-4" />
+                </div>
+                <div className="text-sm font-bold leading-tight text-white">{title}</div>
+                <div className="text-[11px] text-slate-400 leading-snug">{desc}</div>
               </div>
             ))}
           </div>
         </div>
-        <div className="absolute -bottom-32 -right-32 h-96 w-96 rounded-full bg-primary/30 blur-3xl" />
-        <div className="text-xs opacity-50 relative z-10">
-          © {new Date().getFullYear()} AvtoStock
+
+        <div className="text-xs text-slate-500 relative z-10 flex items-center justify-between">
+          <span>© {new Date().getFullYear()} AvtoStock</span>
+          <span>Ombor · Kassa · Telegram nazorat</span>
         </div>
       </div>
 
-      <div className="flex items-center justify-center p-6">
-        <Card className="w-full max-w-md p-8 card-elevated rounded-2xl">
-          <div className="text-center mb-6">
-            <BrandMark className="lg:hidden h-12 w-12 mx-auto mb-3" />
-            <h1 className="text-2xl font-bold tracking-tight">{t("login.title")}</h1>
-            <p className="text-sm text-muted-foreground mt-1">{t("login.subtitle")}</p>
-          </div>
-          <div
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                void performLogin();
-              }
-            }}
-            className="space-y-4"
+      {/* Right Sign-In Area */}
+      <div className="relative flex flex-col justify-center items-center px-4 pt-[calc(2rem+env(safe-area-inset-top))] pb-[calc(2rem+env(safe-area-inset-bottom))] sm:p-8 bg-gradient-to-b from-primary/[0.06] via-background to-background">
+        <div className="absolute top-[calc(1rem+env(safe-area-inset-top))] right-4 sm:top-6 sm:right-6">
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            className="h-9 w-9 rounded-xl border-border/70 bg-card/80 backdrop-blur"
+            onClick={toggleTheme}
+            aria-label="Mavzuni almashtirish"
           >
-            <div className="space-y-1.5">
-              <Label htmlFor="avtostock_login_id">Email yoki Login</Label>
-              <Input
-                id="avtostock_login_id"
-                name="avtostock_login_id"
-                type="text"
-                autoComplete="off"
-                data-lpignore="true"
-                data-1p-ignore="true"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@avtostock.uz yoki login"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="avtostock_access_code">{t("login.password")}</Label>
-              <div className="relative">
-                <Input
-                  id="avtostock_access_code"
-                  name="avtostock_access_code"
-                  type={showPassword ? "text" : "password"}
-                  autoComplete="new-password"
-                  data-lpignore="true"
-                  data-1p-ignore="true"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="pr-10"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors p-1"
-                  tabIndex={-1}
-                >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
+            {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          </Button>
+        </div>
+
+        <div className="w-full max-w-[420px] space-y-5">
+          <div className="text-center lg:text-left space-y-2">
+            <div className="lg:hidden inline-flex flex-col items-center gap-2 mb-1">
+              <div className="grid h-14 w-14 place-items-center rounded-2xl bg-primary/10 border border-primary/20 shadow-sm">
+                <BrandMark className="h-10 w-10" />
               </div>
+              <span className="text-lg font-extrabold tracking-tight">
+                Avto<span className="text-primary">Stock</span>
+              </span>
             </div>
-            <div className="flex items-center justify-between">
-              <label className="flex items-center gap-2 text-sm cursor-pointer">
-                <Checkbox checked={remember} onCheckedChange={(v) => setRemember(!!v)} />
-                {t("login.remember")}
-              </label>
-            </div>
-            <Button
-              type="button"
-              onClick={() => void performLogin()}
-              className="w-full h-11"
-              disabled={loading}
-            >
-              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : t("login.submit")}
-            </Button>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+              {t("login.title")}
+            </h1>
+            <p className="text-xs sm:text-sm text-muted-foreground">{t("login.subtitle")}</p>
           </div>
 
-          {!isAppMode && (
-            <div className="mt-4 pt-3 border-t border-border/60 flex items-center justify-between gap-2 text-xs">
-              <Link
-                to="/"
-                className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors"
-              >
-                <ArrowLeft className="h-3 w-3" />
-                Bosh sahifaga qaytish
-              </Link>
-              <Link to="/" hash="demo-form" className="text-primary font-medium hover:underline">
-                Demo so&apos;rash
-              </Link>
-            </div>
-          )}
-
-          {blockedError && (
-            <div className="mt-4 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs space-y-2 text-amber-900 dark:text-amber-200">
-              <div className="flex items-start gap-2 font-medium">
-                <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
-                <span>{blockedError}</span>
-              </div>
-              {platformContact?.paymentCardNumber && (
-                <div className="rounded-lg border border-amber-500/30 bg-background/70 px-2.5 py-1.5 space-y-0.5">
-                  <div className="flex items-center gap-1.5 font-semibold text-foreground">
-                    <CreditCard className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                    <span className="font-mono">{platformContact.paymentCardNumber}</span>
+          <Card className="p-5 sm:p-7 rounded-3xl border-border/80 bg-card/95 backdrop-blur shadow-2xl space-y-5">
+            <div
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  void performLogin();
+                }
+              }}
+              className="space-y-4"
+            >
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="avtostock_login_id"
+                  className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                >
+                  Login
+                </Label>
+                <div className="relative group">
+                  <div className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 grid h-7 w-7 place-items-center rounded-lg bg-primary/10 text-primary transition-colors group-focus-within:bg-primary group-focus-within:text-primary-foreground">
+                    <User className="h-4 w-4" />
                   </div>
-                  {(platformContact.paymentCardHolder || platformContact.paymentBankName) && (
-                    <div className="text-[11px] text-muted-foreground">
-                      {[platformContact.paymentCardHolder, platformContact.paymentBankName]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </div>
-                  )}
+                  <Input
+                    id="avtostock_login_id"
+                    name="avtostock_login_id"
+                    type="text"
+                    autoComplete="off"
+                    data-lpignore="true"
+                    data-1p-ignore="true"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="h-12 pl-12 pr-4 rounded-xl bg-muted/35 border-border/80 text-sm font-medium focus-visible:bg-background focus-visible:ring-2 focus-visible:ring-primary/40 transition-all"
+                  />
                 </div>
-              )}
+              </div>
+
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="avtostock_access_code"
+                  className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                >
+                  {t("login.password")}
+                </Label>
+                <div className="relative group">
+                  <div className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 grid h-7 w-7 place-items-center rounded-lg bg-primary/10 text-primary transition-colors group-focus-within:bg-primary group-focus-within:text-primary-foreground">
+                    <Lock className="h-4 w-4" />
+                  </div>
+                  <Input
+                    id="avtostock_access_code"
+                    name="avtostock_access_code"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="new-password"
+                    data-lpignore="true"
+                    data-1p-ignore="true"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="h-12 pl-12 pr-12 rounded-xl bg-muted/35 border-border/80 text-sm font-medium focus-visible:bg-background focus-visible:ring-2 focus-visible:ring-primary/40 transition-all"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 grid h-8 w-8 place-items-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
+                    tabIndex={-1}
+                    aria-label={showPassword ? "Parolni yashirish" : "Parolni ko'rsatish"}
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <Button
+                type="button"
+                onClick={() => void performLogin()}
+                className="w-full h-12 rounded-xl text-sm sm:text-base font-bold gap-2 shadow-lg shadow-primary/25 hover:shadow-primary/35 transition-all"
+                disabled={loading}
+              >
+                {loading ? (
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                ) : (
+                  <>
+                    <span>{t("login.submit")}</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </>
+                )}
+              </Button>
             </div>
-          )}
+
+            {!isAppMode && (
+              <div className="pt-3 border-t border-border/60 flex items-center justify-between gap-2 text-xs">
+                <Link
+                  to="/"
+                  className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  Bosh sahifaga qaytish
+                </Link>
+                <Link
+                  to="/"
+                  hash="demo-form"
+                  className="text-primary font-semibold hover:underline"
+                >
+                  Demo so&apos;rash
+                </Link>
+              </div>
+            )}
+
+            {blockedError && (
+              <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-xs space-y-2 text-amber-900 dark:text-amber-200">
+                <div className="flex items-start gap-2 font-medium">
+                  <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+                  <span>{blockedError}</span>
+                </div>
+                {platformContact?.paymentCardNumber && (
+                  <div className="rounded-xl border border-amber-500/30 bg-background/80 px-3 py-2 space-y-0.5">
+                    <div className="flex items-center gap-1.5 font-semibold text-foreground">
+                      <CreditCard className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                      <span className="font-mono">{platformContact.paymentCardNumber}</span>
+                    </div>
+                    {(platformContact.paymentCardHolder || platformContact.paymentBankName) && (
+                      <div className="text-[11px] text-muted-foreground">
+                        {[platformContact.paymentCardHolder, platformContact.paymentBankName]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </Card>
 
           {(platformContact?.supportPhone || platformContact?.supportTelegram) && (
-            <div className="mt-5 pt-4 border-t border-border/60 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
+            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
               {platformContact.supportPhone && normalizeTelHref(platformContact.supportPhone) && (
                 <a
                   href={normalizeTelHref(platformContact.supportPhone) || undefined}
@@ -281,7 +375,7 @@ function LoginPage() {
                     href={normalizeTelegramHref(platformContact.supportTelegram) || undefined}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-primary hover:underline"
+                    className="inline-flex items-center gap-1.5 text-primary font-medium hover:underline"
                   >
                     <Send className="h-3.5 w-3.5" />
                     {formatTelegramDisplay(platformContact.supportTelegram)}
@@ -289,7 +383,7 @@ function LoginPage() {
                 )}
             </div>
           )}
-        </Card>
+        </div>
       </div>
     </div>
   );

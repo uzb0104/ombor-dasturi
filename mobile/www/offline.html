@@ -25,8 +25,16 @@
         border: 1px solid rgba(148, 163, 184, 0.2);
         text-align: center;
       }
-      h1 { margin: 0 0 10px; font-size: 19px; }
-      p { margin: 0 0 20px; font-size: 14px; color: #94a3b8; line-height: 1.5; }
+      h1 {
+        margin: 0 0 10px;
+        font-size: 19px;
+      }
+      p {
+        margin: 0 0 20px;
+        font-size: 14px;
+        color: #94a3b8;
+        line-height: 1.5;
+      }
       button {
         width: 100%;
         border: 0;
@@ -43,8 +51,13 @@
   <body>
     <div class="card">
       <h1>Internet aloqasi yo&apos;q</h1>
-      <p>AvtoStock dasturi serverga ulana olmadi. Mobil internet yoki Wi-Fi ni yoqib qayta urinib ko&apos;ring.</p>
-      <button onclick="window.location.href='https://avtostock.vercel.app/login?app=1'">
+      <p>
+        AvtoStock dasturi serverga ulana olmadi. Mobil internet yoki Wi-Fi ni yoqib qayta urinib
+        ko&apos;ring.
+      </p>
+      <button
+        onclick="window.location.replace('https://avtostock.vercel.app/login?app=1&mobile=1')"
+      >
         Qayta urinish
       </button>
     </div>
