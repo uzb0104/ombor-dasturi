@@ -2,7 +2,7 @@ const path = require("path");
 const { app, BrowserWindow, Menu, shell } = require("electron");
 
 const APP_ORIGIN = "https://avtostock.vercel.app";
-const START_URL = `${APP_ORIGIN}/login?app=1`;
+const START_URL = `${APP_ORIGIN}/login?app=1&desktop=1`;
 const USER_AGENT_SUFFIX = "AvtoStockDesktop/1.0";
 
 const gotSingleInstanceLock = app.requestSingleInstanceLock();
@@ -132,8 +132,12 @@ function createWindow() {
     }
   });
 
-  void win.webContents.session
-    .clearCache()
+  void Promise.all([
+    win.webContents.session.clearCache(),
+    win.webContents.session.clearStorageData({
+      storages: ["cachestorage", "serviceworkers"],
+    }),
+  ])
     .catch(() => {})
     .finally(() => {
       void win.loadURL(START_URL);

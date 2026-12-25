@@ -12,12 +12,6 @@ if (import.meta.env.PROD && typeof window !== "undefined" && "serviceWorker" in 
   });
 }
 
-if (import.meta.env.PROD && typeof window !== "undefined" && "serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    void navigator.serviceWorker.register("/sw.js").catch(() => undefined);
-  });
-}
-
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <RouterProvider router={router} />
