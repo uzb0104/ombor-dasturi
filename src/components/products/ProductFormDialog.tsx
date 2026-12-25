@@ -19,7 +19,7 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Check, ChevronsUpDown, AlertCircle } from "lucide-react";
-import { PRODUCT_UNITS } from "@/lib/constants";
+import { getProductUnitsForBusiness } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useT } from "@/lib/i18n";
@@ -85,6 +85,14 @@ export function ProductFormDialog({
       simpleMode ? "Universal" : vehicleBrands[0] || "",
     ),
   );
+
+  const availableUnits = useMemo(() => {
+    const base = [...getProductUnitsForBusiness(businessType)];
+    if (form.unit && !base.includes(form.unit)) {
+      base.push(form.unit);
+    }
+    return base;
+  }, [businessType, form.unit]);
 
   useEffect(() => {
     if (editingProduct && editingId) {
@@ -443,7 +451,7 @@ export function ProductFormDialog({
                 onChange={(e) => setForm({ ...form, unit: e.target.value })}
                 className="mt-1 flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               >
-                {PRODUCT_UNITS.map((u) => (
+                {availableUnits.map((u) => (
                   <option key={u} value={u}>
                     {u}
                   </option>

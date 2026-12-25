@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,7 +10,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Search, Car, Layers, LayoutList, LayoutGrid, Package, Plus, Flame } from "lucide-react";
+import {
+  Search,
+  Car,
+  Layers,
+  LayoutList,
+  LayoutGrid,
+  Package,
+  Plus,
+  Flame,
+  ZoomIn,
+} from "lucide-react";
+import { ProductImagePreviewDialog } from "@/components/products/ProductImagePreviewDialog";
 import {
   formatSom,
   getEffectiveSellPrice,
@@ -80,6 +92,7 @@ export function SalesPosProductCatalog({
     };
   };
   const { lang } = useLang();
+  const [previewProduct, setPreviewProduct] = useState<Product | null>(null);
   const simpleMode = useStore((s) => s.simpleMode);
   const businessType = useStore((s) => s.businessType);
   const isAutoStore = businessType === "auto";
@@ -268,23 +281,38 @@ export function SalesPosProductCatalog({
                   <div className="flex items-center gap-3 min-w-0 flex-1">
                     <div className="shrink-0">
                       {p.image ? (
-                        <div className="relative h-10 w-10 rounded-lg overflow-hidden border border-border/80 bg-muted">
-                          <img src={p.image} alt={p.name} className="h-full w-full object-cover" />
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setPreviewProduct(p);
+                          }}
+                          title="Rasmni kattalashtirish"
+                          className="group/img relative h-16 w-16 rounded-xl overflow-hidden border border-border/80 bg-muted/25 p-0.5 hover:ring-2 hover:ring-primary/50 transition cursor-pointer"
+                        >
+                          <img
+                            src={p.image}
+                            alt={p.name}
+                            className="h-full w-full object-contain rounded-lg"
+                          />
                           {inCart && (
-                            <span className="absolute inset-0 bg-primary/80 text-primary-foreground font-bold text-[11px] flex items-center justify-center">
+                            <span className="absolute top-1 left-1 rounded-md bg-primary px-1.5 py-0.5 text-[10px] font-bold text-primary-foreground shadow-xs">
                               {inCart.qty}x
                             </span>
                           )}
-                        </div>
+                          <span className="absolute bottom-1 right-1 grid h-5 w-5 place-items-center rounded-md bg-background/85 text-foreground shadow-xs opacity-80 group-hover/img:opacity-100 transition">
+                            <ZoomIn className="h-3 w-3" />
+                          </span>
+                        </button>
                       ) : (
                         <div
-                          className={`h-9 w-9 rounded-lg flex items-center justify-center font-bold text-xs transition-colors ${
+                          className={`h-14 w-14 rounded-xl flex items-center justify-center font-bold text-xs transition-colors ${
                             inCart
                               ? "bg-primary text-primary-foreground shadow-xs"
                               : "bg-muted text-muted-foreground group-hover:bg-primary/10 group-hover:text-primary"
                           }`}
                         >
-                          {inCart ? `${inCart.qty}x` : <Package className="h-4 w-4" />}
+                          {inCart ? `${inCart.qty}x` : <Package className="h-5 w-5" />}
                         </div>
                       )}
                     </div>
@@ -375,21 +403,43 @@ export function SalesPosProductCatalog({
               const isOutOfStock = p.quantity <= 0;
 
               return (
-                <button
+                <div
                   key={p.id}
-                  onClick={() => addToCart(p)}
-                  disabled={isOutOfStock}
-                  type="button"
+                  role="button"
+                  tabIndex={isOutOfStock ? -1 : 0}
+                  aria-disabled={isOutOfStock}
+                  onClick={() => !isOutOfStock && addToCart(p)}
+                  onKeyDown={(e) => {
+                    if (!isOutOfStock && (e.key === "Enter" || e.key === " ")) {
+                      e.preventDefault();
+                      addToCart(p);
+                    }
+                  }}
                   className={`group relative text-left p-2.5 sm:p-3.5 rounded-2xl border transition-all duration-200 flex flex-col justify-between min-w-0 ${
                     inCart
                       ? "bg-primary/5 border-primary shadow-sm ring-1 ring-primary/20"
                       : "bg-card border-border/70 hover:border-primary/50 hover:shadow-md hover:-translate-y-0.5"
-                  } ${isOutOfStock ? "opacity-50 cursor-not-allowed bg-muted/40" : ""}`}
+                  } ${isOutOfStock ? "opacity-50 cursor-not-allowed bg-muted/40" : "cursor-pointer"}`}
                 >
                   <div>
                     {p.image && (
-                      <div className="mb-2 h-24 w-full rounded-xl overflow-hidden border border-border/60 bg-muted/30">
-                        <img src={p.image} alt={p.name} className="h-full w-full object-cover" />
+                      <div className="relative mb-2.5 h-36 sm:h-40 w-full rounded-xl overflow-hidden border border-border/60 bg-muted/25 p-1">
+                        <img
+                          src={p.image}
+                          alt={p.name}
+                          className="h-full w-full object-contain rounded-lg"
+                        />
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setPreviewProduct(p);
+                          }}
+                          title="Rasmni kattalashtirish"
+                          className="absolute top-1.5 right-1.5 grid h-7 w-7 place-items-center rounded-lg bg-background/85 text-foreground border border-border/60 shadow-xs hover:bg-primary hover:text-primary-foreground transition cursor-pointer"
+                        >
+                          <ZoomIn className="h-3.5 w-3.5" />
+                        </button>
                       </div>
                     )}
                     <div className="flex items-center justify-between gap-1 mb-1.5">
@@ -463,12 +513,21 @@ export function SalesPosProductCatalog({
                       <Plus className="h-3.5 w-3.5" />
                     </div>
                   </div>
-                </button>
+                </div>
               );
             })}
           </div>
         )}
       </div>
+
+      <ProductImagePreviewDialog
+        product={previewProduct}
+        onOpenChange={(open) => {
+          if (!open) setPreviewProduct(null);
+        }}
+        sellPrice={previewProduct ? getDisplayPrice(previewProduct).active : undefined}
+        onAddToCart={addToCart}
+      />
     </div>
   );
 }

@@ -7,6 +7,7 @@ import {
   daysUntilExpiry,
   canAccessCostAndExport,
   getProductUnit,
+  getProductUnitsForBusiness,
   getEffectiveWholesalePrice,
 } from "./constants";
 
@@ -116,6 +117,26 @@ describe("route permissions & USD pricing", () => {
     expect(getProductUnit({ attributes: {} })).toBe("dona");
     expect(getProductUnit({ attributes: { unit: "metr" } })).toBe("metr");
     expect(getProductUnit({ attributes: { unit: "  qop  " } })).toBe("qop");
+  });
+
+  it("filters construction-only units out of auto and general business modes", () => {
+    const autoUnits = getProductUnitsForBusiness("auto");
+    expect(autoUnits).toEqual(["dona", "dona/pachka", "komplekt", "litr"]);
+    expect(autoUnits).not.toContain("kg");
+    expect(autoUnits).not.toContain("metr");
+    expect(autoUnits).not.toContain("pachka");
+    expect(autoUnits).not.toContain("qop");
+    expect(autoUnits).not.toContain("m²");
+    expect(autoUnits).not.toContain("rulon");
+
+    const generalUnits = getProductUnitsForBusiness("general");
+    expect(generalUnits).not.toContain("qop");
+    expect(generalUnits).not.toContain("m²");
+
+    const constructionUnits = getProductUnitsForBusiness("construction");
+    expect(constructionUnits).toContain("qop");
+    expect(constructionUnits).toContain("m²");
+    expect(constructionUnits).toContain("rulon");
   });
 
   it("computes effective UZS wholesale price cleanly from USD or UZS", () => {

@@ -54,6 +54,22 @@ export const PRODUCT_UNITS = [
   "komplekt",
 ] as const;
 
+export const PRODUCT_UNITS_BY_BUSINESS: Record<StoreBusinessType, readonly string[]> = {
+  auto: ["dona", "dona/pachka", "komplekt", "litr"],
+  construction: PRODUCT_UNITS,
+  general: ["dona", "dona/pachka", "komplekt", "kg", "litr", "metr", "pachka"],
+};
+
+/** Returns measurement units relevant to the store's active business type. */
+export function getProductUnitsForBusiness(
+  businessType?: StoreBusinessType | null,
+): readonly string[] {
+  if (businessType === "construction" || businessType === "general") {
+    return PRODUCT_UNITS_BY_BUSINESS[businessType];
+  }
+  return PRODUCT_UNITS_BY_BUSINESS.auto;
+}
+
 export function getProductUnit(
   product?: { attributes?: { unit?: string | null } | null } | null,
 ): string {

@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import { Card } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   Table,
   TableBody,
@@ -21,10 +20,11 @@ import {
 } from "@/components/ui/select";
 import { BulkBar, PaginationBar, SelectCell, SortButton, StatusBadge } from "@/components/ui-kit";
 import type { useSelection } from "@/lib/ui-hooks";
-import { Search, Edit, Trash2, Package, ScanBarcode } from "lucide-react";
+import { Search, Edit, Trash2, Package, ScanBarcode, ZoomIn } from "lucide-react";
 import { formatPriceBoth, getEffectiveWholesalePrice, getProductUnit } from "@/lib/constants";
 import { useStore } from "@/lib/store";
 import type { Product } from "@/lib/types";
+import { ProductImagePreviewDialog } from "./ProductImagePreviewDialog";
 
 interface ProductsTableProps {
   search: string;
@@ -244,19 +244,26 @@ export function ProductsTable({
                   <SelectCell checked={sel.has(p.id)} onChange={() => sel.toggle(p.id)} />
                 </TableCell>
                 <TableCell className="font-semibold">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2.5">
                     {p.image ? (
                       <button
                         type="button"
                         onClick={() => setPreviewProduct(p)}
-                        className="h-9 w-9 rounded-lg overflow-hidden border border-border/80 shrink-0 hover:ring-2 hover:ring-primary/50 transition cursor-pointer"
+                        className="group/img relative h-14 w-14 rounded-xl overflow-hidden border border-border/80 bg-muted/25 p-0.5 shrink-0 hover:ring-2 hover:ring-primary/50 transition cursor-pointer"
                         title="Rasmni kattalashtirish"
                       >
-                        <img src={p.image} alt={p.name} className="h-full w-full object-cover" />
+                        <img
+                          src={p.image}
+                          alt={p.name}
+                          className="h-full w-full object-contain rounded-lg"
+                        />
+                        <span className="absolute bottom-1 right-1 grid h-5 w-5 place-items-center rounded-md bg-background/85 text-foreground shadow-xs opacity-80 group-hover/img:opacity-100 transition">
+                          <ZoomIn className="h-3 w-3" />
+                        </span>
                       </button>
                     ) : (
-                      <div className="h-9 w-9 rounded-lg bg-muted grid place-items-center shrink-0">
-                        <Package className="h-4 w-4 text-muted-foreground" />
+                      <div className="h-14 w-14 rounded-xl bg-muted/70 grid place-items-center shrink-0">
+                        <Package className="h-5 w-5 text-muted-foreground" />
                       </div>
                     )}
                     <div className="min-w-0">
@@ -378,27 +385,12 @@ export function ProductsTable({
       </div>
       <PaginationBar {...pg} />
 
-      <Dialog
-        open={Boolean(previewProduct)}
+      <ProductImagePreviewDialog
+        product={previewProduct}
         onOpenChange={(open) => {
           if (!open) setPreviewProduct(null);
         }}
-      >
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-base truncate pr-6">{previewProduct?.name}</DialogTitle>
-          </DialogHeader>
-          {previewProduct?.image && (
-            <div className="rounded-xl overflow-hidden border bg-muted/20 flex items-center justify-center max-h-[65dvh]">
-              <img
-                src={previewProduct.image}
-                alt={previewProduct.name}
-                className="max-h-[62dvh] w-auto object-contain"
-              />
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      />
     </Card>
   );
 }
