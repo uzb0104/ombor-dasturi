@@ -88,7 +88,7 @@ export function LandingPricingAndDemo({ plans, contact }: LandingPricingAndDemoP
 
   return (
     <>
-      <section id="pricing" className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+      <section id="pricing" className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
         <div className="mx-auto max-w-2xl text-center space-y-2 mb-10">
           <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
             Shaffof va qulay tariflar
@@ -186,8 +186,8 @@ export function LandingPricingAndDemo({ plans, contact }: LandingPricingAndDemoP
       </section>
 
       <section id="demo-form" className="border-t border-border/60 bg-muted/20">
-        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-14 sm:px-6 lg:grid-cols-2 lg:items-center">
-          <div className="space-y-4">
+        <div className="mx-auto grid max-w-6xl gap-6 sm:gap-8 px-4 py-10 sm:px-6 sm:py-14 lg:grid-cols-2 lg:items-center">
+          <div className="space-y-4 min-w-0">
             <Badge variant="outline" className="border-primary/30 text-primary">
               O&apos;rnatib berish bepul · 7 kun sinov
             </Badge>
@@ -252,7 +252,7 @@ export function LandingPricingAndDemo({ plans, contact }: LandingPricingAndDemoP
             </Card>
           </div>
 
-          <Card className="p-6 rounded-2xl border-border/80 shadow-md">
+          <Card className="p-5 sm:p-6 rounded-2xl border-border/80 shadow-md min-w-0">
             {submitted ? (
               <div className="py-8 text-center space-y-3">
                 <div className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">

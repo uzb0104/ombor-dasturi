@@ -77,10 +77,13 @@ const COMPARISON_ROWS = [
 export function PromoSectorsAndComparison() {
   return (
     <>
-      <section id="promo-sectors" className="border-y border-border/60 bg-muted/20 py-14">
+      <section id="promo-sectors" className="border-y border-border/60 bg-muted/20 py-10 sm:py-14">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="mx-auto max-w-2xl text-center space-y-2 mb-10">
-            <Badge variant="outline" className="border-primary/30 text-primary">
+          <div className="mx-auto max-w-2xl text-center space-y-2 mb-8 sm:mb-10">
+            <Badge
+              variant="outline"
+              className="border-primary/30 text-primary whitespace-normal text-center"
+            >
               Har bir soha uchun moslashtirilgan
             </Badge>
             <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
@@ -114,7 +117,7 @@ export function PromoSectorsAndComparison() {
         </div>
       </section>
 
-      <section id="promo-compare" className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+      <section id="promo-compare" className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
         <div className="mx-auto max-w-2xl text-center space-y-2 mb-8">
           <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
             Nega tadbirkorlar AvtoStock&apos;ga o‘tishmoqda?
@@ -124,7 +127,37 @@ export function PromoSectorsAndComparison() {
           </p>
         </div>
 
-        <Card className="rounded-2xl border-border/80 overflow-hidden">
+        {/* Mobile stacked comparison cards */}
+        <div className="md:hidden space-y-3">
+          {COMPARISON_ROWS.map((row) => (
+            <Card key={row.feature} className="p-4 rounded-2xl border-border/80 space-y-2.5">
+              <div className="font-bold text-sm text-foreground">{row.feature}</div>
+              <div className="grid gap-1.5 text-xs">
+                <div className="flex items-start justify-between gap-2 rounded-lg bg-muted/40 px-2.5 py-2 text-muted-foreground">
+                  <span className="shrink-0 font-medium">Daftar / Excel:</span>
+                  <span className="inline-flex items-center gap-1 text-right">
+                    <X className="h-3.5 w-3.5 text-rose-500 shrink-0" />
+                    {row.excel}
+                  </span>
+                </div>
+                <div className="flex items-start justify-between gap-2 rounded-lg bg-muted/40 px-2.5 py-2 text-muted-foreground">
+                  <span className="shrink-0 font-medium">Og&apos;ir dasturlar:</span>
+                  <span className="text-right">{row.heavy}</span>
+                </div>
+                <div className="flex items-start justify-between gap-2 rounded-lg bg-primary/10 border border-primary/25 px-2.5 py-2 font-semibold text-foreground">
+                  <span className="shrink-0 text-primary font-extrabold">AvtoStock:</span>
+                  <span className="inline-flex items-center gap-1 text-right">
+                    <Check className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+                    {row.avtostock}
+                  </span>
+                </div>
+              </div>
+            </Card>
+          ))}
+        </div>
+
+        {/* Desktop comparison table */}
+        <Card className="hidden md:block rounded-2xl border-border/80 overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs sm:text-sm">
               <thead className="bg-muted/60 border-b border-border/70">

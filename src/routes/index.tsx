@@ -82,7 +82,7 @@ function LandingPage() {
             © {new Date().getFullYear()} AvtoStock · Avto-zapchast, Qurilish mollari va Savdo
             do&apos;konlari uchun ombor &amp; POS tizimi
           </span>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5">
             <a
               href="https://www.instagram.com/avtostock.uz/"
               target="_blank"

@@ -96,7 +96,7 @@ export function LandingFaqSection() {
 
   return (
     <section id="faq" className="border-t border-border/60 bg-muted/15">
-      <div className="mx-auto max-w-4xl px-4 py-14 sm:px-6">
+      <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
         <div className="mx-auto max-w-2xl text-center space-y-2 mb-9">
           <Badge variant="outline" className="border-primary/30 text-primary gap-1">
             <HelpCircle className="h-3.5 w-3.5" />

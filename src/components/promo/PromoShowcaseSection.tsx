@@ -18,7 +18,7 @@ export function PromoShowcaseSection() {
   const [tab, setTab] = useState<ShowcaseTab>("pos");
 
   return (
-    <section id="promo-showcase" className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+    <section id="promo-showcase" className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
       <div className="mx-auto max-w-2xl text-center space-y-2 mb-8">
         <Badge variant="secondary" className="text-xs">
           Jonli tizim ko‘rgazmasi
@@ -49,7 +49,7 @@ export function PromoShowcaseSection() {
               key={item.id}
               type="button"
               onClick={() => setTab(item.id)}
-              className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-3 text-xs sm:text-sm font-bold transition cursor-pointer ${
+              className={`flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2 rounded-xl border px-2.5 py-2.5 sm:px-3 sm:py-3 text-[11px] sm:text-sm font-bold leading-tight text-center transition cursor-pointer ${
                 active
                   ? "border-primary bg-primary text-primary-foreground shadow-md"
                   : "border-border/70 bg-card text-muted-foreground hover:text-foreground hover:border-primary/40"
@@ -62,10 +62,10 @@ export function PromoShowcaseSection() {
         })}
       </div>
 
-      <Card className="rounded-2xl border-border/80 bg-card p-6 sm:p-8 shadow-lg">
+      <Card className="rounded-2xl border-border/80 bg-card p-4 sm:p-8 shadow-lg">
         {tab === "pos" && (
-          <div className="grid gap-6 lg:grid-cols-2 lg:items-center">
-            <div className="space-y-4">
+          <div className="grid gap-5 sm:gap-6 lg:grid-cols-2 lg:items-center">
+            <div className="space-y-4 min-w-0">
               <Badge className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-0">
                 Tezkor kassa · F2 / F4 / F9
               </Badge>
@@ -104,7 +104,7 @@ export function PromoShowcaseSection() {
               </ul>
             </div>
 
-            <div className="rounded-2xl border border-border/70 bg-muted/30 p-5 space-y-3">
+            <div className="rounded-2xl border border-border/70 bg-muted/30 p-4 sm:p-5 space-y-3 min-w-0">
               <div className="flex items-center justify-between text-xs font-semibold">
                 <span>Kassa Savati · Qurilish / Avto</span>
                 <span className="text-emerald-600 dark:text-emerald-400">F9 · Yakunlash</span>
@@ -123,7 +123,7 @@ export function PromoShowcaseSection() {
                   <span className="text-primary">635,000 so&apos;m</span>
                 </div>
               </div>
-              <div className="rounded-xl border border-primary/30 bg-primary/10 p-3 flex items-center justify-between text-xs">
+              <div className="rounded-xl border border-primary/30 bg-primary/10 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="inline-flex items-center gap-1.5 font-semibold">
                   <Printer className="h-4 w-4 text-primary" />
                   Chek chiqarish kerakmi?
@@ -142,8 +142,8 @@ export function PromoShowcaseSection() {
         )}
 
         {tab === "telegram" && (
-          <div className="grid gap-6 lg:grid-cols-2 lg:items-center">
-            <div className="space-y-4">
+          <div className="grid gap-5 sm:gap-6 lg:grid-cols-2 lg:items-center">
+            <div className="space-y-4 min-w-0">
               <Badge className="bg-sky-500/15 text-sky-600 dark:text-sky-400 border-0">
                 Egasi do‘konda bo‘lmasa ham nazorat
               </Badge>
@@ -175,7 +175,7 @@ export function PromoShowcaseSection() {
               </ul>
             </div>
 
-            <div className="rounded-2xl border border-border/70 bg-slate-950 text-slate-100 p-5 font-mono text-xs space-y-2 shadow-inner">
+            <div className="rounded-2xl border border-border/70 bg-slate-950 text-slate-100 p-4 sm:p-5 font-mono text-xs space-y-2 shadow-inner min-w-0">
               <div className="text-sky-400 font-bold">🤖 AvtoStock Bot — Kunlik hisobot</div>
               <div className="text-slate-400">━━━━━━━━━━━━━━</div>
               <div>💰 Jami savdo: 14,850,000 so&apos;m (28 ta chek)</div>
@@ -188,8 +188,8 @@ export function PromoShowcaseSection() {
         )}
 
         {tab === "docs" && (
-          <div className="grid gap-6 lg:grid-cols-2 lg:items-center">
-            <div className="space-y-4">
+          <div className="grid gap-5 sm:gap-6 lg:grid-cols-2 lg:items-center">
+            <div className="space-y-4 min-w-0">
               <Badge className="bg-amber-500/15 text-amber-600 dark:text-amber-400 border-0">
                 Ulgurji savdo va Prorablar uchun
               </Badge>
@@ -221,12 +221,12 @@ export function PromoShowcaseSection() {
               </ul>
             </div>
 
-            <div className="rounded-2xl border border-border/70 bg-muted/30 p-5 space-y-2.5 text-xs">
-              <div className="flex items-center justify-between font-bold">
+            <div className="rounded-2xl border border-border/70 bg-muted/30 p-4 sm:p-5 space-y-2.5 text-xs min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-2 font-bold">
                 <span>AKT SVERKA · Prorab Jasur</span>
                 <span className="text-primary">A4 / Excel</span>
               </div>
-              <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-2 text-center">
                 <div className="rounded-lg bg-background p-2 border border-border/60">
                   <div className="text-[10px] text-muted-foreground">Oldi (Debet)</div>
                   <div className="font-bold mt-0.5">24,500,000</div>
