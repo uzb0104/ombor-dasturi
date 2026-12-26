@@ -40,11 +40,13 @@ export const SUPPORT_MODE_KEYBOARD = {
   resize_keyboard: true,
 };
 
+export const UNLINKED_REPLY_KEYBOARD = {
+  keyboard: [[{ text: "💬 Adminga murojaat" }]],
+  resize_keyboard: true,
+};
+
 export const UNLINKED_KEYBOARD = {
-  inline_keyboard: [
-    [{ text: "🔐 Login orqali ulash", callback_data: "tg_login_start" }],
-    [{ text: "💬 Adminga murojaat", callback_data: "tg_support_start" }],
-  ],
+  inline_keyboard: [[{ text: "💬 Adminga murojaat", callback_data: "tg_support_start" }]],
 };
 
 export const REPORT_QUICK_INLINE = {

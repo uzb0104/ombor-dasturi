@@ -21,6 +21,9 @@ vi.mock("../db.js", () => ({
   writeLocalDb: (next) => {
     Object.assign(mockDb, next);
   },
+  getCached: async () => null,
+  setCached: async () => {},
+  clearCached: async () => {},
 }));
 
 import { isPublicHttpsUrl, resolvePublicWebhookBaseUrl } from "./config.js";
@@ -188,6 +191,82 @@ describe("Telegram 24/7 webhook and cron", () => {
       .send({ text: "👍" })
       .expect(200);
     expect(stickerReply.body.message.text).toBe("👍");
+  });
+
+  it("restricts unlinked users to Adminga murojaat only until store owner connects via deep link", async () => {
+    const app = express();
+    app.use(express.json());
+    app.use("/api/telegram", telegramRouter);
+
+    // 1. Unlinked /start sets appeal-only mode (step:support), not step:login
+    await request(app)
+      .post("/api/telegram/webhook")
+      .send({
+        message: {
+          chat: { id: 554433 },
+          from: { first_name: "Yangi Mijoz" },
+          text: "/start",
+        },
+      })
+      .expect(200);
+    expect(mockDb.telegram_configs["__chat_554433"]?.connectCode).toBe("step:support");
+
+    // 2. Commands like /hisobot or /ulash remain in support-only mode while unlinked
+    await request(app)
+      .post("/api/telegram/webhook")
+      .send({
+        message: {
+          chat: { id: 554433 },
+          from: { first_name: "Yangi Mijoz" },
+          text: "/hisobot",
+        },
+      })
+      .expect(200);
+    expect(mockDb.telegram_configs["__chat_554433"]?.connectCode).toBe("step:support");
+
+    await request(app)
+      .post("/api/telegram/webhook")
+      .send({
+        message: {
+          chat: { id: 554433 },
+          from: { first_name: "Yangi Mijoz" },
+          text: "/ulash",
+        },
+      })
+      .expect(200);
+    expect(mockDb.telegram_configs["__chat_554433"]?.connectCode).toBe("step:support");
+
+    // 3. Plain message from unlinked user goes straight to Admin support chat
+    await request(app)
+      .post("/api/telegram/webhook")
+      .send({
+        message: {
+          chat: { id: 554433 },
+          from: { first_name: "Yangi Mijoz" },
+          text: "Do'kon ochmoqchi edim",
+        },
+      })
+      .expect(200);
+    expect(mockDb.telegram_support_threads.some((t) => t.chatId === "554433")).toBe(true);
+
+    // 4. Once Admin creates an active store & Store Owner generates connectCode, /start <code> unlocks it
+    mockDb.stores = [
+      { id: "store_test_1", name: "Test Zapchast", active: true, allowedModules: ["/telegram"] },
+    ];
+    mockDb.telegram_configs["store_test_1"] = { connectCode: "c_secret_123", enabled: false };
+
+    await request(app)
+      .post("/api/telegram/webhook")
+      .send({
+        message: {
+          chat: { id: 554433 },
+          from: { first_name: "Yangi Mijoz" },
+          text: "/start c_secret_123",
+        },
+      })
+      .expect(200);
+    expect(mockDb.telegram_configs["store_test_1"]?.enabled).toBe(true);
+    expect(mockDb.telegram_configs["store_test_1"]?.chatId).toBe("554433");
   });
 
   it("handles GET and POST on /cron and GET on /webhook", async () => {

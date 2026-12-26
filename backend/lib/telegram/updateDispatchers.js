@@ -2,7 +2,7 @@ import { isSupabaseConfigured, readLocalDb, supabaseClient } from "../db.js";
 import {
   CONNECTED_KEYBOARD,
   REPORT_QUICK_INLINE,
-  UNLINKED_KEYBOARD,
+  UNLINKED_REPLY_KEYBOARD,
   getTashkentOffsetDateStr,
   sendRawTelegramApi,
 } from "./config.js";
@@ -67,13 +67,17 @@ async function buildMessagesForReportCmd(storeId, cmd) {
 }
 
 export async function promptUnlinkedLogin(platformToken, chatId) {
+  await setChatLoginState(chatId, "step:support");
   if (!platformToken) return;
-  await setChatLoginState(chatId, "step:login");
   await sendRawTelegramApi(
     platformToken,
     chatId,
-    `Siz hali do'koningizga ulanmagansiz.\nDo'kon Admin <b>Login</b> ingizni kiriting:`,
-    { reply_markup: UNLINKED_KEYBOARD },
+    [
+      `🔒 Botning hisobot va ombor bo'limlari faqat do'kon ochilib, do'kon egasi tomonidan dasturdagi <b>«Telegram»</b> bo'limi orqali ulangandan keyin ochiladi.`,
+      ``,
+      `💬 Savolingiz yoki do'kon ochish bo'yicha murojaatingiz bo'lsa, shu yerga yozib yuboring — xabaringiz adminga yetkaziladi 👇`,
+    ].join("\n"),
+    { reply_markup: UNLINKED_REPLY_KEYBOARD },
   );
 }
 
