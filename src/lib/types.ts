@@ -555,6 +555,30 @@ export type TelegramConfigResponse = {
   platformBot?: TelegramPlatformInfo;
 };
 
+export type TelegramSupportThread = {
+  chatId: string;
+  chatLabel: string;
+  username?: string;
+  storeId: string | null;
+  storeName: string;
+  status: "open" | "closed";
+  unreadCount: number;
+  lastMessage: string;
+  lastSender: "user" | "admin";
+  lastMessageAt: string;
+  createdAt: string;
+};
+
+export type TelegramSupportMessage = {
+  id: string;
+  chatId: string;
+  senderType: "user" | "admin";
+  senderName: string;
+  text: string;
+  photoFileId?: string;
+  createdAt: string;
+};
+
 export type SaasExpiryReminderStore = {
   storeId: string;
   storeName: string;

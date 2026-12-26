@@ -326,6 +326,10 @@ const TEXT_COMMAND_ALIASES = new Map([
   ["filiallar holati", "/filiallar"],
   ["filiallar", "/filiallar"],
   ["yordam", "/yordam"],
+  ["adminga murojaat", "/murojaat"],
+  ["murojaat", "/murojaat"],
+  ["asosiy menyu", "/menyu"],
+  ["bekor", "/menyu"],
   ["boshqa do'kon ulash", "/ulash"],
   ["chiqish (uzish)", "/uzish"],
 ]);
@@ -343,6 +347,8 @@ export function normalizeButtonToCommand(text) {
   if (t.startsWith("🛡") || t === "/nazorat" || t === "/smena") return "/nazorat";
   if (t.startsWith("↩️") || t === "/vozvrat") return "/vozvrat";
   if (t.startsWith("🔄") || t === "/filiallar") return "/filiallar";
+  if (t.startsWith("💬") || t === "/murojaat" || t === "/support") return "/murojaat";
+  if (t.startsWith("⬅️") || t === "/menyu" || t === "/bekor") return "/menyu";
   if (t.startsWith("❓") || t === "/yordam" || t === "/help") return "/yordam";
   if (t.startsWith("🏪") || t === "/ulash") return "/ulash";
   if (t.startsWith("🔓") || t === "/uzish") return "/uzish";

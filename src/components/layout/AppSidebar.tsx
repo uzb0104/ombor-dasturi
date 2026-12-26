@@ -33,6 +33,7 @@ import {
   DollarSign,
   Headset,
   Megaphone,
+  MessageCircle,
   LifeBuoy,
   Shield,
   SlidersHorizontal,
@@ -74,13 +75,14 @@ export const NAV_ICONS = {
 } as const;
 
 const SAAS_SIDEBAR_ITEMS = [
-  { tab: "dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { tab: "stores", label: "Do'konlar", icon: Store },
-  { tab: "payments", label: "Obuna to'lovlari", icon: CreditCard },
-  { tab: "announcements", label: "E'lonlar", icon: Megaphone },
-  { tab: "audit", label: "SaaS Audit", icon: FileClock },
-  { tab: "tickets", label: "Murojaatlar", icon: LifeBuoy },
-  { tab: "plans", label: "Tariflar", icon: SlidersHorizontal },
+  { tab: "dashboard", label: "Dashboard", icon: LayoutDashboard, perm: "saas:dashboard" },
+  { tab: "stores", label: "Do'konlar", icon: Store, perm: "saas:stores" },
+  { tab: "payments", label: "Obuna to'lovlari", icon: CreditCard, perm: "saas:payments" },
+  { tab: "announcements", label: "E'lonlar", icon: Megaphone, perm: "saas:announcements" },
+  { tab: "audit", label: "SaaS Audit", icon: FileClock, perm: "saas:audit" },
+  { tab: "tickets", label: "Murojaatlar", icon: LifeBuoy, perm: "saas:tickets" },
+  { tab: "chat", label: "Bot Chat", icon: MessageCircle, perm: "saas:tickets" },
+  { tab: "plans", label: "Tariflar", icon: SlidersHorizontal, perm: "saas:plans" },
 ] as const;
 
 interface AppSidebarProps {
@@ -319,28 +321,26 @@ export function AppSidebar({
         </div>
         {isPureSuperAdmin ? (
           <>
-            {SAAS_SIDEBAR_ITEMS.filter((item) => hasSaasPermission(user, `saas:${item.tab}`)).map(
-              (item) => {
-                const Icon = item.icon;
-                const isItemActive = path === "/stores" && searchTab === item.tab;
-                return (
-                  <Link
-                    key={item.tab}
-                    to="/stores"
-                    search={item.tab === "dashboard" ? {} : { tab: item.tab }}
-                    onClick={onCloseMobile}
-                    className={`flex items-center gap-3 rounded-lg px-3 py-2 my-0.5 text-sm transition ${
-                      isItemActive
-                        ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium"
-                        : "hover:bg-sidebar-accent/40"
-                    }`}
-                  >
-                    <Icon className="h-4 w-4 shrink-0" />
-                    <span>{item.label}</span>
-                  </Link>
-                );
-              },
-            )}
+            {SAAS_SIDEBAR_ITEMS.filter((item) => hasSaasPermission(user, item.perm)).map((item) => {
+              const Icon = item.icon;
+              const isItemActive = path === "/stores" && searchTab === item.tab;
+              return (
+                <Link
+                  key={item.tab}
+                  to="/stores"
+                  search={item.tab === "dashboard" ? {} : { tab: item.tab }}
+                  onClick={onCloseMobile}
+                  className={`flex items-center gap-3 rounded-lg px-3 py-2 my-0.5 text-sm transition ${
+                    isItemActive
+                      ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium"
+                      : "hover:bg-sidebar-accent/40"
+                  }`}
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
             {renderSettingsGroup()}
           </>
         ) : simpleMode ? (

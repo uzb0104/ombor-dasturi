@@ -29,13 +29,22 @@ export const CONNECTED_KEYBOARD = {
     [{ text: "📦 Kam qolgan tovarlar" }, { text: "💳 Qarzlar" }],
     [{ text: "🛡 Nazorat / Smena" }, { text: "🔄 Filiallar holati" }],
     [{ text: "↩️ Vozvratlar" }, { text: "🏪 Boshqa do'kon ulash" }],
-    [{ text: "❓ Yordam" }, { text: "🔓 Chiqish (Uzish)" }],
+    [{ text: "💬 Adminga murojaat" }, { text: "❓ Yordam" }],
+    [{ text: "🔓 Chiqish (Uzish)" }],
   ],
   resize_keyboard: true,
 };
 
+export const SUPPORT_MODE_KEYBOARD = {
+  keyboard: [[{ text: "⬅️ Asosiy menyu" }]],
+  resize_keyboard: true,
+};
+
 export const UNLINKED_KEYBOARD = {
-  inline_keyboard: [[{ text: "🔐 Login orqali ulash", callback_data: "tg_login_start" }]],
+  inline_keyboard: [
+    [{ text: "🔐 Login orqali ulash", callback_data: "tg_login_start" }],
+    [{ text: "💬 Adminga murojaat", callback_data: "tg_support_start" }],
+  ],
 };
 
 export const REPORT_QUICK_INLINE = {
@@ -67,6 +76,7 @@ export const BOT_COMMANDS = [
   { command: "vozvrat", description: "Bugungi qaytarishlar (Vozvrat)" },
   { command: "filiallar", description: "Filiallar kesimidagi ombor qoldig'i" },
   { command: "yordam", description: "Bot buyruqlari bo'yicha yo'riqnoma" },
+  { command: "murojaat", description: "Adminga savol yoki xatolik haqida yozish" },
   { command: "ulash", description: "Yana boshqa do'konni ulash" },
   { command: "uzish", description: "Do'konni botdan uzish" },
 ];

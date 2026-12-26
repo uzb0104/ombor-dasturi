@@ -3,12 +3,14 @@ import { getStoreById } from "../tenant.js";
 import {
   CONNECTED_KEYBOARD,
   PLATFORM_TG_STORE_ID,
+  SUPPORT_MODE_KEYBOARD,
   UNLINKED_KEYBOARD,
   appendTelegramLog,
   escapeTgHtml,
   getPlatformBotToken,
   sendRawTelegramApi,
 } from "./config.js";
+import { recordIncomingSupportMessage } from "./supportChat.js";
 import { buildDailyReportMessage } from "./reports.js";
 import {
   authenticateBotStoreUser,
@@ -174,6 +176,57 @@ async function handlePasswordStep(platformToken, chatId, chatLabel, msg, candida
   return { handled: true, linkedStoreId: auth.store.id };
 }
 
+async function enterSupportMode(platformToken, chatId) {
+  await setChatLoginState(chatId, "step:support");
+  if (!platformToken) return;
+  await sendRawTelegramApi(
+    platformToken,
+    chatId,
+    [
+      `💬 <b>Adminga murojaat bo'limi</b>`,
+      ``,
+      `Savolingiz, taklifingiz yoki xatolik skrinshotini shu yerga yozib yuboring — xabaringiz SuperAdmin paneliga tushadi va javob shu chatga keladi.`,
+      ``,
+      `<i>Asosiy menyuga qaytish uchun «⬅️ Asosiy menyu» tugmasini bosing.</i>`,
+    ].join("\n"),
+    { reply_markup: SUPPORT_MODE_KEYBOARD },
+  );
+}
+
+async function handleSupportSubmission(
+  platformToken,
+  { chatId, chatLabel, username, text, photoFileId },
+) {
+  const res = await recordIncomingSupportMessage({
+    chatId,
+    chatLabel,
+    username,
+    text,
+    photoFileId,
+  });
+  if (!platformToken) return;
+  if (res.tableMissing) {
+    await sendRawTelegramApi(
+      platformToken,
+      chatId,
+      `⚠️ Murojaatlar jadvali hali bazada yaratilmagan. Iltimos, administratorga xabar bering.`,
+      { reply_markup: SUPPORT_MODE_KEYBOARD },
+    );
+    return;
+  }
+  await sendRawTelegramApi(
+    platformToken,
+    chatId,
+    [
+      `✅ <b>Xabaringiz adminga yuborildi!</b>`,
+      `Tez orada javob shu yerga keladi.`,
+      ``,
+      `Yana qo'shimcha ma'lumot yuborishingiz yoki <b>«⬅️ Asosiy menyu»</b> tugmasini bosishingiz mumkin.`,
+    ].join("\n"),
+    { reply_markup: SUPPORT_MODE_KEYBOARD },
+  );
+}
+
 export async function handleIncomingTelegramUpdate(update) {
   const platformToken = await getPlatformBotToken();
 
@@ -196,6 +249,10 @@ export async function handleIncomingTelegramUpdate(update) {
       );
       return { handled: true };
     }
+    if (cq.data === "tg_support_start" && chatId) {
+      await enterSupportMode(platformToken, chatId);
+      return { handled: true };
+    }
     if (cq.data && CALLBACK_CMD_MAP[cq.data] && chatId && platformToken) {
       await dispatchReportCommand(platformToken, chatId, CALLBACK_CMD_MAP[cq.data]);
       return { handled: true };
@@ -206,8 +263,12 @@ export async function handleIncomingTelegramUpdate(update) {
   if (!msg || !msg.chat?.id) return { handled: false };
 
   const chatId = String(msg.chat.id);
-  const text = String(msg.text || "").trim();
-  if (!text) return { handled: false };
+  const photoFileId =
+    Array.isArray(msg.photo) && msg.photo.length > 0
+      ? String(msg.photo[msg.photo.length - 1].file_id || "")
+      : "";
+  const text = String(msg.text || msg.caption || "").trim();
+  if (!text && !photoFileId) return { handled: false };
 
   const chatLabel =
     [msg.from?.first_name, msg.from?.last_name, msg.from?.username ? `@${msg.from.username}` : ""]
@@ -215,12 +276,51 @@ export async function handleIncomingTelegramUpdate(update) {
       .join(" ") ||
     msg.chat?.title ||
     chatId;
+  const username = msg.from?.username ? `@${msg.from.username}` : "";
 
   if (text.startsWith("/start")) {
     return handleStartCommand(platformToken, chatId, chatLabel, text);
   }
 
-  const cmd = normalizeButtonToCommand(text);
+  const cmd = text ? normalizeButtonToCommand(text) : "";
+  if (cmd === "/menyu") {
+    await setChatLoginState(chatId, "");
+    const existing = await findStoresByChatId(chatId);
+    if (platformToken) {
+      if (existing.length > 0) {
+        await sendRawTelegramApi(
+          platformToken,
+          chatId,
+          `Kerakli bo'limni pastdagi tugmalardan tanlang 👇`,
+          { reply_markup: CONNECTED_KEYBOARD },
+        );
+      } else {
+        await sendRawTelegramApi(
+          platformToken,
+          chatId,
+          `Asosiy menyu. Do'koningizga ulanish yoki adminga yozish uchun tanlang 👇`,
+          { reply_markup: UNLINKED_KEYBOARD },
+        );
+      }
+    }
+    return { handled: true };
+  }
+
+  if (cmd === "/murojaat") {
+    await enterSupportMode(platformToken, chatId);
+    const extraText = text.startsWith("💬") ? "" : text.replace(/^\/murojaat(?:@\S+)?/i, "").trim();
+    if (extraText || photoFileId) {
+      await handleSupportSubmission(platformToken, {
+        chatId,
+        chatLabel,
+        username,
+        text: extraText,
+        photoFileId,
+      });
+    }
+    return { handled: true };
+  }
+
   if (cmd === "/ulash") {
     await setChatLoginState(chatId, "step:login");
     if (platformToken) {
@@ -287,6 +387,30 @@ export async function handleIncomingTelegramUpdate(update) {
   }
 
   const loginState = await getChatLoginState(chatId);
+  if (loginState === "step:support") {
+    await handleSupportSubmission(platformToken, {
+      chatId,
+      chatLabel,
+      username,
+      text,
+      photoFileId,
+    });
+    return { handled: true };
+  }
+
+  if (
+    msg.reply_to_message?.from?.is_bot &&
+    String(msg.reply_to_message?.text || "").includes("AvtoStock Qo'llab-quvvatlash")
+  ) {
+    await handleSupportSubmission(platformToken, {
+      chatId,
+      chatLabel,
+      username,
+      text,
+      photoFileId,
+    });
+    return { handled: true };
+  }
   if (loginState === "step:login") {
     const candidateLogin = text.trim();
     await setChatLoginState(chatId, `step:pass:${candidateLogin}`);

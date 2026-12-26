@@ -8,6 +8,7 @@ export type StoresTab =
   | "announcements"
   | "audit"
   | "tickets"
+  | "chat"
   | "plans";
 
 const VALID_TABS = new Set<StoresTab>([
@@ -17,6 +18,7 @@ const VALID_TABS = new Set<StoresTab>([
   "announcements",
   "audit",
   "tickets",
+  "chat",
   "plans",
 ]);
 

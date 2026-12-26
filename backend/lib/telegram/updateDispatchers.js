@@ -182,6 +182,7 @@ export function buildBotHelpText(businessType = "auto") {
     `💳 /qarzlar — Qarzdor mijozlar ro'yxati`,
     `↩️ /vozvrat — Bugungi qaytarishlar`,
     `🔄 /filiallar — Filiallar kesimidagi qoldiq`,
+    `💬 /murojaat — Adminga savol yoki skrinshot yuborish`,
     ``,
     `💡 <i>Maslahat:</i> ${hint} — narx va qoldig'ini darrov chiqarib beraman!`,
   ].join("\n");

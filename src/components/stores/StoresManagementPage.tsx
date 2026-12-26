@@ -18,6 +18,7 @@ import { SaasPaymentsTab } from "./SaasPaymentsTab";
 import { SaasAnnouncementsTab } from "./SaasAnnouncementsTab";
 import { SaasAuditTab } from "./SaasAuditTab";
 import { SaasTicketsTab } from "./SaasTicketsTab";
+import { SaasSupportChatTab } from "./SaasSupportChatTab";
 import { SaasPlansTab } from "./SaasPlansTab";
 import { CreateStoreDialog, EditStoreDialog } from "./StoreFormDialogs";
 import { StoreDetailsDialog } from "./StoreDetailsDialog";
@@ -57,10 +58,25 @@ const TAB_META: Record<StoresTab, { title: string; subtitle: string }> = {
     title: "Murojaatlar (Yordam)",
     subtitle: "Do'kon adminlaridan kelgan savollar, xatoliklar va tarif so'rovlari",
   },
+  chat: {
+    title: "Bot Chat",
+    subtitle: "Telegram botdagi «Adminga murojaat» orqali kelgan xabarlarga jonli javob berish",
+  },
   plans: {
     title: "Tariflar va Telegram bot",
     subtitle: "Start / Pro / Business tarif narxlari, limitlari va umumiy platforma boti",
   },
+};
+
+const TAB_PERMISSION_MAP: Record<StoresTab, string> = {
+  dashboard: "saas:dashboard",
+  stores: "saas:stores",
+  payments: "saas:payments",
+  announcements: "saas:announcements",
+  audit: "saas:audit",
+  tickets: "saas:tickets",
+  chat: "saas:tickets",
+  plans: "saas:plans",
 };
 
 export function StoresManagementPage() {
@@ -80,7 +96,7 @@ export function StoresManagementPage() {
     activeStoreId,
   } = useStore();
   const allowedTabs = (Object.keys(TAB_META) as StoresTab[]).filter((tab) =>
-    hasSaasPermission(user, `saas:${tab}`),
+    hasSaasPermission(user, TAB_PERMISSION_MAP[tab]),
   );
   const requestedTab: StoresTab =
     rawTab && rawTab in TAB_META ? (rawTab as StoresTab) : "dashboard";
@@ -314,6 +330,10 @@ export function StoresManagementPage() {
             resettingDemo={resettingDemo}
             onResetDemo={() => void handleResetDemo()}
           />
+        </TabsContent>
+
+        <TabsContent value="chat">
+          <SaasSupportChatTab confirm={confirm} />
         </TabsContent>
 
         <TabsContent value="plans" className="space-y-4">

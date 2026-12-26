@@ -28,8 +28,10 @@ import type {
   TelegramConfig,
   TelegramConfigResponse,
   TelegramPlatformInfo,
+  TelegramSupportMessage,
+  TelegramSupportThread,
 } from "../types";
-import { createCrudApi, request } from "./client";
+import { createCrudApi, getToken, request } from "./client";
 
 export const employeesApi = createCrudApi<Employee>("employees");
 export const expensesApi = createCrudApi<Expense>("expenses");
@@ -238,6 +240,48 @@ export const storesApi = {
       method: "PUT",
       body: JSON.stringify(payload),
     }),
+  getSupportThreads: () =>
+    request<{
+      threads: TelegramSupportThread[];
+      totalUnread: number;
+      tableMissing?: boolean;
+    }>("/api/stores/support-chat/threads"),
+  getSupportMessages: (chatId: string) =>
+    request<{
+      thread: TelegramSupportThread | null;
+      messages: TelegramSupportMessage[];
+      tableMissing?: boolean;
+    }>(`/api/stores/support-chat/threads/${encodeURIComponent(chatId)}`),
+  replySupportThread: (chatId: string, text: string) =>
+    request<{
+      message: TelegramSupportMessage;
+      thread: TelegramSupportThread;
+      delivered: boolean;
+      deliveryError?: string;
+    }>(`/api/stores/support-chat/threads/${encodeURIComponent(chatId)}/reply`, {
+      method: "POST",
+      body: JSON.stringify({ text }),
+    }),
+  updateSupportThreadStatus: (chatId: string, status: "open" | "closed") =>
+    request<{ thread: TelegramSupportThread }>(
+      `/api/stores/support-chat/threads/${encodeURIComponent(chatId)}/status`,
+      { method: "PUT", body: JSON.stringify({ status }) },
+    ),
+  deleteSupportThread: (chatId: string) =>
+    request<{ success: boolean }>(
+      `/api/stores/support-chat/threads/${encodeURIComponent(chatId)}`,
+      { method: "DELETE" },
+    ),
+  fetchSupportPhotoUrl: async (fileId: string): Promise<string | null> => {
+    const token = getToken();
+    const base = (import.meta.env.VITE_API_URL || "http://localhost:5001").replace(/\/$/, "");
+    const res = await fetch(`${base}/api/stores/support-chat/photo/${encodeURIComponent(fileId)}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) return null;
+    const blob = await res.blob();
+    return URL.createObjectURL(blob);
+  },
   getPlatformContact: () => request<PlatformContactResponse>("/api/stores/platform-contact"),
   updatePlatformContact: (payload: PlatformContactSettings) =>
     request<PlatformContactResponse>("/api/stores/platform-contact", {
