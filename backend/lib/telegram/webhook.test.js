@@ -169,6 +169,25 @@ describe("Telegram 24/7 webhook and cron", () => {
       .expect(200);
     expect(replyRes.body.message.senderType).toBe("admin");
     expect(replyRes.body.thread.lastSender).toBe("admin");
+
+    // 7. User sends a sticker in support mode & Admin sends a sticker back
+    await request(app)
+      .post("/api/telegram/webhook")
+      .send({
+        message: {
+          chat: { id: 998877 },
+          from: { first_name: "Bekzod", username: "bekzod_shop" },
+          sticker: { file_id: "stk_123", emoji: "🙏", is_animated: false, is_video: false },
+        },
+      })
+      .expect(200);
+
+    const stickerReply = await request(app)
+      .post("/api/stores/support-chat/threads/998877/reply")
+      .set("Authorization", `Bearer ${superToken}`)
+      .send({ text: "👍" })
+      .expect(200);
+    expect(stickerReply.body.message.text).toBe("👍");
   });
 
   it("handles GET and POST on /cron and GET on /webhook", async () => {

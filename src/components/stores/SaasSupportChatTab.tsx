@@ -20,6 +20,15 @@ import { Input } from "@/components/ui/input";
 import { storesApi } from "@/lib/api";
 import { formatApiError } from "@/lib/api-sync";
 import type { TelegramSupportMessage, TelegramSupportThread } from "@/lib/types";
+import { SupportChatStickerPicker } from "./SupportChatStickerPicker";
+
+function isStandaloneSticker(raw: string): boolean {
+  const trimmed = String(raw || "").trim();
+  if (!trimmed || trimmed.length > 12) return false;
+  return /^(?:\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*)$/u.test(
+    trimmed,
+  );
+}
 
 function formatShortTime(raw: string): string {
   const d = new Date(raw);
@@ -187,14 +196,14 @@ export function SaasSupportChatTab({ confirm }: SaasSupportChatTabProps) {
     [threads],
   );
 
-  const handleSendReply = async () => {
+  const sendTextOrSticker = async (rawText: string, clearComposer = true) => {
     if (!selectedChatId || sending) return;
-    const text = replyText.trim();
+    const text = rawText.trim();
     if (!text) return;
     setSending(true);
     try {
       const res = await storesApi.replySupportThread(selectedChatId, text);
-      setReplyText("");
+      if (clearComposer) setReplyText("");
       setMessages((prev) => [...prev, res.message]);
       setThreads((prev) =>
         prev
@@ -210,6 +219,8 @@ export function SaasSupportChatTab({ confirm }: SaasSupportChatTabProps) {
       setSending(false);
     }
   };
+
+  const handleSendReply = () => sendTextOrSticker(replyText, true);
 
   const handleToggleStatus = async () => {
     if (!activeThread) return;
@@ -477,36 +488,50 @@ export function SaasSupportChatTab({ confirm }: SaasSupportChatTabProps) {
                   ) : (
                     messages.map((m) => {
                       const isAdmin = m.senderType === "admin";
+                      const isStickerOnly = !m.photoFileId && isStandaloneSticker(m.text);
                       return (
                         <div
                           key={m.id}
                           className={`flex ${isAdmin ? "justify-end" : "justify-start"}`}
                         >
                           <div
-                            className={`max-w-[82%] sm:max-w-[70%] rounded-2xl px-3.5 py-2 text-xs shadow-xs ${
-                              isAdmin
-                                ? "bg-primary text-primary-foreground rounded-br-sm"
-                                : "bg-card border border-border/80 text-foreground rounded-bl-sm"
+                            className={`max-w-[82%] sm:max-w-[70%] rounded-2xl px-3.5 py-2 text-xs ${
+                              isStickerOnly
+                                ? "bg-transparent shadow-none px-1.5 py-1 text-foreground"
+                                : isAdmin
+                                  ? "bg-primary text-primary-foreground rounded-br-sm shadow-xs"
+                                  : "bg-card border border-border/80 text-foreground rounded-bl-sm shadow-xs"
                             }`}
                           >
-                            <div
-                              className={`text-[10px] font-semibold mb-0.5 ${
-                                isAdmin ? "text-primary-foreground/80" : "text-primary"
-                              }`}
-                            >
-                              {isAdmin
-                                ? `${m.senderName || "SuperAdmin"} (Siz)`
-                                : m.senderName || activeThread.chatLabel}
-                            </div>
-                            {m.photoFileId && <ChatPhotoAttachment fileId={m.photoFileId} />}
-                            {m.text && (
-                              <p className="whitespace-pre-wrap break-words leading-relaxed">
-                                {m.text}
-                              </p>
+                            {!isStickerOnly && (
+                              <div
+                                className={`text-[10px] font-semibold mb-0.5 ${
+                                  isAdmin ? "text-primary-foreground/80" : "text-primary"
+                                }`}
+                              >
+                                {isAdmin
+                                  ? `${m.senderName || "SuperAdmin"} (Siz)`
+                                  : m.senderName || activeThread.chatLabel}
+                              </div>
                             )}
+                            {m.photoFileId && <ChatPhotoAttachment fileId={m.photoFileId} />}
+                            {m.text &&
+                              (isStickerOnly ? (
+                                <div className="text-5xl leading-tight select-none py-0.5">
+                                  {m.text}
+                                </div>
+                              ) : (
+                                <p className="whitespace-pre-wrap break-words leading-relaxed">
+                                  {m.text}
+                                </p>
+                              ))}
                             <div
                               className={`mt-1 flex items-center justify-end gap-1 text-[10px] ${
-                                isAdmin ? "text-primary-foreground/75" : "text-muted-foreground"
+                                isStickerOnly
+                                  ? "text-muted-foreground"
+                                  : isAdmin
+                                    ? "text-primary-foreground/75"
+                                    : "text-muted-foreground"
                               }`}
                             >
                               <span>{formatShortTime(m.createdAt)}</span>
@@ -521,6 +546,17 @@ export function SaasSupportChatTab({ confirm }: SaasSupportChatTabProps) {
                 </div>
 
                 <div className="p-3 border-t border-border bg-card/80 flex items-end gap-2">
+                  <SupportChatStickerPicker
+                    disabled={sending}
+                    onSendSticker={(emoji) => void sendTextOrSticker(emoji, false)}
+                    onInsertText={(snippet) =>
+                      setReplyText((prev) =>
+                        prev && !prev.endsWith(" ") && snippet.length > 2
+                          ? `${prev} ${snippet}`
+                          : `${prev}${snippet}`,
+                      )
+                    }
+                  />
                   <textarea
                     rows={2}
                     value={replyText}

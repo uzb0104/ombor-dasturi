@@ -258,7 +258,15 @@ export async function getSupportThreadMessages(chatId) {
   };
 }
 
-/** Sends a SuperAdmin reply through the Telegram bot and appends it to the thread. */
+function isStandaloneStickerEmoji(raw) {
+  const trimmed = String(raw || "").trim();
+  if (!trimmed || trimmed.length > 12) return false;
+  return /^(?:\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*)$/u.test(
+    trimmed,
+  );
+}
+
+/** Sends a SuperAdmin reply or sticker through the Telegram bot and appends it to the thread. */
 export async function sendSupportAdminReply({ chatId, adminName = "SuperAdmin", text }) {
   const cid = String(chatId || "").trim();
   const cleanText = String(text || "").trim();
@@ -269,11 +277,14 @@ export async function sendSupportAdminReply({ chatId, adminName = "SuperAdmin", 
   const now = new Date().toISOString();
   const msgId = `tgm_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
   const platformToken = await getPlatformBotToken();
+  const isSticker = isStandaloneStickerEmoji(cleanText);
 
   let delivered = false;
   let deliveryError = "";
   if (platformToken) {
-    const formatted = `💬 <b>AvtoStock Qo'llab-quvvatlash javobi:</b>\n\n${escapeTgHtml(cleanText)}`;
+    const formatted = isSticker
+      ? cleanText
+      : `💬 <b>AvtoStock Qo'llab-quvvatlash javobi:</b>\n\n${escapeTgHtml(cleanText)}`;
     const sendRes = await sendRawTelegramApi(platformToken, cid, formatted);
     delivered = Boolean(sendRes?.ok);
     if (!delivered) deliveryError = sendRes?.error || "Telegramga yuborishda xatolik";

@@ -263,11 +263,19 @@ export async function handleIncomingTelegramUpdate(update) {
   if (!msg || !msg.chat?.id) return { handled: false };
 
   const chatId = String(msg.chat.id);
+  const sticker = msg.sticker;
+  const stickerPhotoId = sticker
+    ? !sticker.is_animated && !sticker.is_video
+      ? String(sticker.file_id || "")
+      : String(sticker.thumbnail?.file_id || sticker.thumb?.file_id || "")
+    : "";
   const photoFileId =
     Array.isArray(msg.photo) && msg.photo.length > 0
       ? String(msg.photo[msg.photo.length - 1].file_id || "")
-      : "";
-  const text = String(msg.text || msg.caption || "").trim();
+      : stickerPhotoId;
+  const text = String(
+    msg.text || msg.caption || (sticker ? sticker.emoji || "[Stiker]" : ""),
+  ).trim();
   if (!text && !photoFileId) return { handled: false };
 
   const chatLabel =
