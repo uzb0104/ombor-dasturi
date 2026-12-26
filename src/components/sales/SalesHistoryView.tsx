@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import {
   Search,
@@ -20,30 +20,88 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { StatCard, PaginationBar } from "@/components/ui-kit";
-import { usePagination, useConfirm } from "@/lib/ui-hooks";
+import { useConfirm } from "@/lib/ui-hooks";
 import { formatSom, hasRoutePermission, canAccessCostAndExport } from "@/lib/constants";
+import { salesApi, type SalesPageResponse } from "@/lib/api/sales";
 import { useStore } from "@/lib/store";
 import type { Sale } from "@/lib/types";
 import { ReceiptModal } from "./ReceiptModal";
 import { SalesHistoryRecords } from "./SalesHistoryRecords";
 import { toast } from "sonner";
 
+const PAGE_SIZE = 50;
+
+function getPeriodFromIso(period: string): string | undefined {
+  if (period === "all") return undefined;
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  if (period === "week") start.setDate(start.getDate() - 7);
+  else if (period === "month") start.setDate(start.getDate() - 30);
+  else if (period !== "today") return undefined;
+  return start.toISOString();
+}
+
 export function SalesHistoryView() {
   const navigate = useNavigate();
-  const { sales, products, deleteSale, user, activeStoreId, businessType } = useStore();
+  const { sales, products, deleteSale, user, activeStoreId, activeBranch, businessType } =
+    useStore();
   const isAutoStore = businessType === "auto";
   const canReturn = hasRoutePermission(user, "/returns", activeStoreId);
   const canSeeProfitAndExport = canAccessCostAndExport(user);
   const { confirmWithReason, confirmNode } = useConfirm();
 
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [period, setPeriod] = useState("all");
   const [paymentFilter, setPaymentFilter] = useState<string>("all");
+  const [page, setPage] = useState(1);
+  const [serverPage, setServerPage] = useState<{
+    key: string;
+    data: SalesPageResponse;
+  } | null>(null);
 
   const [previewSale, setPreviewSale] = useState<Sale | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
 
-  const filtered = useMemo(() => {
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedSearch, period, paymentFilter, activeBranch, activeStoreId]);
+
+  const queryKey = `${activeStoreId}|${activeBranch}|${page}|${period}|${paymentFilter}|${debouncedSearch}|${sales.length}`;
+
+  useEffect(() => {
+    let active = true;
+    const fromIso = getPeriodFromIso(period);
+    salesApi
+      .getPage({
+        page,
+        limit: PAGE_SIZE,
+        period,
+        from: fromIso,
+        paymentType: paymentFilter,
+        search: debouncedSearch || undefined,
+      })
+      .then((data) => {
+        if (active && data && Array.isArray(data.items)) {
+          setServerPage({ key: queryKey, data });
+        }
+      })
+      .catch(() => {
+        // Offline/local fallback uses filtered store sales below
+      });
+    return () => {
+      active = false;
+    };
+  }, [page, period, paymentFilter, debouncedSearch, queryKey]);
+
+  const localFiltered = useMemo(() => {
     let result = sales;
 
     if (paymentFilter !== "all") {
@@ -51,19 +109,15 @@ export function SalesHistoryView() {
     }
 
     if (period !== "all") {
-      const now = new Date();
-      now.setHours(0, 0, 0, 0);
-      const daysMap: Record<string, number> = { today: 0, week: 7, month: 30 };
-      const days = daysMap[period];
-      if (days !== undefined) {
-        const from = new Date(now);
-        if (period !== "today") from.setDate(from.getDate() - days);
+      const fromIso = getPeriodFromIso(period);
+      if (fromIso) {
+        const from = new Date(fromIso);
         result = result.filter((sale) => new Date(sale.date) >= from);
       }
     }
 
-    if (search.trim()) {
-      const q = search.trim().toLowerCase();
+    if (debouncedSearch) {
+      const q = debouncedSearch.toLowerCase();
       result = result.filter((sale) => {
         const matchId = sale.id.toLowerCase().includes(q);
         const matchVehicle = sale.vehicle ? sale.vehicle.toLowerCase().includes(q) : false;
@@ -80,12 +134,28 @@ export function SalesHistoryView() {
     }
 
     return result;
-  }, [sales, products, period, paymentFilter, search]);
+  }, [sales, products, period, paymentFilter, debouncedSearch]);
 
-  const { paged, page, setPage, totalPages, totalItems, pageSize } = usePagination(filtered, 50);
+  const activeServerData = serverPage?.key === queryKey ? serverPage.data : null;
+  const totalItems = activeServerData ? activeServerData.total : localFiltered.length;
+  const totalPages = activeServerData
+    ? Math.max(1, activeServerData.pages || 1)
+    : Math.max(1, Math.ceil(localFiltered.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paged = useMemo(() => {
+    if (activeServerData) return activeServerData.items;
+    return localFiltered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  }, [activeServerData, localFiltered, safePage]);
 
-  const total = useMemo(() => filtered.reduce((sum, s) => sum + s.total, 0), [filtered]);
-  const profit = useMemo(() => filtered.reduce((sum, s) => sum + s.profit, 0), [filtered]);
+  const total = useMemo(() => {
+    if (activeServerData) return activeServerData.summary.totalAmount;
+    return localFiltered.reduce((sum, s) => sum + s.total, 0);
+  }, [activeServerData, localFiltered]);
+
+  const profit = useMemo(() => {
+    if (activeServerData) return activeServerData.summary.totalProfit;
+    return localFiltered.reduce((sum, s) => sum + s.profit, 0);
+  }, [activeServerData, localFiltered]);
 
   const handleDelete = async (id: string) => {
     const reason = await confirmWithReason({
@@ -100,10 +170,40 @@ export function SalesHistoryView() {
     }
   };
 
+  const fetchFilteredSalesForExport = async (): Promise<Sale[]> => {
+    const fromIso = getPeriodFromIso(period);
+    try {
+      const first = await salesApi.getPage({
+        page: 1,
+        limit: 200,
+        period,
+        from: fromIso,
+        paymentType: paymentFilter,
+        search: debouncedSearch || undefined,
+      });
+      const collected = [...first.items];
+      const pagesCount = Math.min(first.pages || 1, 50);
+      for (let p = 2; p <= pagesCount; p += 1) {
+        const next = await salesApi.getPage({
+          page: p,
+          limit: 200,
+          period,
+          from: fromIso,
+          paymentType: paymentFilter,
+          search: debouncedSearch || undefined,
+        });
+        collected.push(...next.items);
+      }
+      return collected;
+    } catch {
+      return localFiltered.length > 0 ? localFiltered : sales;
+    }
+  };
+
   const exportExcel = async () => {
     try {
       const XLSX = await import("xlsx");
-      const listToExport = filtered.length > 0 ? filtered : sales;
+      const listToExport = await fetchFilteredSalesForExport();
 
       if (listToExport.length === 0) {
         toast.warning("Eksport qilish uchun hech qanday sotuv mavjud emas");
@@ -187,7 +287,7 @@ export function SalesHistoryView() {
         )}
         <StatCard
           label="Tranzaksiyalar soni"
-          value={`${filtered.length} ta`}
+          value={`${totalItems} ta`}
           icon={Receipt}
           accent="info"
         />
@@ -264,8 +364,8 @@ export function SalesHistoryView() {
         <SalesHistoryRecords
           sales={paged}
           products={products}
-          page={page}
-          pageSize={pageSize}
+          page={safePage}
+          pageSize={PAGE_SIZE}
           isAutoStore={isAutoStore}
           canReturn={canReturn}
           onPreview={(sale) => {
@@ -278,11 +378,11 @@ export function SalesHistoryView() {
 
         <div className="pt-2">
           <PaginationBar
-            page={page}
+            page={safePage}
             setPage={setPage}
             totalPages={totalPages}
             totalItems={totalItems}
-            pageSize={pageSize}
+            pageSize={PAGE_SIZE}
           />
         </div>
       </Card>

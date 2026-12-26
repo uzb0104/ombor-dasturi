@@ -19,6 +19,7 @@ import {
   createSaleRecord,
   deleteSaleRecord,
   fetchAllSalesForStore,
+  queryStoreSales,
   updateSaleRecord,
 } from "../services/salesRouteHelpers.js";
 
@@ -27,13 +28,26 @@ const router = express.Router();
 // CUSTOMER ORDERS (ZAKAZ / REZERV)
 router.use("/orders", salesOrdersRouter);
 
-// GET ALL SALES
+// GET ALL SALES (or server-side paginated/filtered slice)
 router.get("/", authenticateToken, requirePermission("/sales"), async (req, res) => {
   const storeId = getStoreId(req);
   const activeBranch = getRequestBranch(req);
   const canSeeCost = isHeadStorePrivileged(req.user);
   const cacheKey = storeCacheKey(storeId, "sales");
   try {
+    const pagedRequest = ["page", "limit", "search", "paymentType", "period", "from", "to"].some(
+      (key) => key in req.query,
+    );
+    if (pagedRequest) {
+      const result = await queryStoreSales({
+        storeId,
+        activeBranch,
+        canSeeCost,
+        query: req.query,
+      });
+      return res.json(result);
+    }
+
     const cached = await getCached(cacheKey);
     const fullSales = cached || (await fetchAllSalesForStore(storeId));
     return res.json(

@@ -131,6 +131,63 @@ describe("sales & incoming lifecycle in local DB mode", () => {
     );
   });
 
+  it("supports server-side pagination, filtering, and summary totals on GET /api/sales", async () => {
+    const app = createApp();
+    mockDb.sales = [
+      {
+        id: "s_naqd_1",
+        date: new Date().toISOString(),
+        paymentType: "Naqd",
+        total: 100000,
+        profit: 30000,
+        paid: 100000,
+        items: [
+          { productId: "p1", productName: "Kalotka", qty: 1, price: 100000, buyPrice: 70000 },
+        ],
+      },
+      {
+        id: "s_karta_1",
+        date: new Date().toISOString(),
+        paymentType: "Karta",
+        total: 250000,
+        profit: 80000,
+        paid: 250000,
+        items: [{ productId: "p1", productName: "Filtr", qty: 2, price: 125000, buyPrice: 85000 }],
+      },
+      {
+        id: "s_naqd_2",
+        date: new Date().toISOString(),
+        paymentType: "Naqd",
+        total: 150000,
+        profit: 45000,
+        paid: 150000,
+        items: [
+          { productId: "p1", productName: "Kalotka", qty: 1, price: 150000, buyPrice: 105000 },
+        ],
+      },
+    ];
+
+    const page1Res = await request(app)
+      .get("/api/sales?page=1&limit=1&paymentType=Naqd&search=Kalotka")
+      .set("Authorization", `Bearer ${adminToken}`);
+
+    expect(page1Res.status).toBe(200);
+    expect(page1Res.body.page).toBe(1);
+    expect(page1Res.body.limit).toBe(1);
+    expect(page1Res.body.total).toBe(2);
+    expect(page1Res.body.pages).toBe(2);
+    expect(page1Res.body.items).toHaveLength(1);
+    expect(page1Res.body.summary).toEqual({ totalAmount: 250000, totalProfit: 75000 });
+
+    const page2Res = await request(app)
+      .get("/api/sales?page=2&limit=1&paymentType=Naqd&search=Kalotka")
+      .set("Authorization", `Bearer ${adminToken}`);
+
+    expect(page2Res.status).toBe(200);
+    expect(page2Res.body.items).toHaveLength(1);
+    expect(page2Res.body.items[0].id).toBe("s_naqd_2");
+  });
+
   it("applies pending incoming batch, updates stock/price, records price history, and clears caches", async () => {
     const app = createApp();
 

@@ -26,8 +26,37 @@ export const suppliersApi = {
     }),
 };
 
+export interface SalesPageResponse {
+  items: Sale[];
+  page: number;
+  limit: number;
+  total: number;
+  pages: number;
+  summary: {
+    totalAmount: number;
+    totalProfit: number;
+  };
+}
+
 export const salesApi = {
   getAll: () => request<Sale[]>("/api/sales"),
+  getPage: (
+    params: {
+      page?: number;
+      limit?: number;
+      search?: string;
+      paymentType?: string;
+      period?: string;
+      from?: string;
+      to?: string;
+    } = {},
+  ) => {
+    const query = new URLSearchParams();
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== "") query.set(key, String(value));
+    });
+    return request<SalesPageResponse>(`/api/sales?${query.toString()}`);
+  },
   create: (sale: Omit<Sale, "id">) =>
     request<Sale>("/api/sales", {
       method: "POST",
