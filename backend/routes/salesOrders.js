@@ -6,19 +6,24 @@ import { listCustomerOrders, persistCustomerOrders } from "../services/ordersSer
 
 const router = express.Router();
 
-router.get("/", authenticateToken, requirePermission("/sales"), async (req, res) => {
-  try {
-    const orders = await listCustomerOrders(getStoreId(req));
-    return res.json(orders);
-  } catch (error) {
-    return res.status(500).json({ error: error.message });
-  }
-});
+router.get(
+  "/",
+  authenticateToken,
+  requirePermission(["/sales:pos", "/sales:orders"]),
+  async (req, res) => {
+    try {
+      const orders = await listCustomerOrders(getStoreId(req));
+      return res.json(orders);
+    } catch (error) {
+      return res.status(500).json({ error: error.message });
+    }
+  },
+);
 
 router.post(
   "/",
   authenticateToken,
-  requirePermission("/sales"),
+  requirePermission(["/sales:pos", "/sales:orders"]),
   validate(customerOrderSchema),
   async (req, res) => {
     const storeId = getStoreId(req);
@@ -43,7 +48,7 @@ router.post(
 router.put(
   "/:orderId",
   authenticateToken,
-  requirePermission("/sales"),
+  requirePermission(["/sales:pos", "/sales:orders"]),
   validate(customerOrderSchema.partial()),
   async (req, res) => {
     const storeId = getStoreId(req);
@@ -62,17 +67,22 @@ router.put(
   },
 );
 
-router.delete("/:orderId", authenticateToken, requirePermission("/sales"), async (req, res) => {
-  const storeId = getStoreId(req);
-  const { orderId } = req.params;
-  try {
-    const current = await listCustomerOrders(storeId);
-    const nextList = current.filter((o) => o.id !== orderId);
-    await persistCustomerOrders(storeId, nextList);
-    return res.json({ success: true });
-  } catch (error) {
-    return res.status(500).json({ error: error.message });
-  }
-});
+router.delete(
+  "/:orderId",
+  authenticateToken,
+  requirePermission(["/sales:pos", "/sales:orders"]),
+  async (req, res) => {
+    const storeId = getStoreId(req);
+    const { orderId } = req.params;
+    try {
+      const current = await listCustomerOrders(storeId);
+      const nextList = current.filter((o) => o.id !== orderId);
+      await persistCustomerOrders(storeId, nextList);
+      return res.json({ success: true });
+    } catch (error) {
+      return res.status(500).json({ error: error.message });
+    }
+  },
+);
 
 export default router;

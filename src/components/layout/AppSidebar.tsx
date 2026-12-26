@@ -35,14 +35,24 @@ import {
   Megaphone,
   MessageCircle,
   LifeBuoy,
+  PanelLeftClose,
   Shield,
   SlidersHorizontal,
   Sun,
   User as UserIcon,
+  ShoppingBag,
+  BookmarkCheck,
+  History,
 } from "lucide-react";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { useLocale, useT } from "@/lib/i18n";
-import { getBusinessTypeLabel, NAV, hasRoutePermission, hasSaasPermission } from "@/lib/constants";
+import {
+  getBusinessTypeLabel,
+  NAV,
+  hasRoutePermission,
+  hasSaasPermission,
+  hasSalesTabPermission,
+} from "@/lib/constants";
 import { useStore } from "@/lib/store";
 import type { SessionUser } from "@/lib/types";
 
@@ -132,6 +142,7 @@ interface AppSidebarProps {
   activeStoreId: string | null;
   activeStoreName?: string;
   onCloseMobile: () => void;
+  onCollapseDesktop?: () => void;
 }
 
 export function AppSidebar({
@@ -139,6 +150,7 @@ export function AppSidebar({
   activeStoreId,
   activeStoreName,
   onCloseMobile,
+  onCollapseDesktop,
 }: AppSidebarProps) {
   const t = useT();
   const { isRu, tr } = useLocale();
@@ -146,11 +158,18 @@ export function AppSidebar({
   const businessType = useStore((s) => s.businessType);
   const path = useRouterState({ select: (s) => s.location.pathname });
   const rawSearchTab = useRouterState({
-    select: (s) => (s.location.search as { tab?: string } | undefined)?.tab,
+    select: (s) => {
+      const fromSearch = (s.location.search as { tab?: string } | undefined)?.tab;
+      if (fromSearch) return fromSearch;
+      return s.location.searchStr
+        ? new URLSearchParams(s.location.searchStr).get("tab") || undefined
+        : undefined;
+    },
   });
   const searchTab = rawSearchTab || "dashboard";
   const settingsTab = rawSearchTab || "profile";
   const reportsTab = rawSearchTab || "overview";
+  const salesTab = rawSearchTab || "pos";
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const isSuperAdmin = user?.role === "SuperAdmin";
   const isPureSuperAdmin = isSuperAdmin && !activeStoreId;
@@ -319,6 +338,127 @@ export function AppSidebar({
     );
   };
 
+  const salesTabChildren = (
+    [
+      { tab: "pos", label: t("nav.salesPos"), icon: ShoppingBag },
+      { tab: "orders", label: t("nav.salesOrders"), icon: BookmarkCheck },
+      { tab: "history", label: t("nav.salesHistory"), icon: History },
+    ] as const
+  ).filter((child) => hasSalesTabPermission(user, child.tab, activeStoreId));
+
+  const renderSalesGroup = (
+    routeChildren: readonly { to: string; labelKey: string; icon: string }[],
+  ) => {
+    const allowedRouteChildren = routeChildren.filter((c) =>
+      hasRoutePermission(user, c.to, activeStoreId),
+    );
+    const parentAllowed = salesTabChildren.length > 0;
+    if (!parentAllowed && allowedRouteChildren.length === 0) return null;
+
+    const isChildActive = allowedRouteChildren.some((c) => path === c.to || path.startsWith(c.to));
+    const isParentActive = path === "/sales" || path.startsWith("/sales");
+    const active = isParentActive || isChildActive;
+    const isOpen = openGroups["/sales"] !== undefined ? openGroups["/sales"] : active;
+    const firstSalesTab = salesTabChildren[0]?.tab;
+    const targetTo = parentAllowed ? "/sales" : allowedRouteChildren[0].to;
+
+    return (
+      <div key="/sales" className="my-0.5 space-y-1">
+        <div
+          className={`flex items-center justify-between rounded-lg px-3 py-2 text-sm transition ${
+            active
+              ? "bg-sidebar-accent text-sidebar-accent-foreground font-semibold"
+              : "hover:bg-sidebar-accent/40"
+          }`}
+        >
+          <Link
+            to={targetTo}
+            search={
+              targetTo === "/sales"
+                ? firstSalesTab && firstSalesTab !== "pos"
+                  ? { tab: firstSalesTab }
+                  : {}
+                : undefined
+            }
+            onClick={() => {
+              onCloseMobile();
+              if (!isOpen) {
+                setOpenGroups((prev) => ({ ...prev, "/sales": true }));
+              }
+            }}
+            className="flex items-center gap-3 flex-1 min-w-0"
+          >
+            <ShoppingCart className="h-4 w-4 shrink-0" />
+            <span className="truncate">{t("nav.sales")}</span>
+          </Link>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              e.preventDefault();
+              setOpenGroups((prev) => ({ ...prev, "/sales": !isOpen }));
+            }}
+            className="p-1.5 rounded hover:bg-sidebar-accent/50 text-sidebar-foreground/70 transition cursor-pointer"
+            title={tr("Bo'limlarni ko'rsatish/yashirish", "Показать/скрыть подразделы")}
+            aria-expanded={isOpen}
+          >
+            <ChevronDown
+              className={`h-4 w-4 transition-transform duration-200 ${
+                isOpen ? "rotate-0" : "-rotate-90"
+              }`}
+            />
+          </button>
+        </div>
+
+        {isOpen && (
+          <div className="pl-4 space-y-0.5 ml-3 border-l-2 border-sidebar-border/60">
+            {parentAllowed &&
+              salesTabChildren.map((child) => {
+                const ChildIcon = child.icon;
+                const childActive = path === "/sales" && salesTab === child.tab;
+                return (
+                  <Link
+                    key={child.tab}
+                    to="/sales"
+                    search={child.tab === "pos" ? {} : { tab: child.tab }}
+                    onClick={onCloseMobile}
+                    className={`flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs transition ${
+                      childActive
+                        ? "bg-primary text-primary-foreground font-semibold shadow-sm"
+                        : "text-sidebar-foreground/80 hover:bg-sidebar-accent/40 hover:text-sidebar-foreground"
+                    }`}
+                  >
+                    <ChildIcon className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{child.label}</span>
+                  </Link>
+                );
+              })}
+            {allowedRouteChildren.map((child) => {
+              const ChildIcon =
+                (child.icon && NAV_ICONS[child.icon as keyof typeof NAV_ICONS]) || Package;
+              const childActive = path === child.to || path.startsWith(child.to);
+              return (
+                <Link
+                  key={child.to}
+                  to={child.to}
+                  onClick={onCloseMobile}
+                  className={`flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs transition ${
+                    childActive
+                      ? "bg-primary text-primary-foreground font-semibold shadow-sm"
+                      : "text-sidebar-foreground/80 hover:bg-sidebar-accent/40 hover:text-sidebar-foreground"
+                  }`}
+                >
+                  <ChildIcon className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">{t(child.labelKey)}</span>
+                </Link>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    );
+  };
+
   const renderSettingsGroup = () =>
     renderTabbedGroup({
       groupKey: "/settings",
@@ -360,6 +500,17 @@ export function AppSidebar({
         <button className="ml-auto md:hidden" onClick={onCloseMobile}>
           <X className="h-5 w-5" />
         </button>
+        {onCollapseDesktop && (
+          <button
+            type="button"
+            onClick={onCollapseDesktop}
+            title={tr("Menyuni yig'ish", "Свернуть меню")}
+            aria-label={tr("Menyuni yig'ish", "Свернуть меню")}
+            className="ml-auto hidden md:grid h-8 w-8 place-items-center rounded-lg text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground transition cursor-pointer"
+          >
+            <PanelLeftClose className="h-4 w-4" />
+          </button>
+        )}
       </div>
 
       <nav className="flex-1 overflow-y-auto px-3 py-4 scrollbar-thin">
@@ -426,6 +577,9 @@ export function AppSidebar({
             ]
               .filter((item) => hasRoutePermission(user, item.to, activeStoreId))
               .map((item) => {
+                if (item.to === "/sales") {
+                  return renderSalesGroup([]);
+                }
                 const Icon = item.icon;
                 const itemTab = "tab" in item ? item.tab : undefined;
                 const active =
@@ -459,6 +613,11 @@ export function AppSidebar({
             }
             if (item.to === "/reports") {
               return renderReportsGroup();
+            }
+            if (item.to === "/sales") {
+              const salesChildren =
+                "children" in item && Array.isArray(item.children) ? item.children : [];
+              return renderSalesGroup(salesChildren);
             }
             const Icon = (item.icon && NAV_ICONS[item.icon as keyof typeof NAV_ICONS]) || Package;
             const hasChildren =

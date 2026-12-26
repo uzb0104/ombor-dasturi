@@ -10,7 +10,7 @@ import {
   Store,
   Wallet,
 } from "lucide-react";
-import { hasRoutePermission } from "@/lib/constants";
+import { hasRoutePermission, hasSalesTabPermission } from "@/lib/constants";
 import { useLocale } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import type { SessionUser } from "@/lib/types";
@@ -32,9 +32,17 @@ export function MobileBottomNav({ user, activeStoreId, onOpenMenu }: MobileBotto
   const isPureSuperAdmin = isSuperAdmin && !activeStoreId;
   const simpleMode = useStore((s) => s.simpleMode);
 
+  const canPos = hasSalesTabPermission(user, "pos", activeStoreId);
+  const canOrders = hasSalesTabPermission(user, "orders", activeStoreId);
+  const salesBottomLabel = canPos
+    ? tr("Kassa", "Касса")
+    : canOrders
+      ? tr("Zakaz", "Заказы")
+      : tr("Sotuv", "Продажи");
+
   const storeItems = [
     { to: "/dashboard", label: tr("Asosiy", "Главная"), icon: LayoutDashboard },
-    { to: "/sales", label: tr("Kassa", "Касса"), icon: ShoppingCart },
+    { to: "/sales", label: salesBottomLabel, icon: ShoppingCart },
     { to: "/products", label: tr("Tovarlar", "Товары"), icon: Package },
     simpleMode
       ? { to: "/debts", label: tr("Qarzlar", "Долги"), icon: Wallet }

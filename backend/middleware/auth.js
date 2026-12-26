@@ -59,18 +59,36 @@ export function requireRole(...roles) {
   };
 }
 
+function matchesUserModulePermission(perms, required) {
+  if (!Array.isArray(perms)) return false;
+  const list = Array.isArray(required) ? required : [required];
+  const hasScopedSales = perms.some((p) => typeof p === "string" && p.startsWith("/sales:"));
+  return list.some((reqPerm) => {
+    if (perms.includes(reqPerm)) return true;
+    if (reqPerm === "/sales" && hasScopedSales) return true;
+    if (typeof reqPerm === "string" && reqPerm.startsWith("/sales:") && !hasScopedSales) {
+      return perms.includes("/sales");
+    }
+    return false;
+  });
+}
+
 export function requirePermission(permission) {
   return (req, res, next) => {
     if (req.user?.role === "SuperAdmin") {
       return next();
     }
-    if (
-      Array.isArray(req.store?.allowedModules) &&
-      !req.store.allowedModules.includes(permission)
-    ) {
-      return res.status(403).json({ error: "Bu bo'lim do'konning joriy tarifida yoqilmagan" });
+    const list = Array.isArray(permission) ? permission : [permission];
+    if (Array.isArray(req.store?.allowedModules)) {
+      const allowedByPlan = list.some((p) => {
+        const planKey = typeof p === "string" && p.startsWith("/sales:") ? "/sales" : p;
+        return req.store.allowedModules.includes(planKey);
+      });
+      if (!allowedByPlan) {
+        return res.status(403).json({ error: "Bu bo'lim do'konning joriy tarifida yoqilmagan" });
+      }
     }
-    if (req.user?.role === "Admin" || req.user?.permissions?.includes(permission)) {
+    if (req.user?.role === "Admin" || matchesUserModulePermission(req.user?.permissions, list)) {
       return next();
     }
     return res.status(403).json({ error: "Bu amal uchun ruxsat yetarli emas" });

@@ -9,6 +9,9 @@ import {
   getProductUnit,
   getProductUnitsForBusiness,
   getEffectiveWholesalePrice,
+  hasSalesTabPermission,
+  expandLegacySalesPermissions,
+  PERMISSION_MODULES,
 } from "./constants";
 
 describe("route permissions & USD pricing", () => {
@@ -150,5 +153,37 @@ describe("route permissions & USD pricing", () => {
       getEffectiveWholesalePrice({ currency: "UZS", attributes: { wholesalePrice: 95000 } }, 13000),
     ).toBe(95000);
     expect(getEffectiveWholesalePrice({ currency: "UZS", attributes: {} }, 13000)).toBe(0);
+  });
+
+  it("enforces granular sales sub-permissions while remaining compatible with legacy /sales", () => {
+    const legacySeller = { role: "Sotuvchi", permissions: ["/sales"] };
+    expect(hasRoutePermission(legacySeller, "/sales")).toBe(true);
+    expect(hasSalesTabPermission(legacySeller, "pos")).toBe(true);
+    expect(hasSalesTabPermission(legacySeller, "orders")).toBe(true);
+    expect(hasSalesTabPermission(legacySeller, "history")).toBe(true);
+    expect(expandLegacySalesPermissions(legacySeller.permissions)).toEqual([
+      "/sales:pos",
+      "/sales:orders",
+      "/sales:history",
+    ]);
+
+    const cashierOnly = { role: "Sotuvchi", permissions: ["/sales:pos"] };
+    expect(hasRoutePermission(cashierOnly, "/sales")).toBe(true);
+    expect(hasSalesTabPermission(cashierOnly, "pos")).toBe(true);
+    expect(hasSalesTabPermission(cashierOnly, "orders")).toBe(false);
+    expect(hasSalesTabPermission(cashierOnly, "history")).toBe(false);
+
+    const storeAdmin = {
+      role: "Admin",
+      permissions: [],
+      storeAllowedModules: ["/dashboard", "/products", "/sales"],
+    };
+    expect(hasSalesTabPermission(storeAdmin, "pos")).toBe(true);
+    expect(hasSalesTabPermission(storeAdmin, "orders")).toBe(true);
+    expect(hasSalesTabPermission(storeAdmin, "history")).toBe(true);
+
+    expect(PERMISSION_MODULES.map((m) => m.path)).toEqual(
+      expect.arrayContaining(["/sales:pos", "/sales:orders", "/sales:history"]),
+    );
   });
 });

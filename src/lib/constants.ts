@@ -336,13 +336,30 @@ const flatNavItems: { to: string; labelKey: string }[] = [];
   }
 });
 
-export const PERMISSION_MODULES = flatNavItems
-  .filter((n) => n.to !== "/settings" && n.to !== "/stores" && n.to !== "/barcode")
-  .map((n) => ({
-    path: n.to,
-    labelKey: n.labelKey,
-  }));
+export const SALES_SUB_PERMISSIONS = ["/sales:pos", "/sales:orders", "/sales:history"] as const;
+
+const SALES_MODULE_ENTRIES: { path: string; planPath?: string; labelKey: string }[] = [
+  { path: "/sales:pos", planPath: "/sales", labelKey: "nav.salesPos" },
+  { path: "/sales:orders", planPath: "/sales", labelKey: "nav.salesOrders" },
+  { path: "/sales:history", planPath: "/sales", labelKey: "nav.salesHistory" },
+];
+
+export const PERMISSION_MODULES: { path: string; planPath?: string; labelKey: string }[] =
+  flatNavItems
+    .filter((n) => n.to !== "/settings" && n.to !== "/stores" && n.to !== "/barcode")
+    .flatMap((n) =>
+      n.to === "/sales" ? SALES_MODULE_ENTRIES : [{ path: n.to, labelKey: n.labelKey }],
+    );
 export const ALL_PERMISSIONS = PERMISSION_MODULES.map((m) => m.path);
+
+export function expandLegacySalesPermissions(perms: string[] | undefined | null): string[] {
+  const list = Array.isArray(perms) ? perms : [];
+  const hasScoped = list.some((p) => p.startsWith("/sales:"));
+  if (list.includes("/sales") && !hasScoped) {
+    return [...list.filter((p) => p !== "/sales"), ...SALES_SUB_PERMISSIONS];
+  }
+  return list;
+}
 
 export const SAAS_PERMISSION_MODULES = [
   { key: "saas:dashboard", label: "Dashboard (Statistika)" },
@@ -394,7 +411,30 @@ function matchRouteList(list: string[], routePath: string): boolean {
   if (routePath === "/suppliers" || routePath.startsWith("/suppliers/")) {
     return list.includes("/suppliers") || list.includes("/debts");
   }
+  if (routePath === "/sales" || routePath.startsWith("/sales/")) {
+    return list.includes("/sales") || list.some((p) => p.startsWith("/sales:"));
+  }
   return list.some((p) => routePath === p || routePath.startsWith(`${p}/`));
+}
+
+export function hasSalesTabPermission(
+  user:
+    | { role?: string; permissions?: string[]; storeAllowedModules?: string[] | null }
+    | null
+    | undefined,
+  tab: "pos" | "orders" | "history",
+  activeStoreId?: string | null,
+): boolean {
+  if (!hasRoutePermission(user, "/sales", activeStoreId)) return false;
+  if (!user) return false;
+  if (user.role === "Admin" || (user.role === "SuperAdmin" && Boolean(activeStoreId))) {
+    return true;
+  }
+  const perms = user.permissions || [];
+  if (perms.some((p) => p.startsWith("/sales:"))) {
+    return perms.includes(`/sales:${tab}`);
+  }
+  return perms.includes("/sales");
 }
 
 export function hasRoutePermission(

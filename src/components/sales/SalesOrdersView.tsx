@@ -12,22 +12,78 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { StatCard } from "@/components/ui-kit";
 import { formatDate, formatSom, formatUnit } from "@/lib/constants";
 import { useLocale } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
-import type { CustomerOrder, CustomerOrderStatus } from "@/lib/types";
+import type { CustomerOrder, CustomerOrderStatus, Sale } from "@/lib/types";
 import { toast } from "sonner";
 
 interface SalesOrdersViewProps {
   onLoadOrderToPos: (order: CustomerOrder) => void;
+  canLoadToPos?: boolean;
 }
 
-export function SalesOrdersView({ onLoadOrderToPos }: SalesOrdersViewProps) {
+export function SalesOrdersView({ onLoadOrderToPos, canLoadToPos = true }: SalesOrdersViewProps) {
   const { isRu, tr } = useLocale();
-  const { customerOrders, updateCustomerOrder, deleteCustomerOrder } = useStore();
+  const {
+    customerOrders,
+    updateCustomerOrder,
+    deleteCustomerOrder,
+    addSale,
+    branches,
+    activeBranch,
+    user,
+  } = useStore();
   const [statusFilter, setStatusFilter] = useState<"all" | CustomerOrderStatus>("Band qilingan");
   const [search, setSearch] = useState("");
+  const [completingOrder, setCompletingOrder] = useState<CustomerOrder | null>(null);
+  const [completePayment, setCompletePayment] = useState<"Naqd" | "Karta" | "O'tkazma">("Naqd");
+
+  const handleCompleteOrder = () => {
+    if (!completingOrder) return;
+    const profit =
+      completingOrder.items.reduce((s, it) => s + (it.price - it.buyPrice) * it.qty, 0) -
+      (completingOrder.discount || 0);
+    const salePayload: Sale = {
+      id: `sale_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      date: new Date().toISOString(),
+      customerId: completingOrder.customerId || null,
+      sellerId: completingOrder.sellerId || user?.id || "",
+      vehicle: "",
+      items: completingOrder.items.map((it) => ({
+        productId: it.productId,
+        productName: it.productName,
+        qty: it.qty,
+        price: it.price,
+        buyPrice: it.buyPrice,
+      })),
+      discount: completingOrder.discount || 0,
+      paymentType: completePayment,
+      total: completingOrder.total,
+      profit,
+      paid: completingOrder.total,
+      branch:
+        completingOrder.branch ||
+        (activeBranch !== "all" ? activeBranch : branches[0] || "Asosiy ombor"),
+    };
+    addSale(salePayload);
+    void updateCustomerOrder(completingOrder.id, { status: "Yakunlangan" });
+    setCompletingOrder(null);
+    toast.success(
+      tr(
+        "Zakaz yakunlandi va Sotuvlar tarixiga qo'shildi!",
+        "Заказ завершён и добавлен в историю продаж!",
+      ),
+    );
+  };
 
   const activeReserved = useMemo(
     () => customerOrders.filter((o) => o.status === "Band qilingan"),
@@ -218,12 +274,30 @@ export function SalesOrdersView({ onLoadOrderToPos }: SalesOrdersViewProps) {
                             <>
                               <Button
                                 size="sm"
-                                className="h-7 text-xs px-2.5"
-                                onClick={() => onLoadOrderToPos(ord)}
+                                className="h-7 text-xs px-2.5 bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
+                                onClick={() => {
+                                  setCompletePayment("Naqd");
+                                  setCompletingOrder(ord);
+                                }}
+                                title={tr(
+                                  "Zakazni yakunlab Sotuvlar tarixiga o'tkazish",
+                                  "Завершить заказ и перенести в историю продаж",
+                                )}
                               >
-                                <ShoppingCart className="h-3 w-3 mr-1" />
-                                {tr("Kassaga olish", "В кассу")}
+                                <CheckCircle2 className="h-3 w-3 mr-1" />
+                                {tr("Yakunlash", "Завершить")}
                               </Button>
+                              {canLoadToPos && (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="h-7 text-xs px-2.5 cursor-pointer"
+                                  onClick={() => onLoadOrderToPos(ord)}
+                                >
+                                  <ShoppingCart className="h-3 w-3 mr-1" />
+                                  {tr("Kassaga olish", "В кассу")}
+                                </Button>
+                              )}
                               <Button
                                 variant="ghost"
                                 size="icon"
@@ -260,6 +334,98 @@ export function SalesOrdersView({ onLoadOrderToPos }: SalesOrdersViewProps) {
           </Table>
         </div>
       </Card>
+
+      <Dialog
+        open={Boolean(completingOrder)}
+        onOpenChange={(open) => {
+          if (!open) setCompletingOrder(null);
+        }}
+      >
+        <DialogContent className="max-w-sm bg-card border rounded-2xl shadow-elevated">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base font-bold">
+              <CheckCircle2 className="h-5 w-5 text-emerald-500" />
+              {tr("Zakazni yakunlash", "Завершение заказа")}
+            </DialogTitle>
+          </DialogHeader>
+
+          {completingOrder && (
+            <div className="space-y-3 text-xs">
+              <div className="rounded-xl border border-border/70 bg-muted/30 p-3 space-y-1.5">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">{tr("Mijoz:", "Клиент:")}</span>
+                  <span className="font-semibold">{completingOrder.customerName}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">{tr("Jami summa:", "Общая сумма:")}</span>
+                  <span className="font-bold tabular-nums">{formatSom(completingOrder.total)}</span>
+                </div>
+                {completingOrder.prepaid > 0 && (
+                  <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
+                    <span>{tr("Avans (Zaklad):", "Аванс:")}</span>
+                    <span className="font-semibold tabular-nums">
+                      {formatSom(completingOrder.prepaid)}
+                    </span>
+                  </div>
+                )}
+                <div className="flex justify-between border-t border-border/50 pt-1.5">
+                  <span className="font-semibold">{tr("Qolgan to'lov:", "К оплате:")}</span>
+                  <span className="font-bold text-primary tabular-nums">
+                    {formatSom(Math.max(0, completingOrder.total - (completingOrder.prepaid || 0)))}
+                  </span>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <span className="text-[11px] font-semibold text-muted-foreground">
+                  {tr("To'lov turi:", "Способ оплаты:")}
+                </span>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(
+                    [
+                      { key: "Naqd", label: tr("Naqd", "Наличные") },
+                      { key: "Karta", label: tr("Karta", "Карта") },
+                      { key: "O'tkazma", label: tr("O'tkazma", "Перевод") },
+                    ] as const
+                  ).map((pm) => (
+                    <button
+                      key={pm.key}
+                      type="button"
+                      onClick={() => setCompletePayment(pm.key)}
+                      className={`h-8 rounded-lg border text-xs font-semibold transition cursor-pointer ${
+                        completePayment === pm.key
+                          ? "bg-primary text-primary-foreground border-primary"
+                          : "bg-muted/40 border-border/60 text-foreground hover:bg-muted"
+                      }`}
+                    >
+                      {pm.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          <DialogFooter className="gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setCompletingOrder(null)}
+            >
+              {tr("Bekor qilish", "Отмена")}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white"
+              onClick={handleCompleteOrder}
+            >
+              {tr("Yakunlash va Sotuvlar tarixiga qo'shish", "Завершить и в продажи")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -1,6 +1,12 @@
-import { Package } from "lucide-react";
+import { BookmarkCheck, History, Package, ShoppingBag } from "lucide-react";
 import { useIsRu, useT } from "@/lib/i18n";
-import { formatUnit, NAV, getProductUnit, hasRoutePermission } from "@/lib/constants";
+import {
+  formatUnit,
+  NAV,
+  getProductUnit,
+  hasRoutePermission,
+  hasSalesTabPermission,
+} from "@/lib/constants";
 import { useStore } from "@/lib/store";
 import type { Product, SessionUser } from "@/lib/types";
 import {
@@ -41,6 +47,46 @@ export function AppCommandSearch({
         <CommandEmpty>{t("nav.searchEmpty")}</CommandEmpty>
         <CommandGroup heading={t("nav.pages")}>
           {NAV.filter((item) => hasRoutePermission(user, item.to, activeStoreId)).map((item) => {
+            if (item.to === "/sales") {
+              const salesQuickLinks = (
+                [
+                  {
+                    tab: "pos",
+                    to: "/sales",
+                    label: t("nav.salesPos"),
+                    icon: ShoppingBag,
+                  },
+                  {
+                    tab: "orders",
+                    to: "/sales?tab=orders",
+                    label: t("nav.salesOrders"),
+                    icon: BookmarkCheck,
+                  },
+                  {
+                    tab: "history",
+                    to: "/sales?tab=history",
+                    label: t("nav.salesHistory"),
+                    icon: History,
+                  },
+                ] as const
+              ).filter((entry) => hasSalesTabPermission(user, entry.tab, activeStoreId));
+              return salesQuickLinks.map((entry) => {
+                const EntryIcon = entry.icon;
+                return (
+                  <CommandItem
+                    key={entry.to}
+                    onSelect={() => {
+                      onNavigate(entry.to);
+                      onOpenChange(false);
+                    }}
+                    className="cursor-pointer"
+                  >
+                    <EntryIcon className="mr-2 h-4 w-4" />
+                    {entry.label}
+                  </CommandItem>
+                );
+              });
+            }
             const Icon = NAV_ICONS[item.icon as keyof typeof NAV_ICONS] || Package;
             return (
               <CommandItem

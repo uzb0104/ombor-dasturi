@@ -6,6 +6,8 @@ import {
   LogOut,
   Menu,
   Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
   Search,
   Store,
   Sun,
@@ -73,6 +75,8 @@ interface AppHeaderProps {
   totalNotifications: number;
   now: Date;
   onOpenMobileMenu: () => void;
+  sidebarCollapsed?: boolean;
+  onToggleSidebar?: () => void;
   onOpenSearch: () => void;
   onOpenNotifModal: () => void;
   onOpenSupport: () => void;
@@ -99,6 +103,8 @@ export function AppHeader({
   totalNotifications,
   now,
   onOpenMobileMenu,
+  sidebarCollapsed = false,
+  onToggleSidebar,
   onOpenSearch,
   onOpenNotifModal,
   onOpenSupport,
@@ -125,6 +131,32 @@ export function AppHeader({
         >
           <Menu className="h-5 w-5" />
         </button>
+
+        {onToggleSidebar && (
+          <Button
+            type="button"
+            variant={sidebarCollapsed ? "secondary" : "ghost"}
+            size="icon"
+            className="hidden md:inline-flex h-9 w-9 shrink-0 rounded-lg"
+            onClick={onToggleSidebar}
+            title={
+              sidebarCollapsed
+                ? tr("Yon menyuni ochish", "Открыть боковое меню")
+                : tr("Yon menyuni yopish", "Свернуть боковое меню")
+            }
+            aria-label={
+              sidebarCollapsed
+                ? tr("Yon menyuni ochish", "Открыть боковое меню")
+                : tr("Yon menyuni yopish", "Свернуть боковое меню")
+            }
+          >
+            {sidebarCollapsed ? (
+              <PanelLeftOpen className="h-4 w-4 text-primary" />
+            ) : (
+              <PanelLeftClose className="h-4 w-4 text-muted-foreground" />
+            )}
+          </Button>
+        )}
 
         <div className="md:hidden min-w-0 flex-1 pr-1">
           <div className="text-sm font-bold leading-tight truncate text-foreground">

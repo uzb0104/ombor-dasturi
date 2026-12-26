@@ -70,7 +70,18 @@ export function SalesPosView({
   const [selectedVehicle, setSelectedVehicle] = useState("all");
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [inStockOnly, setInStockOnly] = useState(false);
-  const [viewMode, setViewMode] = useState<"list" | "grid">("list");
+  const [viewMode, setViewMode] = useState<"list" | "grid">(() => {
+    if (typeof window === "undefined") return "grid";
+    return window.localStorage.getItem("avtostock-pos-view") === "list" ? "list" : "grid";
+  });
+  const handleSetViewMode = useCallback((mode: "list" | "grid") => {
+    setViewMode(mode);
+    try {
+      window.localStorage.setItem("avtostock-pos-view", mode);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [mobilePane, setMobilePane] = useState<"catalog" | "cart">("catalog");
   const [soundEnabled, setSoundEnabled] = useState(() => {
@@ -230,21 +241,6 @@ export function SalesPosView({
       .slice(0, 6);
   }, [products, sales]);
 
-  const todayStats = useMemo(() => {
-    const todayStr = new Date().toISOString().slice(0, 10);
-    const primaryBr = branches[0] || "Asosiy ombor";
-    const list = sales.filter((s) => {
-      const sameDay = new Date(s.date).toISOString().slice(0, 10) === todayStr;
-      const sameBr = activeBranch === "all" || (s.branch || primaryBr) === activeBranch;
-      return sameDay && sameBr;
-    });
-    return {
-      count: list.length,
-      total: list.reduce((acc, s) => acc + (Number(s.total) || 0), 0),
-      latest: list[0] || null,
-    };
-  }, [sales, branches, activeBranch]);
-
   usePosScannerAndShortcuts({
     products,
     addToCart,
@@ -265,24 +261,14 @@ export function SalesPosView({
     <div
       className={
         isFullscreen
-          ? "fixed inset-0 z-40 bg-background p-3 sm:p-6 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:pb-6 overflow-y-auto space-y-4"
-          : "space-y-4"
+          ? "fixed inset-0 z-40 bg-background p-3 sm:p-6 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:pb-6 overflow-y-auto flex flex-col gap-3"
+          : "flex flex-col gap-3 lg:h-full lg:min-h-0"
       }
     >
       <PosTopControlBar
         heldCarts={heldCarts}
         onRestoreHeldCart={handleRestoreHeldCart}
         onRemoveHeldCart={(id) => setHeldCarts((prev) => prev.filter((h) => h.id !== id))}
-        todayStats={todayStats}
-        lastSale={checkout.lastSale}
-        onOpenLastReceipt={(sale) => {
-          checkout.setLastSale(sale);
-          checkout.setReceiptOpen(true);
-        }}
-        soundEnabled={soundEnabled}
-        onToggleSound={toggleSound}
-        isFullscreen={isFullscreen}
-        onToggleFullscreen={() => setIsFullscreen((v) => !v)}
       />
 
       <div className="grid grid-cols-2 gap-2 lg:hidden">
@@ -316,9 +302,9 @@ export function SalesPosView({
         </button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch lg:flex-1 lg:min-h-0">
         <div
-          className={`lg:col-span-7 min-w-0 lg:sticky lg:top-0 ${mobilePane === "catalog" ? "block" : "hidden lg:block"} ${
+          className={`lg:col-span-7 xl:col-span-8 min-w-0 lg:h-full lg:min-h-0 ${mobilePane === "catalog" ? "block" : "hidden lg:block"} ${
             mobilePane === "catalog" && cart.length > 0 ? "pb-16 lg:pb-0" : ""
           }`}
         >
@@ -334,7 +320,7 @@ export function SalesPosView({
             inStockOnly={inStockOnly}
             setInStockOnly={setInStockOnly}
             viewMode={viewMode}
-            setViewMode={setViewMode}
+            setViewMode={handleSetViewMode}
             vehicleBrands={vehicleBrands}
             categories={categories}
             filteredProducts={filteredProducts}
@@ -349,7 +335,7 @@ export function SalesPosView({
         </div>
 
         <div
-          className={`lg:col-span-5 min-w-0 lg:sticky lg:top-0 ${mobilePane === "cart" ? "block" : "hidden lg:block"}`}
+          className={`lg:col-span-5 xl:col-span-4 min-w-0 lg:h-full lg:min-h-0 ${mobilePane === "cart" ? "block" : "hidden lg:block"}`}
         >
           <SalesPosCart
             cart={cart}
@@ -388,6 +374,8 @@ export function SalesPosView({
             }}
             onOpenDebtDialog={checkout.handleOpenDebtDialog}
             onCheckout={checkout.handleCheckout}
+            soundEnabled={soundEnabled}
+            onToggleSound={toggleSound}
             isFullscreen={isFullscreen}
           />
         </div>

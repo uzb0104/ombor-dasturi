@@ -1,18 +1,20 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Search, Car, Layers, LayoutList, LayoutGrid, Package, Flame } from "lucide-react";
+  Search,
+  Car,
+  Layers,
+  LayoutList,
+  LayoutGrid,
+  Package,
+  Flame,
+  ChevronDown,
+  X,
+} from "lucide-react";
 import { ProductImagePreviewDialog } from "@/components/products/ProductImagePreviewDialog";
 import { PosCatalogItemsList } from "./pos/PosCatalogItemsList";
+import { PosFilterGridOverlay } from "./pos/PosFilterGridOverlay";
 import { getEffectiveSellPrice, getEffectiveWholesalePrice } from "@/lib/constants";
 import { useLang } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
@@ -79,20 +81,68 @@ export function SalesPosProductCatalog({
   };
   const { lang } = useLang();
   const [previewProduct, setPreviewProduct] = useState<Product | null>(null);
+  const [openFilter, setOpenFilter] = useState<"vehicle" | "category" | null>(null);
+  const filterCardRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!openFilter) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (filterCardRef.current && !filterCardRef.current.contains(e.target as Node)) {
+        setOpenFilter(null);
+      }
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    return () => document.removeEventListener("mousedown", handlePointerDown);
+  }, [openFilter]);
+
   const simpleMode = useStore((s) => s.simpleMode);
   const businessType = useStore((s) => s.businessType);
   const isAutoStore = businessType === "auto";
   const showVehicleFilter = isAutoStore && vehicleBrands.length > 0 && !simpleMode;
-  const paneHeightClass = isFullscreen
-    ? "lg:h-[calc(100dvh-6.25rem)]"
-    : "lg:h-[calc(100dvh-13.75rem)] lg:min-h-[470px]";
+  const paneHeightClass = isFullscreen ? "lg:h-[calc(100dvh-3rem)]" : "lg:h-full lg:min-h-0";
+
+  const allVehiclesLabel = lang === "ru" ? "Все автомобили" : "Barcha mashinalar";
+  const allCategoriesLabel = lang === "ru" ? "Все категории" : "Barcha kategoriyalar";
+
+  const filterPanels = [
+    ...(showVehicleFilter
+      ? [
+          {
+            key: "vehicle" as const,
+            icon: Car,
+            value: selectedVehicle,
+            setValue: setSelectedVehicle,
+            allLabel: allVehiclesLabel,
+            title: lang === "ru" ? "Все автомобили" : "Mashinalar ro'yxati",
+            searchPlaceholder: lang === "ru" ? "Поиск марки..." : "Mashina qidirish...",
+            emptyLabel: lang === "ru" ? "Автомобили не найдены" : "Mashina topilmadi",
+            options: vehicleBrands,
+          },
+        ]
+      : []),
+    {
+      key: "category" as const,
+      icon: Layers,
+      value: selectedCategory,
+      setValue: setSelectedCategory,
+      allLabel: allCategoriesLabel,
+      title: lang === "ru" ? "Все категории" : "Kategoriyalar ro'yxati",
+      searchPlaceholder: lang === "ru" ? "Поиск категории..." : "Kategoriya qidirish...",
+      emptyLabel: lang === "ru" ? "Категории не найдены" : "Kategoriya topilmadi",
+      options: categories,
+    },
+  ];
+  const activePanel = filterPanels.find((p) => p.key === openFilter) ?? null;
 
   return (
-    <div className={`flex flex-col gap-3 min-w-0 ${paneHeightClass}`}>
+    <div className={`flex flex-col gap-2 min-w-0 ${paneHeightClass}`}>
       {/* Search & Barcode Header */}
-      <Card className="p-3.5 rounded-2xl border-border/70 shadow-sm bg-card/70 backdrop-blur-sm space-y-2.5 shrink-0">
+      <Card
+        ref={filterCardRef}
+        className="relative z-30 p-2.5 rounded-xl border-border/70 shadow-sm bg-card/70 backdrop-blur-sm space-y-1.5 shrink-0"
+      >
         <div className="relative">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             ref={searchInputRef}
             placeholder={
@@ -103,68 +153,85 @@ export function SalesPosProductCatalog({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             onKeyDown={onSearchKeyDown}
-            className="pl-11 pr-10 h-12 text-sm bg-background/90 rounded-xl border-border/80 focus-visible:ring-primary shadow-inner"
+            className="pl-9 pr-8 h-9 text-xs sm:text-sm bg-background/90 rounded-lg border-border/80 focus-visible:ring-primary shadow-inner"
           />
           {search && (
             <button
               onClick={() => setSearch("")}
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground text-xs"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground text-xs"
             >
               ✕
             </button>
           )}
         </div>
 
-        {/* Quick Filters */}
-        <div
-          className={`grid grid-cols-1 ${showVehicleFilter ? "sm:grid-cols-2" : ""} gap-2.5 pt-1`}
-        >
-          {showVehicleFilter && (
-            <div className="flex items-center gap-1.5 bg-muted/30 px-3 py-1.5 rounded-xl border border-border/60">
-              <Car className="h-4 w-4 text-muted-foreground shrink-0" />
-              <Select value={selectedVehicle} onValueChange={setSelectedVehicle}>
-                <SelectTrigger className="h-7 border-0 bg-transparent shadow-none p-0 focus:ring-0 text-xs font-medium">
-                  <SelectValue placeholder={lang === "ru" ? "Марка авто" : "Mashina brendi"} />
-                </SelectTrigger>
-                <SelectContent className="max-h-64">
-                  <SelectItem value="all">
-                    {lang === "ru" ? "Все автомобили" : "Barcha mashinalar"}
-                  </SelectItem>
-                  {vehicleBrands.map((b) => (
-                    <SelectItem key={b} value={b}>
-                      {b}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-
-          <div className="flex items-center gap-1.5 bg-muted/30 px-3 py-1.5 rounded-xl border border-border/60">
-            <Layers className="h-4 w-4 text-muted-foreground shrink-0" />
-            <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-              <SelectTrigger className="h-7 border-0 bg-transparent shadow-none p-0 focus:ring-0 text-xs font-medium">
-                <SelectValue placeholder={lang === "ru" ? "Категория" : "Kategoriya"} />
-              </SelectTrigger>
-              <SelectContent className="max-h-64">
-                <SelectItem value="all">
-                  {lang === "ru" ? "Все категории" : "Barcha kategoriyalar"}
-                </SelectItem>
-                {categories.map((c) => (
-                  <SelectItem key={c} value={c}>
-                    {c}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+        {/* Quick Visual Grid Filters */}
+        <div className={`grid grid-cols-1 ${showVehicleFilter ? "sm:grid-cols-2" : ""} gap-2`}>
+          {filterPanels.map((panel) => {
+            const Icon = panel.icon;
+            const isOpen = openFilter === panel.key;
+            const isFiltered = panel.value !== "all";
+            return (
+              <div key={panel.key} className="relative flex items-center">
+                <button
+                  type="button"
+                  onClick={() => setOpenFilter((prev) => (prev === panel.key ? null : panel.key))}
+                  className={`h-8 w-full flex items-center gap-1.5 pl-2.5 ${
+                    isFiltered ? "pr-12" : "pr-7"
+                  } rounded-lg border text-xs font-semibold transition cursor-pointer text-left ${
+                    isOpen
+                      ? "bg-primary/15 border-primary text-foreground ring-1 ring-primary/30"
+                      : isFiltered
+                        ? "bg-primary/10 border-primary/50 text-foreground"
+                        : "bg-muted/30 border-border/60 text-foreground hover:bg-muted/50 hover:border-border"
+                  }`}
+                >
+                  <Icon
+                    className={`h-3.5 w-3.5 shrink-0 ${
+                      isFiltered || isOpen ? "text-primary" : "text-muted-foreground"
+                    }`}
+                  />
+                  <span className="truncate flex-1">
+                    {isFiltered ? panel.value : panel.allLabel}
+                  </span>
+                </button>
+                {isFiltered && (
+                  <button
+                    type="button"
+                    onClick={() => panel.setValue("all")}
+                    className="absolute right-6 h-5 w-5 inline-flex items-center justify-center rounded-md hover:bg-primary/20 text-muted-foreground hover:text-foreground transition cursor-pointer"
+                    title={lang === "ru" ? "Сбросить" : "Tozalash"}
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                )}
+                <ChevronDown
+                  className={`pointer-events-none absolute right-2 h-3.5 w-3.5 text-muted-foreground transition-transform duration-150 ${
+                    isOpen ? "rotate-180 text-primary" : ""
+                  }`}
+                />
+              </div>
+            );
+          })}
         </div>
+
+        <PosFilterGridOverlay
+          open={Boolean(activePanel)}
+          title={activePanel?.title ?? ""}
+          allLabel={activePanel?.allLabel ?? ""}
+          searchPlaceholder={activePanel?.searchPlaceholder ?? ""}
+          emptyLabel={activePanel?.emptyLabel ?? ""}
+          options={activePanel?.options ?? []}
+          value={activePanel?.value ?? "all"}
+          onSelect={(val) => activePanel?.setValue(val)}
+          onClose={() => setOpenFilter(null)}
+        />
 
         {/* Fast Tap Top Sellers */}
         {topProducts.length > 0 && !search && (
-          <div className="flex items-center gap-1.5 overflow-x-auto pt-1 pb-0.5 no-scrollbar">
-            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-600 dark:text-amber-400 shrink-0">
-              <Flame className="h-3.5 w-3.5" />
+          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-600 dark:text-amber-400 shrink-0">
+              <Flame className="h-3 w-3" />
               {lang === "ru" ? "Быстрые:" : "Tezkor:"}
             </span>
             {topProducts.map((tp) => (
@@ -172,7 +239,7 @@ export function SalesPosProductCatalog({
                 key={tp.id}
                 type="button"
                 onClick={() => addToCart(tp)}
-                className="shrink-0 rounded-lg border border-border/70 bg-background/80 hover:border-primary/50 hover:bg-primary/5 px-2 py-1 text-[11px] font-medium transition cursor-pointer"
+                className="shrink-0 rounded-md border border-border/70 bg-background/80 hover:border-primary/50 hover:bg-primary/5 px-2 py-0.5 text-[10px] font-medium transition cursor-pointer"
               >
                 {tp.name}
               </button>

@@ -16,6 +16,16 @@ import { MobileBottomNav } from "./MobileBottomNav";
 export function AppShell({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const searchTab = useRouterState({
+    select: (s) => {
+      const fromSearch = (s.location.search as { tab?: string } | undefined)?.tab;
+      if (fromSearch) return fromSearch;
+      return s.location.searchStr
+        ? new URLSearchParams(s.location.searchStr).get("tab") || undefined
+        : undefined;
+    },
+  });
+  const isKassaPos = pathname === "/sales" && (!searchTab || searchTab === "pos");
   const {
     user,
     logout,
@@ -32,6 +42,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   } = useStore();
 
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [notifModalOpen, setNotifModalOpen] = useState(false);
   const [supportModalOpen, setSupportModalOpen] = useState(false);
@@ -126,12 +137,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex h-dvh w-full overflow-hidden bg-background">
-      <div className="hidden md:block">
+      <div
+        className={`hidden md:block shrink-0 overflow-hidden transition-[width] duration-300 ease-in-out ${
+          sidebarCollapsed ? "w-0" : "w-64"
+        }`}
+      >
         <AppSidebar
           user={user}
           activeStoreId={activeStoreId}
           activeStoreName={activeStoreObj?.name}
           onCloseMobile={() => setMobileOpen(false)}
+          onCollapseDesktop={() => setSidebarCollapsed(true)}
         />
       </div>
 
@@ -166,6 +182,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           totalNotifications={totalNotifications}
           now={now}
           onOpenMobileMenu={() => setMobileOpen(true)}
+          sidebarCollapsed={sidebarCollapsed}
+          onToggleSidebar={() => setSidebarCollapsed((v) => !v)}
           onOpenSearch={() => setSearchOpen(true)}
           onOpenNotifModal={() => setNotifModalOpen(true)}
           onOpenSupport={() => {
@@ -204,8 +222,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           onDismissAnnouncement={dismissAnnouncement}
         />
 
-        <main className="flex-1 overflow-y-auto overflow-x-hidden scrollbar-thin">
-          <div className="mx-auto max-w-300 p-3 sm:p-4 md:p-6 pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-6 animate-fade-in">
+        <main
+          className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden scrollbar-thin ${
+            isKassaPos ? "lg:overflow-hidden" : ""
+          }`}
+        >
+          <div
+            className={`${
+              isKassaPos
+                ? "w-full p-2.5 sm:p-3.5 pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-3.5 lg:h-full lg:min-h-0"
+                : "mx-auto max-w-300 p-3 sm:p-4 md:p-6 pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-6"
+            } animate-fade-in`}
+          >
             {children}
           </div>
         </main>
@@ -223,7 +251,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         user={user}
         activeStoreId={activeStoreId}
         products={products}
-        onNavigate={(to) => navigate({ to })}
+        onNavigate={(rawTo) => {
+          const [pathPart, queryPart] = rawTo.split("?");
+          const tabParam = queryPart ? new URLSearchParams(queryPart).get("tab") : null;
+          if (tabParam) {
+            void navigate({ to: pathPart, search: { tab: tabParam } as never });
+            return;
+          }
+          void navigate({ to: rawTo });
+        }}
       />
 
       <NotificationModal

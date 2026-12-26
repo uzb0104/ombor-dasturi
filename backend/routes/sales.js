@@ -65,7 +65,7 @@ router.get("/", authenticateToken, requirePermission("/sales"), async (req, res)
 router.post(
   "/",
   authenticateToken,
-  requirePermission("/sales"),
+  requirePermission(["/sales:pos", "/sales:orders"]),
   validate(saleSchema),
   async (req, res) => {
     const storeId = getStoreId(req);
@@ -117,7 +117,7 @@ router.post(
 router.put(
   "/:id",
   authenticateToken,
-  requirePermission("/sales"),
+  requirePermission("/sales:history"),
   validate(saleSchema.partial()),
   async (req, res) => {
     if (!isHeadStorePrivileged(req.user)) {
@@ -152,7 +152,7 @@ router.put(
 router.delete(
   "/:id",
   authenticateToken,
-  requirePermission("/sales"),
+  requirePermission("/sales:history"),
   requireDeleteReason,
   async (req, res) => {
     const { id } = req.params;

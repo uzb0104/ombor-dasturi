@@ -9,6 +9,8 @@ import {
   Plus,
   BookmarkPlus,
   PauseCircle,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import { formatSom, formatUnit } from "@/lib/constants";
 import { useLang } from "@/lib/i18n";
@@ -47,6 +49,8 @@ interface SalesPosCartProps {
   onOpenOrderDialog?: () => void;
   onOpenDebtDialog: () => void;
   onCheckout: () => void;
+  soundEnabled: boolean;
+  onToggleSound: () => void;
   isFullscreen?: boolean;
 }
 
@@ -80,14 +84,14 @@ export function SalesPosCart({
   onOpenOrderDialog,
   onOpenDebtDialog,
   onCheckout,
+  soundEnabled,
+  onToggleSound,
   isFullscreen = false,
 }: SalesPosCartProps) {
   const { lang } = useLang();
   const isAutoStore = useStore((s) => s.businessType) === "auto";
 
-  const paneHeightClass = isFullscreen
-    ? "lg:h-[calc(100dvh-6.25rem)]"
-    : "lg:h-[calc(100dvh-13.75rem)] lg:min-h-[470px]";
+  const paneHeightClass = isFullscreen ? "lg:h-[calc(100dvh-3rem)]" : "lg:h-full lg:min-h-0";
 
   return (
     <Card
@@ -112,6 +116,30 @@ export function SalesPosCart({
             </p>
           </div>
         </div>
+
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={onToggleSound}
+          className="h-7 px-2 text-[11px] font-medium gap-1.5 rounded-lg border border-border/60 bg-background/60 hover:bg-muted/60 cursor-pointer shrink-0"
+          title={lang === "ru" ? "Звук сканера штрих-кода" : "Shtrix-kod skaner ovozi"}
+        >
+          {soundEnabled ? (
+            <Volume2 className="h-3.5 w-3.5 text-emerald-500" />
+          ) : (
+            <VolumeX className="h-3.5 w-3.5 text-muted-foreground" />
+          )}
+          <span>
+            {soundEnabled
+              ? lang === "ru"
+                ? "Звук вкл."
+                : "Ovoz yoniq"
+              : lang === "ru"
+                ? "Звук выкл."
+                : "Ovoz o'chiq"}
+          </span>
+        </Button>
 
         <div className="flex items-center gap-1 shrink-0 flex-wrap">
           {cart.length > 0 && (

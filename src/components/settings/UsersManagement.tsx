@@ -30,7 +30,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useConfirm } from "@/lib/ui-hooks";
-import { ROLES, PERMISSION_MODULES } from "@/lib/constants";
+import { ROLES, PERMISSION_MODULES, expandLegacySalesPermissions } from "@/lib/constants";
 import { useStore } from "@/lib/store";
 import { useLocale, useT } from "@/lib/i18n";
 import { roleLabel } from "@/lib/i18n/helpers";
@@ -63,7 +63,9 @@ export function UsersManagement({ appUsers, add, update, remove }: UsersManageme
   const branches = useStore((s) => s.branches);
   const callerBranch = currentUser?.branch || null;
   const availableModules = Array.isArray(currentUser?.storeAllowedModules)
-    ? PERMISSION_MODULES.filter((m) => currentUser.storeAllowedModules!.includes(m.path))
+    ? PERMISSION_MODULES.filter((m) =>
+        currentUser.storeAllowedModules!.includes(m.planPath ?? m.path),
+      )
     : PERMISSION_MODULES;
   const availablePaths = availableModules.map((m) => m.path);
   const [open, setOpen] = useState(false);
@@ -92,7 +94,7 @@ export function UsersManagement({ appUsers, add, update, remove }: UsersManageme
       email: u.email,
       password: u.password,
       role: u.role,
-      permissions: u.permissions,
+      permissions: expandLegacySalesPermissions(u.permissions),
       active: u.active,
       branch: u.branch || null,
     });
@@ -373,7 +375,9 @@ export function UsersManagement({ appUsers, add, update, remove }: UsersManageme
                   {u.role === "Admin"
                     ? t("settings.permsAll")
                     : t("settings.permsCount", {
-                        n: u.permissions.filter((p) => availablePaths.includes(p)).length,
+                        n: expandLegacySalesPermissions(u.permissions).filter((p) =>
+                          availablePaths.includes(p),
+                        ).length,
                         total: availablePaths.length,
                       })}
                 </TableCell>
