@@ -340,7 +340,11 @@ export function usePosCheckoutHandlers({
     void createCustomerOrder(newOrder);
     setOrderDialogOpen(false);
     resetCartState();
-    toast.success("Buyurtma (Zakaz) saqlandi va tovarlar band qilindi!");
+    toast.success(
+      lang === "ru"
+        ? "Заказ сохранён, товары забронированы!"
+        : "Buyurtma (Zakaz) saqlandi va tovarlar band qilindi!",
+    );
   };
 
   return {

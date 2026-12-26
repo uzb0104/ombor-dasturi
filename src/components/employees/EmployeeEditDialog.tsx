@@ -16,6 +16,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ROLES } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 
 export interface EmployeeEditFormData {
   name: string;
@@ -42,26 +43,37 @@ export function EmployeeEditDialog({
   setForm,
   onSubmit,
 }: EmployeeEditDialogProps) {
+  const { tr } = useLocale();
+  const roleLabel = (r: string) =>
+    r === "Admin"
+      ? tr("Admin", "Админ")
+      : r === "Sotuvchi"
+        ? tr("Sotuvchi", "Продавец")
+        : r === "Omborchi"
+          ? tr("Omborchi", "Кладовщик")
+          : r;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Xodim ma'lumotlarini tahrirlash</DialogTitle>
+          <DialogTitle>
+            {tr("Xodim ma'lumotlarini tahrirlash", "Редактирование сотрудника")}
+          </DialogTitle>
         </DialogHeader>
         <div className="space-y-3 py-2">
           <div>
-            <Label>F.I.SH</Label>
+            <Label>{tr("F.I.SH", "Ф.И.О.")}</Label>
             <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           </div>
           <div>
-            <Label>Telefon</Label>
+            <Label>{tr("Telefon", "Телефон")}</Label>
             <Input
               value={form.phone}
               onChange={(e) => setForm({ ...form, phone: e.target.value })}
             />
           </div>
           <div>
-            <Label>Lavozim</Label>
+            <Label>{tr("Lavozim", "Должность")}</Label>
             <Select value={form.role} onValueChange={(v) => setForm({ ...form, role: v })}>
               <SelectTrigger>
                 <SelectValue />
@@ -69,7 +81,7 @@ export function EmployeeEditDialog({
               <SelectContent>
                 {ROLES.map((r) => (
                   <SelectItem key={r} value={r}>
-                    {r}
+                    {roleLabel(r)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -77,7 +89,7 @@ export function EmployeeEditDialog({
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label>Oylik (so'm)</Label>
+              <Label>{tr("Oylik (so'm)", "Зарплата (сум)")}</Label>
               <Input
                 type="number"
                 value={form.salary}
@@ -85,7 +97,7 @@ export function EmployeeEditDialog({
               />
             </div>
             <div>
-              <Label>Savdodan bonus (% KPI)</Label>
+              <Label>{tr("Savdodan bonus (% KPI)", "Бонус от продаж (% KPI)")}</Label>
               <Input
                 type="number"
                 min={0}
@@ -103,7 +115,7 @@ export function EmployeeEditDialog({
             </div>
           </div>
           <div>
-            <Label>Ishga olingan sana</Label>
+            <Label>{tr("Ishga olingan sana", "Дата приёма на работу")}</Label>
             <Input
               type="date"
               value={form.hireDate}
@@ -111,7 +123,7 @@ export function EmployeeEditDialog({
             />
           </div>
           <div>
-            <Label>Holati</Label>
+            <Label>{tr("Holati", "Статус")}</Label>
             <Select
               value={form.status}
               onValueChange={(v) => setForm({ ...form, status: v as "Faol" | "Nofaol" })}
@@ -120,17 +132,17 @@ export function EmployeeEditDialog({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="Faol">Faol</SelectItem>
-                <SelectItem value="Nofaol">Nofaol</SelectItem>
+                <SelectItem value="Faol">{tr("Faol", "Активный")}</SelectItem>
+                <SelectItem value="Nofaol">{tr("Nofaol", "Неактивный")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Bekor qilish
+            {tr("Bekor qilish", "Отмена")}
           </Button>
-          <Button onClick={onSubmit}>Saqlash</Button>
+          <Button onClick={onSubmit}>{tr("Saqlash", "Сохранить")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

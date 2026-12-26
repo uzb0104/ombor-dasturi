@@ -1,5 +1,6 @@
 import { Checkbox } from "@/components/ui/checkbox";
 import { ALL_PERMISSIONS, PERMISSION_MODULES } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 
 export function StoreModulesSelector({
   value,
@@ -10,6 +11,7 @@ export function StoreModulesSelector({
   onChange: (next: string[] | null) => void;
   t: (k: string) => string;
 }) {
+  const { tr } = useLocale();
   const isUnrestricted = value === null;
   const activeSet = new Set(value || ALL_PERMISSIONS);
 
@@ -17,11 +19,16 @@ export function StoreModulesSelector({
     <div className="space-y-2.5 rounded-xl border border-border bg-muted/30 dark:bg-background/40 p-3">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <div className="text-xs font-semibold">Ruxsat etilgan bo&apos;limlar</div>
+          <div className="text-xs font-semibold">
+            {tr("Ruxsat etilgan bo'limlar", "Разрешённые разделы")}
+          </div>
           <div className="text-[11px] text-muted-foreground">
             {isUnrestricted
-              ? "Cheklovsiz: do'kon barcha bo'limlardan foydalanadi"
-              : `${activeSet.size} ta bo'lim ochiq`}
+              ? tr(
+                  "Cheklovsiz: do'kon barcha bo'limlardan foydalanadi",
+                  "Без ограничений: магазин пользуется всеми разделами",
+                )
+              : tr(`${activeSet.size} ta bo'lim ochiq`, `Открыто разделов: ${activeSet.size}`)}
           </div>
         </div>
         <label className="flex items-center gap-2 text-xs cursor-pointer select-none">
@@ -31,7 +38,7 @@ export function StoreModulesSelector({
               onChange(checked ? null : [...ALL_PERMISSIONS]);
             }}
           />
-          <span>Barchasini ochish</span>
+          <span>{tr("Barchasini ochish", "Открыть все")}</span>
         </label>
       </div>
 

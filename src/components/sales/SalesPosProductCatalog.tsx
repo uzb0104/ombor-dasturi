@@ -165,7 +165,7 @@ export function SalesPosProductCatalog({
           <div className="flex items-center gap-1.5 overflow-x-auto pt-1 pb-0.5 no-scrollbar">
             <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-600 dark:text-amber-400 shrink-0">
               <Flame className="h-3.5 w-3.5" />
-              Tezkor:
+              {lang === "ru" ? "Быстрые:" : "Tezkor:"}
             </span>
             {topProducts.map((tp) => (
               <button

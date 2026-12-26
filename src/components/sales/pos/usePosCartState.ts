@@ -7,7 +7,7 @@ import {
   getEffectiveWholesalePrice,
   getProductUnit,
 } from "@/lib/constants";
-import type { Lang } from "@/lib/i18n";
+import { getDateLocale, type Lang } from "@/lib/i18n";
 import type { CustomerOrder, Product, SessionUser } from "@/lib/types";
 import type { CartItem } from "../SalesPosView";
 import { playPosBeep } from "../pos-audio";
@@ -72,9 +72,13 @@ export function usePosCartState({
     setDiscountInput(loadedOrder.discount || 0);
     setActiveOrderId(loadedOrder.id);
     onMobileSwitchToCart();
-    toast.info(`"${loadedOrder.customerName}" buyurtmasi kassaga yuklandi`);
+    toast.info(
+      lang === "ru"
+        ? `Заказ «${loadedOrder.customerName}» загружен в кассу`
+        : `"${loadedOrder.customerName}" buyurtmasi kassaga yuklandi`,
+    );
     onClearLoadedOrder?.();
-  }, [loadedOrder, products, onClearLoadedOrder, onMobileSwitchToCart]);
+  }, [loadedOrder, lang, products, onClearLoadedOrder, onMobileSwitchToCart]);
 
   const resolveTierPrice = useCallback(
     (product: Product, tier: "retail" | "wholesale"): number => {
@@ -221,22 +225,38 @@ export function usePosCartState({
           return { ...item, price: resolveTierPrice(prod, nextTier) };
         }),
       );
-      toast.info(nextTier === "wholesale" ? "Optom (ulgurji) narx rejimi" : "Chakana narx rejimi", {
-        duration: 1300,
-      });
+      toast.info(
+        nextTier === "wholesale"
+          ? lang === "ru"
+            ? "Оптовый режим цен"
+            : "Optom (ulgurji) narx rejimi"
+          : lang === "ru"
+            ? "Розничный режим цен"
+            : "Chakana narx rejimi",
+        {
+          duration: 1300,
+        },
+      );
     },
-    [products, resolveTierPrice],
+    [lang, products, resolveTierPrice],
   );
 
   const handleHoldCart = useCallback(() => {
     if (cart.length === 0) return;
     if (heldCarts.length >= 4) {
-      toast.warning("Ko'pi bilan 4 ta savatni kutishga olib turish mumkin");
+      toast.warning(
+        lang === "ru"
+          ? "Можно отложить максимум 4 корзины"
+          : "Ko'pi bilan 4 ta savatni kutishga olib turish mumkin",
+      );
       return;
     }
     const nextHold: HeldCart = {
       id: `hold_${Date.now()}`,
-      createdAt: new Date().toLocaleTimeString("uz-UZ", { hour: "2-digit", minute: "2-digit" }),
+      createdAt: new Date().toLocaleTimeString(getDateLocale(), {
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
       items: cart,
       customerId: selectedCustomerId,
       discountMode,
@@ -247,12 +267,13 @@ export function usePosCartState({
     };
     setHeldCarts((prev) => [...prev, nextHold]);
     resetCartState();
-    toast.info("Chek kutishga olib qo'yildi");
+    toast.info(lang === "ru" ? "Чек отложен" : "Chek kutishga olib qo'yildi");
   }, [
     cart,
     discountInput,
     discountMode,
     heldCarts.length,
+    lang,
     mixedCash,
     paymentType,
     priceTier,
@@ -267,7 +288,7 @@ export function usePosCartState({
         if (cart.length > 0 && remaining.length < 4) {
           remaining.push({
             id: `hold_${Date.now()}`,
-            createdAt: new Date().toLocaleTimeString("uz-UZ", {
+            createdAt: new Date().toLocaleTimeString(getDateLocale(), {
               hour: "2-digit",
               minute: "2-digit",
             }),
@@ -330,11 +351,15 @@ export function usePosCartState({
       cart.some((it) => it.buyPrice > 0 && it.price < it.buyPrice) ||
       (totalCartCost > 0 && finalTotal < totalCartCost)
     ) {
-      toast.error("Tan narxidan past narxda yoki zararga sotish taqiqlangan!");
+      toast.error(
+        lang === "ru"
+          ? "Продажа ниже себестоимости или в убыток запрещена!"
+          : "Tan narxidan past narxda yoki zararga sotish taqiqlangan!",
+      );
       return false;
     }
     return true;
-  }, [cart, finalTotal, user]);
+  }, [cart, finalTotal, lang, user]);
 
   return {
     cart,

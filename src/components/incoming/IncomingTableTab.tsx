@@ -32,7 +32,7 @@ import {
   CheckCircle2,
   X,
 } from "lucide-react";
-import { formatSom, formatUsd, formatDate, getProductUnit } from "@/lib/constants";
+import { formatSom, formatUsd, formatDate, formatUnit, getProductUnit } from "@/lib/constants";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import type { IncomingStock, Product } from "@/lib/types";
@@ -236,12 +236,14 @@ export function IncomingTableTab({
                       )}
                     </TableCell>
                     <TableCell>
-                      <div className="font-semibold text-sm">{p?.name || "Noma'lum tovar"}</div>
+                      <div className="font-semibold text-sm">
+                        {p?.name || (isRu ? "Неизвестный товар" : "Noma'lum tovar")}
+                      </div>
                       {isAutoStore && p?.vehicle ? (
                         <div className="text-[11px] text-muted-foreground">🚗 {p.vehicle}</div>
                       ) : !isAutoStore && p?.category ? (
                         <div className="text-[11px] text-muted-foreground">
-                          {p.category} · {getProductUnit(p)}
+                          {p.category} · {formatUnit(getProductUnit(p), isRu)}
                         </div>
                       ) : null}
                     </TableCell>

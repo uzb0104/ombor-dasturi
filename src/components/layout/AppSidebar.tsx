@@ -41,8 +41,8 @@ import {
   User as UserIcon,
 } from "lucide-react";
 import { BrandLogo } from "@/components/common/BrandLogo";
-import { useT } from "@/lib/i18n";
-import { BUSINESS_TYPE_LABELS, NAV, hasRoutePermission, hasSaasPermission } from "@/lib/constants";
+import { useLocale, useT } from "@/lib/i18n";
+import { getBusinessTypeLabel, NAV, hasRoutePermission, hasSaasPermission } from "@/lib/constants";
 import { useStore } from "@/lib/store";
 import type { SessionUser } from "@/lib/types";
 
@@ -75,14 +75,56 @@ export const NAV_ICONS = {
 } as const;
 
 const SAAS_SIDEBAR_ITEMS = [
-  { tab: "dashboard", label: "Dashboard", icon: LayoutDashboard, perm: "saas:dashboard" },
-  { tab: "stores", label: "Do'konlar", icon: Store, perm: "saas:stores" },
-  { tab: "payments", label: "Obuna to'lovlari", icon: CreditCard, perm: "saas:payments" },
-  { tab: "announcements", label: "E'lonlar", icon: Megaphone, perm: "saas:announcements" },
-  { tab: "audit", label: "SaaS Audit", icon: FileClock, perm: "saas:audit" },
-  { tab: "tickets", label: "Murojaatlar", icon: LifeBuoy, perm: "saas:tickets" },
-  { tab: "chat", label: "Bot Chat", icon: MessageCircle, perm: "saas:tickets" },
-  { tab: "plans", label: "Tariflar", icon: SlidersHorizontal, perm: "saas:plans" },
+  {
+    tab: "dashboard",
+    labelUz: "Dashboard",
+    labelRu: "Dashboard",
+    icon: LayoutDashboard,
+    perm: "saas:dashboard",
+  },
+  { tab: "stores", labelUz: "Do'konlar", labelRu: "Магазины", icon: Store, perm: "saas:stores" },
+  {
+    tab: "payments",
+    labelUz: "Obuna to'lovlari",
+    labelRu: "Оплаты подписок",
+    icon: CreditCard,
+    perm: "saas:payments",
+  },
+  {
+    tab: "announcements",
+    labelUz: "E'lonlar",
+    labelRu: "Объявления",
+    icon: Megaphone,
+    perm: "saas:announcements",
+  },
+  {
+    tab: "audit",
+    labelUz: "SaaS Audit",
+    labelRu: "Аудит SaaS",
+    icon: FileClock,
+    perm: "saas:audit",
+  },
+  {
+    tab: "tickets",
+    labelUz: "Murojaatlar",
+    labelRu: "Обращения",
+    icon: LifeBuoy,
+    perm: "saas:tickets",
+  },
+  {
+    tab: "chat",
+    labelUz: "Bot Chat",
+    labelRu: "Бот-чат",
+    icon: MessageCircle,
+    perm: "saas:tickets",
+  },
+  {
+    tab: "plans",
+    labelUz: "Tariflar",
+    labelRu: "Тарифы",
+    icon: SlidersHorizontal,
+    perm: "saas:plans",
+  },
 ] as const;
 
 interface AppSidebarProps {
@@ -99,6 +141,7 @@ export function AppSidebar({
   onCloseMobile,
 }: AppSidebarProps) {
   const t = useT();
+  const { isRu, tr } = useLocale();
   const simpleMode = useStore((s) => s.simpleMode);
   const businessType = useStore((s) => s.businessType);
   const path = useRouterState({ select: (s) => s.location.pathname });
@@ -144,13 +187,13 @@ export function AppSidebar({
     },
     {
       tab: "receipt",
-      label: "Chek ko'rinishi",
+      label: tr("Chek ko'rinishi", "Вид чека"),
       icon: Receipt,
       show: isAdmin && !isPureSuperAdmin && !simpleMode,
     },
     {
       tab: "barcode",
-      label: "Barkod etiketka",
+      label: tr("Barkod etiketka", "Штрих-коды"),
       icon: ScanBarcode,
       show: canUseBarcode,
     },
@@ -162,7 +205,7 @@ export function AppSidebar({
     },
     {
       tab: "superadmin-team",
-      label: "SuperAdmin jamoasi",
+      label: tr("SuperAdmin jamoasi", "Команда SuperAdmin"),
       icon: Users,
       show: isSuperAdmin && canManageSaasSettings,
     },
@@ -176,10 +219,14 @@ export function AppSidebar({
   ].filter((c) => c.show);
 
   const reportsChildren = [
-    { tab: "overview", label: "Tahlil va Grafik", icon: BarChart3 },
-    { tab: "products", label: "Sotilgan tovarlar tahlili", icon: Package },
-    { tab: "sales", label: "Sotuvlar ro'yxati", icon: ShoppingCart },
-    { tab: "calendar", label: "Kalendar", icon: Calendar },
+    { tab: "overview", label: tr("Tahlil va Grafik", "Аналитика и графики"), icon: BarChart3 },
+    {
+      tab: "products",
+      label: tr("Sotilgan tovarlar tahlili", "Анализ проданных товаров"),
+      icon: Package,
+    },
+    { tab: "sales", label: tr("Sotuvlar ro'yxati", "Список продаж"), icon: ShoppingCart },
+    { tab: "calendar", label: tr("Kalendar", "Календарь"), icon: Calendar },
   ];
 
   const renderTabbedGroup = ({
@@ -233,7 +280,7 @@ export function AppSidebar({
               setOpenGroups((prev) => ({ ...prev, [groupKey]: !isOpen }));
             }}
             className="p-1.5 rounded hover:bg-sidebar-accent/50 text-sidebar-foreground/70 transition cursor-pointer"
-            title="Bo'limlarni ko'rsatish/yashirish"
+            title={tr("Bo'limlarni ko'rsatish/yashirish", "Показать/скрыть подразделы")}
             aria-expanded={isOpen}
           >
             <ChevronDown
@@ -306,7 +353,7 @@ export function AppSidebar({
           subtitle={
             isSuperAdmin
               ? activeStoreName || "SaaS Super Admin"
-              : user?.storeName || BUSINESS_TYPE_LABELS[businessType]
+              : user?.storeName || getBusinessTypeLabel(businessType, isRu)
           }
           subtitleClassName="max-w-[155px]"
         />
@@ -337,7 +384,7 @@ export function AppSidebar({
                   }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" />
-                  <span>{item.label}</span>
+                  <span>{isRu ? item.labelRu : item.labelUz}</span>
                 </Link>
               );
             })}
@@ -350,17 +397,27 @@ export function AppSidebar({
               search={{ tab: "appearance" }}
               onClick={onCloseMobile}
               className="mx-1 mb-2.5 flex items-center justify-between rounded-lg border border-primary/25 bg-primary/10 px-2.5 py-1.5 text-[11px] font-medium text-primary hover:bg-primary/15 transition"
-              title="Sozlamalarda to'liq rejimga o'tish mumkin"
+              title={tr(
+                "Sozlamalarda to'liq rejimga o'tish mumkin",
+                "В настройках можно переключиться на полный режим",
+              )}
             >
-              <span>Oddiy rejim</span>
-              <span className="opacity-75">Sozlash →</span>
+              <span>{tr("Oddiy rejim", "Простой режим")}</span>
+              <span className="opacity-75">{tr("Sozlash →", "Настроить →")}</span>
             </Link>
             {[
               { to: "/dashboard", label: t("nav.dashboard"), icon: LayoutDashboard },
               { to: "/products", label: t("nav.products"), icon: Package },
               { to: "/categories", label: t("nav.categories"), icon: Tags },
               ...(canManageAutoBrands
-                ? [{ to: "/categories", tab: "brands" as const, label: "Avto modellar", icon: Car }]
+                ? [
+                    {
+                      to: "/categories",
+                      tab: "brands" as const,
+                      label: tr("Avto modellar", "Модели авто"),
+                      icon: Car,
+                    },
+                  ]
                 : []),
               { to: "/incoming", label: t("nav.incoming"), icon: PackagePlus },
               { to: "/sales", label: t("nav.sales"), icon: ShoppingCart },
@@ -457,7 +514,7 @@ export function AppSidebar({
                         setOpenGroups((prev) => ({ ...prev, [item.to]: !isOpen }));
                       }}
                       className="p-1.5 rounded hover:bg-sidebar-accent/50 text-sidebar-foreground/70 transition cursor-pointer"
-                      title="Bo'limlarni ko'rsatish/yashirish"
+                      title={tr("Bo'limlarni ko'rsatish/yashirish", "Показать/скрыть подразделы")}
                       aria-expanded={isOpen}
                     >
                       <ChevronDown
@@ -506,7 +563,7 @@ export function AppSidebar({
                                 }`}
                               >
                                 <Car className="h-3.5 w-3.5 shrink-0" />
-                                <span>Avto modellar</span>
+                                <span>{tr("Avto modellar", "Модели авто")}</span>
                               </Link>
                             )}
                           </div>

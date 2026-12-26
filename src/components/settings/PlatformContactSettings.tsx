@@ -24,8 +24,10 @@ import {
 } from "@/lib/platform-contact";
 import type { PlatformContactSettings as PlatformContactType } from "@/lib/types";
 import { formatDateTime } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 
 export function PlatformContactSettings() {
+  const { tr } = useLocale();
   const [form, setForm] = useState<PlatformContactType>(EMPTY_PLATFORM_CONTACT);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -66,7 +68,12 @@ export function PlatformContactSettings() {
       });
       setForm({ ...EMPTY_PLATFORM_CONTACT, ...(res.contact || {}) });
       setTableMissing(Boolean(res.tableMissing));
-      toast.success("Platforma aloqa va to'lov rekvizitlari saqlandi");
+      toast.success(
+        tr(
+          "Platforma aloqa va to'lov rekvizitlari saqlandi",
+          "Контакты платформы и платёжные реквизиты сохранены",
+        ),
+      );
     } catch (err) {
       toast.error(formatApiError(err));
     } finally {
@@ -80,7 +87,7 @@ export function PlatformContactSettings() {
     return (
       <Card className="p-8 rounded-xl max-w-4xl flex items-center justify-center gap-2 text-sm text-muted-foreground">
         <Loader2 className="h-4 w-4 animate-spin" />
-        Yuklanmoqda...
+        {tr("Yuklanmoqda...", "Загрузка...")}
       </Card>
     );
   }
@@ -92,10 +99,11 @@ export function PlatformContactSettings() {
           <div className="flex items-start gap-2.5 text-xs text-amber-800 dark:text-amber-300">
             <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
             <div>
-              Supabase bazasida <code className="font-mono">saas_platform_settings</code> jadvali
-              topilmadi. Saqlash ishlashi uchun{" "}
+              {tr("Supabase bazasida", "В базе Supabase не найдена таблица")}{" "}
+              <code className="font-mono">saas_platform_settings</code>{" "}
+              {tr("jadvali topilmadi. Saqlash ishlashi uchun", ". Для сохранения выполните")}{" "}
               <code className="font-mono">backend/migrations/14_platform_contact_settings.sql</code>{" "}
-              skriptini Supabase SQL Editor&apos;da ishga tushiring.
+              {tr("skriptini Supabase SQL Editor'da ishga tushiring.", "в Supabase SQL Editor.")}
             </div>
           </div>
         </Card>
@@ -105,17 +113,21 @@ export function PlatformContactSettings() {
         <Card className="p-4 sm:p-5 rounded-xl space-y-3.5 border-border/60 shadow-xs">
           <div className="flex items-center gap-2">
             <Headset className="h-4 w-4 text-primary" />
-            <h3 className="font-semibold text-sm">Qo&apos;llab-quvvatlash aloqasi</h3>
+            <h3 className="font-semibold text-sm">
+              {tr("Qo'llab-quvvatlash aloqasi", "Контакты поддержки")}
+            </h3>
           </div>
           <p className="text-xs text-muted-foreground">
-            Ushbu telefon va Telegram havola barcha do&apos;konlarning Yordam, obuna ogohlantirishi
-            hamda kirish oynalarida ko&apos;rinadi.
+            {tr(
+              "Ushbu telefon va Telegram havola barcha do'konlarning Yordam, obuna ogohlantirishi hamda kirish oynalarida ko'rinadi.",
+              "Этот телефон и ссылка Telegram отображаются в разделах Помощь, уведомлениях о подписке и на экране входа.",
+            )}
           </p>
 
           <div className="space-y-1.5">
             <Label htmlFor="plat-phone" className="text-xs flex items-center gap-1.5">
               <Phone className="h-3.5 w-3.5 text-muted-foreground" />
-              Qo&apos;llab-quvvatlash telefoni
+              {tr("Qo'llab-quvvatlash telefoni", "Телефон поддержки")}
             </Label>
             <Input
               id="plat-phone"
@@ -129,13 +141,16 @@ export function PlatformContactSettings() {
           <div className="space-y-1.5">
             <Label htmlFor="plat-telegram" className="text-xs flex items-center gap-1.5">
               <Send className="h-3.5 w-3.5 text-muted-foreground" />
-              Telegram username yoki havola
+              {tr("Telegram username yoki havola", "Telegram username или ссылка")}
             </Label>
             <Input
               id="plat-telegram"
               value={form.supportTelegram}
               onChange={(e) => setForm((p) => ({ ...p, supportTelegram: e.target.value }))}
-              placeholder="@avtostock_support yoki https://t.me/avtostock_support"
+              placeholder={tr(
+                "@avtostock_support yoki https://t.me/avtostock_support",
+                "@avtostock_support или https://t.me/avtostock_support",
+              )}
               className="h-9 text-sm"
             />
           </div>
@@ -143,13 +158,13 @@ export function PlatformContactSettings() {
           <div className="space-y-1.5">
             <Label htmlFor="plat-hours" className="text-xs flex items-center gap-1.5">
               <Clock className="h-3.5 w-3.5 text-muted-foreground" />
-              Ish vaqti (ixtiyoriy)
+              {tr("Ish vaqti (ixtiyoriy)", "Время работы (необяз.)")}
             </Label>
             <Input
               id="plat-hours"
               value={form.workingHours}
               onChange={(e) => setForm((p) => ({ ...p, workingHours: e.target.value }))}
-              placeholder="Dushanba–Shanba, 09:00 – 20:00"
+              placeholder={tr("Dushanba–Shanba, 09:00 – 20:00", "Пн–Сб, 09:00 – 20:00")}
               className="h-9 text-sm"
             />
           </div>
@@ -158,16 +173,20 @@ export function PlatformContactSettings() {
         <Card className="p-4 sm:p-5 rounded-xl space-y-3.5 border-border/60 shadow-xs">
           <div className="flex items-center gap-2">
             <CreditCard className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-            <h3 className="font-semibold text-sm">Obuna to&apos;lovi karta / rekvizitlari</h3>
+            <h3 className="font-semibold text-sm">
+              {tr("Obuna to'lovi karta / rekvizitlari", "Карта / реквизиты оплаты подписки")}
+            </h3>
           </div>
           <p className="text-xs text-muted-foreground">
-            Do&apos;kon adminlari obunani uzaytirish yoki tarifni oshirishda shu kartaga
-            o&apos;tkazma qiladi.
+            {tr(
+              "Do'kon adminlari obunani uzaytirish yoki tarifni oshirishda shu kartaga o'tkazma qiladi.",
+              "Администраторы магазинов переводят на эту карту при продлении подписки или смене тарифа.",
+            )}
           </p>
 
           <div className="space-y-1.5">
             <Label htmlFor="plat-card" className="text-xs">
-              Karta raqami
+              {tr("Karta raqami", "Номер карты")}
             </Label>
             <Input
               id="plat-card"
@@ -181,7 +200,7 @@ export function PlatformContactSettings() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label htmlFor="plat-holder" className="text-xs">
-                Karta egasi (F.I.Sh.)
+                {tr("Karta egasi (F.I.Sh.)", "Владелец карты (Ф.И.О.)")}
               </Label>
               <Input
                 id="plat-holder"
@@ -194,7 +213,7 @@ export function PlatformContactSettings() {
 
             <div className="space-y-1.5">
               <Label htmlFor="plat-bank" className="text-xs">
-                Bank / To&apos;lov tizimi
+                {tr("Bank / To'lov tizimi", "Банк / Платёжная система")}
               </Label>
               <Input
                 id="plat-bank"
@@ -208,14 +227,17 @@ export function PlatformContactSettings() {
 
           <div className="space-y-1.5">
             <Label htmlFor="plat-note" className="text-xs">
-              To&apos;lov bo&apos;yicha eslatma / izoh
+              {tr("To'lov bo'yicha eslatma / izoh", "Примечание к оплате")}
             </Label>
             <textarea
               id="plat-note"
               rows={3}
               value={form.paymentNote}
               onChange={(e) => setForm((p) => ({ ...p, paymentNote: e.target.value }))}
-              placeholder="To'lov chekini Telegram orqali yuboring — obuna 5 daqiqada uzaytiriladi."
+              placeholder={tr(
+                "To'lov chekini Telegram orqali yuboring — obuna 5 daqiqada uzaytiriladi.",
+                "Отправьте чек оплаты через Telegram — подписка продлевается за 5 минут.",
+              )}
               className="w-full rounded-md border border-input bg-transparent dark:bg-background/50 px-3 py-2 text-xs text-foreground ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
           </div>
@@ -226,11 +248,12 @@ export function PlatformContactSettings() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Do&apos;konlarda ko&apos;rinishi (Oldindan ko&apos;rish)
+              {tr("Do'konlarda ko'rinishi (Oldindan ko'rish)", "Предпросмотр в магазинах")}
             </h4>
             {form.updatedAt && (
               <p className="text-[11px] text-muted-foreground mt-0.5">
-                Oxirgi yangilanish: {formatDateTime(form.updatedAt)}
+                {tr("Oxirgi yangilanish:", "Последнее обновление:")}{" "}
+                {formatDateTime(form.updatedAt)}
                 {form.updatedBy ? ` · ${form.updatedBy}` : ""}
               </p>
             )}
@@ -241,18 +264,23 @@ export function PlatformContactSettings() {
             ) : (
               <Check className="h-3.5 w-3.5" />
             )}
-            {saving ? "Saqlanmoqda..." : "Saqlash"}
+            {saving ? tr("Saqlanmoqda...", "Сохранение...") : tr("Saqlash", "Сохранить")}
           </Button>
         </div>
 
         {!hasPlatformSupportContact(form) ? (
           <div className="rounded-lg border border-dashed border-border p-3 text-xs text-muted-foreground">
-            Hozircha ma&apos;lumot kiritilmagan. Yuqoridagi maydonlarni to&apos;ldirib saqlang.
+            {tr(
+              "Hozircha ma'lumot kiritilmagan. Yuqoridagi maydonlarni to'ldirib saqlang.",
+              "Данные пока не заполнены. Заполните поля выше и сохраните.",
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 rounded-xl border border-border bg-muted/20 dark:bg-background/40 p-3.5 text-xs">
             <div className="space-y-1.5">
-              <div className="font-semibold text-foreground">Qo&apos;llab-quvvatlash</div>
+              <div className="font-semibold text-foreground">
+                {tr("Qo'llab-quvvatlash", "Поддержка")}
+              </div>
               {form.supportPhone && (
                 <div className="flex items-center gap-1.5 text-foreground">
                   <Phone className="h-3.5 w-3.5 text-primary shrink-0" />
@@ -275,7 +303,9 @@ export function PlatformContactSettings() {
 
             {form.paymentCardNumber && (
               <div className="space-y-1">
-                <div className="font-semibold text-foreground">Obuna to&apos;lovi</div>
+                <div className="font-semibold text-foreground">
+                  {tr("Obuna to'lovi", "Оплата подписки")}
+                </div>
                 <div className="font-mono font-bold text-sm text-emerald-700 dark:text-emerald-400">
                   {form.paymentCardNumber}
                 </div>

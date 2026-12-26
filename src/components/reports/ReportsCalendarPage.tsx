@@ -27,7 +27,7 @@ import { PageHeader, StatCard } from "@/components/ui-kit";
 import { exportToExcel } from "@/lib/export";
 import { canAccessCostAndExport, formatDateTime, formatSom, formatUsd } from "@/lib/constants";
 import { paymentLabel } from "@/lib/i18n/helpers";
-import { useT } from "@/lib/i18n";
+import { useLocale, useT } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import type { Sale } from "@/lib/types";
 import { toast } from "sonner";
@@ -52,10 +52,27 @@ const MONTH_NAMES_UZ = [
   "Dekabr",
 ];
 
+const MONTH_NAMES_RU = [
+  "Январь",
+  "Февраль",
+  "Март",
+  "Апрель",
+  "Май",
+  "Июнь",
+  "Июль",
+  "Август",
+  "Сентябрь",
+  "Октябрь",
+  "Ноябрь",
+  "Декабрь",
+];
+
 const WEEKDAYS_UZ = ["Du", "Se", "Ch", "Pa", "Ju", "Sh", "Yak"];
+const WEEKDAYS_RU = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
 
 export function ReportsCalendarPage({ tab = "overview" }: { tab?: ReportsTab }) {
   const t = useT();
+  const { isRu, tr } = useLocale();
   const navigate = useNavigate();
   const { sales, expenses, returns, products, customers, branches, activeBranch, usdRate, user } =
     useStore();
@@ -168,8 +185,9 @@ export function ReportsCalendarPage({ tab = "overview" }: { tab?: ReportsTab }) 
     ...Array.from({ length: firstWeekday }, () => null),
     ...Array.from({ length: monthDays }, (_, index) => index + 1),
   ];
-  const weekdays = WEEKDAYS_UZ;
-  const monthLabel = MONTH_NAMES_UZ[month];
+  const weekdays = isRu ? WEEKDAYS_RU : WEEKDAYS_UZ;
+  const monthNames = isRu ? MONTH_NAMES_RU : MONTH_NAMES_UZ;
+  const monthLabel = monthNames[month];
 
   const exportReport = (rows: Sale[], title: string, filename: string) => {
     let rowNum = 1;
@@ -200,15 +218,15 @@ export function ReportsCalendarPage({ tab = "overview" }: { tab?: ReportsTab }) 
       [
         { label: "№", key: "number" },
         { label: t("reports.date"), key: "date" },
-        { label: "Filial", key: "branch" },
+        { label: tr("Filial", "Филиал"), key: "branch" },
         { label: t("sales.customer"), key: "customer" },
         { label: t("common.phone"), key: "phone" },
         { label: t("common.product"), key: "product" },
         { label: t("products.qty"), key: "quantity" },
-        { label: `${t("sales.unitPrice")} (so'm)`, key: "priceSom" },
+        { label: `${t("sales.unitPrice")} (${tr("so'm", "сум")})`, key: "priceSom" },
         { label: `${t("sales.unitPrice")} ($)`, key: "priceUsd" },
-        { label: `${t("sales.discount")} (so'm)`, key: "discountSom" },
-        { label: `${t("common.total")} (so'm)`, key: "totalSom" },
+        { label: `${t("sales.discount")} (${tr("so'm", "сум")})`, key: "discountSom" },
+        { label: `${t("common.total")} (${tr("so'm", "сум")})`, key: "totalSom" },
         { label: `${t("common.total")} ($)`, key: "totalUsd" },
         { label: t("sales.payment"), key: "payment" },
       ],
@@ -221,11 +239,15 @@ export function ReportsCalendarPage({ tab = "overview" }: { tab?: ReportsTab }) 
   const exportMonth = () =>
     exportReport(
       monthSales,
-      `Oylik Hisobot - ${monthLabel} ${year}`,
+      `${tr("Oylik Hisobot", "Месячный отчёт")} - ${monthLabel} ${year}`,
       `oylik_${year}-${String(month + 1).padStart(2, "0")}.xls`,
     );
   const exportYear = () =>
-    exportReport(yearSales, `Yillik Hisobot - ${year}`, `yillik_${year}.xls`);
+    exportReport(
+      yearSales,
+      `${tr("Yillik Hisobot", "Годовой отчёт")} - ${year}`,
+      `yillik_${year}.xls`,
+    );
 
   const moveMonth = (delta: number) => {
     const next = new Date(year, month + delta, 1);
@@ -235,20 +257,29 @@ export function ReportsCalendarPage({ tab = "overview" }: { tab?: ReportsTab }) 
 
   const sectionMeta: Record<ReportsTab, { label: string; subtitle: string }> = {
     overview: {
-      label: "Tahlil va Grafik",
-      subtitle: "Sotuv dinamikasi, foyda-zarar (P&L), filiallar va sotuvchilar tahlili",
+      label: tr("Tahlil va Grafik", "Аналитика и график"),
+      subtitle: tr(
+        "Sotuv dinamikasi, foyda-zarar (P&L), filiallar va sotuvchilar tahlili",
+        "Динамика продаж, прибыль и убытки (P&L), филиалы и продавцы",
+      ),
     },
     products: {
-      label: "Sotilgan tovarlar tahlili",
-      subtitle: "Eng ko'p sotilgan mahsulotlar, soni, tushumi va marja tahlili",
+      label: tr("Sotilgan tovarlar tahlili", "Анализ проданных товаров"),
+      subtitle: tr(
+        "Eng ko'p sotilgan mahsulotlar, soni, tushumi va marja tahlili",
+        "Самые продаваемые товары, количество, выручка и маржа",
+      ),
     },
     sales: {
-      label: "Sotuvlar ro'yxati",
-      subtitle: "Barcha urilgan cheklar tarixi, filtri va chekni qayta chop etish",
+      label: tr("Sotuvlar ro'yxati", "Список продаж"),
+      subtitle: tr(
+        "Barcha urilgan cheklar tarixi, filtri va chekni qayta chop etish",
+        "История всех чеков, фильтры и повторная печать",
+      ),
     },
     calendar: {
-      label: "Kalendar",
-      subtitle: `${monthLabel} ${year} - Kunma-kun savdo kalendari`,
+      label: tr("Kalendar", "Календарь"),
+      subtitle: `${monthLabel} ${year} - ${tr("Kunma-kun savdo kalendari", "Дневной календарь продаж")}`,
     },
   };
 
@@ -267,7 +298,7 @@ export function ReportsCalendarPage({ tab = "overview" }: { tab?: ReportsTab }) 
                 disabled={!monthSales.length}
               >
                 <FileSpreadsheet className="mr-1.5 h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                Oylik Excel ({monthLabel})
+                {tr("Oylik Excel", "Excel за месяц")} ({monthLabel})
               </Button>
               <Button
                 variant="outline"
@@ -276,7 +307,7 @@ export function ReportsCalendarPage({ tab = "overview" }: { tab?: ReportsTab }) 
                 disabled={!yearSales.length}
               >
                 <FileSpreadsheet className="mr-1.5 h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                Yillik Excel ({year})
+                {tr("Yillik Excel", "Excel за год")} ({year})
               </Button>
             </div>
           ) : undefined
@@ -310,7 +341,7 @@ export function ReportsCalendarPage({ tab = "overview" }: { tab?: ReportsTab }) 
           {/* Monthly KPI Stat Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
             <StatCard
-              label="Oylik jami sotuv"
+              label={tr("Oylik jami sotuv", "Продажи за месяц")}
               value={formatSom(monthTotal)}
               subValue={formatUsd(monthTotal / activeRate)}
               icon={Wallet}
@@ -318,7 +349,7 @@ export function ReportsCalendarPage({ tab = "overview" }: { tab?: ReportsTab }) 
             />
             {canShowProfit && (
               <StatCard
-                label="Oylik sof foyda"
+                label={tr("Oylik sof foyda", "Чистая прибыль за месяц")}
                 value={formatSom(monthProfit)}
                 subValue={formatUsd(monthProfit / activeRate)}
                 icon={TrendingUp}
@@ -326,27 +357,29 @@ export function ReportsCalendarPage({ tab = "overview" }: { tab?: ReportsTab }) 
               />
             )}
             <StatCard
-              label="Xarajat / Qaytarish"
+              label={tr("Xarajat / Qaytarish", "Расход / Возвраты")}
               value={formatSom(monthExpenseTotal + monthReturnRefund)}
               subValue={
-                monthReturnRefund > 0 ? `Qaytarish: ${formatSom(monthReturnRefund)}` : undefined
+                monthReturnRefund > 0
+                  ? `${tr("Qaytarish:", "Возвраты:")} ${formatSom(monthReturnRefund)}`
+                  : undefined
               }
               icon={Receipt}
               accent="destructive"
             />
             <StatCard
-              label="Oylik chegirmalar"
+              label={tr("Oylik chegirmalar", "Скидки за месяц")}
               value={formatSom(monthDiscount)}
               subValue={monthDiscount > 0 ? formatUsd(monthDiscount / activeRate) : undefined}
               icon={Percent}
               accent="warning"
             />
             <StatCard
-              label="Tranzaksiyalar"
-              value={`${monthSales.length} ta`}
+              label={tr("Tranzaksiyalar", "Транзакции")}
+              value={`${monthSales.length} ${tr("ta", "шт.")}`}
               subValue={
                 monthSales.length > 0
-                  ? `O'rtacha: ${formatSom(monthTotal / monthSales.length)}`
+                  ? `${tr("O'rtacha:", "Средний:")} ${formatSom(monthTotal / monthSales.length)}`
                   : undefined
               }
               icon={ShoppingCart}
@@ -387,7 +420,9 @@ export function ReportsCalendarPage({ tab = "overview" }: { tab?: ReportsTab }) 
                   </PopoverTrigger>
                   <PopoverContent className="w-80 p-4 space-y-4" align="start">
                     <div className="flex items-center justify-between border-b pb-3">
-                      <span className="font-semibold text-sm">Oyni tanlang</span>
+                      <span className="font-semibold text-sm">
+                        {tr("Oyni tanlang", "Выберите месяц")}
+                      </span>
                       <Select
                         value={String(pickerYear)}
                         onValueChange={(value) => setPickerYear(Number(value))}
@@ -406,7 +441,7 @@ export function ReportsCalendarPage({ tab = "overview" }: { tab?: ReportsTab }) 
                     </div>
 
                     <div className="grid grid-cols-3 gap-2">
-                      {MONTH_NAMES_UZ.map((name, idx) => {
+                      {monthNames.map((name, idx) => {
                         const isSelected = year === pickerYear && month === idx;
                         const isCurrent =
                           today.getFullYear() === pickerYear && today.getMonth() === idx;
@@ -457,7 +492,7 @@ export function ReportsCalendarPage({ tab = "overview" }: { tab?: ReportsTab }) 
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">Barcha filiallar</SelectItem>
+                      <SelectItem value="all">{tr("Barcha filiallar", "Все филиалы")}</SelectItem>
                       {branchOptions.map((b) => (
                         <SelectItem key={b} value={b}>
                           {b}
@@ -509,7 +544,7 @@ export function ReportsCalendarPage({ tab = "overview" }: { tab?: ReportsTab }) 
                         <span className="text-xs sm:text-sm font-semibold">{day}</span>
                         {isToday && (
                           <span className="hidden sm:inline text-[9px] font-semibold text-emerald-600 dark:text-emerald-400">
-                            Bugun
+                            {tr("Bugun", "Сегодня")}
                           </span>
                         )}
                       </div>

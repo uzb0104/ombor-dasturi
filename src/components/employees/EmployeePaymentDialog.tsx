@@ -16,6 +16,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+import { useLocale } from "@/lib/i18n";
+
 interface EmployeePaymentDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -41,15 +43,18 @@ export function EmployeePaymentDialog({
   setPaymentNote,
   onSubmit,
 }: EmployeePaymentDialogProps) {
+  const { tr } = useLocale();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>To'lov kiritish: {employeeName}</DialogTitle>
+          <DialogTitle>
+            {tr("To'lov kiritish:", "Внести выплату:")} {employeeName}
+          </DialogTitle>
         </DialogHeader>
         <div className="space-y-4 py-2">
           <div>
-            <Label>To'lov turi</Label>
+            <Label>{tr("To'lov turi", "Тип выплаты")}</Label>
             <Select
               value={paymentType}
               onValueChange={(val) => setPaymentType(val as "Avans" | "Oylik")}
@@ -58,38 +63,38 @@ export function EmployeePaymentDialog({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="Avans">Avans</SelectItem>
-                <SelectItem value="Oylik">Oylik</SelectItem>
+                <SelectItem value="Avans">{tr("Avans", "Аванс")}</SelectItem>
+                <SelectItem value="Oylik">{tr("Oylik", "Зарплата")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
 
           <div>
-            <Label>Summa (so'm)</Label>
+            <Label>{tr("Summa (so'm)", "Сумма (сум)")}</Label>
             <Input
               type="number"
               value={paymentAmount || ""}
               onChange={(e) => setPaymentAmount(+e.target.value)}
-              placeholder="Masalan: 1000000"
+              placeholder={tr("Masalan: 1000000", "Например: 1000000")}
               className="mt-1"
             />
           </div>
 
           <div>
-            <Label>Izoh / Izoh matni (ixtiyoriy)</Label>
+            <Label>{tr("Izoh / Izoh matni (ixtiyoriy)", "Примечание (необязательно)")}</Label>
             <Input
               value={paymentNote}
               onChange={(e) => setPaymentNote(e.target.value)}
-              placeholder="Masalan: Sentabr oyi avansi"
+              placeholder={tr("Masalan: Sentabr oyi avansi", "Например: Аванс за сентябрь")}
               className="mt-1"
             />
           </div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Bekor qilish
+            {tr("Bekor qilish", "Отмена")}
           </Button>
-          <Button onClick={onSubmit}>Saqlash</Button>
+          <Button onClick={onSubmit}>{tr("Saqlash", "Сохранить")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

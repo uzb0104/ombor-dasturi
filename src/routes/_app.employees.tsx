@@ -12,6 +12,7 @@ import { PageHeader, StatCard, PaginationBar, BulkBar, SelectCell } from "@/comp
 import { useConfirm, usePagination, useSelection } from "@/lib/ui-hooks";
 import { useStore } from "@/lib/store";
 import { formatSom, ROLES } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 import { Badge } from "@/components/ui/badge";
 import { Users, Wallet, TrendingDown, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -40,7 +41,16 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/_app/employees")({ component: EmployeesPage });
 
 function EmployeesPage() {
+  const { tr } = useLocale();
   const navigate = useNavigate();
+  const roleLabel = (r: string) =>
+    r === "Admin"
+      ? tr("Admin", "Админ")
+      : r === "Sotuvchi"
+        ? tr("Sotuvchi", "Продавец")
+        : r === "Omborchi"
+          ? tr("Omborchi", "Кладовщик")
+          : r;
   const {
     employees,
     sales,
@@ -93,7 +103,7 @@ function EmployeesPage() {
 
   const submit = () => {
     if (!form.name) {
-      toast.error("Ism majburiy");
+      toast.error(tr("Ism majburiy", "Имя обязательно"));
       return;
     }
     const { commissionPct, ...empData } = form;
@@ -103,7 +113,7 @@ function EmployeesPage() {
         role: form.role as "Admin" | "Sotuvchi" | "Omborchi",
       });
       setSellerCommission(editing, commissionPct);
-      toast.success("Yangilandi");
+      toast.success(tr("Yangilandi", "Обновлено"));
     } else {
       const id = `emp_${Math.random().toString(36).slice(2, 9)}`;
       addEmployee({
@@ -116,7 +126,7 @@ function EmployeesPage() {
       if (commissionPct > 0) {
         setSellerCommission(id, commissionPct);
       }
-      toast.success("Xodim qo'shildi");
+      toast.success(tr("Xodim qo'shildi", "Сотрудник добавлен"));
     }
     setOpen(false);
     setEditing(null);
@@ -150,7 +160,7 @@ function EmployeesPage() {
     const emp = employees.find((e) => e.id === advanceFor);
     if (!emp) return;
     if (advanceAmount <= 0) {
-      toast.error("Summa 0 dan katta bo'lishi kerak");
+      toast.error(tr("Summa 0 dan katta bo'lishi kerak", "Сумма должна быть больше 0"));
       return;
     }
     const payment = {
@@ -163,41 +173,45 @@ function EmployeesPage() {
       advance: emp.advance + (paymentType === "Avans" ? advanceAmount : 0),
       paymentHistory: [...(emp.paymentHistory || []), payment],
     });
-    toast.success(`${paymentType} berildi: ${formatSom(advanceAmount)}`);
+    const ptLabel = paymentType === "Avans" ? tr("Avans", "Аванс") : tr("Oylik", "Зарплата");
+    toast.success(`${ptLabel} ${tr("berildi:", "выдано:")} ${formatSom(advanceAmount)}`);
     setAdvanceFor(null);
     setAdvanceAmount(0);
   };
 
   const removeOne = async (id: string, name: string) => {
     const reason = await confirmWithReason({
-      title: "Xodimni o'chirish",
-      description: `${name} o'chirilsinmi?`,
-      confirmText: "O'chirish",
+      title: tr("Xodimni o'chirish", "Удаление сотрудника"),
+      description: tr(`${name} o'chirilsinmi?`, `Удалить сотрудника ${name}?`),
+      confirmText: tr("O'chirish", "Удалить"),
     });
     if (reason) {
       deleteEmployee(id, reason);
-      toast.success("O'chirildi");
+      toast.success(tr("O'chirildi", "Удалено"));
     }
   };
   const removeBulk = async () => {
     const reason = await confirmWithReason({
-      title: "Tanlanganlarni o'chirish",
-      description: `${sel.count} ta xodim o'chiriladi.`,
-      confirmText: "O'chirish",
+      title: tr("Tanlanganlarni o'chirish", "Удаление выбранных"),
+      description: tr(
+        `${sel.count} ta xodim o'chiriladi.`,
+        `Будет удалено сотрудников: ${sel.count}.`,
+      ),
+      confirmText: tr("O'chirish", "Удалить"),
     });
     if (!reason) return;
     const n = sel.count;
     sel.selected.forEach((id) => deleteEmployee(id, reason));
     sel.clear();
-    toast.success(`${n} ta xodim o'chirildi`);
+    toast.success(tr(`${n} ta xodim o'chirildi`, `Удалено сотрудников: ${n}`));
   };
 
   return (
     <div className="space-y-5">
       {confirmNode}
       <PageHeader
-        title="Xodimlar"
-        subtitle={`${employees.length} ta xodim`}
+        title={tr("Xodimlar", "Сотрудники")}
+        subtitle={`${employees.length} ${tr("ta xodim", "сотрудников")}`}
         actions={
           <Dialog
             open={open}
@@ -209,30 +223,34 @@ function EmployeesPage() {
             <DialogTrigger asChild>
               <Button>
                 <Plus className="h-4 w-4 mr-1" />
-                Yangi xodim
+                {tr("Yangi xodim", "Новый сотрудник")}
               </Button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>{editing ? "Xodimni tahrirlash" : "Yangi xodim"}</DialogTitle>
+                <DialogTitle>
+                  {editing
+                    ? tr("Xodimni tahrirlash", "Редактировать сотрудника")
+                    : tr("Yangi xodim", "Новый сотрудник")}
+                </DialogTitle>
               </DialogHeader>
               <div className="space-y-3">
                 <div>
-                  <Label>F.I.SH</Label>
+                  <Label>{tr("F.I.SH", "Ф.И.О.")}</Label>
                   <Input
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
                   />
                 </div>
                 <div>
-                  <Label>Telefon</Label>
+                  <Label>{tr("Telefon", "Телефон")}</Label>
                   <Input
                     value={form.phone}
                     onChange={(e) => setForm({ ...form, phone: e.target.value })}
                   />
                 </div>
                 <div>
-                  <Label>Lavozim</Label>
+                  <Label>{tr("Lavozim", "Должность")}</Label>
                   <Select value={form.role} onValueChange={(v) => setForm({ ...form, role: v })}>
                     <SelectTrigger>
                       <SelectValue />
@@ -240,7 +258,7 @@ function EmployeesPage() {
                     <SelectContent>
                       {ROLES.map((r) => (
                         <SelectItem key={r} value={r}>
-                          {r}
+                          {roleLabel(r)}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -248,7 +266,7 @@ function EmployeesPage() {
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <Label>Oylik (so'm)</Label>
+                    <Label>{tr("Oylik (so'm)", "Зарплата (сум)")}</Label>
                     <Input
                       type="number"
                       value={form.salary}
@@ -256,14 +274,14 @@ function EmployeesPage() {
                     />
                   </div>
                   <div>
-                    <Label>Savdodan bonus (% KPI)</Label>
+                    <Label>{tr("Savdodan bonus (% KPI)", "Бонус от продаж (% KPI)")}</Label>
                     <Input
                       type="number"
                       min={0}
                       max={100}
                       step="0.5"
                       value={form.commissionPct || ""}
-                      placeholder="Masalan: 2"
+                      placeholder={tr("Masalan: 2", "Например: 2")}
                       onChange={(e) =>
                         setForm({
                           ...form,
@@ -274,7 +292,7 @@ function EmployeesPage() {
                   </div>
                 </div>
                 <div>
-                  <Label>Ishga olingan sana</Label>
+                  <Label>{tr("Ishga olingan sana", "Дата приёма")}</Label>
                   <Input
                     type="date"
                     value={form.hireDate}
@@ -283,7 +301,7 @@ function EmployeesPage() {
                 </div>
               </div>
               <DialogFooter>
-                <Button onClick={submit}>Saqlash</Button>
+                <Button onClick={submit}>{tr("Saqlash", "Сохранить")}</Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>
@@ -291,21 +309,26 @@ function EmployeesPage() {
       />
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <StatCard label="Xodimlar" value={String(employees.length)} icon={Users} accent="primary" />
         <StatCard
-          label="Oylik jami (faol)"
+          label={tr("Xodimlar", "Сотрудники")}
+          value={String(employees.length)}
+          icon={Users}
+          accent="primary"
+        />
+        <StatCard
+          label={tr("Oylik jami (faol)", "Общий ФОТ (акт.)")}
           value={formatSom(totalSalary)}
           icon={Wallet}
           accent="info"
         />
         <StatCard
-          label="Berilgan avanslar"
+          label={tr("Berilgan avanslar", "Выданные авансы")}
           value={formatSom(totalAdvance)}
           icon={TrendingDown}
           accent="warning"
         />
         <StatCard
-          label="Shu oy KPI bonuslar"
+          label={tr("Shu oy KPI bonuslar", "KPI бонусы за месяц")}
           value={formatSom(totalBonus)}
           icon={Wallet}
           accent="success"
@@ -317,7 +340,7 @@ function EmployeesPage() {
           count={sel.count}
           onDelete={removeBulk}
           onClear={sel.clear}
-          label="xodim tanlandi"
+          label={tr("xodim tanlandi", "сотрудников выбрано")}
         />
         <div className="overflow-x-auto">
           <Table>
@@ -329,16 +352,22 @@ function EmployeesPage() {
                     onCheckedChange={(v) => sel.toggleAll(pageIds, !!v)}
                   />
                 </TableHead>
-                <TableHead>F.I.SH</TableHead>
-                <TableHead className="hidden sm:table-cell">Telefon</TableHead>
-                <TableHead>Lavozim</TableHead>
-                <TableHead className="hidden md:table-cell">Sana</TableHead>
-                <TableHead className="text-right">Oylik</TableHead>
-                <TableHead className="hidden lg:table-cell text-right">KPI Bonus</TableHead>
-                <TableHead className="hidden sm:table-cell text-right">Avans</TableHead>
-                <TableHead className="hidden md:table-cell text-right">Qoldiq</TableHead>
-                <TableHead className="hidden sm:table-cell">Holat</TableHead>
-                <TableHead className="text-right">Amallar</TableHead>
+                <TableHead>{tr("F.I.SH", "Ф.И.О.")}</TableHead>
+                <TableHead className="hidden sm:table-cell">{tr("Telefon", "Телефон")}</TableHead>
+                <TableHead>{tr("Lavozim", "Должность")}</TableHead>
+                <TableHead className="hidden md:table-cell">{tr("Sana", "Дата")}</TableHead>
+                <TableHead className="text-right">{tr("Oylik", "Зарплата")}</TableHead>
+                <TableHead className="hidden lg:table-cell text-right">
+                  {tr("KPI Bonus", "KPI Бонус")}
+                </TableHead>
+                <TableHead className="hidden sm:table-cell text-right">
+                  {tr("Avans", "Аванс")}
+                </TableHead>
+                <TableHead className="hidden md:table-cell text-right">
+                  {tr("Qoldiq", "Остаток")}
+                </TableHead>
+                <TableHead className="hidden sm:table-cell">{tr("Holat", "Статус")}</TableHead>
+                <TableHead className="text-right">{tr("Amallar", "Действия")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -361,7 +390,7 @@ function EmployeesPage() {
                   </TableCell>
                   <TableCell className="hidden sm:table-cell text-sm">{e.phone}</TableCell>
                   <TableCell>
-                    <Badge variant="secondary">{e.role}</Badge>
+                    <Badge variant="secondary">{roleLabel(e.role)}</Badge>
                   </TableCell>
                   <TableCell className="hidden md:table-cell text-sm text-muted-foreground">
                     {e.hireDate}
@@ -374,7 +403,7 @@ function EmployeesPage() {
                           +{formatSom(monthlyBonusByEmployee(e.id))}
                         </span>
                         <span className="text-[10px] text-muted-foreground block">
-                          {sellerCommissions[e.id]}% savdodan
+                          {sellerCommissions[e.id]}% {tr("savdodan", "с продаж")}
                         </span>
                       </div>
                     ) : (
@@ -391,7 +420,7 @@ function EmployeesPage() {
                   </TableCell>
                   <TableCell className="hidden sm:table-cell">
                     <Badge variant={e.status === "Faol" ? "default" : "secondary"}>
-                      {e.status}
+                      {e.status === "Faol" ? tr("Faol", "Активный") : tr("Nofaol", "Неактивный")}
                     </Badge>
                   </TableCell>
                   <TableCell
@@ -409,7 +438,7 @@ function EmployeesPage() {
                       }}
                     >
                       <HandCoins className="h-3 w-3 mr-1" />
-                      Avans
+                      {tr("Avans", "Аванс")}
                     </Button>
                     <Button
                       variant="ghost"
@@ -443,10 +472,14 @@ function EmployeesPage() {
       <Dialog open={!!advanceFor} onOpenChange={(v) => !v && setAdvanceFor(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{paymentType} berish</DialogTitle>
+            <DialogTitle>
+              {paymentType === "Avans"
+                ? tr("Avans berish", "Выдать аванс")
+                : tr("Oylik berish", "Выдать зарплату")}
+            </DialogTitle>
           </DialogHeader>
           <div>
-            <Label>To'lov turi</Label>
+            <Label>{tr("To'lov turi", "Тип выплаты")}</Label>
             <Select
               value={paymentType}
               onValueChange={(value) => setPaymentType(value as "Avans" | "Oylik")}
@@ -455,11 +488,11 @@ function EmployeesPage() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="Avans">Avans</SelectItem>
-                <SelectItem value="Oylik">Oylik</SelectItem>
+                <SelectItem value="Avans">{tr("Avans", "Аванс")}</SelectItem>
+                <SelectItem value="Oylik">{tr("Oylik", "Зарплата")}</SelectItem>
               </SelectContent>
             </Select>
-            <Label>Summa (so'm)</Label>
+            <Label>{tr("Summa (so'm)", "Сумма (сум)")}</Label>
             <Input
               type="number"
               value={advanceAmount}
@@ -467,7 +500,7 @@ function EmployeesPage() {
             />
           </div>
           <DialogFooter>
-            <Button onClick={recordPayment}>Tasdiqlash</Button>
+            <Button onClick={recordPayment}>{tr("Tasdiqlash", "Подтвердить")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

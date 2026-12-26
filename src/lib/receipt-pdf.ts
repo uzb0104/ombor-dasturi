@@ -1,5 +1,6 @@
 import type { Customer, Employee, Product, ReceiptAlign, ReceiptTemplate, Sale } from "./types";
 import { DEFAULT_RECEIPT_TEMPLATE, formatSom } from "./constants";
+import { getDateLocale, isRuLang, tr } from "./i18n";
 import { encodeQrMatrix } from "./qr-svg";
 
 export type ReceiptLabels = {
@@ -54,7 +55,28 @@ export async function downloadSaleReceiptPdf(
   },
 ) {
   const { jsPDF } = await import("jspdf");
-  const L = { ...defaultLabels, ...ctx.labels };
+  const isRu = isRuLang();
+  const localizedDefaults: ReceiptLabels = isRu
+    ? {
+        title: "AvtoStock",
+        receipt: "Чек продажи",
+        date: "Дата",
+        seller: "Продавец",
+        customer: "Клиент",
+        payment: "Оплата",
+        item: "Товар",
+        qty: "Кол-во",
+        price: "Цена",
+        sum: "Сумма",
+        subtotal: "Промежуточный итог",
+        discount: "Скидка",
+        total: "ИТОГО",
+        thanks: "Спасибо за покупку!",
+        warranty: "Гарантия — 3 дня при предъявлении чека.",
+        generalCustomer: "Общий клиент",
+      }
+    : defaultLabels;
+  const L = { ...localizedDefaults, ...ctx.labels };
   const tpl: ReceiptTemplate = { ...DEFAULT_RECEIPT_TEMPLATE, ...ctx.template };
   const paperMm = tpl.paperWidth === 58 ? 58 : 80;
   const doc = new jsPDF({ unit: "mm", format: [paperMm, 297] });
@@ -139,7 +161,10 @@ export async function downloadSaleReceiptPdf(
 
   const customer = sale.customerId ? ctx.customers.find((c) => c.id === sale.customerId) : null;
   const seller = sale.sellerId ? ctx.employees.find((e) => e.id === sale.sellerId) : null;
-  const dateText = new Date(sale.date).toLocaleString("uz-UZ");
+  const dateText = new Date(sale.date).toLocaleString(getDateLocale());
+  const payLabelMap: Record<string, string> = isRu
+    ? { Naqd: "Наличные", Karta: "Карта", Qarz: "В долг", Aralash: "Смешанная (Нал+Карта)" }
+    : {};
 
   line(`${L.date}: ${dateText}`, { size: bodyPt });
   if (tpl.showSeller) {
@@ -148,11 +173,14 @@ export async function downloadSaleReceiptPdf(
   if (tpl.showCustomer) {
     line(`${L.customer}: ${customer?.name || L.generalCustomer}`, { size: bodyPt });
   }
-  line(`${L.payment}: ${sale.paymentType}`, { size: bodyPt });
+  line(`${L.payment}: ${payLabelMap[sale.paymentType] || sale.paymentType}`, { size: bodyPt });
   if (sale.paymentType === "Aralash") {
     const cashPart = sale.cashPaid ?? 0;
     const cardPart = sale.cardPaid ?? Math.max(0, sale.total - cashPart);
-    line(`  Naqd: ${formatSom(cashPart)} | Karta: ${formatSom(cardPart)}`, { size: subPt });
+    line(
+      `  ${tr("Naqd", "Наличные")}: ${formatSom(cashPart)} | ${tr("Karta", "Карта")}: ${formatSom(cardPart)}`,
+      { size: subPt },
+    );
   }
   dash();
 
@@ -183,17 +211,20 @@ export async function downloadSaleReceiptPdf(
     ctx.receivedCash &&
     ctx.receivedCash >= sale.total
   ) {
-    line(`Qabul qilindi: ${formatSom(ctx.receivedCash)}`, {
+    line(`${tr("Qabul qilindi", "Получено")}: ${formatSom(ctx.receivedCash)}`, {
       bold: tpl.numbersBold,
       size: numPt,
     });
-    line(`Qaytim: ${formatSom(ctx.receivedCash - sale.total)}`, { bold: true, size: numPt });
+    line(`${tr("Qaytim", "Сдача")}: ${formatSom(ctx.receivedCash - sale.total)}`, {
+      bold: true,
+      size: numPt,
+    });
   }
   if (tpl.showQrCode) {
     dash();
     const qrPayload =
       tpl.qrText.trim() ||
-      `${headerTitle} | Chek #${sale.id.slice(-8).toUpperCase()} | ${formatSom(sale.total)} | ${dateText}`;
+      `${headerTitle} | ${tr("Chek #", "Чек №")}${sale.id.slice(-8).toUpperCase()} | ${formatSom(sale.total)} | ${dateText}`;
     const matrix = encodeQrMatrix(qrPayload);
     const qrMm = tpl.qrSize === "sm" ? 18 : tpl.qrSize === "lg" ? 30 : 24;
     const cell = qrMm / matrix.length;

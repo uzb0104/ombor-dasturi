@@ -1,6 +1,6 @@
 import { Package } from "lucide-react";
-import { useT } from "@/lib/i18n";
-import { NAV, getProductUnit, hasRoutePermission } from "@/lib/constants";
+import { useIsRu, useT } from "@/lib/i18n";
+import { formatUnit, NAV, getProductUnit, hasRoutePermission } from "@/lib/constants";
 import { useStore } from "@/lib/store";
 import type { Product, SessionUser } from "@/lib/types";
 import {
@@ -31,6 +31,7 @@ export function AppCommandSearch({
   onNavigate,
 }: AppCommandSearchProps) {
   const t = useT();
+  const isRu = useIsRu();
   const isAutoStore = useStore((s) => s.businessType) === "auto";
 
   return (
@@ -74,7 +75,7 @@ export function AppCommandSearch({
                   : p.category
                     ? ` (${p.category})`
                     : ""}{" "}
-                - {p.quantity} {getProductUnit(p)}
+                - {p.quantity} {formatUnit(getProductUnit(p), isRu)}
               </CommandItem>
             ))}
           </CommandGroup>

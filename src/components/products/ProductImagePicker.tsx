@@ -4,15 +4,22 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
+import { tr as trStatic, useLocale } from "@/lib/i18n";
 
 function compressImageFile(file: File, maxDim = 380, quality = 0.72): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onerror = () => reject(new Error("Rasmni o'qib bo'lmadi"));
+    reader.onerror = () =>
+      reject(new Error(trStatic("Rasmni o'qib bo'lmadi", "Не удалось прочитать изображение")));
     reader.onload = () => {
       const dataUrl = String(reader.result || "");
       const img = new Image();
-      img.onerror = () => reject(new Error("Rasm formati qo'llab-quvvatlanmaydi"));
+      img.onerror = () =>
+        reject(
+          new Error(
+            trStatic("Rasm formati qo'llab-quvvatlanmaydi", "Формат изображения не поддерживается"),
+          ),
+        );
       img.onload = () => {
         const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
         const w = Math.max(1, Math.round(img.width * scale));
@@ -40,6 +47,7 @@ interface ProductImagePickerProps {
 }
 
 export function ProductImagePicker({ value, onChange }: ProductImagePickerProps) {
+  const { isRu, tr } = useLocale();
   const fileRef = useRef<HTMLInputElement>(null);
   const [showUrlInput, setShowUrlInput] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -48,21 +56,30 @@ export function ProductImagePicker({ value, onChange }: ProductImagePickerProps)
   const processImageFile = useCallback(
     async (file: File) => {
       if (!file.type.startsWith("image/")) {
-        toast.error("Faqat rasm faylini tanlang (JPG, PNG, WEBP)");
+        toast.error(
+          tr(
+            "Faqat rasm faylini tanlang (JPG, PNG, WEBP)",
+            "Выберите изображение (JPG, PNG, WEBP)",
+          ),
+        );
         return;
       }
       setLoading(true);
       try {
         const compressed = await compressImageFile(file);
         onChange(compressed);
-        toast.success("Tovar rasmi yuklandi");
+        toast.success(tr("Tovar rasmi yuklandi", "Фото товара загружено"));
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : "Rasmni yuklab bo'lmadi");
+        toast.error(
+          err instanceof Error
+            ? err.message
+            : tr("Rasmni yuklab bo'lmadi", "Не удалось загрузить фото"),
+        );
       } finally {
         setLoading(false);
       }
     },
-    [onChange],
+    [onChange, tr],
   );
 
   // Global Ctrl+V clipboard paste listener while ProductFormDialog is open
@@ -94,7 +111,12 @@ export function ProductImagePicker({ value, onChange }: ProductImagePickerProps)
 
   const handlePasteButton = async () => {
     if (!navigator.clipboard || typeof navigator.clipboard.read !== "function") {
-      toast.info("Rasmni nusxalab (Ctrl+C), shu oynaning istalgan joyida Ctrl+V bosing.");
+      toast.info(
+        tr(
+          "Rasmni nusxalab (Ctrl+C), shu oynaning istalgan joyida Ctrl+V bosing.",
+          "Скопируйте картинку (Ctrl+C) и нажмите Ctrl+V в любом месте окна.",
+        ),
+      );
       return;
     }
     try {
@@ -113,13 +135,23 @@ export function ProductImagePicker({ value, onChange }: ProductImagePickerProps)
         const txt = await (await textType.getType("text/plain")).text();
         if (/^https?:\/\/\S+/i.test(txt.trim())) {
           onChange(txt.trim());
-          toast.success("Rasm havolasi qo'yildi");
+          toast.success(tr("Rasm havolasi qo'yildi", "Ссылка на изображение вставлена"));
           return;
         }
       }
-      toast.warning("Buferda rasm topilmadi. Avval rasmni Ctrl+C bilan nusxalang.");
+      toast.warning(
+        tr(
+          "Buferda rasm topilmadi. Avval rasmni Ctrl+C bilan nusxalang.",
+          "Изображение в буфере не найдено. Сначала скопируйте фото (Ctrl+C).",
+        ),
+      );
     } catch {
-      toast.info("Rasmni qo'yish uchun klaviaturada Ctrl+V bosing.");
+      toast.info(
+        tr(
+          "Rasmni qo'yish uchun klaviaturada Ctrl+V bosing.",
+          "Чтобы вставить изображение, нажмите Ctrl+V на клавиатуре.",
+        ),
+      );
     }
   };
 
@@ -141,21 +173,29 @@ export function ProductImagePicker({ value, onChange }: ProductImagePickerProps)
       }`}
     >
       <div className="flex items-center justify-between gap-2">
-        <Label className="text-sm font-semibold text-foreground">Tovar rasmi (ixtiyoriy)</Label>
+        <Label className="text-sm font-semibold text-foreground">
+          {tr("Tovar rasmi (ixtiyoriy)", "Фото товара (необязательно)")}
+        </Label>
         <button
           type="button"
           onClick={() => setShowUrlInput((v) => !v)}
           className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline cursor-pointer"
         >
           <Link2 className="h-3 w-3" />
-          {showUrlInput ? "Havolani yashirish" : "Havola (URL) orqali"}
+          {showUrlInput
+            ? tr("Havolani yashirish", "Скрыть ссылку")
+            : tr("Havola (URL) orqali", "По ссылке (URL)")}
         </button>
       </div>
 
       <div className="flex items-center gap-3">
         <div className="h-16 w-16 rounded-xl border border-border bg-background flex items-center justify-center overflow-hidden shrink-0">
           {value ? (
-            <img src={value} alt="Tovar rasmi" className="h-full w-full object-cover" />
+            <img
+              src={value}
+              alt={tr("Tovar rasmi", "Фото товара")}
+              className="h-full w-full object-cover"
+            />
           ) : (
             <ImagePlus className="h-6 w-6 text-muted-foreground/60" />
           )}
@@ -178,7 +218,11 @@ export function ProductImagePicker({ value, onChange }: ProductImagePickerProps)
             className="h-8 text-xs gap-1.5"
           >
             <Camera className="h-3.5 w-3.5 text-primary" />
-            {loading ? "Siqilmoqda..." : value ? "Almashtirish" : "Rasm / Kamera"}
+            {loading
+              ? tr("Siqilmoqda...", "Сжатие...")
+              : value
+                ? tr("Almashtirish", "Заменить")
+                : tr("Rasm / Kamera", "Фото / Камера")}
           </Button>
 
           <Button
@@ -188,10 +232,10 @@ export function ProductImagePicker({ value, onChange }: ProductImagePickerProps)
             disabled={loading}
             onClick={handlePasteButton}
             className="h-8 text-xs gap-1.5"
-            title="Buferdan rasm qo'yish (Ctrl+V)"
+            title={tr("Buferdan rasm qo'yish (Ctrl+V)", "Вставить из буфера (Ctrl+V)")}
           >
             <ClipboardPaste className="h-3.5 w-3.5 text-emerald-500" />
-            Ctrl+V qo&apos;yish
+            {tr("Ctrl+V qo'yish", "Вставить Ctrl+V")}
           </Button>
 
           {value && (
@@ -203,13 +247,22 @@ export function ProductImagePicker({ value, onChange }: ProductImagePickerProps)
               className="h-8 text-xs text-destructive hover:text-destructive hover:bg-destructive/10 gap-1"
             >
               <Trash2 className="h-3.5 w-3.5" />
-              O&apos;chirish
+              {tr("O'chirish", "Удалить")}
             </Button>
           )}
 
           <p className="w-full text-[11px] text-muted-foreground">
-            Rasmni nusxalab (<strong>Ctrl+C</strong>) shu oynada <strong>Ctrl+V</strong> bosing,
-            tortib tashlang yoki kamera/fayldan tanlang.
+            {isRu ? (
+              <>
+                Скопируйте фото (<strong>Ctrl+C</strong>) и нажмите <strong>Ctrl+V</strong> здесь,
+                перетащите файл или выберите камеру/файл.
+              </>
+            ) : (
+              <>
+                Rasmni nusxalab (<strong>Ctrl+C</strong>) shu oynada <strong>Ctrl+V</strong> bosing,
+                tortib tashlang yoki kamera/fayldan tanlang.
+              </>
+            )}
           </p>
         </div>
       </div>

@@ -187,7 +187,7 @@ export function SupplierCreditDialog({
                     <SelectItem key={s.id} value={s.id}>
                       {s.name}
                       {s.phone ? ` (${s.phone})` : ""}
-                      {s.debt > 0 ? ` — Qarz: ${formatSom(s.debt)}` : ""}
+                      {s.debt > 0 ? ` — ${isRu ? "Долг:" : "Qarz:"} ${formatSom(s.debt)}` : ""}
                     </SelectItem>
                   ))}
                 </SelectContent>

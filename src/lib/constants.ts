@@ -1,3 +1,5 @@
+import { isRuLang, tr } from "./i18n";
+
 // Uzbek labels and constants
 export const DEFAULT_VEHICLE_BRANDS = [] as const;
 export const VEHICLE_BRANDS = DEFAULT_VEHICLE_BRANDS; // backward compat
@@ -42,6 +44,22 @@ export const BUSINESS_TYPE_LABELS: Record<StoreBusinessType, string> = {
   general: "Umumiy savdo",
 };
 
+const BUSINESS_TYPE_LABELS_RU: Record<StoreBusinessType, string> = {
+  auto: "Автозапчасти и аксессуары",
+  construction: "Стройматериалы",
+  general: "Общая торговля",
+};
+
+export function getBusinessTypeLabel(
+  businessType?: string | null,
+  isRu: boolean = isRuLang(),
+): string {
+  const key = (
+    businessType === "construction" || businessType === "general" ? businessType : "auto"
+  ) as StoreBusinessType;
+  return isRu ? BUSINESS_TYPE_LABELS_RU[key] : BUSINESS_TYPE_LABELS[key];
+}
+
 export const PRODUCT_UNITS = [
   "dona",
   "metr",
@@ -75,6 +93,26 @@ export function getProductUnit(
 ): string {
   const u = product?.attributes?.unit;
   return typeof u === "string" && u.trim() ? u.trim() : "dona";
+}
+
+const UNIT_RU_MAP: Record<string, string> = {
+  dona: "шт.",
+  "dona/pachka": "шт./пачка",
+  metr: "м",
+  kg: "кг",
+  "m²": "м²",
+  qop: "мешок",
+  litr: "л",
+  pachka: "пачка",
+  rulon: "рулон",
+  komplekt: "компл.",
+};
+
+/** Returns localized display label for a stored measurement unit value. */
+export function formatUnit(unit?: string | null, isRu: boolean = isRuLang()): string {
+  const raw = typeof unit === "string" && unit.trim() ? unit.trim() : "dona";
+  if (!isRu) return raw;
+  return UNIT_RU_MAP[raw] || raw;
 }
 
 export const DEFAULT_CATEGORIES = [
@@ -199,6 +237,47 @@ export const SAAS_PLANS: Record<
 
 export const DEFAULT_INCOMING_CATEGORIES: readonly string[] = [] as const;
 
+const SAAS_PLANS_RU: Record<string, { label: string; description: string }> = {
+  Free: {
+    label: "Бесплатный (7 дней)",
+    description: "7 дней бесплатно · Только Склад и Товары",
+  },
+  Mini: {
+    label: "Mini (Простой)",
+    description: "Небольшие магазины и аксессуары · Простой режим",
+  },
+  Start: {
+    label: "Start",
+    description: "До 2 сотрудников · Склад, Приход и Продажи",
+  },
+  Pro: {
+    label: "Pro",
+    description: "До 5 сотрудников · + Долги и Отчёты",
+  },
+  Business: {
+    label: "Business",
+    description: "До 10 сотрудников · Все модули + Журнал аудита",
+  },
+};
+
+export function getSaasPlanLabel(
+  planId: string,
+  fallbackLabel?: string,
+  isRu: boolean = isRuLang(),
+): string {
+  if (isRu && SAAS_PLANS_RU[planId]) return SAAS_PLANS_RU[planId].label;
+  return fallbackLabel || SAAS_PLANS[planId as SaasPlanName]?.label || planId;
+}
+
+export function getSaasPlanDescription(
+  planId: string,
+  fallbackDesc?: string,
+  isRu: boolean = isRuLang(),
+): string {
+  if (isRu && SAAS_PLANS_RU[planId]) return SAAS_PLANS_RU[planId].description;
+  return fallbackDesc || SAAS_PLANS[planId as SaasPlanName]?.description || "";
+}
+
 export const NAV = [
   { to: "/stores", labelKey: "nav.stores", icon: "Store" },
   { to: "/dashboard", labelKey: "nav.dashboard", icon: "LayoutDashboard" },
@@ -276,6 +355,22 @@ export const SAAS_PERMISSION_MODULES = [
   { key: "saas:settings", label: "Sozlamalar (Jamoa va Rekvizitlar)" },
 ] as const;
 
+const SAAS_PERMISSION_LABELS_RU: Record<string, string> = {
+  "saas:dashboard": "Dashboard (Статистика)",
+  "saas:stores": "Управление магазинами",
+  "saas:payments": "Оплаты подписок и Напоминания",
+  "saas:announcements": "Объявления",
+  "saas:audit": "Журнал аудита SaaS",
+  "saas:tickets": "Обращения и Демо-заявки",
+  "saas:plans": "Тарифы и Telegram-бот",
+  "saas:settings": "Настройки (Команда и Реквизиты)",
+};
+
+export function getSaasPermLabel(key: string, isRu: boolean = isRuLang()): string {
+  if (isRu && SAAS_PERMISSION_LABELS_RU[key]) return SAAS_PERMISSION_LABELS_RU[key];
+  return SAAS_PERMISSION_MODULES.find((m) => m.key === key)?.label || key;
+}
+
 export const ALL_SAAS_PERMISSIONS = SAAS_PERMISSION_MODULES.map((m) => m.key);
 
 export function hasSaasPermission(
@@ -331,7 +426,7 @@ export function hasRoutePermission(
 }
 
 export const formatSom = (n: number) =>
-  new Intl.NumberFormat("uz-UZ").format(Math.round(n)) + " so'm";
+  new Intl.NumberFormat("uz-UZ").format(Math.round(n)) + tr(" so'm", " сум");
 
 export const formatUsd = (n: number) =>
   "$" +
@@ -453,11 +548,18 @@ export const DEFAULT_RECEIPT_SUBTITLES: Record<StoreBusinessType, string> = {
   general: "Sifatli mahsulotlar do'koni",
 };
 
-export function getDefaultReceiptSubtitle(businessType?: StoreBusinessType | null): string {
-  if (businessType === "construction" || businessType === "general") {
-    return DEFAULT_RECEIPT_SUBTITLES[businessType];
-  }
-  return DEFAULT_RECEIPT_SUBTITLES.auto;
+const DEFAULT_RECEIPT_SUBTITLES_RU: Record<StoreBusinessType, string> = {
+  auto: "Автозапчасти и Аккумуляторы",
+  construction: "Стройматериалы и Хозтовары",
+  general: "Магазин качественных товаров",
+};
+
+export function getDefaultReceiptSubtitle(
+  businessType?: StoreBusinessType | null,
+  isRu: boolean = isRuLang(),
+): string {
+  const key = businessType === "construction" || businessType === "general" ? businessType : "auto";
+  return isRu ? DEFAULT_RECEIPT_SUBTITLES_RU[key] : DEFAULT_RECEIPT_SUBTITLES[key];
 }
 
 export const DEFAULT_RECEIPT_TEMPLATE = {
@@ -492,10 +594,17 @@ export const DEFAULT_RECEIPT_TEMPLATE = {
   footerItalic: false,
 };
 
-export function getDefaultReceiptTemplate(businessType?: StoreBusinessType | null) {
+export function getDefaultReceiptTemplate(
+  businessType?: StoreBusinessType | null,
+  isRu: boolean = isRuLang(),
+) {
   return {
     ...DEFAULT_RECEIPT_TEMPLATE,
-    headerSubtitle: getDefaultReceiptSubtitle(businessType),
+    headerSubtitle: getDefaultReceiptSubtitle(businessType, isRu),
+    footerTitle: isRu ? "Спасибо за покупку!" : DEFAULT_RECEIPT_TEMPLATE.footerTitle,
+    footerNote: isRu
+      ? "Гарантия действует при предъявлении чека."
+      : DEFAULT_RECEIPT_TEMPLATE.footerNote,
   };
 }
 

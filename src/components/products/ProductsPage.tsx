@@ -8,9 +8,9 @@ import { useStore } from "@/lib/store";
 import { getProductBranchQty, normalizeBranchStock } from "@/lib/branch-stock";
 import { productsApi } from "@/lib/api";
 import { findProductByScanCode, useHardwareBarcodeScanner } from "@/lib/use-hardware-scanner";
-import { formatSom, canAccessCostAndExport, getProductUnit } from "@/lib/constants";
+import { formatSom, formatUnit, canAccessCostAndExport, getProductUnit } from "@/lib/constants";
 import { Plus, Download, ShoppingCart } from "lucide-react";
-import { useT } from "@/lib/i18n";
+import { useLocale, useT } from "@/lib/i18n";
 import { ProductImportDialog } from "@/components/ProductImportDialog";
 import type { Product } from "@/lib/types";
 import { toast } from "sonner";
@@ -42,6 +42,7 @@ function matchProductSearch(p: Product, query: string, includeBuyPrice = true): 
 
 export function ProductsPage() {
   const t = useT();
+  const { isRu, tr } = useLocale();
   const {
     products: rawProducts,
     branches,
@@ -103,10 +104,15 @@ export function ProductsPage() {
         setScannedProduct(matched);
       } else {
         setSearch(code);
-        toast.error(`Shtrix-kod bo'yicha tovar topilmadi: ${code}`);
+        toast.error(
+          tr(
+            `Shtrix-kod bo'yicha tovar topilmadi: ${code}`,
+            `Товар по штрих-коду не найден: ${code}`,
+          ),
+        );
       }
     },
-    [products, activeBranch, branches],
+    [products, activeBranch, branches, tr],
   );
 
   useHardwareBarcodeScanner({
@@ -270,37 +276,37 @@ export function ProductsPage() {
   const productExportHeaders = isAutoStore
     ? [
         { label: "ID", key: "id" },
-        { label: "Nomi", key: "name" },
-        { label: "Kategoriya", key: "category" },
-        { label: "Mashina rusumi", key: "vehicle" },
-        { label: "Sotib olish narxi", key: "buyPrice" },
-        { label: "Soni", key: "quantity" },
-        { label: "Min qoldiq", key: "minQty" },
+        { label: tr("Nomi", "Название"), key: "name" },
+        { label: tr("Kategoriya", "Категория"), key: "category" },
+        { label: tr("Mashina rusumi", "Марка авто"), key: "vehicle" },
+        { label: tr("Sotib olish narxi", "Закупочная цена"), key: "buyPrice" },
+        { label: tr("Soni", "Количество"), key: "quantity" },
+        { label: tr("Min qoldiq", "Мин. остаток"), key: "minQty" },
       ]
     : [
         { label: "ID", key: "id" },
-        { label: "Nomi", key: "name" },
-        { label: "Kategoriya", key: "category" },
-        { label: "Birlik", key: "unit" },
-        { label: "Sotib olish narxi", key: "buyPrice" },
-        { label: "Soni", key: "quantity" },
-        { label: "Min qoldiq", key: "minQty" },
+        { label: tr("Nomi", "Название"), key: "name" },
+        { label: tr("Kategoriya", "Категория"), key: "category" },
+        { label: tr("Birlik", "Единица"), key: "unit" },
+        { label: tr("Sotib olish narxi", "Закупочная цена"), key: "buyPrice" },
+        { label: tr("Soni", "Количество"), key: "quantity" },
+        { label: tr("Min qoldiq", "Мин. остаток"), key: "minQty" },
       ];
 
   const productExportRows = useMemo(
     () =>
       allFilteredProducts.map((p) => ({
         ...p,
-        unit: getProductUnit(p),
+        unit: formatUnit(getProductUnit(p), isRu),
       })),
-    [allFilteredProducts],
+    [allFilteredProducts, isRu],
   );
 
   const handleExportCSV = () => {
     exportToCSV(
       productExportRows as unknown as Record<string, unknown>[],
       productExportHeaders,
-      `mahsulotlar_${new Date().toISOString().slice(0, 10)}.csv`,
+      `${tr("mahsulotlar", "tovary")}_${new Date().toISOString().slice(0, 10)}.csv`,
     );
   };
 
@@ -308,16 +314,19 @@ export function ProductsPage() {
     exportToExcel(
       productExportRows as unknown as Record<string, unknown>[],
       productExportHeaders,
-      "Mahsulotlar Ro'yxati",
-      `mahsulotlar_${new Date().toISOString().slice(0, 10)}.xls`,
+      tr("Mahsulotlar Ro'yxati", "Список товаров"),
+      `${tr("mahsulotlar", "tovary")}_${new Date().toISOString().slice(0, 10)}.xls`,
     );
   };
 
   const baseSubtitle =
     businessType === "construction"
-      ? "Qurilish mollari katalogi, o'lchov birliklari va narxlari"
+      ? tr(
+          "Qurilish mollari katalogi, o'lchov birliklari va narxlari",
+          "Каталог стройматериалов, единицы измерения и цены",
+        )
       : businessType === "general"
-        ? "Do'kon mahsulotlari katalogi va narxlari"
+        ? tr("Do'kon mahsulotlari katalogi va narxlari", "Каталог товаров магазина и цены")
         : t("products.subtitle");
 
   return (
@@ -330,7 +339,7 @@ export function ProductsPage() {
         subtitle={
           activeBranch === "all"
             ? baseSubtitle
-            : `${baseSubtitle} · Filial: ${activeBranch} (narxlar Bosh do'kondan)`
+            : `${baseSubtitle} · ${tr("Filial:", "Филиал:")} ${activeBranch} (${tr("narxlar Bosh do'kondan", "цены из головного магазина")})`
         }
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -367,7 +376,10 @@ export function ProductsPage() {
               </div>
               <div>
                 <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-0.5">
-                  Omborning umumiy qiymati (sotib olish narxi)
+                  {tr(
+                    "Omborning umumiy qiymati (sotib olish narxi)",
+                    "Общая стоимость склада (по закупочной цене)",
+                  )}
                 </div>
                 <div className="text-2xl font-bold tracking-tight text-foreground">
                   {formatSom(totalBuyCost)}
@@ -385,11 +397,13 @@ export function ProductsPage() {
               </div>
             </div>
             <div className="text-right hidden sm:block">
-              <div className="text-xs text-muted-foreground">Jami tovarlar</div>
+              <div className="text-xs text-muted-foreground">
+                {tr("Jami tovarlar", "Всего товаров")}
+              </div>
               <div className="text-2xl font-bold text-foreground">
                 {serverTotal || products.length}
               </div>
-              <div className="text-xs text-muted-foreground">ta mahsulot</div>
+              <div className="text-xs text-muted-foreground">{tr("ta mahsulot", "позиций")}</div>
             </div>
           </div>
         </Card>

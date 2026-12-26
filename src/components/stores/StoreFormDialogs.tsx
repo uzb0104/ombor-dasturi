@@ -18,7 +18,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { BUSINESS_TYPE_LABELS, type StoreBusinessType } from "@/lib/constants";
+import {
+  BUSINESS_TYPE_LABELS,
+  getBusinessTypeLabel,
+  getSaasPlanLabel,
+  type StoreBusinessType,
+} from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 import type { SaasPlanConfig, StoreTenant } from "@/lib/types";
 import {
   addMonthsIso,
@@ -50,6 +56,7 @@ export function CreateStoreDialog({
   onSubmit,
   t,
 }: CreateStoreDialogProps) {
+  const { isRu, tr } = useLocale();
   const [showAdminPass, setShowAdminPass] = useState(false);
 
   return (
@@ -58,38 +65,41 @@ export function CreateStoreDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Store className="h-5 w-5 text-primary" />
-            Yangi do&apos;kon ochish
+            {tr("Yangi do'kon ochish", "Открыть новый магазин")}
           </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="sm:col-span-2">
-              <Label>Do&apos;kon nomi *</Label>
+              <Label>{tr("Do'kon nomi *", "Название магазина *")}</Label>
               <Input
                 value={form.name}
                 onChange={(e) => onChange({ ...form, name: e.target.value })}
                 placeholder={
                   form.businessType === "construction"
-                    ? "Masalan: Chilonzor Qurilish Mollari"
+                    ? tr("Masalan: Chilonzor Qurilish Mollari", "Например: Чиланзар Стройматериалы")
                     : form.businessType === "general"
-                      ? "Masalan: Baraka Savdo Markazi"
-                      : "Masalan: Sergeli Avto Ehtiyot Qismlari"
+                      ? tr("Masalan: Baraka Savdo Markazi", "Например: Торговый центр Барака")
+                      : tr(
+                          "Masalan: Sergeli Avto Ehtiyot Qismlari",
+                          "Например: Сергели Автозапчасти",
+                        )
                 }
                 className="mt-1"
               />
             </div>
             <div>
-              <Label>Do&apos;kon egasi (F.I.SH)</Label>
+              <Label>{tr("Do'kon egasi (F.I.SH)", "Владелец (Ф.И.О.)")}</Label>
               <Input
                 value={form.ownerName}
                 onChange={(e) => onChange({ ...form, ownerName: e.target.value })}
-                placeholder="Masalan: Sardor Alimov"
+                placeholder={tr("Masalan: Sardor Alimov", "Например: Сардор Алимов")}
                 className="mt-1"
               />
             </div>
             <div>
-              <Label>Telefon raqam</Label>
+              <Label>{tr("Telefon raqam", "Номер телефона")}</Label>
               <Input
                 value={form.phone}
                 onChange={(e) => onChange({ ...form, phone: e.target.value })}
@@ -98,11 +108,11 @@ export function CreateStoreDialog({
               />
             </div>
             <div className="sm:col-span-2">
-              <Label>Manzil</Label>
+              <Label>{tr("Manzil", "Адрес")}</Label>
               <Input
                 value={form.address}
                 onChange={(e) => onChange({ ...form, address: e.target.value })}
-                placeholder="Toshkent sh., Sergeli tumani"
+                placeholder={tr("Toshkent sh., Sergeli tumani", "г. Ташкент, Сергелийский район")}
                 className="mt-1"
               />
             </div>
@@ -110,7 +120,7 @@ export function CreateStoreDialog({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-muted/40 dark:bg-background/40 border border-border">
             <div>
-              <Label className="text-xs">Tarif</Label>
+              <Label className="text-xs">{tr("Tarif", "Тариф")}</Label>
               <Select
                 value={form.plan}
                 onValueChange={(v) => {
@@ -130,15 +140,24 @@ export function CreateStoreDialog({
                 <SelectContent>
                   {plansList.map((p) => (
                     <SelectItem key={p.id} value={p.id}>
-                      {p.label} ({p.maxUsers === 0 ? "Cheksiz" : `${p.maxUsers} ta xodim`} ·{" "}
-                      {p.monthlyPrice === 0 ? "Bepul" : `${Math.round(p.monthlyPrice / 1000)}k`})
+                      {getSaasPlanLabel(p.id, p.label, isRu)} (
+                      {p.maxUsers === 0
+                        ? tr("Cheksiz", "Безлимит")
+                        : tr(`${p.maxUsers} ta xodim`, `${p.maxUsers} сотр.`)}{" "}
+                      ·{" "}
+                      {p.monthlyPrice === 0
+                        ? tr("Bepul", "Бесплатно")
+                        : `${Math.round(p.monthlyPrice / 1000)}${tr("k", " тыс.")}`}
+                      )
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div>
-              <Label className="text-xs">Obuna tugash sanasi</Label>
+              <Label className="text-xs">
+                {tr("Obuna tugash sanasi", "Дата окончания подписки")}
+              </Label>
               <Input
                 type="date"
                 value={form.expiresAt}
@@ -147,7 +166,9 @@ export function CreateStoreDialog({
               />
             </div>
             <div>
-              <Label className="text-xs">Max xodimlar (0 = ∞)</Label>
+              <Label className="text-xs">
+                {tr("Max xodimlar (0 = ∞)", "Макс. сотрудников (0 = ∞)")}
+              </Label>
               <Input
                 type="number"
                 min={0}
@@ -157,7 +178,7 @@ export function CreateStoreDialog({
               />
             </div>
             <div>
-              <Label className="text-xs">Max filiallar</Label>
+              <Label className="text-xs">{tr("Max filiallar", "Макс. филиалов")}</Label>
               <Input
                 type="number"
                 min={1}
@@ -167,7 +188,7 @@ export function CreateStoreDialog({
               />
             </div>
             <div className="sm:col-span-2">
-              <Label className="text-xs">Do&apos;kon sohasi</Label>
+              <Label className="text-xs">{tr("Do'kon sohasi", "Сфера магазина")}</Label>
               <Select
                 value={form.businessType}
                 onValueChange={(v) => onChange({ ...form, businessType: v as StoreBusinessType })}
@@ -181,7 +202,7 @@ export function CreateStoreDialog({
                   ))}
                   {(Object.keys(BUSINESS_TYPE_LABELS) as StoreBusinessType[]).map((k) => (
                     <SelectItem key={k} value={k}>
-                      {BUSINESS_TYPE_LABELS[k]}
+                      {getBusinessTypeLabel(k, isRu)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -197,20 +218,20 @@ export function CreateStoreDialog({
 
           <div className="space-y-3 pt-2 border-t">
             <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Do&apos;kon Admini kirish ma&apos;lumotlari
+              {tr("Do'kon Admini kirish ma'lumotlari", "Данные входа админа магазина")}
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="sm:col-span-2">
-                <Label>Admin ismi *</Label>
+                <Label>{tr("Admin ismi *", "Имя админа *")}</Label>
                 <Input
                   value={form.adminName}
                   onChange={(e) => onChange({ ...form, adminName: e.target.value })}
-                  placeholder="Masalan: Sardor"
+                  placeholder={tr("Masalan: Sardor", "Например: Сардор")}
                   className="mt-1"
                 />
               </div>
               <div>
-                <Label>Admin logini *</Label>
+                <Label>{tr("Admin logini *", "Логин админа *")}</Label>
                 <Input
                   value={form.adminEmail}
                   onChange={(e) => onChange({ ...form, adminEmail: e.target.value })}
@@ -219,13 +240,13 @@ export function CreateStoreDialog({
                 />
               </div>
               <div>
-                <Label>Admin paroli *</Label>
+                <Label>{tr("Admin paroli *", "Пароль админа *")}</Label>
                 <div className="relative mt-1">
                   <Input
                     type={showAdminPass ? "text" : "password"}
                     value={form.adminPassword}
                     onChange={(e) => onChange({ ...form, adminPassword: e.target.value })}
-                    placeholder="Kamida 4 belgi"
+                    placeholder={tr("Kamida 4 belgi", "Минимум 4 символа")}
                     className="pr-9"
                   />
                   <button
@@ -244,10 +265,12 @@ export function CreateStoreDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Bekor qilish
+            {tr("Bekor qilish", "Отмена")}
           </Button>
           <Button onClick={onSubmit} disabled={saving}>
-            {saving ? "Yaratilmoqda..." : "Do'konni yaratish"}
+            {saving
+              ? tr("Yaratilmoqda...", "Создание...")
+              : tr("Do'konni yaratish", "Создать магазин")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -278,17 +301,20 @@ export function EditStoreDialog({
   onSubmit,
   t,
 }: EditStoreDialogProps) {
+  const { isRu, tr } = useLocale();
   return (
     <Dialog open={!!editingStore} onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Do&apos;konni tahrirlash: {editingStore?.name}</DialogTitle>
+          <DialogTitle>
+            {tr("Do'konni tahrirlash:", "Редактировать магазин:")} {editingStore?.name}
+          </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="sm:col-span-2">
-              <Label>Do&apos;kon nomi *</Label>
+              <Label>{tr("Do'kon nomi *", "Название магазина *")}</Label>
               <Input
                 value={form.name}
                 onChange={(e) => onChange({ ...form, name: e.target.value })}
@@ -296,7 +322,7 @@ export function EditStoreDialog({
               />
             </div>
             <div>
-              <Label>Egasi</Label>
+              <Label>{tr("Egasi", "Владелец")}</Label>
               <Input
                 value={form.ownerName}
                 onChange={(e) => onChange({ ...form, ownerName: e.target.value })}
@@ -304,7 +330,7 @@ export function EditStoreDialog({
               />
             </div>
             <div>
-              <Label>Telefon</Label>
+              <Label>{tr("Telefon", "Телефон")}</Label>
               <Input
                 value={form.phone}
                 onChange={(e) => onChange({ ...form, phone: e.target.value })}
@@ -312,7 +338,7 @@ export function EditStoreDialog({
               />
             </div>
             <div className="sm:col-span-2">
-              <Label>Manzil</Label>
+              <Label>{tr("Manzil", "Адрес")}</Label>
               <Input
                 value={form.address}
                 onChange={(e) => onChange({ ...form, address: e.target.value })}
@@ -323,7 +349,7 @@ export function EditStoreDialog({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-muted/40 dark:bg-background/40 border border-border">
             <div>
-              <Label className="text-xs">Tarif</Label>
+              <Label className="text-xs">{tr("Tarif", "Тариф")}</Label>
               <Select
                 value={form.plan}
                 onValueChange={(v) => {
@@ -343,15 +369,22 @@ export function EditStoreDialog({
                 <SelectContent>
                   {plansList.map((p) => (
                     <SelectItem key={p.id} value={p.id}>
-                      {p.label} ({p.maxUsers === 0 ? "Cheksiz" : `${p.maxUsers} ta xodim`} ·{" "}
-                      {p.monthlyPrice === 0 ? "Bepul" : `${Math.round(p.monthlyPrice / 1000)}k`})
+                      {getSaasPlanLabel(p.id, p.label, isRu)} (
+                      {p.maxUsers === 0
+                        ? tr("Cheksiz", "Безлимит")
+                        : tr(`${p.maxUsers} ta xodim`, `${p.maxUsers} сотр.`)}{" "}
+                      ·{" "}
+                      {p.monthlyPrice === 0
+                        ? tr("Bepul", "Бесплатно")
+                        : `${Math.round(p.monthlyPrice / 1000)}${tr("k", " тыс.")}`}
+                      )
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div>
-              <Label className="text-xs">Tugash sanasi</Label>
+              <Label className="text-xs">{tr("Tugash sanasi", "Дата окончания")}</Label>
               <Input
                 type="date"
                 value={form.expiresAt}
@@ -360,7 +393,9 @@ export function EditStoreDialog({
               />
             </div>
             <div>
-              <Label className="text-xs">Max xodimlar (0 = ∞)</Label>
+              <Label className="text-xs">
+                {tr("Max xodimlar (0 = ∞)", "Макс. сотрудников (0 = ∞)")}
+              </Label>
               <Input
                 type="number"
                 min={0}
@@ -370,7 +405,7 @@ export function EditStoreDialog({
               />
             </div>
             <div>
-              <Label className="text-xs">Max filiallar</Label>
+              <Label className="text-xs">{tr("Max filiallar", "Макс. филиалов")}</Label>
               <Input
                 type="number"
                 min={1}
@@ -380,7 +415,7 @@ export function EditStoreDialog({
               />
             </div>
             <div className="sm:col-span-2">
-              <Label className="text-xs">Do&apos;kon sohasi</Label>
+              <Label className="text-xs">{tr("Do'kon sohasi", "Сфера магазина")}</Label>
               <Select
                 value={form.businessType}
                 onValueChange={(v) => onChange({ ...form, businessType: v as StoreBusinessType })}
@@ -391,7 +426,7 @@ export function EditStoreDialog({
                 <SelectContent>
                   {(Object.keys(BUSINESS_TYPE_LABELS) as StoreBusinessType[]).map((k) => (
                     <SelectItem key={k} value={k}>
-                      {BUSINESS_TYPE_LABELS[k]}
+                      {getBusinessTypeLabel(k, isRu)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -407,7 +442,7 @@ export function EditStoreDialog({
               className="h-7 text-xs"
               onClick={() => onChange({ ...form, expiresAt: addMonthsIso(1) })}
             >
-              +1 oy
+              {tr("+1 oy", "+1 мес.")}
             </Button>
             <Button
               type="button"
@@ -416,7 +451,7 @@ export function EditStoreDialog({
               className="h-7 text-xs"
               onClick={() => onChange({ ...form, expiresAt: addMonthsIso(6) })}
             >
-              +6 oy
+              {tr("+6 oy", "+6 мес.")}
             </Button>
             <Button
               type="button"
@@ -425,7 +460,7 @@ export function EditStoreDialog({
               className="h-7 text-xs"
               onClick={() => onChange({ ...form, expiresAt: addMonthsIso(12) })}
             >
-              +1 yil
+              {tr("+1 yil", "+1 год")}
             </Button>
             <Button
               type="button"
@@ -434,15 +469,20 @@ export function EditStoreDialog({
               className="h-7 text-xs"
               onClick={() => onChange({ ...form, expiresAt: "" })}
             >
-              Cheksiz muddat
+              {tr("Cheksiz muddat", "Бессрочно")}
             </Button>
           </div>
 
           <div className="flex items-center justify-between rounded-xl border p-3">
             <div>
-              <div className="font-medium text-sm">Do&apos;kon faoliyati</div>
+              <div className="font-medium text-sm">
+                {tr("Do'kon faoliyati", "Активность магазина")}
+              </div>
               <div className="text-xs text-muted-foreground">
-                O&apos;chirilsa ushbu do&apos;kon xodimlari tizimga kira olmaydi
+                {tr(
+                  "O'chirilsa ushbu do'kon xodimlari tizimga kira olmaydi",
+                  "При отключении сотрудники этого магазина не смогут войти в систему",
+                )}
               </div>
             </div>
             <Switch
@@ -452,11 +492,14 @@ export function EditStoreDialog({
           </div>
 
           <div>
-            <Label>Izoh</Label>
+            <Label>{tr("Izoh", "Примечание")}</Label>
             <Input
               value={form.note}
               onChange={(e) => onChange({ ...form, note: e.target.value })}
-              placeholder="To'lov yoki shartnoma haqida qayd..."
+              placeholder={tr(
+                "To'lov yoki shartnoma haqida qayd...",
+                "Заметка об оплате или договоре...",
+              )}
               className="mt-1"
             />
           </div>
@@ -470,10 +513,10 @@ export function EditStoreDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Bekor qilish
+            {tr("Bekor qilish", "Отмена")}
           </Button>
           <Button onClick={onSubmit} disabled={saving}>
-            {saving ? "Saqlanmoqda..." : "Saqlash"}
+            {saving ? tr("Saqlanmoqda...", "Сохранение...") : tr("Saqlash", "Сохранить")}
           </Button>
         </DialogFooter>
       </DialogContent>

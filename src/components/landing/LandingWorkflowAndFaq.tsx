@@ -11,8 +11,9 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { useLocale } from "@/lib/i18n";
 
-const WORKFLOW_STEPS = [
+const WORKFLOW_STEPS_UZ = [
   {
     step: "01",
     icon: Rocket,
@@ -33,7 +34,28 @@ const WORKFLOW_STEPS = [
   },
 ] as const;
 
-const HARDWARE_AND_EXTRAS = [
+const WORKFLOW_STEPS_RU = [
+  {
+    step: "01",
+    icon: Rocket,
+    title: "Бесплатное подключение за 5 минут",
+    desc: "Дорогой моноблок покупать не нужно — откроем аккаунт на вашем телефоне или компьютере. При желании подключим принтер чеков и сканер.",
+  },
+  {
+    step: "02",
+    icon: Upload,
+    title: "Загрузите базу МойСклад / Excel",
+    desc: "Импортируйте Excel или базу МойСклад (остатки, единицы, розничные и оптовые цены) за пару секунд или с помощью нашей команды.",
+  },
+  {
+    step: "03",
+    icon: Send,
+    title: "Контролируйте 24/7 с телефона",
+    desc: "Следите из дома за ежедневной чистой прибылью, кассой, долгами и подозрительными действиями через Telegram-бота.",
+  },
+] as const;
+
+const HARDWARE_UZ = [
   {
     icon: Smartphone,
     title: "Uskunasiz ham ishlaydi",
@@ -56,7 +78,30 @@ const HARDWARE_AND_EXTRAS = [
   },
 ] as const;
 
-const FAQ_ITEMS = [
+const HARDWARE_RU = [
+  {
+    icon: Smartphone,
+    title: "Работает без оборудования",
+    desc: "Для запуска не нужно покупать моноблок, сканер или принтер — достаточно вашего телефона или компьютера.",
+  },
+  {
+    icon: Send,
+    title: "24/7 Telegram и PDF-чек",
+    desc: "Отправляйте клиенту PDF-чек вместо бумаги, а вечером владелец получает полный отчёт в Telegram.",
+  },
+  {
+    icon: Printer,
+    title: "Чек 80мм, А4 Накладная и Акт сверки",
+    desc: "Печать чеков Xprinter, этикеток с QR/штрих-кодом, а также А4 Накладная и Акт сверки для оптовых клиентов.",
+  },
+  {
+    icon: Lock,
+    title: "Права сотрудников (RBAC)",
+    desc: "Продавец видит только продажи — доступ к себестоимости, прибыли и удалению чеков можно закрыть.",
+  },
+] as const;
+
+const FAQ_ITEMS_UZ = [
   {
     q: "Faqat avto-zapchast emas, qurilish mollari yoki oddiy savdo do'koniga ham tushadimi?",
     a: "Ha! Do'kon sohasi sozlamasidan 'Avto-zapchast', 'Qurilish mollari' yoki 'Umumiy savdo' rejimini tanlashingiz mumkin. Qurilish mollari rejimida metr, kg, m², qop, litr kabi o'lchov birliklari va kasr sonli (12.5 metr, 0.5 kg) sotuv to'liq ishlaydi, mashinaga oid menyular esa yashiriladi.",
@@ -91,8 +136,45 @@ const FAQ_ITEMS = [
   },
 ] as const;
 
+const FAQ_ITEMS_RU = [
+  {
+    q: "Подходит ли программа для стройматериалов или обычного магазина, а не только для автозапчастей?",
+    a: "Да! В настройках профиля магазина можно выбрать 'Автозапчасти', 'Стройматериалы' или 'Общая торговля'. В режиме стройматериалов работают метр, кг, м², мешок, литр и дробные продажи (12.5 м, 0.5 кг), а лишние автомобильные разделы скрываются.",
+  },
+  {
+    q: "Есть ли оптовая цена, А4 Накладная и Акт сверки?",
+    a: "Да! Для каждого товара задаются розничная и оптовая цены — переключение на кассе занимает 1 клик. А4 Накладная и Акт сверки (PDF и Excel) за любой период формируются моментально.",
+  },
+  {
+    q: "Можно ли перенести готовую базу из МойСклад или Excel?",
+    a: "Да. Если у вас есть файл Excel/CSV или выгрузка из МойСклад, раздел импорта загрузит товары, остатки, единицы измерения, розничные и оптовые цены за несколько секунд.",
+  },
+  {
+    q: "Обязательно ли покупать моноблок, принтер или сканер штрих-кодов?",
+    a: "Нет! AvtoStock полноценно работает на телефоне, планшете и ПК без дополнительного оборудования. А для полной POS-кассы уже встроена поддержка USB-сканеров, 80мм/58мм принтеров и печати этикеток.",
+  },
+  {
+    q: "Нужно ли клеить штрих-коды на тысячи мелких товаров?",
+    a: "Нет, это не обязательно. По названию, коду коробки или марке авто товар находится за 2 секунды. Штрих-коды используются по желанию.",
+  },
+  {
+    q: "Узнаю ли я, если продавец удалит чек или сделает большую скидку?",
+    a: "Конечно. При удалении продажи или скидке выше заданного процента 24/7 Telegram-бот сразу отправит уведомление. Каждое действие фиксируется в Журнале аудита.",
+  },
+  {
+    q: "Нужно ли каждый день менять цены при изменении курса доллара?",
+    a: "Нет. Можно указать цену товара в USD — система автоматически пересчитывает цену продажи в сумах по курсу ЦБУ или по вашему курсу.",
+  },
+  {
+    q: "Как работает 7-дневный бесплатный тест?",
+    a: "Оставьте телефон в форме ниже — наш специалист откроет 7-дневный тестовый доступ для вашего магазина и кратко всё покажет. Если не подойдёт, оплата не требуется.",
+  },
+] as const;
+
 export function LandingFaqSection() {
   const [openIdx, setOpenIdx] = useState<number | null>(0);
+  const { isRu, tr } = useLocale();
+  const faqItems = isRu ? FAQ_ITEMS_RU : FAQ_ITEMS_UZ;
 
   return (
     <section id="faq" className="border-t border-border/60 bg-muted/15">
@@ -103,16 +185,18 @@ export function LandingFaqSection() {
             FAQ
           </Badge>
           <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
-            Ko&apos;p beriladigan savollar
+            {tr("Ko'p beriladigan savollar", "Частые вопросы")}
           </h2>
           <p className="text-sm text-muted-foreground sm:text-base">
-            Do&apos;kon egalari ulanishdan oldin eng ko&apos;p so&apos;raydigan savollarga aniq
-            javoblar.
+            {tr(
+              "Do'kon egalari ulanishdan oldin eng ko'p so'raydigan savollarga aniq javoblar.",
+              "Точные ответы на вопросы, которые чаще всего задают владельцы магазинов до подключения.",
+            )}
           </p>
         </div>
 
         <div className="space-y-2.5">
-          {FAQ_ITEMS.map((item, idx) => {
+          {faqItems.map((item, idx) => {
             const isOpen = openIdx === idx;
             return (
               <Card
@@ -151,25 +235,31 @@ export function LandingFaqSection() {
 }
 
 export function LandingWorkflowAndFaq() {
+  const { isRu, tr } = useLocale();
+  const steps = isRu ? WORKFLOW_STEPS_RU : WORKFLOW_STEPS_UZ;
+  const extras = isRu ? HARDWARE_RU : HARDWARE_UZ;
+
   return (
     <>
-      {/* 3-step workflow */}
       <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
         <div className="mx-auto max-w-2xl text-center space-y-2 mb-10">
           <Badge variant="outline" className="border-primary/30 text-primary gap-1">
             <Rocket className="h-3.5 w-3.5" />
-            Tezkor start
+            {tr("Tezkor start", "Быстрый старт")}
           </Badge>
           <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
-            AvtoStock qanday ishlaydi?
+            {tr("AvtoStock qanday ishlaydi?", "Как работает AvtoStock?")}
           </h2>
           <p className="text-sm text-muted-foreground sm:text-base">
-            Qulay interfeys bilan 3 ta oddiy qadamda do&apos;koningizni nazoratga oling.
+            {tr(
+              "Qulay interfeys bilan 3 ta oddiy qadamda do'koningizni nazoratga oling.",
+              "Возьмите магазин под контроль за 3 простых шага.",
+            )}
           </p>
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          {WORKFLOW_STEPS.map(({ step, icon: Icon, title, desc }) => (
+          {steps.map(({ step, icon: Icon, title, desc }) => (
             <Card key={step} className="relative p-6 rounded-2xl border-border/70 space-y-3">
               <div className="flex items-center justify-between">
                 <div className="grid h-10 w-10 place-items-center rounded-xl bg-primary/10 text-primary">
@@ -185,9 +275,8 @@ export function LandingWorkflowAndFaq() {
           ))}
         </div>
 
-        {/* Hardware & Security strip */}
         <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {HARDWARE_AND_EXTRAS.map(({ icon: Icon, title, desc }) => (
+          {extras.map(({ icon: Icon, title, desc }) => (
             <div
               key={title}
               className="rounded-2xl border border-border/70 bg-muted/20 p-4 space-y-1.5"

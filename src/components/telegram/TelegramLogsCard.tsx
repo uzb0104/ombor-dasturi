@@ -9,6 +9,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatDateTime } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 import type { TelegramLog } from "@/lib/types";
 
 interface TelegramLogsCardProps {
@@ -17,12 +18,16 @@ interface TelegramLogsCardProps {
 }
 
 export function TelegramLogsCard({ logs, previewHtml }: TelegramLogsCardProps) {
+  const { tr } = useLocale();
   return (
     <>
       {previewHtml && (
         <Card className="p-4 border-sky-500/30 bg-sky-500/5">
           <h4 className="text-xs font-semibold mb-2 text-sky-700 dark:text-sky-300">
-            Yuborilgan oxirgi kunlik hisobot ko&apos;rinishi:
+            {tr(
+              "Yuborilgan oxirgi kunlik hisobot ko'rinishi:",
+              "Последний отправленный дневной отчёт:",
+            )}
           </h4>
           <pre className="text-xs whitespace-pre-wrap font-sans text-foreground">
             {previewHtml.replace(/<[^>]+>/g, "")}
@@ -32,23 +37,28 @@ export function TelegramLogsCard({ logs, previewHtml }: TelegramLogsCardProps) {
 
       <Card className="overflow-hidden">
         <div className="p-4 border-b border-border">
-          <h3 className="text-sm font-semibold">Yuborilgan Telegram xabarlari tarixi</h3>
+          <h3 className="text-sm font-semibold">
+            {tr("Yuborilgan Telegram xabarlari tarixi", "История отправленных сообщений Telegram")}
+          </h3>
         </div>
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Vaqt</TableHead>
-                <TableHead>Turi</TableHead>
-                <TableHead>Holat</TableHead>
-                <TableHead>Xabar matni</TableHead>
+                <TableHead>{tr("Vaqt", "Время")}</TableHead>
+                <TableHead>{tr("Turi", "Тип")}</TableHead>
+                <TableHead>{tr("Holat", "Статус")}</TableHead>
+                <TableHead>{tr("Xabar matni", "Текст сообщения")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {logs.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={4} className="text-center py-8 text-muted-foreground text-sm">
-                    Hali Telegram xabarlari yuborilmagan
+                    {tr(
+                      "Hali Telegram xabarlari yuborilmagan",
+                      "Сообщения в Telegram ещё не отправлялись",
+                    )}
                   </TableCell>
                 </TableRow>
               ) : (
@@ -70,7 +80,7 @@ export function TelegramLogsCard({ logs, previewHtml }: TelegramLogsCardProps) {
                             : "text-[10px] border-none bg-destructive/15 text-red-600 dark:text-red-300"
                         }
                       >
-                        {l.status === "sent" ? "Yuborildi" : "Xato"}
+                        {l.status === "sent" ? tr("Yuborildi", "Отправлено") : tr("Xato", "Ошибка")}
                       </Badge>
                       {l.errorText && (
                         <p className="text-[11px] text-destructive mt-0.5">{l.errorText}</p>

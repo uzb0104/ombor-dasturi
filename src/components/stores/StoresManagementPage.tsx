@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { PageHeader } from "@/components/ui-kit";
 import { useConfirm } from "@/lib/ui-hooks";
-import { useT } from "@/lib/i18n";
+import { useLocale, useT } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import { hasSaasPermission } from "@/lib/constants";
 import type { StoresTab } from "@/routes/_app.stores";
@@ -33,38 +33,57 @@ import { DesktopExeDialog } from "./DesktopExeDialog";
 import { useSaasResources } from "./useSaasResources";
 import { useStoreCrud } from "./useStoreCrud";
 
-const TAB_META: Record<StoresTab, { title: string; subtitle: string }> = {
+const TAB_META: Record<
+  StoresTab,
+  { title: string; titleRu: string; subtitle: string; subtitleRu: string }
+> = {
   dashboard: {
     title: "SaaS Dashboard",
+    titleRu: "SaaS Панель",
     subtitle: "Do'konlar, obuna tushumlari, top do'konlar va umumiy tizim ko'rsatkichlari",
+    subtitleRu: "Магазины, поступления от подписок, топ-магазины и общие показатели системы",
   },
   stores: {
     title: "Do'konlar boshqaruvi (SaaS)",
+    titleRu: "Управление магазинами (SaaS)",
     subtitle: "Barcha ulangan do'konlar, obuna muddati, filiallar va xodimlar nazorati",
+    subtitleRu: "Все подключённые магазины, сроки подписки, филиалы и контроль сотрудников",
   },
   payments: {
     title: "Obuna to'lovlari",
+    titleRu: "Оплаты подписок",
     subtitle: "Do'konlardan tushgan oylik to'lovlar tarixi va tushum statistikasi",
+    subtitleRu: "История ежемесячных оплат от магазинов и статистика поступлений",
   },
   announcements: {
     title: "E'lonlar",
+    titleRu: "Объявления",
     subtitle: "Barcha yoki tanlangan do'konlarga tizim xabarlari va e'lonlar yuborish",
+    subtitleRu: "Отправка системных сообщений и объявлений всем или выбранным магазинам",
   },
   audit: {
     title: "SaaS Audit jurnali",
+    titleRu: "Журнал аудита SaaS",
     subtitle: "Super Admin panelida amalga oshirilgan barcha harakatlar tarixi",
+    subtitleRu: "История всех действий, выполненных в панели Супер-админа",
   },
   tickets: {
     title: "Murojaatlar (Yordam)",
+    titleRu: "Обращения (Поддержка)",
     subtitle: "Do'kon adminlaridan kelgan savollar, xatoliklar va tarif so'rovlari",
+    subtitleRu: "Вопросы, ошибки и запросы по тарифам от администраторов магазинов",
   },
   chat: {
     title: "Bot Chat",
+    titleRu: "Чат бота",
     subtitle: "Telegram botdagi «Adminga murojaat» orqali kelgan xabarlarga jonli javob berish",
+    subtitleRu: "Живые ответы на сообщения из раздела «Связаться с админом» в Telegram-боте",
   },
   plans: {
     title: "Tariflar va Telegram bot",
+    titleRu: "Тарифы и Telegram-бот",
     subtitle: "Start / Pro / Business tarif narxlari, limitlari va umumiy platforma boti",
+    subtitleRu: "Цены и лимиты тарифов Start / Pro / Business и общий бот платформы",
   },
 };
 
@@ -114,20 +133,28 @@ export function StoresManagementPage() {
 
   const saas = useSaasResources({ stores, loadStores, confirm });
 
+  const { isRu, tr } = useLocale();
   const handleResetDemo = async () => {
     const ok = await confirm({
-      title: "Demo do'konni tiklash",
-      description:
+      title: tr("Demo do'konni tiklash", "Восстановить демо-магазин"),
+      description: tr(
         "Demo Avto Zapchast do'konidagi vaqtinchalik o'zgarishlar tozalanib, boshlang'ich namuna tovarlar va sotuvlar qayta tiklanadi. Davom etasizmi?",
-      confirmText: "Tiklash",
-      cancelText: "Bekor qilish",
+        "Временные изменения в демо-магазине Avto Zapchast будут очищены, а исходные товары и продажи восстановлены. Продолжить?",
+      ),
+      confirmText: tr("Tiklash", "Восстановить"),
+      cancelText: tr("Bekor qilish", "Отмена"),
     });
     if (!ok) return;
     setResettingDemo(true);
     try {
       await storesApi.resetDemo();
       await saas.refreshAll();
-      toast.success("Demo do'kon ma'lumotlari boshlang'ich holatiga qaytarildi!");
+      toast.success(
+        tr(
+          "Demo do'kon ma'lumotlari boshlang'ich holatiga qaytarildi!",
+          "Данные демо-магазина возвращены в исходное состояние!",
+        ),
+      );
     } catch (err) {
       toast.error(formatApiError(err));
     } finally {
@@ -152,12 +179,12 @@ export function StoresManagementPage() {
       {confirmNode}
       <PageHeader
         showBack={false}
-        title={pageMeta.title}
-        subtitle={pageMeta.subtitle}
+        title={isRu ? pageMeta.titleRu : pageMeta.title}
+        subtitle={isRu ? pageMeta.subtitleRu : pageMeta.subtitle}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" size="sm" onClick={saas.refreshAll}>
-              Yangilash
+              {tr("Yangilash", "Обновить")}
             </Button>
             {isPureSuperAdmin && (
               <Button
@@ -167,7 +194,7 @@ export function StoresManagementPage() {
                 className="gap-1.5"
               >
                 <Laptop className="h-4 w-4 text-primary" />
-                Ilovalar (.exe / .apk)
+                {tr("Ilovalar (.exe / .apk)", "Приложения (.exe / .apk)")}
               </Button>
             )}
             {canAnnouncements && (
@@ -178,7 +205,7 @@ export function StoresManagementPage() {
                 className="gap-1.5"
               >
                 <Megaphone className="h-4 w-4 text-primary" />
-                E&apos;lon yuborish
+                {tr("E'lon yuborish", "Отправить объявление")}
               </Button>
             )}
             {canPayments && (
@@ -190,13 +217,13 @@ export function StoresManagementPage() {
                 disabled={stores.length === 0}
               >
                 <Banknote className="h-4 w-4 text-emerald-500" />
-                To&apos;lov qabul qilish
+                {tr("To'lov qabul qilish", "Принять оплату")}
               </Button>
             )}
             {canStores && (
               <Button size="sm" onClick={crud.openCreateModal} className="gap-1.5">
                 <Plus className="h-4 w-4" />
-                Yangi do&apos;kon ochish
+                {tr("Yangi do'kon ochish", "Открыть новый магазин")}
               </Button>
             )}
           </div>
@@ -216,9 +243,10 @@ export function StoresManagementPage() {
         <div className="flex md:hidden items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
           {allowedTabs.map((tabKey) => {
             const isAct = activeTab === tabKey;
-            const shortLabel = TAB_META[tabKey].title
+            const shortLabel = (isRu ? TAB_META[tabKey].titleRu : TAB_META[tabKey].title)
               .replace(" (SaaS)", "")
-              .replace(" (Yordam)", "");
+              .replace(" (Yordam)", "")
+              .replace(" (Поддержка)", "");
             return (
               <button
                 key={tabKey}

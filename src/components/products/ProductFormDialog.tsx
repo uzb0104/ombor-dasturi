@@ -19,10 +19,10 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Check, ChevronsUpDown, AlertCircle } from "lucide-react";
-import { getProductUnitsForBusiness } from "@/lib/constants";
+import { formatUnit, getProductUnitsForBusiness } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { useT } from "@/lib/i18n";
+import { useLocale, useT } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import type { Product } from "@/lib/types";
 import { ProductVehiclesPicker } from "./ProductVehiclesPicker";
@@ -64,6 +64,7 @@ export function ProductFormDialog({
   onSaved,
 }: ProductFormDialogProps) {
   const t = useT();
+  const { isRu, tr } = useLocale();
   const { addProduct, updateProduct, simpleMode, businessType } = useStore();
   const isAutoStore = businessType === "auto";
   const [buyCurrency, setBuyCurrency] = useState<"UZS" | "USD">(() => (simpleMode ? "UZS" : "USD"));
@@ -141,7 +142,12 @@ export function ProductFormDialog({
       minQty: match.minQty || f.minQty,
       image: match.image || f.image,
     }));
-    toast.info(`"${match.name}" topildi! Qo'shiladigan sonini kiriting.`);
+    toast.info(
+      tr(
+        `"${match.name}" topildi! Qo'shiladigan sonini kiriting.`,
+        `«${match.name}» найден! Укажите добавляемое количество.`,
+      ),
+    );
     setTimeout(() => qtyInputRef.current?.focus(), 40);
   };
 
@@ -244,7 +250,10 @@ export function ProductFormDialog({
           minQty: payload.minQty > 0 ? payload.minQty : existingProduct.minQty,
         });
         toast.success(
-          `"${existingProduct.name}" bazada mavjud ekan! Yangi qator ochilmadi, qoldig'i ${oldQty} tadan ${newTotalQty} taga oshirildi.`,
+          tr(
+            `"${existingProduct.name}" bazada mavjud ekan! Yangi qator ochilmadi, qoldig'i ${oldQty} tadan ${newTotalQty} taga oshirildi.`,
+            `«${existingProduct.name}» уже есть в базе! Новая строка не создавалась, остаток увеличен с ${oldQty} до ${newTotalQty}.`,
+          ),
           { duration: 5000 },
         );
       } else {
@@ -260,7 +269,7 @@ export function ProductFormDialog({
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto bg-card border rounded-2xl shadow-elevated">
         <DialogHeader>
           <DialogTitle className="text-xl font-bold">
-            {editingId ? "Tovarni tahrirlash" : "Yangi tovar"}
+            {editingId ? t("products.edit") : t("products.new")}
           </DialogTitle>
         </DialogHeader>
 
@@ -292,17 +301,20 @@ export function ProductFormDialog({
           />
 
           <div>
-            <Label className="text-sm font-semibold text-foreground">Nomi *</Label>
+            <Label className="text-sm font-semibold text-foreground">{t("common.nameStar")}</Label>
             <Input
               ref={nameInputRef}
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
               placeholder={
                 businessType === "construction"
-                  ? "Masalan: Kabel VVG 3x2.5 yoki Sement M400"
+                  ? tr(
+                      "Masalan: Kabel VVG 3x2.5 yoki Sement M400",
+                      "Например: Кабель ВВГ 3x2.5 или Цемент М400",
+                    )
                   : businessType === "general"
-                    ? "Masalan: Mahsulot nomi"
-                    : "Masalan: Tormoz kolodkasi"
+                    ? tr("Masalan: Mahsulot nomi", "Например: Название товара")
+                    : t("products.form.namePh")
               }
               className="mt-1"
             />
@@ -310,10 +322,20 @@ export function ProductFormDialog({
               <div className="mt-2 flex items-start gap-2 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-200 text-xs animate-in fade-in duration-200">
                 <AlertCircle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
                 <div>
-                  <span className="font-semibold">Bazada mavjud tovar!</span> Hozir omborda{" "}
-                  <span className="font-bold underline">{duplicateMatch.quantity} ta</span> bor.
-                  Saqlaganingizda yangi qator ochilmaydi, kiritgan miqdoringiz avtomatik mavjud
-                  qoldiqqa qo&apos;shiladi.
+                  {isRu ? (
+                    <>
+                      <span className="font-semibold">Товар уже в базе!</span> Сейчас на складе{" "}
+                      <span className="font-bold underline">{duplicateMatch.quantity} шт.</span> При
+                      сохранении новая строка не создастся — количество прибавится к остатку.
+                    </>
+                  ) : (
+                    <>
+                      <span className="font-semibold">Bazada mavjud tovar!</span> Hozir omborda{" "}
+                      <span className="font-bold underline">{duplicateMatch.quantity} ta</span> bor.
+                      Saqlaganingizda yangi qator ochilmaydi, kiritgan miqdoringiz avtomatik mavjud
+                      qoldiqqa qo&apos;shiladi.
+                    </>
+                  )}
                 </div>
               </div>
             )}
@@ -323,7 +345,7 @@ export function ProductFormDialog({
             (simpleMode && !showVehiclesInSimple ? (
               <div className="flex items-center justify-between rounded-xl border border-border/60 bg-muted/20 px-3 py-2 text-xs">
                 <span className="text-muted-foreground">
-                  Mashina turi:{" "}
+                  {tr("Mashina turi:", "Марка авто:")}{" "}
                   <strong className="text-foreground">
                     {form.vehicles.length > 0 ? form.vehicles.join(", ") : "Universal"}
                   </strong>
@@ -335,7 +357,7 @@ export function ProductFormDialog({
                   className="h-7 text-xs text-primary"
                   onClick={() => setShowVehiclesInSimple(true)}
                 >
-                  Mashina tanlash (ixtiyoriy)
+                  {tr("Mashina tanlash (ixtiyoriy)", "Выбрать авто (необяз.)")}
                 </Button>
               </div>
             ) : (
@@ -349,7 +371,9 @@ export function ProductFormDialog({
             ))}
 
           <div>
-            <Label className="text-sm font-semibold text-foreground">Kategoriya</Label>
+            <Label className="text-sm font-semibold text-foreground">
+              {t("products.category")}
+            </Label>
             <Popover open={categoryComboOpen} onOpenChange={setCategoryComboOpen}>
               <PopoverTrigger asChild>
                 <Button
@@ -358,7 +382,9 @@ export function ProductFormDialog({
                   aria-expanded={categoryComboOpen}
                   className="w-full justify-between mt-1 h-9 px-3 text-left font-normal bg-card hover:bg-muted/40 border-border"
                 >
-                  <span className="truncate">{form.category || "Kategoriyani tanlang..."}</span>
+                  <span className="truncate">
+                    {form.category || tr("Kategoriyani tanlang...", "Выберите категорию...")}
+                  </span>
                   <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                 </Button>
               </PopoverTrigger>
@@ -367,10 +393,13 @@ export function ProductFormDialog({
                 align="start"
               >
                 <Command>
-                  <CommandInput placeholder="Kategoriya qidirish..." autoFocus />
+                  <CommandInput
+                    placeholder={tr("Kategoriya qidirish...", "Поиск категории...")}
+                    autoFocus
+                  />
                   <CommandList className="max-h-60 overflow-y-auto">
                     <CommandEmpty className="py-3 text-center text-xs text-muted-foreground">
-                      Kategoriya topilmadi
+                      {tr("Kategoriya topilmadi", "Категория не найдена")}
                     </CommandEmpty>
                     <CommandGroup>
                       {sortedCategories.map((c) => (
@@ -401,12 +430,12 @@ export function ProductFormDialog({
 
           <div>
             <Label className="text-sm font-semibold text-foreground">
-              Mahsulot brendi (ixtiyoriy)
+              {t("products.form.unitBrand")}
             </Label>
             <Input
               value={form.unitBrand}
               onChange={(e) => setForm({ ...form, unitBrand: e.target.value })}
-              placeholder="Xitoy"
+              placeholder={tr("Xitoy", "Китай")}
               className="mt-1"
             />
           </div>
@@ -427,7 +456,9 @@ export function ProductFormDialog({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <Label className="text-sm font-semibold text-foreground">Soni</Label>
+              <Label className="text-sm font-semibold text-foreground">
+                {t("common.qtyShort")}
+              </Label>
               <Input
                 ref={qtyInputRef}
                 type="number"
@@ -445,7 +476,9 @@ export function ProductFormDialog({
               />
             </div>
             <div>
-              <Label className="text-sm font-semibold text-foreground">O&apos;lchov birligi</Label>
+              <Label className="text-sm font-semibold text-foreground">
+                {tr("O'lchov birligi", "Единица измерения")}
+              </Label>
               <select
                 value={form.unit}
                 onChange={(e) => setForm({ ...form, unit: e.target.value })}
@@ -453,14 +486,14 @@ export function ProductFormDialog({
               >
                 {availableUnits.map((u) => (
                   <option key={u} value={u}>
-                    {u}
+                    {formatUnit(u, isRu)}
                   </option>
                 ))}
               </select>
             </div>
             <div>
               <Label className="text-sm font-semibold text-foreground">
-                Min. qoldiq (ogohlantirish)
+                {tr("Min. qoldiq (ogohlantirish)", "Мин. остаток (уведомление)")}
               </Label>
               <Input
                 type="number"
@@ -554,7 +587,7 @@ export function ProductFormDialog({
             onClick={submit}
             className="bg-blue-600 hover:bg-blue-700 text-white font-medium px-6 py-2 rounded-xl"
           >
-            Saqlash
+            {t("common.save")}
           </Button>
         </DialogFooter>
       </DialogContent>

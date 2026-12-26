@@ -1,4 +1,4 @@
-import { DEFAULT_RECEIPT_TEMPLATE, formatSom, getProductUnit } from "../constants";
+import { DEFAULT_RECEIPT_TEMPLATE, formatSom, formatUnit, getProductUnit } from "../constants";
 import type { Customer, Product, ReceiptTemplate, Sale } from "../types";
 import { getPaymentLabel } from "@/components/sales/thermal-receipt";
 import type { Lang } from "../i18n";
@@ -29,7 +29,7 @@ export function printA4Nakladnoy(sale: Sale, opts: A4NakladnoyOptions): boolean 
     .map((item, idx) => {
       const prod = opts.products.find((p) => p.id === item.productId);
       const name = prod?.name || item.productName || (isRu ? "Товар" : "Mahsulot");
-      const unit = getProductUnit(prod);
+      const unit = formatUnit(getProductUnit(prod), isRu);
       const lineTotal = item.qty * item.price;
       return `<tr>
         <td class="tc">${idx + 1}</td>
@@ -91,7 +91,7 @@ export function printA4Nakladnoy(sale: Sale, opts: A4NakladnoyOptions): boolean 
       <div class="meta">${isRu ? "Оплата:" : "To'lov:"} <strong>${escHtml(getPaymentLabel(sale.paymentType, opts.lang))}</strong></div>
       ${
         sale.paymentType === "Aralash"
-          ? `<div class="meta">Naqd: <strong>${escHtml(formatSom(sale.cashPaid ?? 0))}</strong> · Karta: <strong>${escHtml(formatSom(sale.cardPaid ?? Math.max(0, sale.total - (sale.cashPaid ?? 0))))}</strong></div>`
+          ? `<div class="meta">${isRu ? "Наличные:" : "Naqd:"} <strong>${escHtml(formatSom(sale.cashPaid ?? 0))}</strong> · ${isRu ? "Карта:" : "Karta:"} <strong>${escHtml(formatSom(sale.cardPaid ?? Math.max(0, sale.total - (sale.cashPaid ?? 0))))}</strong></div>`
           : ""
       }
       ${opts.branchName || sale.branch ? `<div class="meta">${isRu ? "Филиал:" : "Filial:"} <strong>${escHtml(opts.branchName || sale.branch || "")}</strong></div>` : ""}

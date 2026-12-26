@@ -25,8 +25,9 @@ import {
   apiGetPlatformContact,
   apiGetStoreTickets,
 } from "@/lib/api";
-import { formatSom } from "@/lib/constants";
+import { formatSom, getSaasPlanLabel } from "@/lib/constants";
 import { formatApiError } from "@/lib/api-sync";
+import { useLocale } from "@/lib/i18n";
 import {
   EMPTY_PLATFORM_CONTACT,
   formatTelegramDisplay,
@@ -59,6 +60,7 @@ export function StoreSupportDialog({
   storeExpiresAt,
   prefetchedContact,
 }: StoreSupportDialogProps) {
+  const { isRu, tr } = useLocale();
   const [tab, setTab] = useState<"new" | "contact" | "history">(initialTab);
   const [tickets, setTickets] = useState<SaasTicket[]>([]);
   const [plans, setPlans] = useState<SaasPlanConfig[]>([]);
@@ -107,7 +109,7 @@ export function StoreSupportDialog({
 
   const handleSubmit = async () => {
     if (!subject.trim() || !message.trim()) {
-      toast.error("Mavzu va murojaat matnini kiriting");
+      toast.error(tr("Mavzu va murojaat matnini kiriting", "Введите тему и текст обращения"));
       return;
     }
     setSubmitting(true);
@@ -118,7 +120,9 @@ export function StoreSupportDialog({
         message: message.trim(),
       });
       setTickets((prev) => [created, ...prev]);
-      toast.success("Murojaatingiz Super Adminga yuborildi");
+      toast.success(
+        tr("Murojaatingiz Super Adminga yuborildi", "Ваше обращение отправлено Супер-админу"),
+      );
       setSubject("");
       setMessage("");
       setTab("history");
@@ -130,12 +134,18 @@ export function StoreSupportDialog({
   };
 
   const selectTariffRequest = (p: SaasPlanConfig) => {
+    const planName = getSaasPlanLabel(p.id, p.label, isRu);
     setCategory("Tarifni oshirish");
-    setSubject(`Tarifni "${p.label}" rejasiga o'tkazish`);
+    setSubject(tr(`Tarifni "${planName}" rejasiga o'tkazish`, `Перевод на тариф «${planName}»`));
     setMessage(
-      `Assalomu alaykum! Do'konimiz tarifini "${p.label}" (${formatSom(p.monthlyPrice)}/oy, ${
-        p.maxUsers > 0 ? `${p.maxUsers} xodim` : "cheksiz xodim"
-      }) rejasiga o'zgartirishni so'raymiz.`,
+      tr(
+        `Assalomu alaykum! Do'konimiz tarifini "${planName}" (${formatSom(p.monthlyPrice)}/oy, ${
+          p.maxUsers > 0 ? `${p.maxUsers} xodim` : "cheksiz xodim"
+        }) rejasiga o'zgartirishni so'raymiz.`,
+        `Здравствуйте! Просим перевести наш магазин на тариф «${planName}» (${formatSom(p.monthlyPrice)}/мес, ${
+          p.maxUsers > 0 ? `${p.maxUsers} сотр.` : "безлимит сотр."
+        }).`,
+      ),
     );
     setTab("new");
   };
@@ -149,7 +159,7 @@ export function StoreSupportDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <LifeBuoy className="h-5 w-5 text-primary" />
-            Yordam, Obuna va Murojaatlar
+            {tr("Yordam, Obuna va Murojaatlar", "Помощь, подписка и обращения")}
           </DialogTitle>
         </DialogHeader>
 
@@ -193,25 +203,36 @@ export function StoreSupportDialog({
           className="space-y-3"
         >
           <TabsList className="grid grid-cols-3 w-full">
-            <TabsTrigger value="new">Yangi murojaat</TabsTrigger>
-            <TabsTrigger value="contact">Aloqa va Obuna</TabsTrigger>
-            <TabsTrigger value="history">Murojaatlar ({tickets.length})</TabsTrigger>
+            <TabsTrigger value="new">{tr("Yangi murojaat", "Новое обращение")}</TabsTrigger>
+            <TabsTrigger value="contact">{tr("Aloqa va Obuna", "Контакты и подписка")}</TabsTrigger>
+            <TabsTrigger value="history">
+              {tr("Murojaatlar", "Обращения")} ({tickets.length})
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="new" className="space-y-3.5">
             <div>
-              <Label className="text-xs">Murojaat turi</Label>
+              <Label className="text-xs">{tr("Murojaat turi", "Тип обращения")}</Label>
               <Select value={category} onValueChange={(v) => setCategory(v as SaasTicketCategory)}>
                 <SelectTrigger className="mt-1 h-9 text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="Savol">Savol / Yordam kerak</SelectItem>
-                  <SelectItem value="Xatolik">Texnik xatolik haqida xabar</SelectItem>
-                  <SelectItem value="Tarifni oshirish">
-                    Tarifni oshirish / Obunani uzaytirish
+                  <SelectItem value="Savol">
+                    {tr("Savol / Yordam kerak", "Вопрос / Нужна помощь")}
                   </SelectItem>
-                  <SelectItem value="Taklif">Taklif va mulohaza</SelectItem>
+                  <SelectItem value="Xatolik">
+                    {tr("Texnik xatolik haqida xabar", "Сообщение о технической ошибке")}
+                  </SelectItem>
+                  <SelectItem value="Tarifni oshirish">
+                    {tr(
+                      "Tarifni oshirish / Obunani uzaytirish",
+                      "Повысить тариф / Продлить подписку",
+                    )}
+                  </SelectItem>
+                  <SelectItem value="Taklif">
+                    {tr("Taklif va mulohaza", "Предложение и отзыв")}
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -220,7 +241,10 @@ export function StoreSupportDialog({
               <div className="space-y-2 rounded-xl border border-border bg-muted/30 dark:bg-background/40 p-3">
                 <div className="text-xs font-semibold flex items-center gap-1.5">
                   <Sparkles className="h-3.5 w-3.5 text-primary" />
-                  Mavjud tariflar (tanlash uchun bosing):
+                  {tr(
+                    "Mavjud tariflar (tanlash uchun bosing):",
+                    "Доступные тарифы (нажмите для выбора):",
+                  )}
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   {plans
@@ -232,12 +256,16 @@ export function StoreSupportDialog({
                         onClick={() => selectTariffRequest(p)}
                         className="rounded-lg border border-border bg-background/70 p-2.5 text-left hover:border-primary/60 transition cursor-pointer"
                       >
-                        <div className="font-semibold text-xs">{p.label}</div>
+                        <div className="font-semibold text-xs">
+                          {getSaasPlanLabel(p.id, p.label, isRu)}
+                        </div>
                         <div className="text-xs font-bold text-emerald-600 dark:text-emerald-400 mt-0.5 tabular-nums">
-                          {formatSom(p.monthlyPrice)}/oy
+                          {formatSom(p.monthlyPrice)}/{tr("oy", "мес")}
                         </div>
                         <div className="text-[10px] text-muted-foreground mt-0.5">
-                          {p.maxUsers > 0 ? `${p.maxUsers} ta xodim` : "Cheksiz xodim"}
+                          {p.maxUsers > 0
+                            ? tr(`${p.maxUsers} ta xodim`, `${p.maxUsers} сотр.`)
+                            : tr("Cheksiz xodim", "Безлимит сотр.")}
                         </div>
                       </button>
                     ))}
@@ -248,21 +276,24 @@ export function StoreSupportDialog({
             {category === "Tarifni oshirish" && <PaymentRequisitesBox contact={contact} compact />}
 
             <div>
-              <Label className="text-xs">Mavzu *</Label>
+              <Label className="text-xs">{tr("Mavzu *", "Тема *")}</Label>
               <Input
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
-                placeholder="Qisqacha sarlavha..."
+                placeholder={tr("Qisqacha sarlavha...", "Краткий заголовок...")}
                 className="mt-1 h-9 text-xs"
               />
             </div>
 
             <div>
-              <Label className="text-xs">Batafsil matn *</Label>
+              <Label className="text-xs">{tr("Batafsil matn *", "Подробное описание *")}</Label>
               <textarea
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
-                placeholder="Muammo, savol yoki so'rovingizni batafsil yozing..."
+                placeholder={tr(
+                  "Muammo, savol yoki so'rovingizni batafsil yozing...",
+                  "Подробно опишите проблему, вопрос или запрос...",
+                )}
                 rows={4}
                 className="mt-1 w-full rounded-md border border-input bg-transparent dark:bg-background/50 px-3 py-2 text-xs text-foreground ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               />
@@ -270,11 +301,11 @@ export function StoreSupportDialog({
 
             <DialogFooter>
               <Button variant="outline" onClick={() => onOpenChange(false)}>
-                Yopish
+                {tr("Yopish", "Закрыть")}
               </Button>
               <Button onClick={() => void handleSubmit()} disabled={submitting} className="gap-1.5">
                 <Send className="h-3.5 w-3.5" />
-                {submitting ? "Yuborilmoqda..." : "Yuborish"}
+                {submitting ? tr("Yuborilmoqda...", "Отправка...") : tr("Yuborish", "Отправить")}
               </Button>
             </DialogFooter>
           </TabsContent>

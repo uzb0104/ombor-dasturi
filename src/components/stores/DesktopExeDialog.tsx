@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { useLocale } from "@/lib/i18n";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -44,7 +45,7 @@ const GITHUB_ANDROID_WORKFLOW_URL =
 const STORAGE_DESKTOP_URL_KEY = "avtostock-superadmin-exe-url";
 const STORAGE_APK_URL_KEY = "avtostock-superadmin-apk-url";
 
-const CLIENT_EXE_MESSAGE = `Assalomu alaykum! Kompyuteringiz (Windows) ga o'rnatish uchun AvtoStock dasturining rasmiy .exe faylini yuboryapman.
+const CLIENT_EXE_MESSAGE_UZ = `Assalomu alaykum! Kompyuteringiz (Windows) ga o'rnatish uchun AvtoStock dasturining rasmiy .exe faylini yuboryapman.
 
 O'rnatish tartibi:
 1. AvtoStock-Setup-1.0.0.exe faylini yuklab oling va ishga tushiring.
@@ -53,7 +54,16 @@ O'rnatish tartibi:
 
 Savollar bo'lsa bemalol yozing!`;
 
-const CLIENT_APK_MESSAGE = `Assalomu alaykum! Telefoningiz (Android) ga o'rnatish uchun AvtoStock mobil ilovasi (.apk) ni yuboryapman.
+const CLIENT_EXE_MESSAGE_RU = `Здравствуйте! Отправляю официальный .exe файл программы AvtoStock для установки на компьютер (Windows).
+
+Порядок установки:
+1. Скачайте файл AvtoStock-Setup-1.0.0.exe и запустите его.
+2. После установки на рабочем столе появится ярлык «AvtoStock».
+3. При входе введите выданный вам Логин и Пароль и начинайте работу.
+
+Если будут вопросы — смело пишите!`;
+
+const CLIENT_APK_MESSAGE_UZ = `Assalomu alaykum! Telefoningiz (Android) ga o'rnatish uchun AvtoStock mobil ilovasi (.apk) ni yuboryapman.
 
 O'rnatish tartibi:
 1. AvtoStock-v1.0.0.apk faylini yuklab oling va oching.
@@ -62,7 +72,19 @@ O'rnatish tartibi:
 
 Savollar bo'lsa bemalol yozing!`;
 
+const CLIENT_APK_MESSAGE_RU = `Здравствуйте! Отправляю мобильное приложение AvtoStock (.apk) для установки на ваш телефон (Android).
+
+Порядок установки:
+1. Скачайте файл AvtoStock-v1.0.0.apk и откройте его.
+2. Если телефон попросит разрешение на «Установку из неизвестных источников», нажмите «Разрешить / Продолжить».
+3. Откройте приложение и войдите по выданному вам Логину и Паролю (больше ничего вводить не нужно).
+
+Если будут вопросы — смело пишите!`;
+
 export function DesktopExeDialog({ open, onOpenChange }: DesktopExeDialogProps) {
+  const { tr } = useLocale();
+  const exeMessage = tr(CLIENT_EXE_MESSAGE_UZ, CLIENT_EXE_MESSAGE_RU);
+  const apkMessage = tr(CLIENT_APK_MESSAGE_UZ, CLIENT_APK_MESSAGE_RU);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [customExeUrl, setCustomExeUrl] = useState(() => {
     if (typeof window === "undefined") return "";
@@ -79,7 +101,7 @@ export function DesktopExeDialog({ open, onOpenChange }: DesktopExeDialogProps) 
   const copyText = (key: string, text: string, label: string) => {
     void navigator.clipboard.writeText(text);
     setCopiedKey(key);
-    toast.success(`${label} nusxalandi`);
+    toast.success(tr(`${label} nusxalandi`, `${label}: скопировано`));
     setTimeout(() => setCopiedKey(null), 2000);
   };
 
@@ -109,16 +131,18 @@ export function DesktopExeDialog({ open, onOpenChange }: DesktopExeDialogProps) 
               className="gap-1 bg-primary/10 text-primary border border-primary/20 text-[11px]"
             >
               <ShieldCheck className="h-3 w-3" />
-              Faqat SuperAdmin uchun
+              {tr("Faqat SuperAdmin uchun", "Только для Супер-админа")}
             </Badge>
           </div>
           <DialogTitle className="text-xl font-bold flex items-center gap-2">
             <Laptop className="h-5 w-5 text-primary" />
-            Ilovalar (.exe va .apk) yuklash
+            {tr("Ilovalar (.exe va .apk) yuklash", "Скачать приложения (.exe и .apk)")}
           </DialogTitle>
           <DialogDescription className="text-xs leading-relaxed">
-            Bu bo&apos;lim do&apos;konlarga va bosh sahifaga ko&apos;rinmaydi. Faqat so&apos;ragan
-            mijozlarga o&apos;zingiz tashlab o&apos;rnatib berasiz.
+            {tr(
+              "Bu bo'lim do'konlarga va bosh sahifaga ko'rinmaydi. Faqat so'ragan mijozlarga o'zingiz tashlab o'rnatib berasiz.",
+              "Этот раздел скрыт от магазинов и главной страницы. Отправляйте файлы только клиентам по запросу.",
+            )}
           </DialogDescription>
         </DialogHeader>
 
@@ -138,7 +162,10 @@ export function DesktopExeDialog({ open, onOpenChange }: DesktopExeDialogProps) 
             <div className="rounded-xl border border-primary/30 bg-primary/5 p-3.5 space-y-2.5">
               <div className="font-semibold text-foreground flex items-center gap-1.5">
                 <Download className="h-4 w-4 text-primary" />
-                Android mobil ilovani yuklab olish (.apk)
+                {tr(
+                  "Android mobil ilovani yuklab olish (.apk)",
+                  "Скачать мобильное приложение Android (.apk)",
+                )}
               </div>
               <a
                 href={activeApkUrl}
@@ -147,11 +174,14 @@ export function DesktopExeDialog({ open, onOpenChange }: DesktopExeDialogProps) 
                 className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary text-primary-foreground px-3 py-2.5 font-semibold hover:bg-primary/90 transition"
               >
                 <Download className="h-4 w-4" />
-                AvtoStock-v1.0.0.apk yuklash (~5 MB)
+                {tr("AvtoStock-v1.0.0.apk yuklash (~5 MB)", "Скачать AvtoStock-v1.0.0.apk (~5 МБ)")}
               </a>
               <div className="space-y-1 pt-1">
                 <Label className="text-[11px] text-muted-foreground">
-                  Shaxsiy APK havolasi (masalan Telegram / Drive, ixtiyoriy):
+                  {tr(
+                    "Shaxsiy APK havolasi (masalan Telegram / Drive, ixtiyoriy):",
+                    "Своя ссылка на APK (например Telegram / Drive, необязательно):",
+                  )}
                 </Label>
                 <Input
                   value={customApkUrl}
@@ -165,16 +195,25 @@ export function DesktopExeDialog({ open, onOpenChange }: DesktopExeDialogProps) 
             <div className="rounded-xl border border-border/70 bg-muted/30 p-3.5 space-y-1.5">
               <div className="font-semibold text-foreground flex items-center gap-1.5">
                 <Smartphone className="h-4 w-4 text-emerald-500" />
-                Telefon varianti xususiyatlari
+                {tr("Telefon varianti xususiyatlari", "Особенности мобильной версии")}
               </div>
               <ul className="space-y-1 text-muted-foreground list-disc pl-4">
                 <li>
-                  Ochilganda bosh sahifasiz to&apos;g&apos;ridan-to&apos;g&apos;ri{" "}
-                  <span className="font-mono text-foreground">/login</span> (yoki kirilgan
-                  bo&apos;lsa Dashboard / Kassa) dan boshlanadi.
+                  {tr(
+                    "Ochilganda bosh sahifasiz to'g'ridan-to'g'ri",
+                    "При открытии без главной страницы сразу открывается",
+                  )}{" "}
+                  <span className="font-mono text-foreground">/login</span>{" "}
+                  {tr(
+                    "(yoki kirilgan bo'lsa Dashboard / Kassa) dan boshlanadi.",
+                    "(или Панель / Касса, если вход уже выполнен).",
+                  )}
                 </li>
                 <li>
-                  Saytga qo&apos;shilgan barcha yangilanishlar ilovada avtomatik ko&apos;rinadi.
+                  {tr(
+                    "Saytga qo'shilgan barcha yangilanishlar ilovada avtomatik ko'rinadi.",
+                    "Все обновления на сайте автоматически появляются в приложении.",
+                  )}
                 </li>
               </ul>
             </div>
@@ -182,25 +221,30 @@ export function DesktopExeDialog({ open, onOpenChange }: DesktopExeDialogProps) 
             <div className="rounded-xl border border-border/70 bg-muted/20 p-3 space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-foreground">
-                  Mijozga Telegramdan yuborish uchun matn (.apk):
+                  {tr(
+                    "Mijozga Telegramdan yuborish uchun matn (.apk):",
+                    "Текст для отправки клиенту в Telegram (.apk):",
+                  )}
                 </span>
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
                   className="h-7 px-2 text-xs gap-1"
-                  onClick={() => copyText("apk_msg", CLIENT_APK_MESSAGE, "Mijoz matni")}
+                  onClick={() =>
+                    copyText("apk_msg", apkMessage, tr("Mijoz matni", "Текст клиенту"))
+                  }
                 >
                   {copiedKey === "apk_msg" ? (
                     <Check className="h-3.5 w-3.5 text-emerald-500" />
                   ) : (
                     <Copy className="h-3.5 w-3.5" />
                   )}
-                  Nusxa olish
+                  {tr("Nusxa olish", "Копировать")}
                 </Button>
               </div>
               <p className="text-[11px] text-muted-foreground whitespace-pre-line rounded-lg bg-background border border-border/60 p-2.5 leading-relaxed">
-                {CLIENT_APK_MESSAGE}
+                {apkMessage}
               </p>
             </div>
 
@@ -215,7 +259,7 @@ export function DesktopExeDialog({ open, onOpenChange }: DesktopExeDialogProps) 
                 GitHub Actions (.apk build)
               </a>
               <Button type="button" size="sm" onClick={() => onOpenChange(false)}>
-                Yopish
+                {tr("Yopish", "Закрыть")}
               </Button>
             </div>
           </TabsContent>
@@ -224,7 +268,7 @@ export function DesktopExeDialog({ open, onOpenChange }: DesktopExeDialogProps) 
             <div className="rounded-xl border border-primary/30 bg-primary/5 p-3.5 space-y-2.5">
               <div className="font-semibold text-foreground flex items-center gap-1.5">
                 <Download className="h-4 w-4 text-primary" />
-                To&apos;g&apos;ridan-to&apos;g&apos;ri yuklab olish (.exe)
+                {tr("To'g'ridan-to'g'ri yuklab olish (.exe)", "Прямая загрузка (.exe)")}
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <a
@@ -234,7 +278,7 @@ export function DesktopExeDialog({ open, onOpenChange }: DesktopExeDialogProps) 
                   className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary text-primary-foreground px-3 py-2 font-semibold hover:bg-primary/90 transition"
                 >
                   <Download className="h-3.5 w-3.5" />
-                  Setup (.exe) yuklash
+                  {tr("Setup (.exe) yuklash", "Скачать Setup (.exe)")}
                 </a>
                 <a
                   href={DEFAULT_PORTABLE_URL}
@@ -243,12 +287,15 @@ export function DesktopExeDialog({ open, onOpenChange }: DesktopExeDialogProps) 
                   className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-border bg-background text-foreground px-3 py-2 font-semibold hover:bg-muted transition"
                 >
                   <Download className="h-3.5 w-3.5" />
-                  Portable (.exe) yuklash
+                  {tr("Portable (.exe) yuklash", "Скачать Portable (.exe)")}
                 </a>
               </div>
               <div className="space-y-1 pt-1">
                 <Label className="text-[11px] text-muted-foreground">
-                  Shaxsiy Setup havolasi (ixtiyoriy):
+                  {tr(
+                    "Shaxsiy Setup havolasi (ixtiyoriy):",
+                    "Своя ссылка на Setup (необязательно):",
+                  )}
                 </Label>
                 <Input
                   value={customExeUrl}
@@ -262,18 +309,30 @@ export function DesktopExeDialog({ open, onOpenChange }: DesktopExeDialogProps) 
             <div className="rounded-xl border border-border/70 bg-muted/30 p-3.5 space-y-1.5">
               <div className="font-semibold text-foreground flex items-center gap-1.5">
                 <MonitorDown className="h-4 w-4 text-emerald-500" />
-                Desktop xususiyatlari va lokal fayllar
+                {tr(
+                  "Desktop xususiyatlari va lokal fayllar",
+                  "Особенности Desktop и локальные файлы",
+                )}
               </div>
               <ul className="space-y-1 text-muted-foreground list-disc pl-4">
                 <li>
-                  Bosh sahifasiz to&apos;g&apos;ridan-to&apos;g&apos;ri{" "}
-                  <span className="font-mono text-foreground">/login</span> oynasidan ochiladi.
+                  {tr(
+                    "Bosh sahifasiz to'g'ridan-to'g'ri",
+                    "Без главной страницы сразу открывается окно",
+                  )}{" "}
+                  <span className="font-mono text-foreground">/login</span>{" "}
+                  {tr("oynasidan ochiladi.", ".")}
                 </li>
-                <li>Yangilanishlar sayt bilan birga avtomatik keladi.</li>
+                <li>
+                  {tr(
+                    "Yangilanishlar sayt bilan birga avtomatik keladi.",
+                    "Обновления приходят автоматически вместе с сайтом.",
+                  )}
+                </li>
                 <li className="flex items-start gap-1">
                   <FolderOpen className="h-3.5 w-3.5 shrink-0 mt-0.5 text-primary" />
                   <span>
-                    Lokal papka:{" "}
+                    {tr("Lokal papka:", "Локальная папка:")}{" "}
                     <span className="font-mono text-foreground select-all">
                       C:\Users\mediapark\Desktop\ombor-dasturi\desktop\dist
                     </span>
@@ -285,25 +344,30 @@ export function DesktopExeDialog({ open, onOpenChange }: DesktopExeDialogProps) 
             <div className="rounded-xl border border-border/70 bg-muted/20 p-3 space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-foreground">
-                  Mijozga Telegramdan yuborish uchun matn (.exe):
+                  {tr(
+                    "Mijozga Telegramdan yuborish uchun matn (.exe):",
+                    "Текст для отправки клиенту в Telegram (.exe):",
+                  )}
                 </span>
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
                   className="h-7 px-2 text-xs gap-1"
-                  onClick={() => copyText("exe_msg", CLIENT_EXE_MESSAGE, "Mijoz matni")}
+                  onClick={() =>
+                    copyText("exe_msg", exeMessage, tr("Mijoz matni", "Текст клиенту"))
+                  }
                 >
                   {copiedKey === "exe_msg" ? (
                     <Check className="h-3.5 w-3.5 text-emerald-500" />
                   ) : (
                     <Copy className="h-3.5 w-3.5" />
                   )}
-                  Nusxa olish
+                  {tr("Nusxa olish", "Копировать")}
                 </Button>
               </div>
               <p className="text-[11px] text-muted-foreground whitespace-pre-line rounded-lg bg-background border border-border/60 p-2.5 leading-relaxed">
-                {CLIENT_EXE_MESSAGE}
+                {exeMessage}
               </p>
             </div>
 
@@ -318,7 +382,7 @@ export function DesktopExeDialog({ open, onOpenChange }: DesktopExeDialogProps) 
                 GitHub Actions (.exe build)
               </a>
               <Button type="button" size="sm" onClick={() => onOpenChange(false)}>
-                Yopish
+                {tr("Yopish", "Закрыть")}
               </Button>
             </div>
           </TabsContent>

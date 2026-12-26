@@ -3,7 +3,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useConfirm } from "@/lib/ui-hooks";
-import { useT } from "@/lib/i18n";
+import { useLocale, useT } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import { Plus, Edit, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -17,6 +17,7 @@ interface BranchesManagementProps {
 
 export function BranchesManagement({ branches, add, update, remove }: BranchesManagementProps) {
   const t = useT();
+  const { tr } = useLocale();
   const userBranch = useStore((s) => s.user?.branch);
   const canManage = !userBranch;
   const [newBranch, setNewBranch] = useState("");
@@ -87,7 +88,10 @@ export function BranchesManagement({ branches, add, update, remove }: BranchesMa
           </div>
         ) : (
           <p className="text-xs text-amber-600 dark:text-amber-400 mt-2">
-            Filiallarni yaratish va tahrirlash faqat Bosh do&apos;kon Admini uchun ruxsat etilgan.
+            {tr(
+              "Filiallarni yaratish va tahrirlash faqat Bosh do'kon Admini uchun ruxsat etilgan.",
+              "Создание и редактирование филиалов доступно только администратору главного магазина.",
+            )}
           </p>
         )}
       </div>

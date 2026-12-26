@@ -18,7 +18,7 @@ function buildOfflineHtml() {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AvtoStock — Aloqa tekshiruvi</title>
+  <title>AvtoStock — Aloqa tekshiruvi / Проверка связи</title>
   <style>
     body {
       margin: 0;
@@ -56,10 +56,21 @@ function buildOfflineHtml() {
 </head>
 <body>
   <div class="card">
-    <h1>Internet aloqasi uzilgan</h1>
-    <p>AvtoStock dasturi serverga ulana olmadi. Internet ulanishini tekshirib, qayta urinib ko'ring.</p>
-    <button onclick="window.location.replace('${START_URL}')">Qayta urinish</button>
+    <h1 id="offline-title">Internet aloqasi uzilgan</h1>
+    <p id="offline-desc">AvtoStock dasturi serverga ulana olmadi. Internet ulanishini tekshirib, qayta urinib ko'ring.</p>
+    <button id="offline-btn" onclick="window.location.replace('${START_URL}')">Qayta urinish</button>
   </div>
+  <script>
+    (function () {
+      var isRu = ((navigator.language || "").toLowerCase().indexOf("ru") === 0) ||
+        (localStorage.getItem("autoerp-pro-lang") === "ru");
+      if (isRu) {
+        document.getElementById("offline-title").textContent = "Нет подключения к интернету";
+        document.getElementById("offline-desc").textContent = "Программа AvtoStock не смогла подключиться к серверу. Проверьте интернет и попробуйте снова.";
+        document.getElementById("offline-btn").textContent = "Повторить";
+      }
+    })();
+  </script>
 </body>
 </html>`;
 }

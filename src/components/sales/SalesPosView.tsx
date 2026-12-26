@@ -4,7 +4,7 @@ import { ArrowRight, Package, ShoppingCart } from "lucide-react";
 import { formatSom, canAccessCostAndExport } from "@/lib/constants";
 import { getProductBranchQty } from "@/lib/branch-stock";
 import { useStore } from "@/lib/store";
-import { useLang } from "@/lib/i18n";
+import { useLang, tr } from "@/lib/i18n";
 import type { CustomerOrder } from "@/lib/types";
 import { ReceiptModal } from "./ReceiptModal";
 import { SalesPosCheckoutConfirmDialog } from "./SalesPosCheckoutConfirmDialog";
@@ -296,7 +296,9 @@ export function SalesPosView({
           }`}
         >
           <Package className="h-4 w-4" />
-          <span>Tovarlar ({filteredProducts.length})</span>
+          <span>
+            {tr("Tovarlar", "Товары")} ({filteredProducts.length})
+          </span>
         </button>
         <button
           type="button"
@@ -308,7 +310,9 @@ export function SalesPosView({
           }`}
         >
           <ShoppingCart className="h-4 w-4" />
-          <span>Savat ({cart.reduce((s, it) => s + it.qty, 0)} ta)</span>
+          <span>
+            {tr("Savat", "Корзина")} ({cart.reduce((s, it) => s + it.qty, 0)} {tr("ta", "шт")})
+          </span>
         </button>
       </div>
 
@@ -402,7 +406,10 @@ export function SalesPosView({
           >
             <div className="flex items-center gap-2 text-xs font-bold">
               <ShoppingCart className="h-4 w-4" />
-              <span>Savatda {cart.reduce((s, it) => s + it.qty, 0)} ta tovar</span>
+              <span>
+                {tr("Savatda", "В корзине")} {cart.reduce((s, it) => s + it.qty, 0)}{" "}
+                {tr("ta tovar", "шт")}
+              </span>
             </div>
             <div className="flex items-center gap-1.5 text-sm font-black tabular-nums">
               <span>{formatSom(finalTotal)}</span>

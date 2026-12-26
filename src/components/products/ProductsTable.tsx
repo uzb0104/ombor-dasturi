@@ -21,7 +21,13 @@ import {
 import { BulkBar, PaginationBar, SelectCell, SortButton, StatusBadge } from "@/components/ui-kit";
 import type { useSelection } from "@/lib/ui-hooks";
 import { Search, Edit, Trash2, Package, ScanBarcode, ZoomIn } from "lucide-react";
-import { formatPriceBoth, getEffectiveWholesalePrice, getProductUnit } from "@/lib/constants";
+import {
+  formatPriceBoth,
+  formatUnit,
+  getEffectiveWholesalePrice,
+  getProductUnit,
+} from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import type { Product } from "@/lib/types";
 import { ProductImagePreviewDialog } from "./ProductImagePreviewDialog";
@@ -84,6 +90,7 @@ export function ProductsTable({
   onBarcodeEnter,
 }: ProductsTableProps) {
   const [previewProduct, setPreviewProduct] = useState<Product | null>(null);
+  const { isRu, tr } = useLocale();
   const businessType = useStore((s) => s.businessType);
   const isAutoStore = businessType === "auto";
 
@@ -105,11 +112,14 @@ export function ProductsTable({
             }}
           />
           <span
-            title="USB/Bluetooth shtrix-kod skaner bilan istalgan payt urib topishingiz mumkin"
+            title={tr(
+              "USB/Bluetooth shtrix-kod skaner bilan istalgan payt urib topishingiz mumkin",
+              "Можно в любой момент найти через USB/Bluetooth сканер штрих-кодов",
+            )}
             className="pointer-events-none hidden sm:inline-flex items-center gap-1 absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md border border-primary/25 bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary"
           >
             <ScanBarcode className="h-3 w-3" />
-            Skaner tayyor
+            {tr("Skaner tayyor", "Сканер готов")}
           </span>
         </div>
         {isAutoStore && (
@@ -223,7 +233,7 @@ export function ProductsTable({
               )}
               <TableHead className="text-right">
                 <SortButton
-                  label="Sotuv / Optom"
+                  label={tr("Sotuv / Optom", "Продажа / Опт")}
                   sortKey="sellPrice"
                   sortConfig={sortConfig}
                   onSort={requestSort}
@@ -264,7 +274,7 @@ export function ProductsTable({
                         type="button"
                         onClick={() => setPreviewProduct(p)}
                         className="group/img relative h-14 w-14 rounded-xl overflow-hidden border border-border/80 bg-muted/25 p-0.5 shrink-0 hover:ring-2 hover:ring-primary/50 transition cursor-pointer"
-                        title="Rasmni kattalashtirish"
+                        title={tr("Rasmni kattalashtirish", "Увеличить фото")}
                       >
                         <img
                           src={p.image}
@@ -339,7 +349,7 @@ export function ProductsTable({
                 <TableCell className="text-right tabular-nums font-semibold whitespace-nowrap">
                   {p.quantity}{" "}
                   <span className="text-xs font-normal text-muted-foreground">
-                    {getProductUnit(p)}
+                    {formatUnit(getProductUnit(p), isRu)}
                   </span>
                 </TableCell>
                 {canSeeCost && (
@@ -353,7 +363,7 @@ export function ProductsTable({
                   </div>
                   {getEffectiveWholesalePrice(p, usdRate) > 0 && (
                     <div className="text-[10px] text-primary font-medium">
-                      Optom:{" "}
+                      {tr("Optom:", "Опт:")}{" "}
                       {formatPriceBoth(
                         p.attributes?.wholesalePrice || 0,
                         p.attributes?.wholesalePriceUsd,
@@ -389,7 +399,9 @@ export function ProductsTable({
                       </Button>
                     </>
                   ) : (
-                    <span className="text-[11px] text-muted-foreground">Katalog</span>
+                    <span className="text-[11px] text-muted-foreground">
+                      {tr("Katalog", "Каталог")}
+                    </span>
                   )}
                 </TableCell>
               </TableRow>

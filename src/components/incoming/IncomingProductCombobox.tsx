@@ -11,7 +11,7 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { ChevronsUpDown, Check, Plus } from "lucide-react";
-import { getProductUnit } from "@/lib/constants";
+import { formatUnit, getProductUnit } from "@/lib/constants";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import type { Product } from "@/lib/types";
@@ -183,13 +183,14 @@ export function IncomingProductCombobox({
                             <span className="font-semibold text-sm text-foreground">{p.name}</span>
                             <span className="text-[11px] text-muted-foreground">
                               {isAutoStore
-                                ? `🚗 ${p.vehicle || "Universal"} · ${p.category || "Kategoriyasiz"}`
-                                : `${p.category || "Kategoriyasiz"} · ${getProductUnit(p)}`}
+                                ? `🚗 ${p.vehicle || "Universal"} · ${p.category || (isRu ? "Без категории" : "Kategoriyasiz")}`
+                                : `${p.category || (isRu ? "Без категории" : "Kategoriyasiz")} · ${formatUnit(getProductUnit(p), isRu)}`}
                             </span>
                           </div>
                         </div>
                         <span className="text-[11px] text-muted-foreground font-semibold shrink-0 pl-2">
-                          Omborda: {p.quantity} {getProductUnit(p)}
+                          {isRu ? "На складе:" : "Omborda:"} {p.quantity}{" "}
+                          {formatUnit(getProductUnit(p), isRu)}
                         </span>
                       </CommandItem>
                     ))}

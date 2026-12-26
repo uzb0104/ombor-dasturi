@@ -34,6 +34,7 @@ import {
   vehicleBrandsApi,
 } from "../api";
 import { formatApiError, syncApi } from "../api-sync";
+import { tr } from "../i18n";
 import { createSettingsSlice } from "./settingsSlice";
 import type { AuthSlice, SliceCreator } from "./types";
 
@@ -158,7 +159,7 @@ export const createAuthSlice: SliceCreator<AuthSlice> = (set, get) => {
           get().logAudit({
             action: "login",
             entity: "session",
-            summary: `${data.user.name} tizimga kirdi`,
+            summary: `${data.user.name} ${tr("tizimga kirdi", "вошёл в систему")}`,
           });
           await get().loadFromBackend();
         }
@@ -194,7 +195,7 @@ export const createAuthSlice: SliceCreator<AuthSlice> = (set, get) => {
       get().logAudit({
         action: "logout",
         entity: "session",
-        summary: `${get().user?.name || ""} tizimdan chiqdi`,
+        summary: `${get().user?.name || ""} ${tr("tizimdan chiqdi", "вышел из системы")}`,
       });
       apiLogout();
       setActiveStoreId(null);
@@ -378,7 +379,11 @@ export const createAuthSlice: SliceCreator<AuthSlice> = (set, get) => {
         void get().fetchLiveUsdRate();
       } catch (err) {
         set({ _loading: false });
-        toast.error(err instanceof Error ? err.message : "Ma'lumotlarni yuklab bo'lmadi");
+        toast.error(
+          err instanceof Error
+            ? err.message
+            : tr("Ma'lumotlarni yuklab bo'lmadi", "Не удалось загрузить данные"),
+        );
       }
     },
 
@@ -392,11 +397,15 @@ export const createAuthSlice: SliceCreator<AuthSlice> = (set, get) => {
           action: "create",
           entity: "user",
           entityId: id,
-          summary: `Yangi foydalanuvchi: ${u.name} (${u.role})`,
+          summary: `${tr("Yangi foydalanuvchi", "Новый пользователь")}: ${u.name} (${u.role})`,
         });
         return true;
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : "Foydalanuvchi qo'shilmadi");
+        toast.error(
+          err instanceof Error
+            ? err.message
+            : tr("Foydalanuvchi qo'shilmadi", "Не удалось добавить пользователя"),
+        );
         return false;
       }
     },
@@ -412,11 +421,15 @@ export const createAuthSlice: SliceCreator<AuthSlice> = (set, get) => {
           action: "update",
           entity: "user",
           entityId: id,
-          summary: `Foydalanuvchi yangilandi: ${prev?.name}`,
+          summary: `${tr("Foydalanuvchi yangilandi", "Пользователь обновлён")}: ${prev?.name}`,
         });
         return true;
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : "Foydalanuvchi yangilanmadi");
+        toast.error(
+          err instanceof Error
+            ? err.message
+            : tr("Foydalanuvchi yangilanmadi", "Не удалось обновить пользователя"),
+        );
         return false;
       }
     },
@@ -429,7 +442,7 @@ export const createAuthSlice: SliceCreator<AuthSlice> = (set, get) => {
         action: "delete",
         entity: "user",
         entityId: id,
-        summary: `Foydalanuvchi o'chirildi: ${prev?.name}${reason ? ` (Sabab: ${reason})` : ""}`,
+        summary: `${tr("Foydalanuvchi o'chirildi", "Пользователь удалён")}: ${prev?.name}${reason ? ` (${tr("Sabab", "Причина")}: ${reason})` : ""}`,
       });
     },
 
@@ -447,11 +460,15 @@ export const createAuthSlice: SliceCreator<AuthSlice> = (set, get) => {
         get().logAudit({
           action: "update",
           entity: "profile",
-          summary: `Profil yangilandi: ${name} (${email})`,
+          summary: `${tr("Profil yangilandi", "Профиль обновлён")}: ${name} (${email})`,
         });
         return true;
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : "Profil yangilanmadi");
+        toast.error(
+          err instanceof Error
+            ? err.message
+            : tr("Profil yangilanmadi", "Не удалось обновить профиль"),
+        );
         return false;
       }
     },
@@ -464,11 +481,15 @@ export const createAuthSlice: SliceCreator<AuthSlice> = (set, get) => {
         get().logAudit({
           action: "update",
           entity: "security",
-          summary: `Parol o'zgartirildi`,
+          summary: tr("Parol o'zgartirildi", "Пароль изменён"),
         });
         return true;
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : "Parol o'zgartirilmadi");
+        toast.error(
+          err instanceof Error
+            ? err.message
+            : tr("Parol o'zgartirilmadi", "Не удалось изменить пароль"),
+        );
         return false;
       }
     },

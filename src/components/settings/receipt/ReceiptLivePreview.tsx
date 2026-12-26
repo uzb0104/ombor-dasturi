@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { formatSom, type StoreBusinessType } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 import { buildQrDataUrl } from "@/lib/qr-svg";
 import type { ReceiptTemplate } from "@/lib/types";
 
@@ -18,24 +19,45 @@ export function ReceiptLivePreview({
   sellerName?: string;
   businessType?: StoreBusinessType;
 }) {
+  const { tr } = useLocale();
   const sampleItems =
     businessType === "construction"
       ? [
-          { name: "Sement M400 (50 kg)", qtyLabel: "10 × 46,000 so'm", total: "460,000 so'm" },
-          { name: "Kabel VVGng 3x2.5", qtyLabel: "10 × 14,000 so'm", total: "140,000 so'm" },
+          {
+            name: tr("Sement M400 (50 kg)", "Цемент М400 (50 кг)"),
+            qtyLabel: `10 × ${formatSom(46000)}`,
+            total: formatSom(460000),
+          },
+          {
+            name: tr("Kabel VVGng 3x2.5", "Кабель ВВГнг 3x2.5"),
+            qtyLabel: `10 × ${formatSom(14000)}`,
+            total: formatSom(140000),
+          },
         ]
       : businessType === "general"
         ? [
-            { name: "Namuna mahsulot 1", qtyLabel: "1 × 430,000 so'm", total: "430,000 so'm" },
-            { name: "Namuna mahsulot 2", qtyLabel: "2 × 85,000 so'm", total: "170,000 so'm" },
+            {
+              name: tr("Namuna mahsulot 1", "Пример товара 1"),
+              qtyLabel: `1 × ${formatSom(430000)}`,
+              total: formatSom(430000),
+            },
+            {
+              name: tr("Namuna mahsulot 2", "Пример товара 2"),
+              qtyLabel: `2 × ${formatSom(85000)}`,
+              total: formatSom(170000),
+            },
           ]
         : [
             {
               name: "Castrol EDGE 5W-30 (4L)",
-              qtyLabel: "1 × 430,000 so'm",
-              total: "430,000 so'm",
+              qtyLabel: `1 × ${formatSom(430000)}`,
+              total: formatSom(430000),
             },
-            { name: "Moy filtri MANN W712/95", qtyLabel: "2 × 85,000 so'm", total: "170,000 so'm" },
+            {
+              name: tr("Moy filtri MANN W712/95", "Масляный фильтр MANN W712/95"),
+              qtyLabel: `2 × ${formatSom(85000)}`,
+              total: formatSom(170000),
+            },
           ];
   const storeTitle = draft.headerTitle.trim() || storeName || "AvtoStock";
   const fontClass =
@@ -70,7 +92,8 @@ export function ReceiptLivePreview({
   const numberWeightClass = draft.numbersBold ? "font-bold" : "font-medium";
   const qrSizePx = draft.qrSize === "sm" ? 84 : draft.qrSize === "lg" ? 136 : 108;
   const qrPreviewPayload =
-    draft.qrText.trim() || `${storeTitle} | Chek #20260042 | 580,000 so'm | 21/12/2026`;
+    draft.qrText.trim() ||
+    `${storeTitle} | ${tr("Chek", "Чек")} #20260042 | ${tr("580,000 so'm", "580,000 сум")} | 21/12/2026`;
   const qrPreviewUrl = useMemo(
     () => (draft.showQrCode ? buildQrDataUrl(qrPreviewPayload, qrSizePx) : ""),
     [draft.showQrCode, qrPreviewPayload, qrSizePx],
@@ -81,11 +104,13 @@ export function ReceiptLivePreview({
       <Card className="p-5 rounded-2xl bg-muted/30">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h4 className="font-semibold text-sm">Jonli ko&apos;rinish</h4>
-            <p className="text-[11px] text-muted-foreground">Namuna chek ({draft.paperWidth} mm)</p>
+            <h4 className="font-semibold text-sm">{tr("Jonli ko'rinish", "Предпросмотр")}</h4>
+            <p className="text-[11px] text-muted-foreground">
+              {tr("Namuna chek", "Образец чека")} ({draft.paperWidth} {tr("mm", "мм")})
+            </p>
           </div>
           <Badge variant="outline" className="text-[11px]">
-            {draft.paperWidth} mm • {draft.fontFamily}
+            {draft.paperWidth} {tr("mm", "мм")} • {draft.fontFamily}
           </Badge>
         </div>
 
@@ -112,7 +137,9 @@ export function ReceiptLivePreview({
                 <div className="text-zinc-600">{draft.headerSubtitle.trim()}</div>
               )}
               {draft.showBranch && (
-                <div className="text-zinc-500">{branchName || "Asosiy filial"}</div>
+                <div className="text-zinc-500">
+                  {branchName || tr("Asosiy filial", "Основной филиал")}
+                </div>
               )}
               {draft.address.trim() && <div className="text-zinc-600">{draft.address.trim()}</div>}
               {draft.phone.trim() && (
@@ -121,7 +148,9 @@ export function ReceiptLivePreview({
               {draft.socialText.trim() && (
                 <div className="text-zinc-600">{draft.socialText.trim()}</div>
               )}
-              <div className="text-zinc-500 pt-1">Chek #20260042 • 21/12/2026 14:35</div>
+              <div className="text-zinc-500 pt-1">
+                {tr("Chek", "Чек")} #20260042 • 21/12/2026 14:35
+              </div>
             </div>
 
             {(draft.showCustomer || draft.showSeller) && (
@@ -129,11 +158,11 @@ export function ReceiptLivePreview({
                 {draft.showCustomer && (
                   <>
                     <div className="flex justify-between">
-                      <span className="text-zinc-500">Mijoz:</span>
-                      <span className="font-medium">Alisher Karimov</span>
+                      <span className="text-zinc-500">{tr("Mijoz:", "Клиент:")}</span>
+                      <span className="font-medium">{tr("Alisher Karimov", "Алишер Каримов")}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-zinc-500">Tel:</span>
+                      <span className="text-zinc-500">{tr("Tel:", "Тел:")}</span>
                       <span style={numberFontStyle} className="tabular-nums">
                         +998 90 123 45 67
                       </span>
@@ -142,13 +171,13 @@ export function ReceiptLivePreview({
                 )}
                 {draft.showSeller && (
                   <div className="flex justify-between">
-                    <span className="text-zinc-500">Kassir:</span>
-                    <span>{sellerName || "Kassir"}</span>
+                    <span className="text-zinc-500">{tr("Kassir:", "Кассир:")}</span>
+                    <span>{sellerName || tr("Kassir", "Кассир")}</span>
                   </div>
                 )}
                 <div className="flex justify-between">
-                  <span className="text-zinc-500">To&apos;lov:</span>
-                  <span className="font-bold">Naqd</span>
+                  <span className="text-zinc-500">{tr("To'lov:", "Оплата:")}</span>
+                  <span className="font-bold">{tr("Naqd", "Наличные")}</span>
                 </div>
               </div>
             )}
@@ -174,13 +203,13 @@ export function ReceiptLivePreview({
 
             <div className="space-y-1">
               <div className="flex justify-between text-zinc-600">
-                <span>Summa:</span>
+                <span>{tr("Summa:", "Сумма:")}</span>
                 <span style={numberFontStyle} className={`tabular-nums ${numberWeightClass}`}>
                   {formatSom(600000)}
                 </span>
               </div>
               <div className="flex justify-between text-emerald-700">
-                <span>Chegirma:</span>
+                <span>{tr("Chegirma:", "Скидка:")}</span>
                 <span style={numberFontStyle} className={`tabular-nums ${numberWeightClass}`}>
                   -{formatSom(20000)}
                 </span>
@@ -189,19 +218,19 @@ export function ReceiptLivePreview({
                 style={{ fontSize: `${Math.max(draft.numberFontSize + 2, 14)}px` }}
                 className="flex justify-between font-black pt-1 border-t border-zinc-300"
               >
-                <span>JAMI:</span>
+                <span>{tr("JAMI:", "ИТОГО:")}</span>
                 <span className="tabular-nums">{formatSom(580000)}</span>
               </div>
               {draft.showChange && (
                 <div className="pt-1 space-y-0.5 text-zinc-600">
                   <div className="flex justify-between">
-                    <span>Qabul qilindi:</span>
+                    <span>{tr("Qabul qilindi:", "Получено:")}</span>
                     <span style={numberFontStyle} className={`tabular-nums ${numberWeightClass}`}>
                       {formatSom(600000)}
                     </span>
                   </div>
                   <div className="flex justify-between font-bold text-zinc-900">
-                    <span>Qaytim:</span>
+                    <span>{tr("Qaytim:", "Сдача:")}</span>
                     <span style={numberFontStyle} className="tabular-nums font-bold">
                       {formatSom(20000)}
                     </span>
@@ -214,7 +243,7 @@ export function ReceiptLivePreview({
               <div className="pt-2.5 border-t border-dashed border-zinc-300 flex flex-col items-center gap-1">
                 <img
                   src={qrPreviewUrl}
-                  alt="Chek QR kodi"
+                  alt={tr("Chek QR kodi", "QR-код чека")}
                   width={qrSizePx}
                   height={qrSizePx}
                   className="rounded border border-zinc-200 bg-white p-0.5"

@@ -15,6 +15,30 @@ export const useLang = create<{ lang: Lang; setLang: (l: Lang) => void }>()(
   persist((set) => ({ lang: "uz", setLang: (l) => set({ lang: l }) }), { name: "autoerp-lang-v1" }),
 );
 
+export function isRuLang(): boolean {
+  return useLang.getState().lang === "ru";
+}
+
+export function tr(uz: string, ru: string): string {
+  return useLang.getState().lang === "ru" ? ru : uz;
+}
+
+export function getDateLocale(): string {
+  return isRuLang() ? "ru-RU" : "uz-UZ";
+}
+
+export function useIsRu(): boolean {
+  return useLang((s) => s.lang === "ru");
+}
+
+export function useLocale() {
+  const rawLang = useLang((s) => s.lang);
+  const lang: Lang = rawLang === "uz_cyr" ? "uz" : rawLang;
+  const isRu = lang === "ru";
+  const text = (uz: string, ru: string) => (isRu ? ru : uz);
+  return { lang, isRu, tr: text };
+}
+
 export function useT() {
   const rawLang = useLang((s) => s.lang);
   const lang = rawLang === "uz_cyr" ? "uz" : rawLang;

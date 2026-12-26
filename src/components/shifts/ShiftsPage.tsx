@@ -29,6 +29,7 @@ import { PageHeader, StatCard } from "@/components/ui-kit";
 import { shiftsApi } from "@/lib/api";
 import { formatApiError } from "@/lib/api-sync";
 import { formatDateTime, formatSom } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import { useConfirm } from "@/lib/ui-hooks";
 import type { CashShift, ShiftLivePreview } from "@/lib/types";
@@ -36,6 +37,7 @@ import { CloseShiftDialog, OpenShiftDialog, ShiftZReportDialog } from "./ShiftDi
 import { printZReport } from "./shift-print";
 
 export function ShiftsPage() {
+  const { tr } = useLocale();
   const { branches, user } = useStore();
   const { confirmWithReason, confirmNode } = useConfirm();
 
@@ -81,7 +83,7 @@ export function ShiftsPage() {
     setSaving(true);
     try {
       await shiftsApi.open(payload);
-      toast.success("Kassa smenasi ochildi");
+      toast.success(tr("Kassa smenasi ochildi", "Кассовая смена открыта"));
       await fetchShifts();
       return true;
     } catch (err) {
@@ -96,7 +98,12 @@ export function ShiftsPage() {
     setSaving(true);
     try {
       const closed = await shiftsApi.close(id, payload);
-      toast.success("Kassa smenasi yopildi va Z-otchet shakllantirildi");
+      toast.success(
+        tr(
+          "Kassa smenasi yopildi va Z-otchet shakllantirildi",
+          "Кассовая смена закрыта, Z-отчёт сформирован",
+        ),
+      );
       setViewingShift(closed);
       await fetchShifts();
       return true;
@@ -110,14 +117,17 @@ export function ShiftsPage() {
 
   const handleDeleteShift = async (shift: CashShift) => {
     const reason = await confirmWithReason({
-      title: "Smena yozuvini o'chirish",
-      description: `${formatDateTime(shift.openedAt)} dagi smena yozuvi o'chirilsinmi?`,
-      confirmText: "O'chirish",
+      title: tr("Smena yozuvini o'chirish", "Удаление записи смены"),
+      description: tr(
+        `${formatDateTime(shift.openedAt)} dagi smena yozuvi o'chirilsinmi?`,
+        `Удалить запись смены от ${formatDateTime(shift.openedAt)}?`,
+      ),
+      confirmText: tr("O'chirish", "Удалить"),
     });
     if (!reason) return;
     try {
       await shiftsApi.delete(shift.id, reason);
-      toast.success("Smena yozuvi o'chirildi");
+      toast.success(tr("Smena yozuvi o'chirildi", "Запись смены удалена"));
       await fetchShifts();
     } catch (err) {
       toast.error(formatApiError(err));
@@ -128,8 +138,11 @@ export function ShiftsPage() {
     <div className="space-y-5 pb-10">
       {confirmNode}
       <PageHeader
-        title="Kassa smenasi (Z-otchet)"
-        subtitle="Har bir kassa smenasini ochish, naqd/karta/qarz tushumlarini nazorat qilish va Z-otchet bilan yopish"
+        title={tr("Kassa smenasi (Z-otchet)", "Кассовая смена (Z-отчёт)")}
+        subtitle={tr(
+          "Har bir kassa smenasini ochish, naqd/karta/qarz tushumlarini nazorat qilish va Z-otchet bilan yopish",
+          "Открытие каждой смены, контроль наличных/карты/долгов и закрытие с Z-отчётом",
+        )}
         actions={
           <>
             <Button
@@ -140,12 +153,12 @@ export function ShiftsPage() {
               disabled={loading}
             >
               <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-              Yangilash
+              {tr("Yangilash", "Обновить")}
             </Button>
             {activeShift ? (
               <Button size="sm" className="rounded-xl gap-1.5" onClick={() => setCloseModal(true)}>
                 <Lock className="h-4 w-4" />
-                Smenani yopish (Z-otchet)
+                {tr("Smenani yopish (Z-otchet)", "Закрыть смену (Z-отчёт)")}
               </Button>
             ) : (
               <Button
@@ -155,7 +168,7 @@ export function ShiftsPage() {
                 disabled={tableMissing}
               >
                 <Play className="h-4 w-4" />
-                Smenani ochish
+                {tr("Smenani ochish", "Открыть смену")}
               </Button>
             )}
           </>
@@ -166,9 +179,13 @@ export function ShiftsPage() {
         <Card className="p-4 rounded-2xl border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300 text-xs flex items-start gap-2.5">
           <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
           <div>
-            <strong>Supabase jadvali topilmadi:</strong> Kassa smenalari ishlashi uchun Supabase SQL
-            Editor&apos;da <code>backend/migrations/12_shifts_and_stock_checks.sql</code> faylini
-            ishga tushiring.
+            <strong>{tr("Supabase jadvali topilmadi:", "Таблица Supabase не найдена:")}</strong>{" "}
+            {tr(
+              "Kassa smenalari ishlashi uchun Supabase SQL Editor'da",
+              "Для работы кассовых смен выполните в Supabase SQL Editor файл",
+            )}{" "}
+            <code>backend/migrations/12_shifts_and_stock_checks.sql</code>{" "}
+            {tr("faylini ishga tushiring.", ".")}
           </div>
         </Card>
       )}
@@ -182,52 +199,56 @@ export function ShiftsPage() {
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h2 className="font-semibold text-base">Joriy ochiq smena</h2>
-                  <Badge className="bg-emerald-600 text-white rounded-lg text-[11px]">Ochiq</Badge>
+                  <h2 className="font-semibold text-base">
+                    {tr("Joriy ochiq smena", "Текущая открытая смена")}
+                  </h2>
+                  <Badge className="bg-emerald-600 text-white rounded-lg text-[11px]">
+                    {tr("Ochiq", "Открыта")}
+                  </Badge>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {activeShift.branch} · Ochgan: {activeShift.openedByName || "Admin"} ·{" "}
-                  {formatDateTime(activeShift.openedAt)}
+                  {activeShift.branch} · {tr("Ochgan:", "Открыл:")}{" "}
+                  {activeShift.openedByName || "Admin"} · {formatDateTime(activeShift.openedAt)}
                 </p>
               </div>
             </div>
             <Button className="rounded-xl gap-1.5" onClick={() => setCloseModal(true)}>
               <Lock className="h-4 w-4" />
-              Smenani yopish va topshirish
+              {tr("Smenani yopish va topshirish", "Закрыть и сдать смену")}
             </Button>
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <StatCard
-              label="Kutilgan naqd (kassada)"
+              label={tr("Kutilgan naqd (kassada)", "Ожидаемые наличные (в кассе)")}
               value={formatSom(livePreview?.expectedCash ?? activeShift.openingCash)}
-              subValue={`Boshlang'ich: ${formatSom(activeShift.openingCash)}`}
+              subValue={`${tr("Boshlang'ich:", "Начало:")} ${formatSom(activeShift.openingCash)}`}
               icon={Banknote}
               accent="primary"
             />
             <StatCard
-              label="Naqd savdo + qarz"
+              label={tr("Naqd savdo + qarz", "Наличные продажи + долг")}
               value={formatSom((livePreview?.cashSales || 0) + (livePreview?.debtCash || 0))}
-              subValue={`${livePreview?.salesCount || 0} ta chek`}
+              subValue={`${livePreview?.salesCount || 0} ${tr("ta chek", "чек.")}`}
               icon={Calculator}
               accent="success"
             />
             <StatCard
-              label="Karta + O'tkazma"
+              label={tr("Karta + O'tkazma", "Карта + Перевод")}
               value={formatSom(
                 (livePreview?.cardSales || 0) +
                   (livePreview?.transferSales || 0) +
                   (livePreview?.debtCard || 0) +
                   (livePreview?.debtTransfer || 0),
               )}
-              subValue={`Karta: ${formatSom(livePreview?.cardSales || 0)}`}
+              subValue={`${tr("Karta:", "Карта:")} ${formatSom(livePreview?.cardSales || 0)}`}
               icon={CreditCard}
               accent="info"
             />
             <StatCard
-              label="Chiqim (Vozvrat + Xarajat)"
+              label={tr("Chiqim (Vozvrat + Xarajat)", "Расход (Возврат + Расходы)")}
               value={formatSom((livePreview?.cashReturns || 0) + (livePreview?.cashExpenses || 0))}
-              subValue={`Vozvrat: ${formatSom(livePreview?.cashReturns || 0)}`}
+              subValue={`${tr("Vozvrat:", "Возврат:")} ${formatSom(livePreview?.cashReturns || 0)}`}
               icon={AlertTriangle}
               accent="warning"
             />
@@ -240,10 +261,14 @@ export function ShiftsPage() {
               <CheckCircle2 className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="font-semibold text-base">Hozir ochiq kassa smenasi yo&apos;q</h2>
+              <h2 className="font-semibold text-base">
+                {tr("Hozir ochiq kassa smenasi yo'q", "Сейчас нет открытой кассовой смены")}
+              </h2>
               <p className="text-xs text-muted-foreground">
-                Savdo kunini boshlash uchun kassadagi boshlang&apos;ich naqd pulni kiritib smena
-                oching.
+                {tr(
+                  "Savdo kunini boshlash uchun kassadagi boshlang'ich naqd pulni kiritib smena oching.",
+                  "Чтобы начать торговый день, введите начальную сумму в кассе и откройте смену.",
+                )}
               </p>
             </div>
           </div>
@@ -253,36 +278,44 @@ export function ShiftsPage() {
             disabled={tableMissing}
           >
             <Play className="h-4 w-4" />
-            Smena ochish
+            {tr("Smena ochish", "Открыть смену")}
           </Button>
         </Card>
       )}
 
       <Card className="card-elevated rounded-2xl border-border/60 p-4 space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="font-semibold text-sm">Yopilgan smenalar va Z-otchetlar tarixi</h3>
-          <span className="text-xs text-muted-foreground">{closedShifts.length} ta smena</span>
+          <h3 className="font-semibold text-sm">
+            {tr("Yopilgan smenalar va Z-otchetlar tarixi", "История закрытых смен и Z-отчётов")}
+          </h3>
+          <span className="text-xs text-muted-foreground">
+            {closedShifts.length} {tr("ta smena", "смен")}
+          </span>
         </div>
 
         <div className="rounded-xl border border-border/60 overflow-hidden">
           <Table>
             <TableHeader className="bg-muted/40">
               <TableRow>
-                <TableHead>Vaqt oralig&apos;i</TableHead>
-                <TableHead>Filial / Kassir</TableHead>
-                <TableHead className="text-right">Cheklar</TableHead>
-                <TableHead className="text-right">Naqd savdo</TableHead>
-                <TableHead className="text-right">Karta / O&apos;tkazma</TableHead>
-                <TableHead className="text-right">Kutilgan / Haqiqiy</TableHead>
-                <TableHead className="text-right">Tafovut</TableHead>
-                <TableHead className="text-right">Amallar</TableHead>
+                <TableHead>{tr("Vaqt oralig'i", "Период")}</TableHead>
+                <TableHead>{tr("Filial / Kassir", "Филиал / Кассир")}</TableHead>
+                <TableHead className="text-right">{tr("Cheklar", "Чеки")}</TableHead>
+                <TableHead className="text-right">{tr("Naqd savdo", "Нал. продажи")}</TableHead>
+                <TableHead className="text-right">
+                  {tr("Karta / O'tkazma", "Карта / Перевод")}
+                </TableHead>
+                <TableHead className="text-right">
+                  {tr("Kutilgan / Haqiqiy", "Ожид. / Факт")}
+                </TableHead>
+                <TableHead className="text-right">{tr("Tafovut", "Расхождение")}</TableHead>
+                <TableHead className="text-right">{tr("Amallar", "Действия")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {loading ? (
                 <TableRow>
                   <TableCell colSpan={8} className="text-center py-8 text-xs text-muted-foreground">
-                    Yuklanmoqda...
+                    {tr("Yuklanmoqda...", "Загрузка...")}
                   </TableCell>
                 </TableRow>
               ) : closedShifts.length === 0 ? (
@@ -291,7 +324,10 @@ export function ShiftsPage() {
                     colSpan={8}
                     className="text-center py-10 text-xs text-muted-foreground"
                   >
-                    Hozircha yopilgan kassa smenalari mavjud emas.
+                    {tr(
+                      "Hozircha yopilgan kassa smenalari mavjud emas.",
+                      "Пока нет закрытых кассовых смен.",
+                    )}
                   </TableCell>
                 </TableRow>
               ) : (
@@ -312,7 +348,7 @@ export function ShiftsPage() {
                         </div>
                       </TableCell>
                       <TableCell className="text-right text-xs tabular-nums">
-                        {s.salesCount} ta
+                        {s.salesCount} {tr("ta", "шт.")}
                       </TableCell>
                       <TableCell className="text-right text-xs tabular-nums">
                         {formatSom(s.cashSales)}
@@ -346,7 +382,7 @@ export function ShiftsPage() {
                             size="icon"
                             variant="ghost"
                             className="h-7 w-7"
-                            title="Z-otchet ko'rish"
+                            title={tr("Z-otchet ko'rish", "Просмотр Z-отчёта")}
                             onClick={() => setViewingShift(s)}
                           >
                             <Eye className="h-3.5 w-3.5" />
@@ -355,7 +391,7 @@ export function ShiftsPage() {
                             size="icon"
                             variant="ghost"
                             className="h-7 w-7"
-                            title="Chop etish"
+                            title={tr("Chop etish", "Печать")}
                             onClick={() => printZReport(s, storeName)}
                           >
                             <Printer className="h-3.5 w-3.5" />
@@ -364,7 +400,7 @@ export function ShiftsPage() {
                             size="icon"
                             variant="ghost"
                             className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                            title="O'chirish"
+                            title={tr("O'chirish", "Удалить")}
                             onClick={() => void handleDeleteShift(s)}
                           >
                             <Trash2 className="h-3.5 w-3.5" />

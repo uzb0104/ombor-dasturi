@@ -5,7 +5,7 @@ import { useConfirm, useSelection, useSortableData } from "@/lib/ui-hooks";
 import { exportToCSV, exportToExcel } from "@/lib/export";
 import { useStore } from "@/lib/store";
 import { canAccessCostAndExport } from "@/lib/constants";
-import { useT } from "@/lib/i18n";
+import { useLocale, useT } from "@/lib/i18n";
 import { Plus, Download, Users, ShoppingBag, FileText } from "lucide-react";
 import { toast } from "sonner";
 import { CustomerFormDialog, type CustomerFormData } from "./CustomerFormDialog";
@@ -36,6 +36,7 @@ export function CustomersPage() {
   const isAutoStore = businessType === "auto";
   const canExport = canAccessCostAndExport(user);
   const t = useT();
+  const { tr } = useLocale();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [form, setForm] = useState<CustomerFormData>(emptyForm(vehicleBrands[0] || ""));
@@ -225,7 +226,7 @@ export function CustomersPage() {
                 }}
               >
                 <FileText className="h-4 w-4 mr-1 text-primary" />
-                Akt Sverka
+                {tr("Akt Sverka", "Акт сверки")}
               </Button>
               <Button
                 size="sm"
@@ -250,7 +251,7 @@ export function CustomersPage() {
                 }}
               >
                 <FileText className="h-4 w-4 mr-1 text-primary" />
-                Akt Sverka
+                {tr("Akt Sverka", "Акт сверки")}
               </Button>
               <Button
                 size="sm"
@@ -279,7 +280,7 @@ export function CustomersPage() {
           }`}
         >
           <Users className="h-3.5 w-3.5 text-primary" />
-          <span>Mijozlar ro&apos;yxati</span>
+          <span>{tr("Mijozlar ro'yxati", "Список клиентов")}</span>
         </button>
         <button
           type="button"
@@ -294,7 +295,7 @@ export function CustomersPage() {
           }`}
         >
           <ShoppingBag className="h-3.5 w-3.5 text-emerald-500" />
-          <span>Olingan tovarlar tarixi</span>
+          <span>{tr("Olingan tovarlar tarixi", "История покупок")}</span>
         </button>
       </div>
 

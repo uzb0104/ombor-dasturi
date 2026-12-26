@@ -23,7 +23,8 @@ import {
 } from "@/components/ui/table";
 import { PageHeader } from "@/components/ui-kit";
 import { useStore } from "@/lib/store";
-import { formatSom, getEffectiveSellPrice, getProductUnit } from "@/lib/constants";
+import { formatSom, formatUnit, getEffectiveSellPrice, getProductUnit } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 import { renderCode128Svg } from "@/lib/barcode-svg";
 import type { Product } from "@/lib/types";
 
@@ -50,6 +51,7 @@ function resolveBarcodeValue(p: Product): string {
 }
 
 export function BarcodePrintPage({ embedded = false }: { embedded?: boolean }) {
+  const { isRu, tr } = useLocale();
   const { products, incoming, usdRate, user, businessType } = useStore();
   const isAutoStore = businessType === "auto";
   const [search, setSearch] = useState("");
@@ -91,7 +93,7 @@ export function BarcodePrintPage({ embedded = false }: { embedded?: boolean }) {
   const addFromLatestIncoming = () => {
     const latest = incoming.slice(0, 15);
     if (latest.length === 0) {
-      toast.error("Hozircha kirim hujjatlari topilmadi");
+      toast.error(tr("Hozircha kirim hujjatlari topilmadi", "Пока нет записей о поступлениях"));
       return;
     }
     let added = 0;
@@ -107,7 +109,7 @@ export function BarcodePrintPage({ embedded = false }: { embedded?: boolean }) {
       added += 1;
     }
     if (added === 0) {
-      toast.error("Mos tovarlar topilmadi");
+      toast.error(tr("Mos tovarlar topilmadi", "Подходящие товары не найдены"));
       return;
     }
     setQueue(
@@ -117,17 +119,27 @@ export function BarcodePrintPage({ embedded = false }: { embedded?: boolean }) {
         copies,
       })),
     );
-    toast.success(`Oxirgi kirimlardan ${byProd.size} xil tovar navbatga qo'shildi`);
+    toast.success(
+      tr(
+        `Oxirgi kirimlardan ${byProd.size} xil tovar navbatga qo'shildi`,
+        `В очередь добавлено позиций из последнего прихода: ${byProd.size}`,
+      ),
+    );
   };
 
   const handlePrint = () => {
     if (queue.length === 0 || totalLabels === 0) {
-      toast.error("Chop etish uchun kamida bitta tovar qo'shing");
+      toast.error(
+        tr(
+          "Chop etish uchun kamida bitta tovar qo'shing",
+          "Добавьте хотя бы один товар для печати",
+        ),
+      );
       return;
     }
     const win = window.open("", "_blank", "width=850,height=700");
     if (!win) {
-      toast.error("Brauzer chop etish oynasini blokladi");
+      toast.error(tr("Brauzer chop etish oynasini blokladi", "Браузер заблокировал окно печати"));
       return;
     }
 
@@ -143,7 +155,7 @@ export function BarcodePrintPage({ embedded = false }: { embedded?: boolean }) {
       });
       const metaParts = [
         item.product.sku ? `SKU: ${item.product.sku}` : "",
-        isAutoStore ? item.product.vehicle : getProductUnit(item.product),
+        isAutoStore ? item.product.vehicle : formatUnit(getProductUnit(item.product), isRu),
       ]
         .filter(Boolean)
         .join(" · ");
@@ -181,7 +193,7 @@ export function BarcodePrintPage({ embedded = false }: { embedded?: boolean }) {
 <html>
 <head>
   <meta charset="utf-8" />
-  <title>Shtrix-kod etiketkalar (${totalLabels} dona)</title>
+  <title>${tr(`Shtrix-kod etiketkalar (${totalLabels} dona)`, `Штрих-код этикетки (${totalLabels} шт.)`)}</title>
   <style>
     * { font-family: Arial, sans-serif; color: #000; }
     ${pageCss}
@@ -205,11 +217,11 @@ export function BarcodePrintPage({ embedded = false }: { embedded?: boolean }) {
     <div className="flex flex-wrap items-center gap-2">
       <Button variant="outline" size="sm" className="gap-1.5" onClick={addFromLatestIncoming}>
         <PackagePlus className="h-4 w-4 text-primary" />
-        Oxirgi kirimdan qo&apos;shish
+        {tr("Oxirgi kirimdan qo'shish", "Добавить из прихода")}
       </Button>
       <Button size="sm" className="gap-1.5" onClick={handlePrint} disabled={totalLabels === 0}>
         <Printer className="h-4 w-4" />
-        Chop etish ({totalLabels} dona)
+        {tr(`Chop etish (${totalLabels} dona)`, `Печать (${totalLabels} шт.)`)}
       </Button>
     </div>
   );
@@ -223,10 +235,14 @@ export function BarcodePrintPage({ embedded = false }: { embedded?: boolean }) {
               <ScanBarcode className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="font-bold text-base">Barkod etiketka va shtrix-kod chop etish</h3>
+              <h3 className="font-bold text-base">
+                {tr("Barkod etiketka va shtrix-kod chop etish", "Печать ценников и штрих-кодов")}
+              </h3>
               <p className="text-xs text-muted-foreground">
-                Termal printer (40×30mm, 58×40mm) yoki A4 qog&apos;ozga cennik va Code-128
-                shtrix-kod tayyorlash
+                {tr(
+                  "Termal printer (40×30mm, 58×40mm) yoki A4 qog'ozga cennik va Code-128 shtrix-kod tayyorlash",
+                  "Печать ценников и штрих-кодов Code-128 на термопринтере (40×30мм, 58×40мм) или листе А4",
+                )}
               </p>
             </div>
           </div>
@@ -234,8 +250,11 @@ export function BarcodePrintPage({ embedded = false }: { embedded?: boolean }) {
         </Card>
       ) : (
         <PageHeader
-          title="Etiketka va Shtrix-kod chop etish"
-          subtitle="Termal printer (40×30mm, 58×40mm) yoki A4 qog'ozga cennik va Code-128 shtrix-kod tayyorlash"
+          title={tr("Etiketka va Shtrix-kod chop etish", "Печать этикеток и штрих-кодов")}
+          subtitle={tr(
+            "Termal printer (40×30mm, 58×40mm) yoki A4 qog'ozga cennik va Code-128 shtrix-kod tayyorlash",
+            "Печать ценников и штрих-кодов Code-128 на термопринтере (40×30мм, 58×40мм) или листе А4",
+          )}
           actions={headerActions}
         />
       )}
@@ -245,7 +264,7 @@ export function BarcodePrintPage({ embedded = false }: { embedded?: boolean }) {
         <Card className="lg:col-span-5 p-4 rounded-2xl space-y-3">
           <div className="flex items-center gap-2 text-sm font-semibold">
             <ScanBarcode className="h-4 w-4 text-primary" />
-            Tovarlarni tanlash
+            {tr("Tovarlarni tanlash", "Выбор товаров")}
           </div>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -254,8 +273,11 @@ export function BarcodePrintPage({ embedded = false }: { embedded?: boolean }) {
               onChange={(e) => setSearch(e.target.value)}
               placeholder={
                 isAutoStore
-                  ? "Nomi, shtrix-kod, SKU yoki mashina..."
-                  : "Nomi, shtrix-kod yoki SKU..."
+                  ? tr(
+                      "Nomi, shtrix-kod, SKU yoki mashina...",
+                      "Название, штрих-код, SKU или авто...",
+                    )
+                  : tr("Nomi, shtrix-kod yoki SKU...", "Название, штрих-код или SKU...")
               }
               className="pl-9 h-9"
             />
@@ -263,7 +285,7 @@ export function BarcodePrintPage({ embedded = false }: { embedded?: boolean }) {
           <div className="max-h-[420px] overflow-y-auto divide-y divide-border border rounded-xl">
             {filteredProducts.length === 0 ? (
               <div className="py-10 text-center text-xs text-muted-foreground">
-                Mos tovar topilmadi
+                {tr("Mos tovar topilmadi", "Подходящие товары не найдены")}
               </div>
             ) : (
               filteredProducts.map((p) => (
@@ -284,7 +306,7 @@ export function BarcodePrintPage({ embedded = false }: { embedded?: boolean }) {
                     onClick={() => addProductToQueue(p, 1)}
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    Qo&apos;shish
+                    {tr("Qo'shish", "Добавить")}
                   </Button>
                 </div>
               ))
@@ -297,29 +319,39 @@ export function BarcodePrintPage({ embedded = false }: { embedded?: boolean }) {
           <Card className="p-4 rounded-2xl space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-center">
               <div>
-                <Label className="text-xs">Qog&apos;oz o&apos;lchami</Label>
+                <Label className="text-xs">{tr("Qog'oz o'lchami", "Размер бумаги")}</Label>
                 <Select value={preset} onValueChange={(v) => setPreset(v as LabelPreset)}>
                   <SelectTrigger className="mt-1 h-9 text-xs">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="40x30">40 × 30 mm (Termal)</SelectItem>
-                    <SelectItem value="58x40">58 × 40 mm (Termal)</SelectItem>
-                    <SelectItem value="a4">A4 (3 ustunli panjara)</SelectItem>
+                    <SelectItem value="40x30">
+                      {tr("40 × 30 mm (Termal)", "40 × 30 мм (Термо)")}
+                    </SelectItem>
+                    <SelectItem value="58x40">
+                      {tr("58 × 40 mm (Termal)", "58 × 40 мм (Термо)")}
+                    </SelectItem>
+                    <SelectItem value="a4">
+                      {tr("A4 (3 ustunli panjara)", "А4 (сетка 3 колонки)")}
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <label className="flex items-center justify-between sm:justify-start gap-2 text-xs pt-4">
                 <Switch checked={showStoreName} onCheckedChange={setShowStoreName} />
-                <span>Do&apos;kon nomi</span>
+                <span>{tr("Do'kon nomi", "Название магазина")}</span>
               </label>
               <label className="flex items-center justify-between sm:justify-start gap-2 text-xs pt-4">
                 <Switch checked={showPrice} onCheckedChange={setShowPrice} />
-                <span>Sotish narxi</span>
+                <span>{tr("Sotish narxi", "Цена продажи")}</span>
               </label>
               <label className="flex items-center justify-between sm:justify-start gap-2 text-xs pt-4">
                 <Switch checked={showMeta} onCheckedChange={setShowMeta} />
-                <span>{isAutoStore ? "SKU / Mashina" : "SKU / Birlik"}</span>
+                <span>
+                  {isAutoStore
+                    ? tr("SKU / Mashina", "SKU / Авто")
+                    : tr("SKU / Birlik", "SKU / Единица")}
+                </span>
               </label>
             </div>
           </Card>
@@ -327,7 +359,10 @@ export function BarcodePrintPage({ embedded = false }: { embedded?: boolean }) {
           <Card className="p-4 rounded-2xl space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-sm font-semibold">
-                Chop etish navbati ({queue.length} xil · {totalLabels} dona)
+                {tr(
+                  `Chop etish navbati (${queue.length} xil · ${totalLabels} dona)`,
+                  `Очередь печати (${queue.length} поз. · ${totalLabels} шт.)`,
+                )}
               </span>
               {queue.length > 0 && (
                 <Button
@@ -336,24 +371,26 @@ export function BarcodePrintPage({ embedded = false }: { embedded?: boolean }) {
                   className="h-7 text-xs text-destructive"
                   onClick={() => setQueue([])}
                 >
-                  Tozalash
+                  {tr("Tozalash", "Очистить")}
                 </Button>
               )}
             </div>
 
             {queue.length === 0 ? (
               <div className="py-8 text-center text-xs text-muted-foreground border rounded-xl">
-                Chap ro&apos;yxatdan tovar qo&apos;shing yoki &quot;Oxirgi kirimdan
-                qo&apos;shish&quot; tugmasini bosing.
+                {tr(
+                  "Chap ro'yxatdan tovar qo'shing yoki \"Oxirgi kirimdan qo'shish\" tugmasini bosing.",
+                  "Добавьте товары из списка слева или нажмите «Добавить из прихода».",
+                )}
               </div>
             ) : (
               <div className="overflow-x-auto border rounded-xl">
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Tovar</TableHead>
-                      <TableHead>Shtrix-kod / Kod</TableHead>
-                      <TableHead className="w-24 text-right">Nusxa</TableHead>
+                      <TableHead>{tr("Tovar", "Товар")}</TableHead>
+                      <TableHead>{tr("Shtrix-kod / Kod", "Штрих-код / Код")}</TableHead>
+                      <TableHead className="w-24 text-right">{tr("Nusxa", "Копий")}</TableHead>
                       <TableHead className="w-10" />
                     </TableRow>
                   </TableHeader>
@@ -424,7 +461,9 @@ export function BarcodePrintPage({ embedded = false }: { embedded?: boolean }) {
             {/* Jonli ko'rinish (Preview) */}
             {queue.length > 0 && (
               <div className="pt-2 space-y-2">
-                <Label className="text-xs text-muted-foreground">Namuna ko&apos;rinishi</Label>
+                <Label className="text-xs text-muted-foreground">
+                  {tr("Namuna ko'rinishi", "Предпросмотр этикетки")}
+                </Label>
                 <div className="flex flex-wrap gap-3">
                   {queue.slice(0, 3).map((item) => {
                     const svg = renderCode128Svg(item.code, {
@@ -453,7 +492,9 @@ export function BarcodePrintPage({ embedded = false }: { embedded?: boolean }) {
                             <div className="text-[9px] text-neutral-500 truncate">
                               {[
                                 item.product.sku,
-                                isAutoStore ? item.product.vehicle : getProductUnit(item.product),
+                                isAutoStore
+                                  ? item.product.vehicle
+                                  : formatUnit(getProductUnit(item.product), isRu),
                               ]
                                 .filter(Boolean)
                                 .join(" · ")}

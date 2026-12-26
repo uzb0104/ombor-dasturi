@@ -135,13 +135,21 @@ export function PosCartCheckoutFooter({
           className="h-8 px-2.5 rounded-xl text-[11px] font-semibold gap-1 shrink-0"
         >
           <Tag className="h-3 w-3" />
-          <span>{discountAmount > 0 ? `-${formatSom(discountAmount)}` : "Chegirma"}</span>
+          <span>
+            {discountAmount > 0
+              ? `-${formatSom(discountAmount)}`
+              : lang === "ru"
+                ? "Скидка"
+                : "Chegirma"}
+          </span>
         </Button>
       </div>
 
       {selectedCustomer && selectedCustomer.debt > 0 && (
         <div className="flex items-center justify-between text-[11px] px-1">
-          <span className="text-muted-foreground">Mijozning joriy qarzi:</span>
+          <span className="text-muted-foreground">
+            {lang === "ru" ? "Текущий долг клиента:" : "Mijozning joriy qarzi:"}
+          </span>
           <Badge
             variant="outline"
             className="text-[10px] border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300"
@@ -169,7 +177,7 @@ export function PosCartCheckoutFooter({
                       : "text-muted-foreground"
                   }`}
                 >
-                  {m === "pct" ? "%" : "so'm"}
+                  {m === "pct" ? "%" : lang === "ru" ? "сум" : "so'm"}
                 </button>
               ))}
             </div>
@@ -196,7 +204,13 @@ export function PosCartCheckoutFooter({
             value={discountInput || ""}
             onChange={(e) => setDiscountInput(Math.max(0, Number(e.target.value) || 0))}
             placeholder={
-              discountMode === "pct" ? "Chegirma foizi (masalan: 5)" : "Chegirma summasi (so'm)"
+              discountMode === "pct"
+                ? lang === "ru"
+                  ? "Процент скидки (напр.: 5)"
+                  : "Chegirma foizi (masalan: 5)"
+                : lang === "ru"
+                  ? "Сумма скидки (сум)"
+                  : "Chegirma summasi (so'm)"
             }
             className="h-8 text-xs tabular-nums"
           />
@@ -238,7 +252,7 @@ export function PosCartCheckoutFooter({
           <div className="text-[11px] font-semibold text-primary flex items-center justify-between">
             <span>{lang === "ru" ? "Наличные + Карта" : "Aralash to'lov (Naqd + Karta)"}</span>
             <span className="tabular-nums text-muted-foreground font-normal">
-              Jami: {formatSom(finalTotal)}
+              {lang === "ru" ? "Итого:" : "Jami:"} {formatSom(finalTotal)}
             </span>
           </div>
           <div className="grid grid-cols-2 gap-2">
@@ -325,7 +339,8 @@ export function PosCartCheckoutFooter({
         {discountAmount > 0 && (
           <div className="flex justify-between text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">
             <span>
-              {lang === "ru" ? "Сумма:" : "Summa:"} {formatSom(subtotal)} · Chegirma:
+              {lang === "ru" ? "Сумма:" : "Summa:"} {formatSom(subtotal)} ·{" "}
+              {lang === "ru" ? "Скидка:" : "Chegirma:"}
             </span>
             <span className="tabular-nums">-{formatSom(discountAmount)}</span>
           </div>

@@ -26,7 +26,7 @@ import {
   toLocalDateKey,
   type ReportPeriod,
 } from "@/lib/report-analytics";
-import { useT } from "@/lib/i18n";
+import { useLocale, useT } from "@/lib/i18n";
 import { paymentLabel } from "@/lib/i18n/helpers";
 import { useStore } from "@/lib/store";
 import type { Sale } from "@/lib/types";
@@ -47,6 +47,7 @@ export function ReportsPage({
   section?: ReportsSection;
 } = {}) {
   const t = useT();
+  const { tr } = useLocale();
   const {
     sales,
     expenses,
@@ -210,7 +211,7 @@ export function ReportsPage({
           number: rowNum++,
           date: formatDateTime(sale.date),
           branch: sale.branch || defaultBranch,
-          seller: (sale.sellerId && empMap.get(sale.sellerId)) || "Kassir",
+          seller: (sale.sellerId && empMap.get(sale.sellerId)) || tr("Kassir", "Кассир"),
           customer: customer?.name || t("sales.generalCustomer"),
           phone: customer?.phone || "",
           product: product?.name || item.productName || t("sales.unknownProduct"),
@@ -231,21 +232,21 @@ export function ReportsPage({
       [
         { label: "№", key: "number" },
         { label: t("reports.date"), key: "date" },
-        { label: "Filial", key: "branch" },
-        { label: "Sotuvchi", key: "seller" },
+        { label: tr("Filial", "Филиал"), key: "branch" },
+        { label: tr("Sotuvchi", "Продавец"), key: "seller" },
         { label: t("sales.customer"), key: "customer" },
         { label: t("common.phone"), key: "phone" },
         { label: t("common.product"), key: "product" },
-        { label: "Kategoriya", key: "category" },
+        { label: tr("Kategoriya", "Категория"), key: "category" },
         { label: t("products.qty"), key: "qty" },
-        { label: `${t("sales.unitPrice")} (so'm)`, key: "priceSom" },
+        { label: `${t("sales.unitPrice")} (${tr("so'm", "сум")})`, key: "priceSom" },
         { label: `${t("sales.unitPrice")} ($)`, key: "priceUsd" },
-        { label: `${t("sales.discount")} (so'm)`, key: "discountSom" },
-        { label: `${t("common.total")} (so'm)`, key: "totalSom" },
+        { label: `${t("sales.discount")} (${tr("so'm", "сум")})`, key: "discountSom" },
+        { label: `${t("common.total")} (${tr("so'm", "сум")})`, key: "totalSom" },
         { label: `${t("common.total")} ($)`, key: "totalUsd" },
         { label: t("sales.payment"), key: "payment" },
       ],
-      `Hisobot - ${period.toUpperCase()}`,
+      `${tr("Hisobot", "Отчёт")} - ${period.toUpperCase()}`,
       `hisobot_${period}_${formatDate(new Date()).replace(/\//g, "-")}.xls`,
     );
     toast.success(t("reports.excelDownloaded"));
@@ -267,17 +268,17 @@ export function ReportsPage({
       )}
       <Button variant="outline" size="sm" onClick={() => setPrintDialogOpen(true)}>
         <FileText className="h-4 w-4 mr-1.5" />
-        Chop etish / PDF
+        {tr("Chop etish / PDF", "Печать / PDF")}
       </Button>
     </div>
   );
 
   const periodOptions: Array<{ value: ReportPeriod; label: string }> = [
     { value: "today", label: t("common.today") },
-    { value: "week", label: "7 kun" },
-    { value: "month", label: "30 kun" },
-    { value: "year", label: "Shu yil" },
-    { value: "custom", label: "Sana oralig'i" },
+    { value: "week", label: tr("7 kun", "7 дней") },
+    { value: "month", label: tr("30 kun", "30 дней") },
+    { value: "year", label: tr("Shu yil", "Этот год") },
+    { value: "custom", label: tr("Sana oralig'i", "Произвольный период") },
     { value: "all", label: t("common.all") },
   ];
 
@@ -321,10 +322,10 @@ export function ReportsPage({
               >
                 <SelectTrigger className="h-9 w-[170px] text-xs font-medium">
                   <Building2 className="h-3.5 w-3.5 mr-1.5 text-muted-foreground" />
-                  <SelectValue placeholder="Filial" />
+                  <SelectValue placeholder={tr("Filial", "Филиал")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Barcha filiallar</SelectItem>
+                  <SelectItem value="all">{tr("Barcha filiallar", "Все филиалы")}</SelectItem>
                   {branchOptions.map((b) => (
                     <SelectItem key={b} value={b}>
                       {b}
@@ -339,7 +340,9 @@ export function ReportsPage({
 
         {period === "custom" && (
           <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border/60 bg-muted/30 p-3">
-            <span className="text-xs font-medium text-muted-foreground">Davr:</span>
+            <span className="text-xs font-medium text-muted-foreground">
+              {tr("Davr:", "Период:")}
+            </span>
             <Input
               type="date"
               value={customFrom}
@@ -419,7 +422,7 @@ export function ReportsPage({
         onOpenChange={setPrintDialogOpen}
         period={period}
         customRangeLabel={period === "custom" ? `${customFrom} — ${customTo}` : undefined}
-        branchLabel={branchFilter === "all" ? "Barcha filiallar" : branchFilter}
+        branchLabel={branchFilter === "all" ? tr("Barcha filiallar", "Все филиалы") : branchFilter}
         totalSales={summary.totalSales}
         totalDiscount={summary.totalDiscount}
         totalProfit={summary.totalProfit}

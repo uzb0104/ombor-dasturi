@@ -35,12 +35,14 @@ import { PageHeader, StatCard } from "@/components/ui-kit";
 import { stockChecksApi } from "@/lib/api";
 import { formatApiError } from "@/lib/api-sync";
 import { formatDate, formatNumber, formatSom } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import { useConfirm } from "@/lib/ui-hooks";
 import type { CreateStockCheckPayload, StockCheck, StockCheckStatus } from "@/lib/types";
 import { CreateStockCheckDialog, StockCheckDetailsDialog } from "./StockCheckDialogs";
 
 export function StockChecksPage() {
+  const { isRu, tr } = useLocale();
   const { products, branches, loadFromBackend } = useStore();
   const { confirmWithReason, confirmNode } = useConfirm();
 
@@ -108,9 +110,14 @@ export function StockChecksPage() {
       setChecks((prev) => [created, ...prev]);
       if (created.status === "Tasdiqlangan") {
         void loadFromBackend();
-        toast.success("Inventarizatsiya tasdiqlandi va ombor qoldiqlari yangilandi");
+        toast.success(
+          tr(
+            "Inventarizatsiya tasdiqlandi va ombor qoldiqlari yangilandi",
+            "Инвентаризация подтверждена, остатки склада обновлены",
+          ),
+        );
       } else {
-        toast.success("Reviziya qoralama sifatida saqlandi");
+        toast.success(tr("Reviziya qoralama sifatida saqlandi", "Ревизия сохранена как черновик"));
       }
       return true;
     } catch (err) {
@@ -128,7 +135,12 @@ export function StockChecksPage() {
       setChecks((prev) => prev.map((c) => (c.id === id ? updated : c)));
       setViewing((prev) => (prev?.id === id ? updated : prev));
       void loadFromBackend();
-      toast.success("Reviziya tasdiqlandi va qoldiqlar yangilandi");
+      toast.success(
+        tr(
+          "Reviziya tasdiqlandi va qoldiqlar yangilandi",
+          "Ревизия подтверждена, остатки обновлены",
+        ),
+      );
     } catch (err) {
       toast.error(formatApiError(err));
     } finally {
@@ -138,16 +150,19 @@ export function StockChecksPage() {
 
   const handleDelete = async (c: StockCheck) => {
     const reason = await confirmWithReason({
-      title: "Reviziya hujjatini o'chirish",
-      description: `${formatDate(c.date)} sanadagi "${c.branch}" reviziya hujjati o'chirilsinmi? (Ombordagi hozirgi qoldiq o'zgarmaydi)`,
-      confirmText: "O'chirish",
+      title: tr("Reviziya hujjatini o'chirish", "Удалить документ ревизии"),
+      description: tr(
+        `${formatDate(c.date)} sanadagi "${c.branch}" reviziya hujjati o'chirilsinmi? (Ombordagi hozirgi qoldiq o'zgarmaydi)`,
+        `Удалить документ ревизии «${c.branch}» от ${formatDate(c.date)}? (Текущие остатки склада не изменятся)`,
+      ),
+      confirmText: tr("O'chirish", "Удалить"),
     });
     if (!reason) return;
     setBusyId(c.id);
     try {
       await stockChecksApi.delete(c.id, reason);
       setChecks((prev) => prev.filter((x) => x.id !== c.id));
-      toast.success("Hujjat o'chirildi");
+      toast.success(tr("Hujjat o'chirildi", "Документ удалён"));
     } catch (err) {
       toast.error(formatApiError(err));
     } finally {
@@ -155,12 +170,18 @@ export function StockChecksPage() {
     }
   };
 
+  const statusLabel = (s: StockCheckStatus) =>
+    !isRu ? s : s === "Tasdiqlangan" ? "Подтверждена" : "Черновик";
+
   return (
     <div className="space-y-5 pb-10">
       {confirmNode}
       <PageHeader
-        title="Inventarizatsiya (Reviziya)"
-        subtitle="Ombordagi haqiqiy tovarlarni sanash, kamomad/ortiqchani aniqlash va qoldiqni moslash"
+        title={tr("Inventarizatsiya (Reviziya)", "Инвентаризация (Ревизия)")}
+        subtitle={tr(
+          "Ombordagi haqiqiy tovarlarni sanash, kamomad/ortiqchani aniqlash va qoldiqni moslash",
+          "Пересчёт фактических товаров на складе, выявление недостачи/излишков и корректировка остатков",
+        )}
         actions={
           <>
             <Button
@@ -171,11 +192,11 @@ export function StockChecksPage() {
               disabled={loading}
             >
               <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-              Yangilash
+              {tr("Yangilash", "Обновить")}
             </Button>
             <Button size="sm" className="rounded-xl gap-1.5" onClick={() => setCreateOpen(true)}>
               <Plus className="h-4 w-4" />
-              Yangi reviziya
+              {tr("Yangi reviziya", "Новая ревизия")}
             </Button>
           </>
         }
@@ -185,29 +206,45 @@ export function StockChecksPage() {
         <Card className="p-4 rounded-2xl border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300 text-xs flex items-start gap-2.5">
           <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
           <div>
-            <strong>Supabase jadvali topilmadi:</strong> Inventarizatsiya ishlashi uchun Supabase
-            SQL Editor&apos;da <code>backend/migrations/12_shifts_and_stock_checks.sql</code>{" "}
-            faylini ishga tushiring.
+            {isRu ? (
+              <>
+                <strong>Таблица Supabase не найдена:</strong> Для работы инвентаризации выполните
+                файл <code>backend/migrations/12_shifts_and_stock_checks.sql</code> в Supabase SQL
+                Editor.
+              </>
+            ) : (
+              <>
+                <strong>Supabase jadvali topilmadi:</strong> Inventarizatsiya ishlashi uchun
+                Supabase SQL Editor&apos;da{" "}
+                <code>backend/migrations/12_shifts_and_stock_checks.sql</code> faylini ishga
+                tushiring.
+              </>
+            )}
           </div>
         </Card>
       )}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatCard
-          label="Jami reviziyalar"
+          label={tr("Jami reviziyalar", "Всего ревизий")}
           value={String(stats.total)}
           icon={ClipboardCheck}
           accent="primary"
         />
         <StatCard
-          label="Tasdiqlangan"
+          label={tr("Tasdiqlangan", "Подтверждены")}
           value={String(stats.confirmed)}
           icon={CheckCircle2}
           accent="success"
         />
-        <StatCard label="Qoralamalar" value={String(stats.drafts)} icon={Clock} accent="warning" />
         <StatCard
-          label="Umumiy farq (tannarx)"
+          label={tr("Qoralamalar", "Черновики")}
+          value={String(stats.drafts)}
+          icon={Clock}
+          accent="warning"
+        />
+        <StatCard
+          label={tr("Umumiy farq (tannarx)", "Общая разница (себест.)")}
           value={`${stats.totalDiffMoney > 0 ? "+" : ""}${formatSom(stats.totalDiffMoney)}`}
           icon={TrendingDown}
           accent={stats.totalDiffMoney < 0 ? "destructive" : "info"}
@@ -221,16 +258,19 @@ export function StockChecksPage() {
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Filial, tovar nomi, mas'ul yoki izoh bo'yicha..."
+              placeholder={tr(
+                "Filial, tovar nomi, mas'ul yoki izoh bo'yicha...",
+                "По филиалу, товару, ответственному или примечанию...",
+              )}
               className="pl-9 rounded-xl"
             />
           </div>
           <Select value={branchFilter} onValueChange={setBranchFilter}>
             <SelectTrigger className="w-[180px] rounded-xl">
-              <SelectValue placeholder="Barcha omborlar" />
+              <SelectValue placeholder={tr("Barcha omborlar", "Все склады")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Barcha omborlar</SelectItem>
+              <SelectItem value="all">{tr("Barcha omborlar", "Все склады")}</SelectItem>
               {branches.map((b) => (
                 <SelectItem key={b} value={b}>
                   {b}
@@ -246,9 +286,9 @@ export function StockChecksPage() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Barcha holatlar</SelectItem>
-              <SelectItem value="Tasdiqlangan">Tasdiqlangan</SelectItem>
-              <SelectItem value="Qoralama">Qoralama</SelectItem>
+              <SelectItem value="all">{tr("Barcha holatlar", "Все статусы")}</SelectItem>
+              <SelectItem value="Tasdiqlangan">{tr("Tasdiqlangan", "Подтверждена")}</SelectItem>
+              <SelectItem value="Qoralama">{tr("Qoralama", "Черновик")}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -257,21 +297,21 @@ export function StockChecksPage() {
           <Table>
             <TableHeader className="bg-muted/40">
               <TableRow>
-                <TableHead>Sana</TableHead>
-                <TableHead>Ombor / Filial</TableHead>
-                <TableHead className="text-right">Tovarlar</TableHead>
-                <TableHead className="text-right">Miqdor farqi</TableHead>
-                <TableHead className="text-right">Summa farqi</TableHead>
-                <TableHead>Mas&apos;ul</TableHead>
-                <TableHead>Holat</TableHead>
-                <TableHead className="text-right">Amallar</TableHead>
+                <TableHead>{tr("Sana", "Дата")}</TableHead>
+                <TableHead>{tr("Ombor / Filial", "Склад / Филиал")}</TableHead>
+                <TableHead className="text-right">{tr("Tovarlar", "Товары")}</TableHead>
+                <TableHead className="text-right">{tr("Miqdor farqi", "Разница кол-ва")}</TableHead>
+                <TableHead className="text-right">{tr("Summa farqi", "Разница суммы")}</TableHead>
+                <TableHead>{tr("Mas'ul", "Ответственный")}</TableHead>
+                <TableHead>{tr("Holat", "Статус")}</TableHead>
+                <TableHead className="text-right">{tr("Amallar", "Действия")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {loading ? (
                 <TableRow>
                   <TableCell colSpan={8} className="text-center py-8 text-xs text-muted-foreground">
-                    Yuklanmoqda...
+                    {tr("Yuklanmoqda...", "Загрузка...")}
                   </TableCell>
                 </TableRow>
               ) : filtered.length === 0 ? (
@@ -280,7 +320,10 @@ export function StockChecksPage() {
                     colSpan={8}
                     className="text-center py-10 text-xs text-muted-foreground"
                   >
-                    Hozircha inventarizatsiya hujjatlari mavjud emas.
+                    {tr(
+                      "Hozircha inventarizatsiya hujjatlari mavjud emas.",
+                      "Документы инвентаризации пока отсутствуют.",
+                    )}
                   </TableCell>
                 </TableRow>
               ) : (
@@ -289,7 +332,7 @@ export function StockChecksPage() {
                     <TableCell className="text-xs">{formatDate(c.date)}</TableCell>
                     <TableCell className="text-xs font-medium">{c.branch}</TableCell>
                     <TableCell className="text-right text-xs tabular-nums">
-                      {c.items.length} ta
+                      {c.items.length} {tr("ta", "поз.")}
                     </TableCell>
                     <TableCell className="text-right text-xs font-semibold tabular-nums">
                       <span
@@ -302,7 +345,7 @@ export function StockChecksPage() {
                         }
                       >
                         {c.totalDiffQty > 0 ? "+" : ""}
-                        {formatNumber(c.totalDiffQty)} dona
+                        {formatNumber(c.totalDiffQty)} {tr("dona", "шт.")}
                       </span>
                     </TableCell>
                     <TableCell className="text-right text-xs tabular-nums">
@@ -327,7 +370,7 @@ export function StockChecksPage() {
                         variant={c.status === "Tasdiqlangan" ? "default" : "secondary"}
                         className="rounded-lg text-[11px]"
                       >
-                        {c.status}
+                        {statusLabel(c.status)}
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right">
@@ -336,7 +379,7 @@ export function StockChecksPage() {
                           size="icon"
                           variant="ghost"
                           className="h-7 w-7"
-                          title="Batafsil"
+                          title={tr("Batafsil", "Подробнее")}
                           onClick={() => setViewing(c)}
                         >
                           <Eye className="h-3.5 w-3.5" />
@@ -346,7 +389,7 @@ export function StockChecksPage() {
                             size="icon"
                             variant="ghost"
                             className="h-7 w-7 text-emerald-600 dark:text-emerald-400"
-                            title="Tasdiqlash"
+                            title={tr("Tasdiqlash", "Подтвердить")}
                             disabled={busyId === c.id}
                             onClick={() => void handleConfirm(c.id)}
                           >
@@ -357,7 +400,7 @@ export function StockChecksPage() {
                           size="icon"
                           variant="ghost"
                           className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                          title="O'chirish"
+                          title={tr("O'chirish", "Удалить")}
                           disabled={busyId === c.id}
                           onClick={() => void handleDelete(c)}
                         >

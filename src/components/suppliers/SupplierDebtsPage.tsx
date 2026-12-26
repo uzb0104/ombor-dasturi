@@ -194,7 +194,7 @@ export function SupplierDebtsPage() {
               }}
             >
               <FileText className="h-4 w-4 mr-1.5 text-primary" />
-              Akt Sverka
+              {isRu ? "Акт сверки" : "Akt Sverka"}
             </Button>
             <Button onClick={() => openCreditFor(null)}>
               <Plus className="h-4 w-4 mr-1.5" />
@@ -218,7 +218,7 @@ export function SupplierDebtsPage() {
         />
         <StatCard
           label={isRu ? "Всего поставщиков" : "Jami ta'minotchilar"}
-          value={`${suppliers.length} ta`}
+          value={`${suppliers.length} ${isRu ? "шт." : "ta"}`}
           icon={Truck}
           accent="primary"
         />
@@ -338,7 +338,9 @@ export function SupplierDebtsPage() {
                             {s.deliveredProduct ? (
                               <span className="text-foreground font-medium">
                                 {s.deliveredProduct}
-                                {s.deliveredQuantity ? ` (${s.deliveredQuantity} dona)` : ""}
+                                {s.deliveredQuantity
+                                  ? ` (${s.deliveredQuantity} ${isRu ? "шт." : "dona"})`
+                                  : ""}
                               </span>
                             ) : (
                               <span className="text-muted-foreground">—</span>
@@ -365,10 +367,10 @@ export function SupplierDebtsPage() {
                                   setAktSupplierId(s.id);
                                   setAktOpen(true);
                                 }}
-                                title="Akt Sverka"
+                                title={isRu ? "Акт сверки" : "Akt Sverka"}
                               >
                                 <FileText className="h-3.5 w-3.5 mr-1 text-primary" />
-                                Akt
+                                {isRu ? "Акт" : "Akt"}
                               </Button>
                               <Button
                                 size="sm"

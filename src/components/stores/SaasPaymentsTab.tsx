@@ -17,7 +17,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatDate, formatSom } from "@/lib/constants";
+import { formatDate, formatSom, getSaasPlanLabel } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 import type { SaasPayment, SaasPaymentStatus, SaasPlanConfig, StoreTenant } from "@/lib/types";
 import { formatMonthShortUz, getPaymentStatusBadgeMeta } from "./payment-schedule";
 import { SaasPaymentScheduleCard } from "./SaasPaymentScheduleCard";
@@ -64,6 +65,14 @@ export function SaasPaymentsTab({
   onUpdatePaymentStatus,
   onDeletePayment,
 }: SaasPaymentsTabProps) {
+  const { isRu, tr } = useLocale();
+  const methodLabel = (m?: string) => {
+    if (!isRu) return m || "—";
+    if (m === "Naqd") return "Наличные";
+    if (m === "Karta") return "Карта";
+    if (m === "O'tkazma" || m === "Bank o'tkazma") return "Перевод";
+    return m || "—";
+  };
   return (
     <div className="space-y-4">
       <SaasPaymentScheduleCard
@@ -80,9 +89,13 @@ export function SaasPaymentsTab({
           <div className="m-4 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-200 flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 shrink-0 text-amber-500" />
             <span>
-              Supabase bazasida <code>saas_payments</code> jadvali topilmadi.{" "}
-              <code>backend/migrations/05_saas_billing.sql</code> faylini Supabase SQL Editor da
-              ishga tushiring.
+              {tr("Supabase bazasida", "В базе Supabase таблица")} <code>saas_payments</code>{" "}
+              {tr("jadvali topilmadi.", "не найдена.")}{" "}
+              <code>backend/migrations/05_saas_billing.sql</code>{" "}
+              {tr(
+                "faylini Supabase SQL Editor da ishga tushiring.",
+                "выполните в Supabase SQL Editor.",
+              )}
             </span>
           </div>
         )}
@@ -90,18 +103,20 @@ export function SaasPaymentsTab({
         <div className="p-4 border-b flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
           <div className="flex flex-wrap items-center gap-4 text-xs">
             <div>
-              <span className="text-muted-foreground">Shu oylik tushum: </span>
+              <span className="text-muted-foreground">
+                {tr("Shu oylik tushum:", "Поступления за месяц:")}{" "}
+              </span>
               <strong className="text-emerald-600 dark:text-emerald-400 text-sm">
                 {formatSom(paymentsSummary.thisMonthAmount)}
               </strong>
             </div>
             <div>
-              <span className="text-muted-foreground">Jami tushum: </span>
+              <span className="text-muted-foreground">{tr("Jami tushum:", "Всего:")} </span>
               <strong className="text-sm">{formatSom(paymentsSummary.totalAmount)}</strong>
             </div>
             {Number(paymentsSummary.pendingAmount || 0) > 0 && (
               <div>
-                <span className="text-muted-foreground">Kutilayotgan: </span>
+                <span className="text-muted-foreground">{tr("Kutilayotgan:", "Ожидается:")} </span>
                 <strong className="text-sky-600 dark:text-sky-400 text-sm">
                   {formatSom(paymentsSummary.pendingAmount || 0)}
                 </strong>
@@ -112,10 +127,10 @@ export function SaasPaymentsTab({
           <div className="flex flex-wrap items-center gap-2">
             <Select value={paymentStoreFilter} onValueChange={onPaymentStoreFilterChange}>
               <SelectTrigger className="w-full sm:w-52 h-9 text-xs">
-                <SelectValue placeholder="Do'kon bo'yicha" />
+                <SelectValue placeholder={tr("Do'kon bo'yicha", "По магазину")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Barcha do&apos;konlar</SelectItem>
+                <SelectItem value="all">{tr("Barcha do'konlar", "Все магазины")}</SelectItem>
                 {stores.map((st) => (
                   <SelectItem key={st.id} value={st.id}>
                     {st.name}
@@ -140,7 +155,7 @@ export function SaasPaymentsTab({
               className="gap-1.5 shrink-0"
             >
               <Plus className="h-4 w-4" />
-              To&apos;lov qo&apos;shish
+              {tr("To'lov qo'shish", "Добавить оплату")}
             </Button>
           </div>
         </div>
@@ -149,15 +164,15 @@ export function SaasPaymentsTab({
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Sana</TableHead>
-                <TableHead>Hisob oyi</TableHead>
-                <TableHead>Do&apos;kon</TableHead>
-                <TableHead>Tarif & Muddat</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Usul</TableHead>
-                <TableHead>Summa</TableHead>
-                <TableHead>Izoh</TableHead>
-                <TableHead className="text-right">Amallar</TableHead>
+                <TableHead>{tr("Sana", "Дата")}</TableHead>
+                <TableHead>{tr("Hisob oyi", "Расчётный месяц")}</TableHead>
+                <TableHead>{tr("Do'kon", "Магазин")}</TableHead>
+                <TableHead>{tr("Tarif & Muddat", "Тариф и срок")}</TableHead>
+                <TableHead>{tr("Status", "Статус")}</TableHead>
+                <TableHead>{tr("Usul", "Способ")}</TableHead>
+                <TableHead>{tr("Summa", "Сумма")}</TableHead>
+                <TableHead>{tr("Izoh", "Примечание")}</TableHead>
+                <TableHead className="text-right">{tr("Amallar", "Действия")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -167,12 +182,15 @@ export function SaasPaymentsTab({
                     colSpan={9}
                     className="text-center py-10 text-muted-foreground text-sm"
                   >
-                    Hozircha obuna to&apos;lovlari qayd etilmagan
+                    {tr(
+                      "Hozircha obuna to'lovlari qayd etilmagan",
+                      "Оплаты подписок пока не зарегистрированы",
+                    )}
                   </TableCell>
                 </TableRow>
               ) : (
                 filteredPayments.map((p) => {
-                  const statusMeta = getPaymentStatusBadgeMeta(p.status);
+                  const statusMeta = getPaymentStatusBadgeMeta(p.status, isRu);
                   const monthTag = p.billingMonth || String(p.paidAt || "").slice(0, 7);
                   return (
                     <TableRow key={p.id} className="hover:bg-muted/30">
@@ -181,16 +199,18 @@ export function SaasPaymentsTab({
                       </TableCell>
                       <TableCell className="text-xs whitespace-nowrap">
                         <Badge variant="outline" className="text-[10px]">
-                          {formatMonthShortUz(monthTag)}
+                          {formatMonthShortUz(monthTag, isRu)}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-xs font-medium">{p.storeName || "—"}</TableCell>
                       <TableCell className="text-xs">
                         <Badge variant="secondary" className="mr-1.5">
-                          {p.plan}
+                          {getSaasPlanLabel(p.plan, p.plan, isRu)}
                         </Badge>
                         <span className="text-muted-foreground">
-                          {p.months > 0 ? `+${p.months} oy` : "Bir martalik"}
+                          {p.months > 0
+                            ? `+${p.months} ${tr("oy", "мес.")}`
+                            : tr("Bir martalik", "Разовый")}
                         </span>
                       </TableCell>
                       <TableCell className="text-xs">
@@ -204,16 +224,20 @@ export function SaasPaymentsTab({
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="To'langan">To&apos;langan</SelectItem>
-                            <SelectItem value="Qisman">Qisman</SelectItem>
-                            <SelectItem value="Kutilmoqda">Kutilmoqda</SelectItem>
-                            <SelectItem value="Bekor qilingan">Bekor qilingan</SelectItem>
+                            <SelectItem value="To'langan">{tr("To'langan", "Оплачено")}</SelectItem>
+                            <SelectItem value="Qisman">{tr("Qisman", "Частично")}</SelectItem>
+                            <SelectItem value="Kutilmoqda">
+                              {tr("Kutilmoqda", "Ожидается")}
+                            </SelectItem>
+                            <SelectItem value="Bekor qilingan">
+                              {tr("Bekor qilingan", "Отменено")}
+                            </SelectItem>
                           </SelectContent>
                         </Select>
                       </TableCell>
                       <TableCell className="text-xs">
                         <Badge variant="outline" className="text-[10px]">
-                          {p.paymentMethod}
+                          {methodLabel(p.paymentMethod)}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-xs font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
@@ -228,7 +252,7 @@ export function SaasPaymentsTab({
                           variant="ghost"
                           className="h-8 w-8"
                           onClick={() => onDeletePayment(p)}
-                          title="To'lovni o'chirish"
+                          title={tr("To'lovni o'chirish", "Удалить оплату")}
                         >
                           <Trash2 className="h-4 w-4 text-red-600 dark:text-red-400" />
                         </Button>

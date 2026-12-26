@@ -9,6 +9,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { formatSom } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 
 interface ProductPriceSectionProps {
   buyCurrency: "UZS" | "USD";
@@ -39,6 +40,7 @@ export function ProductPriceSection({
   onWholesalePriceChange,
   usdRate,
 }: ProductPriceSectionProps) {
+  const { tr } = useLocale();
   const isUsd = buyCurrency === "USD";
   const retailMarginPct =
     buyPrice > 0 && sellPrice > buyPrice
@@ -50,22 +52,24 @@ export function ProductPriceSection({
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-1.5 text-sm font-bold text-foreground">
           <span className="text-emerald-600 font-bold">$</span>
-          <span>Narxlar (Dollar $ va So&apos;m)</span>
+          <span>{tr("Narxlar (Dollar $ va So'm)", "Цены (Доллар $ и Сум)")}</span>
         </div>
         <Select value={buyCurrency} onValueChange={(v: "UZS" | "USD") => setBuyCurrency(v)}>
           <SelectTrigger className="w-[130px] h-8 text-xs shrink-0 font-medium">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="USD">Dollar ($)</SelectItem>
-            <SelectItem value="UZS">So&apos;m (UZS)</SelectItem>
+            <SelectItem value="USD">{tr("Dollar ($)", "Доллар ($)")}</SelectItem>
+            <SelectItem value="UZS">{tr("So'm (UZS)", "Сум (UZS)")}</SelectItem>
           </SelectContent>
         </Select>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="space-y-1">
-          <Label className="text-xs font-semibold text-foreground">Sotib olish (Tan narxi)</Label>
+          <Label className="text-xs font-semibold text-foreground">
+            {tr("Sotib olish (Tan narxi)", "Закупочная цена (себест.)")}
+          </Label>
           <Input
             type="number"
             step={isUsd ? "0.01" : "1"}
@@ -86,7 +90,9 @@ export function ProductPriceSection({
 
         <div className="space-y-1">
           <div className="flex items-center justify-between gap-1">
-            <Label className="text-xs font-semibold text-foreground">Chakana sotuv</Label>
+            <Label className="text-xs font-semibold text-foreground">
+              {tr("Chakana sotuv", "Розница")}
+            </Label>
             {retailMarginPct > 0 && (
               <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
                 +{retailMarginPct}%
@@ -113,7 +119,10 @@ export function ProductPriceSection({
 
         <div className="space-y-1">
           <Label className="text-xs font-semibold text-foreground">
-            Optom narx <span className="text-muted-foreground font-normal">(ixtiyoriy)</span>
+            {tr("Optom narx", "Оптовая цена")}{" "}
+            <span className="text-muted-foreground font-normal">
+              ({tr("ixtiyoriy", "необяз.")})
+            </span>
           </Label>
           <Input
             type="number"
@@ -124,7 +133,7 @@ export function ProductPriceSection({
               const val = Math.max(0, +e.target.value);
               onWholesalePriceChange(val, isUsd);
             }}
-            placeholder="Chakana bilan bir xil"
+            placeholder={tr("Chakana bilan bir xil", "Как розничная")}
           />
           {wholesalePrice > 0 && usdRate > 0 && (
             <div className="text-[11px] text-muted-foreground font-medium">

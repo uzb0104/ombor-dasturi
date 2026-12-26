@@ -18,6 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { formatSom } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 import type { Customer } from "@/lib/types";
 
 interface SalesOrderDialogProps {
@@ -46,6 +47,7 @@ export function SalesOrderDialog({
   initialCustomerId,
   onConfirm,
 }: SalesOrderDialogProps) {
+  const { tr } = useLocale();
   const [customerId, setCustomerId] = useState<string>("none");
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
@@ -99,25 +101,29 @@ export function SalesOrderDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-lg font-bold">
             <BookmarkPlus className="h-5 w-5 text-primary" />
-            Buyurtma / Tovar band qilish (Zakaz)
+            {tr("Buyurtma / Tovar band qilish (Zakaz)", "Заказ / Бронирование товара")}
           </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-3 py-1">
           <div className="rounded-xl border border-primary/25 bg-primary/5 p-3 flex items-center justify-between text-xs">
-            <span className="text-muted-foreground">Savatda: {itemsCount} xil tovar</span>
+            <span className="text-muted-foreground">
+              {tr("Savatda:", "В корзине:")} {itemsCount} {tr("xil tovar", "поз.")}
+            </span>
             <span className="font-bold text-sm text-primary tabular-nums">{formatSom(total)}</span>
           </div>
 
           {customers.length > 0 && (
             <div>
-              <Label className="text-xs font-semibold">Ro&apos;yxatdagi mijoz (ixtiyoriy)</Label>
+              <Label className="text-xs font-semibold">
+                {tr("Ro'yxatdagi mijoz (ixtiyoriy)", "Клиент из базы (необяз.)")}
+              </Label>
               <Select value={customerId} onValueChange={handleCustomerPick}>
                 <SelectTrigger className="mt-1 h-9 text-xs">
-                  <SelectValue placeholder="Yangi / umumiy mijoz" />
+                  <SelectValue placeholder={tr("Yangi / umumiy mijoz", "Новый / обычный клиент")} />
                 </SelectTrigger>
                 <SelectContent className="max-h-56">
-                  <SelectItem value="none">Qo&apos;lda kiritish</SelectItem>
+                  <SelectItem value="none">{tr("Qo'lda kiritish", "Ввести вручную")}</SelectItem>
                   {customers.map((c) => (
                     <SelectItem key={c.id} value={c.id}>
                       {c.name} {c.phone ? `(${c.phone})` : ""}
@@ -130,16 +136,16 @@ export function SalesOrderDialog({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <Label className="text-xs font-semibold">Mijoz ismi *</Label>
+              <Label className="text-xs font-semibold">{tr("Mijoz ismi *", "Имя клиента *")}</Label>
               <Input
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
-                placeholder="Masalan: Jasur (Usta)"
+                placeholder={tr("Masalan: Jasur (Usta)", "Например: Жасур (Мастер)")}
                 className="mt-1 h-9 text-xs"
               />
             </div>
             <div>
-              <Label className="text-xs font-semibold">Telefon</Label>
+              <Label className="text-xs font-semibold">{tr("Telefon", "Телефон")}</Label>
               <Input
                 value={customerPhone}
                 onChange={(e) => setCustomerPhone(e.target.value)}
@@ -151,7 +157,9 @@ export function SalesOrderDialog({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <Label className="text-xs font-semibold">Olib ketish sanasi</Label>
+              <Label className="text-xs font-semibold">
+                {tr("Olib ketish sanasi", "Дата самовывоза")}
+              </Label>
               <Input
                 type="date"
                 value={dueDate}
@@ -161,7 +169,7 @@ export function SalesOrderDialog({
             </div>
             <div>
               <Label className="text-xs font-semibold">
-                Oldindan to&apos;lov / Zaklad (so&apos;m)
+                {tr("Oldindan to'lov / Zaklad (so'm)", "Предоплата / Задаток (сум)")}
               </Label>
               <Input
                 type="number"
@@ -176,11 +184,16 @@ export function SalesOrderDialog({
           </div>
 
           <div>
-            <Label className="text-xs font-semibold">Izoh (ixtiyoriy)</Label>
+            <Label className="text-xs font-semibold">
+              {tr("Izoh (ixtiyoriy)", "Примечание (необяз.)")}
+            </Label>
             <Input
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="Masalan: Ertaga soat 14:00 da olib ketadi"
+              placeholder={tr(
+                "Masalan: Ertaga soat 14:00 da olib ketadi",
+                "Например: Заберёт завтра в 14:00",
+              )}
               className="mt-1 h-9 text-xs"
             />
           </div>
@@ -188,10 +201,10 @@ export function SalesOrderDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Bekor qilish
+            {tr("Bekor qilish", "Отмена")}
           </Button>
           <Button onClick={submit} disabled={!customerName.trim()}>
-            Band qilish
+            {tr("Band qilish", "Забронировать")}
           </Button>
         </DialogFooter>
       </DialogContent>

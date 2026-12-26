@@ -7,6 +7,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { formatSom, formatUsd, formatDate, formatDateTime } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 import { paymentLabel } from "@/lib/i18n/helpers";
 import type { ReportPeriod } from "@/lib/report-analytics";
 import type { Expense, Sale, Customer } from "@/lib/types";
@@ -63,19 +64,20 @@ export function ReportsPrintDialog({
   usdRate = 12835,
   t,
 }: ReportsPrintDialogProps) {
+  const { tr } = useLocale();
   const activeRate = usdRate > 0 ? usdRate : 12835;
   const periodLabel =
     period === "today"
-      ? "KUNLIK"
+      ? tr("KUNLIK", "ДНЕВНОЙ")
       : period === "week"
-        ? "HAFTALIK"
+        ? tr("HAFTALIK", "НЕДЕЛЬНЫЙ")
         : period === "month"
-          ? "OYLIK"
+          ? tr("OYLIK", "МЕСЯЧНЫЙ")
           : period === "year"
-            ? "YILLIK"
+            ? tr("YILLIK", "ГОДОВОЙ")
             : period === "custom"
-              ? customRangeLabel || "ORALIQ"
-              : "UMUMIY";
+              ? customRangeLabel || tr("ORALIQ", "ПЕРИОД")
+              : tr("UMUMIY", "ОБЩИЙ");
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -95,25 +97,32 @@ export function ReportsPrintDialog({
               <p className="text-xs text-gray-500 mt-1">{t("reports.systemDesc")}</p>
             </div>
             <div className="text-right">
-              <h2 className="text-sm font-bold text-gray-700">{periodLabel} HISOBOT</h2>
-              {branchLabel && <p className="text-xs text-gray-600">Filial: {branchLabel}</p>}
+              <h2 className="text-sm font-bold text-gray-700">
+                {periodLabel} {tr("HISOBOT", "ОТЧЁТ")}
+              </h2>
+              {branchLabel && (
+                <p className="text-xs text-gray-600">
+                  {tr("Filial:", "Филиал:")} {branchLabel}
+                </p>
+              )}
               <p className="text-xs text-gray-500 mt-1">
-                Sana: {formatDate(new Date())} | Kurs: 1$ = {formatSom(activeRate)}
+                {tr("Sana:", "Дата:")} {formatDate(new Date())} | {tr("Kurs:", "Курс:")} 1$ ={" "}
+                {formatSom(activeRate)}
               </p>
             </div>
           </div>
           <div className="space-y-3">
             <h3 className="text-xs font-bold uppercase tracking-wider text-gray-500">
-              Moliyaviy Ko'rsatkichlar
+              {tr("Moliyaviy Ko'rsatkichlar", "Финансовые показатели")}
             </h3>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <Metric
-                label="Jami sotuv"
+                label={tr("Jami sotuv", "Общие продажи")}
                 value={formatSom(totalSales)}
                 subValue={formatUsd(totalSales / activeRate)}
               />
               <Metric
-                label="Jami chegirma"
+                label={tr("Jami chegirma", "Скидки")}
                 value={`−${formatSom(totalDiscount)}`}
                 subValue={
                   totalDiscount > 0 ? `−${formatUsd(totalDiscount / activeRate)}` : undefined
@@ -121,13 +130,13 @@ export function ReportsPrintDialog({
                 valueClass="text-red-600"
               />
               <Metric
-                label="Xarajat / Qaytarish"
+                label={tr("Xarajat / Qaytarish", "Расход / Возвраты")}
                 value={formatSom(totalExpense + totalReturnsRefund)}
                 subValue={formatUsd((totalExpense + totalReturnsRefund) / activeRate)}
               />
               {canShowProfit && (
                 <Metric
-                  label="Sof foyda"
+                  label={tr("Sof foyda", "Чистая прибыль")}
                   value={`+${formatSom(totalProfit)}`}
                   subValue={`+${formatUsd(totalProfit / activeRate)}`}
                   valueClass="text-green-700"
@@ -137,17 +146,17 @@ export function ReportsPrintDialog({
           </div>
           <div className="space-y-2">
             <h3 className="text-xs font-bold uppercase tracking-wider text-gray-500">
-              Sotilgan tovarlar tafsiloti
+              {tr("Sotilgan tovarlar tafsiloti", "Детализация проданных товаров")}
             </h3>
             <table className="w-full text-left text-xs border">
               <thead>
                 <tr className="bg-gray-100 border-b font-bold">
                   <th className="p-2 w-10 text-center">№</th>
-                  <th className="p-2">Tovar</th>
-                  <th className="p-2">Brend</th>
-                  <th className="p-2 text-center">Soni</th>
-                  <th className="p-2 text-right">Sotuv summasi</th>
-                  {canShowProfit && <th className="p-2 text-right">Foyda</th>}
+                  <th className="p-2">{tr("Tovar", "Товар")}</th>
+                  <th className="p-2">{tr("Brend", "Бренд")}</th>
+                  <th className="p-2 text-center">{tr("Soni", "Кол-во")}</th>
+                  <th className="p-2 text-right">{tr("Sotuv summasi", "Сумма")}</th>
+                  {canShowProfit && <th className="p-2 text-right">{tr("Foyda", "Прибыль")}</th>}
                 </tr>
               </thead>
               <tbody>
@@ -178,18 +187,18 @@ export function ReportsPrintDialog({
           </div>
           <div className="space-y-2">
             <h3 className="text-xs font-bold uppercase tracking-wider text-gray-500">
-              Sotuvlar tafsiloti
+              {tr("Sotuvlar tafsiloti", "Детализация продаж")}
             </h3>
             <table className="w-full text-left text-xs border">
               <thead>
                 <tr className="bg-gray-100 border-b font-bold">
                   <th className="p-2 w-10 text-center">№</th>
-                  <th className="p-2">Sana</th>
-                  <th className="p-2">Mijoz</th>
-                  <th className="p-2 text-right">Chegirma</th>
-                  <th className="p-2 text-right">Jami</th>
-                  {canShowProfit && <th className="p-2 text-right">Foyda</th>}
-                  <th className="p-2 text-center">To'lov</th>
+                  <th className="p-2">{tr("Sana", "Дата")}</th>
+                  <th className="p-2">{tr("Mijoz", "Клиент")}</th>
+                  <th className="p-2 text-right">{tr("Chegirma", "Скидка")}</th>
+                  <th className="p-2 text-right">{tr("Jami", "Итого")}</th>
+                  {canShowProfit && <th className="p-2 text-right">{tr("Foyda", "Прибыль")}</th>}
+                  <th className="p-2 text-center">{tr("To'lov", "Оплата")}</th>
                 </tr>
               </thead>
               <tbody>

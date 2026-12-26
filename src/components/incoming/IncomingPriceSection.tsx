@@ -81,7 +81,7 @@ export function IncomingPriceSection({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="UZS">So'm</SelectItem>
+                <SelectItem value="UZS">{isRu ? "Сум" : "So'm"}</SelectItem>
                 <SelectItem value="USD">$ USD</SelectItem>
               </SelectContent>
             </Select>

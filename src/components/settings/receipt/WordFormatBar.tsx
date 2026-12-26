@@ -1,5 +1,6 @@
 import { AlignCenter, AlignLeft, AlignRight, Bold, Italic, Minus, Plus, Type } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useLocale } from "@/lib/i18n";
 import type { ReceiptAlign, ReceiptTemplate, ReceiptTitleSize } from "@/lib/types";
 
 type WordFormatBarProps = {
@@ -23,6 +24,7 @@ export function WordFormatBar({
   titleSize,
   onTitleSizeChange,
 }: WordFormatBarProps) {
+  const { tr } = useLocale();
   return (
     <div className="flex flex-wrap items-center gap-1 rounded-lg border border-border/70 bg-muted/40 p-1">
       <Button
@@ -31,7 +33,7 @@ export function WordFormatBar({
         size="icon"
         className="h-7 w-7"
         onClick={onToggleBold}
-        title="Qalin (Bold)"
+        title={tr("Qalin (Bold)", "Жирный (Bold)")}
       >
         <Bold className="h-3.5 w-3.5" />
       </Button>
@@ -41,7 +43,7 @@ export function WordFormatBar({
         size="icon"
         className="h-7 w-7"
         onClick={onToggleItalic}
-        title="Qiya (Italic)"
+        title={tr("Qiya (Italic)", "Курсив (Italic)")}
       >
         <Italic className="h-3.5 w-3.5" />
       </Button>
@@ -54,7 +56,7 @@ export function WordFormatBar({
         size="icon"
         className="h-7 w-7"
         onClick={() => onAlignChange("left")}
-        title="Chapga tekislash"
+        title={tr("Chapga tekislash", "По левому краю")}
       >
         <AlignLeft className="h-3.5 w-3.5" />
       </Button>
@@ -64,7 +66,7 @@ export function WordFormatBar({
         size="icon"
         className="h-7 w-7"
         onClick={() => onAlignChange("center")}
-        title="Markazga tekislash"
+        title={tr("Markazga tekislash", "По центру")}
       >
         <AlignCenter className="h-3.5 w-3.5" />
       </Button>
@@ -74,7 +76,7 @@ export function WordFormatBar({
         size="icon"
         className="h-7 w-7"
         onClick={() => onAlignChange("right")}
-        title="O'ngga tekislash"
+        title={tr("O'ngga tekislash", "По правому краю")}
       >
         <AlignRight className="h-3.5 w-3.5" />
       </Button>
@@ -92,12 +94,12 @@ export function WordFormatBar({
               onClick={() => onTitleSizeChange(sz)}
             >
               {sz === "sm"
-                ? "Kichik"
+                ? tr("Kichik", "Мелкий")
                 : sz === "md"
-                  ? "O'rta"
+                  ? tr("O'rta", "Средний")
                   : sz === "lg"
-                    ? "Katta"
-                    : "Juda katta"}
+                    ? tr("Katta", "Крупный")
+                    : tr("Juda katta", "Огромный")}
             </Button>
           ))}
         </>
@@ -129,6 +131,7 @@ export function FontSizeControl({
   bold,
   onToggleBold,
 }: FontSizeControlProps) {
+  const { tr } = useLocale();
   return (
     <div className="rounded-xl border border-border/70 p-3 space-y-2.5 bg-muted/20">
       <div className="flex items-start justify-between gap-2">
@@ -144,7 +147,7 @@ export function FontSizeControl({
               size="icon"
               className="h-7 w-7 mr-1"
               onClick={onToggleBold}
-              title="Raqamlarni qalin (Bold) qilish"
+              title={tr("Raqamlarni qalin (Bold) qilish", "Жирный шрифт для цифр")}
             >
               <Bold className="h-3.5 w-3.5" />
             </Button>
@@ -156,7 +159,7 @@ export function FontSizeControl({
             className="h-7 w-7"
             disabled={value <= min}
             onClick={() => onChange(Math.max(min, value - 1))}
-            title="Kichiklashtirish"
+            title={tr("Kichiklashtirish", "Уменьшить")}
           >
             <Minus className="h-3.5 w-3.5" />
           </Button>
@@ -170,7 +173,7 @@ export function FontSizeControl({
             className="h-7 w-7"
             disabled={value >= max}
             onClick={() => onChange(Math.min(max, value + 1))}
-            title="Kattalashtirish"
+            title={tr("Kattalashtirish", "Увеличить")}
           >
             <Plus className="h-3.5 w-3.5" />
           </Button>
@@ -202,16 +205,17 @@ export function ReceiptFontSizeSection({
   draft: ReceiptTemplate;
   patch: (next: Partial<ReceiptTemplate>) => void;
 }) {
+  const { tr } = useLocale();
   return (
     <div className="pt-2 border-t border-border/60 space-y-3">
       <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
         <Type className="h-3.5 w-3.5 text-primary" />
-        Matn va raqamlarni kattalashtirish
+        {tr("Matn va raqamlarni kattalashtirish", "Размер текста и цифр")}
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <FontSizeControl
-          label="Barcha matnlar o'lchami"
-          hint="Tovar nomlari, sana, izoh va yozuvlar"
+          label={tr("Barcha matnlar o'lchami", "Размер всего текста")}
+          hint={tr("Tovar nomlari, sana, izoh va yozuvlar", "Названия товаров, дата, примечание")}
           value={draft.bodyFontSize}
           min={9}
           max={20}
@@ -219,8 +223,8 @@ export function ReceiptFontSizeSection({
           onChange={(bodyFontSize) => patch({ bodyFontSize })}
         />
         <FontSizeControl
-          label="Raqam va summalar o'lchami"
-          hint="Narxlar, miqdor, summa, chegirma, JAMI"
+          label={tr("Raqam va summalar o'lchami", "Размер цифр и сумм")}
+          hint={tr("Narxlar, miqdor, summa, chegirma, JAMI", "Цены, кол-во, сумма, скидка, ИТОГО")}
           value={draft.numberFontSize}
           min={10}
           max={24}

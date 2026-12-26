@@ -20,7 +20,8 @@ import {
 } from "@/components/ui/table";
 import { PaginationBar } from "@/components/ui-kit";
 import { usePagination } from "@/lib/ui-hooks";
-import { formatDate, formatNumber, formatSom } from "@/lib/constants";
+import { formatDate, formatNumber, formatSom, formatUnit } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 import type { SaleReturn } from "@/lib/types";
 
 interface ReturnsTableProps {
@@ -44,6 +45,7 @@ export function ReturnsTable({
   onViewReturn,
   onDeleteReturn,
 }: ReturnsTableProps) {
+  const { isRu, tr } = useLocale();
   const pg = usePagination(returns, 30);
 
   return (
@@ -54,7 +56,10 @@ export function ReturnsTable({
           <Input
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Sotuv ID, mijoz, tovar nomi yoki sabab..."
+            placeholder={tr(
+              "Sotuv ID, mijoz, tovar nomi yoki sabab...",
+              "ID продажи, клиент, товар или причина...",
+            )}
             className="pl-9 h-9"
           />
         </div>
@@ -63,7 +68,7 @@ export function ReturnsTable({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Barcha filiallar</SelectItem>
+            <SelectItem value="all">{tr("Barcha filiallar", "Все филиалы")}</SelectItem>
             {branches.map((b) => (
               <SelectItem key={b} value={b}>
                 {b}
@@ -77,19 +82,19 @@ export function ReturnsTable({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Sana / Hujjat</TableHead>
-              <TableHead>Sotuv / Mijoz</TableHead>
-              <TableHead>Filial</TableHead>
-              <TableHead>Qaytarilgan tovarlar</TableHead>
-              <TableHead className="text-right">Summa</TableHead>
-              <TableHead className="text-right">Amallar</TableHead>
+              <TableHead>{tr("Sana / Hujjat", "Дата / Документ")}</TableHead>
+              <TableHead>{tr("Sotuv / Mijoz", "Продажа / Клиент")}</TableHead>
+              <TableHead>{tr("Filial", "Филиал")}</TableHead>
+              <TableHead>{tr("Qaytarilgan tovarlar", "Возвращённые товары")}</TableHead>
+              <TableHead className="text-right">{tr("Summa", "Сумма")}</TableHead>
+              <TableHead className="text-right">{tr("Amallar", "Действия")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {pg.paged.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={6} className="text-center py-10 text-muted-foreground text-sm">
-                  Hozircha qaytarishlar yo&apos;q
+                  {tr("Hozircha qaytarishlar yo'q", "Пока нет возвратов")}
                 </TableCell>
               </TableRow>
             ) : (
@@ -103,7 +108,9 @@ export function ReturnsTable({
                       <p className="text-[11px] font-mono text-muted-foreground">{r.id}</p>
                     </TableCell>
                     <TableCell className="text-xs">
-                      <p className="font-semibold text-foreground">{r.customerName || "Mijoz"}</p>
+                      <p className="font-semibold text-foreground">
+                        {r.customerName || tr("Mijoz", "Клиент")}
+                      </p>
                       <p className="text-[11px] font-mono text-muted-foreground">{r.saleId}</p>
                     </TableCell>
                     <TableCell className="text-xs">
@@ -113,17 +120,20 @@ export function ReturnsTable({
                     </TableCell>
                     <TableCell className="text-xs">
                       <p className="font-medium text-foreground">
-                        {r.items.length} xil · {formatNumber(totalQty)} dona
+                        {r.items.length} {tr("xil", "поз.")} · {formatNumber(totalQty)}{" "}
+                        {formatUnit("dona", isRu)}
                       </p>
                       {first && (
                         <p className="text-[11px] text-muted-foreground truncate max-w-xs">
-                          {first.productName} ({first.qty} dona)
-                          {r.items.length > 1 ? ` + yana ${r.items.length - 1} ta` : ""}
+                          {first.productName} ({first.qty} {formatUnit("dona", isRu)})
+                          {r.items.length > 1
+                            ? ` + ${tr("yana", "ещё")} ${r.items.length - 1} ${tr("ta", "шт.")}`
+                            : ""}
                         </p>
                       )}
                       {r.reason && (
                         <p className="text-[11px] text-amber-600 dark:text-amber-400 truncate max-w-xs">
-                          Sabab: {r.reason}
+                          {tr("Sabab:", "Причина:")} {r.reason}
                         </p>
                       )}
                     </TableCell>
@@ -133,7 +143,7 @@ export function ReturnsTable({
                       </p>
                       {r.debtReduction > 0 && (
                         <p className="text-[11px] text-emerald-600 dark:text-emerald-400 tabular-nums">
-                          Qarzdan: -{formatSom(r.debtReduction)}
+                          {tr("Qarzdan:", "С долга:")} -{formatSom(r.debtReduction)}
                         </p>
                       )}
                     </TableCell>
@@ -144,7 +154,7 @@ export function ReturnsTable({
                           variant="ghost"
                           className="h-8 w-8"
                           onClick={() => onViewReturn(r)}
-                          title="Batafsil"
+                          title={tr("Batafsil", "Подробнее")}
                         >
                           <Eye className="h-4 w-4" />
                         </Button>
@@ -153,7 +163,7 @@ export function ReturnsTable({
                           variant="ghost"
                           className="h-8 w-8 text-destructive"
                           onClick={() => onDeleteReturn(r)}
-                          title="Bekor qilish / O'chirish"
+                          title={tr("Bekor qilish / O'chirish", "Отменить / Удалить")}
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>

@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Package, Plus, ZoomIn } from "lucide-react";
 import {
   formatSom,
+  formatUnit,
   getEffectiveSellPrice,
   getEffectiveWholesalePrice,
   getProductUnit,
@@ -73,7 +74,7 @@ export function PosCatalogItemsList({
                         e.stopPropagation();
                         onPreviewProduct(p);
                       }}
-                      title="Rasmni kattalashtirish"
+                      title={lang === "ru" ? "Увеличить фото" : "Rasmni kattalashtirish"}
                       className="group/img relative h-16 w-16 rounded-xl overflow-hidden border border-border/80 bg-muted/25 p-0.5 hover:ring-2 hover:ring-primary/50 transition cursor-pointer"
                     >
                       <img
@@ -141,10 +142,10 @@ export function PosCatalogItemsList({
                       <span>
                         {lang === "ru" ? "Остаток:" : "Qoldiq:"}{" "}
                         <strong className="text-foreground">{p.quantity}</strong>{" "}
-                        {getProductUnit(p)}
+                        {formatUnit(getProductUnit(p), lang === "ru")}
                         {(reservedByProduct?.get(p.id) || 0) > 0 && (
                           <span className="ml-1 text-amber-600 dark:text-amber-400 font-semibold">
-                            · Band: {reservedByProduct!.get(p.id)}
+                            · {lang === "ru" ? "Бронь:" : "Band:"} {reservedByProduct!.get(p.id)}
                           </span>
                         )}
                       </span>
@@ -156,8 +157,8 @@ export function PosCatalogItemsList({
                   {display.wholesale > 0 && (
                     <span className="text-[10px] text-primary block tabular-nums">
                       {priceTier === "wholesale"
-                        ? `Chakana: ${formatSom(display.retail)}`
-                        : `Optom: ${formatSom(display.wholesale)}`}
+                        ? `${lang === "ru" ? "Розн." : "Chakana"}: ${formatSom(display.retail)}`
+                        : `${lang === "ru" ? "Опт" : "Optom"}: ${formatSom(display.wholesale)}`}
                     </span>
                   )}
                 </div>
@@ -223,7 +224,7 @@ export function PosCatalogItemsList({
                       e.stopPropagation();
                       onPreviewProduct(p);
                     }}
-                    title="Rasmni kattalashtirish"
+                    title={lang === "ru" ? "Увеличить фото" : "Rasmni kattalashtirish"}
                     className="absolute top-1.5 right-1.5 grid h-7 w-7 place-items-center rounded-lg bg-background/85 text-foreground border border-border/60 shadow-xs hover:bg-primary hover:text-primary-foreground transition cursor-pointer"
                   >
                     <ZoomIn className="h-3.5 w-3.5" />
@@ -240,12 +241,12 @@ export function PosCatalogItemsList({
                   </Badge>
                 ) : (
                   <span className="text-[10px] text-muted-foreground truncate">
-                    {p.category || getProductUnit(p)}
+                    {p.category || formatUnit(getProductUnit(p), lang === "ru")}
                   </span>
                 )}
                 {inCart && (
                   <Badge className="h-5 px-1.5 text-[10px] font-bold bg-primary text-primary-foreground">
-                    {inCart.qty} {getProductUnit(p)}
+                    {inCart.qty} {formatUnit(getProductUnit(p), lang === "ru")}
                   </Badge>
                 )}
               </div>
@@ -270,10 +271,11 @@ export function PosCatalogItemsList({
                     </span>
                   ) : (
                     <span>
-                      {lang === "ru" ? "Остаток:" : "Qoldiq:"} {p.quantity} {getProductUnit(p)}
+                      {lang === "ru" ? "Остаток:" : "Qoldiq:"} {p.quantity}{" "}
+                      {formatUnit(getProductUnit(p), lang === "ru")}
                       {(reservedByProduct?.get(p.id) || 0) > 0 && (
                         <span className="ml-1 text-amber-600 dark:text-amber-400 font-semibold">
-                          · Band: {reservedByProduct!.get(p.id)}
+                          · {lang === "ru" ? "Бронь:" : "Band:"} {reservedByProduct!.get(p.id)}
                         </span>
                       )}
                     </span>
@@ -285,8 +287,8 @@ export function PosCatalogItemsList({
                 {display.wholesale > 0 && (
                   <span className="text-[10px] text-primary block tabular-nums">
                     {priceTier === "wholesale"
-                      ? `Chakana: ${formatSom(display.retail)}`
-                      : `Optom: ${formatSom(display.wholesale)}`}
+                      ? `${lang === "ru" ? "Розн." : "Chakana"}: ${formatSom(display.retail)}`
+                      : `${lang === "ru" ? "Опт" : "Optom"}: ${formatSom(display.wholesale)}`}
                   </span>
                 )}
               </div>

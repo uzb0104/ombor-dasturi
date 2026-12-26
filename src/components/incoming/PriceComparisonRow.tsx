@@ -3,7 +3,7 @@ import { TableCell, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Eye } from "lucide-react";
-import { formatSom, formatUsd, getProductUnit } from "@/lib/constants";
+import { formatSom, formatUnit, formatUsd, getProductUnit } from "@/lib/constants";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import type { Product, IncomingStock } from "@/lib/types";
@@ -85,7 +85,7 @@ export function PriceComparisonRow({
       {/* 1. Tovar nomi & Mashina modeli */}
       <TableCell className="align-middle min-w-[180px] max-w-[230px]">
         <div className="font-semibold text-sm text-foreground truncate" title={p?.name}>
-          {p?.name || "Noma'lum tovar"}
+          {p?.name || (isRu ? "Неизвестный товар" : "Noma'lum tovar")}
         </div>
         <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
           {isAutoStore ? (
@@ -99,7 +99,7 @@ export function PriceComparisonRow({
           ) : null}
           <span className="text-[10px] text-muted-foreground">
             {isRu ? "Остаток:" : "Qoldiq:"} {p?.quantity ?? 0}{" "}
-            {p ? getProductUnit(p) : isRu ? "шт." : "dona"}
+            {p ? formatUnit(getProductUnit(p), isRu) : isRu ? "шт." : "dona"}
           </span>
         </div>
       </TableCell>

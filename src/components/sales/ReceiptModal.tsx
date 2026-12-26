@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { formatSom, getDefaultReceiptTemplate, getProductUnit } from "@/lib/constants";
+import { formatSom, formatUnit, getDefaultReceiptTemplate, getProductUnit } from "@/lib/constants";
 import { buildQrDataUrl } from "@/lib/qr-svg";
 import { useStore } from "@/lib/store";
 import { useLang } from "@/lib/i18n";
@@ -42,7 +42,10 @@ export function ReceiptModal({
 
   if (!sale) return null;
 
-  const tpl: ReceiptTemplate = { ...getDefaultReceiptTemplate(businessType), ...receiptTemplate };
+  const tpl: ReceiptTemplate = {
+    ...getDefaultReceiptTemplate(businessType, lang === "ru"),
+    ...receiptTemplate,
+  };
   const customer = customers.find((c) => c.id === sale.customerId);
   const seller = employees.find((e) => e.id === sale.sellerId);
   const storeName = user?.storeName || "AvtoStock";
@@ -145,7 +148,7 @@ export function ReceiptModal({
   const dateText = new Date(sale.date).toLocaleString(lang === "ru" ? "ru-RU" : "uz-UZ");
   const qrPayload =
     tpl.qrText.trim() ||
-    `${displayTitle} | Chek #${sale.id.slice(-8).toUpperCase()} | ${formatSom(sale.total)} | ${dateText}`;
+    `${displayTitle} | ${lang === "ru" ? "Чек" : "Chek"} #${sale.id.slice(-8).toUpperCase()} | ${formatSom(sale.total)} | ${dateText}`;
   const qrUrl = tpl.showQrCode ? buildQrDataUrl(qrPayload, qrSizePx) : "";
 
   const paymentLabel = getPaymentLabel(sale.paymentType, lang);
@@ -303,7 +306,9 @@ export function ReceiptModal({
                       className={`col-span-2 text-center text-foreground tabular-nums ${numberWeightClass}`}
                     >
                       {item.qty}
-                      {getProductUnit(p) !== "dona" ? ` ${getProductUnit(p)}` : ""}
+                      {getProductUnit(p) !== "dona"
+                        ? ` ${formatUnit(getProductUnit(p), lang === "ru")}`
+                        : ""}
                     </div>
                     <div
                       style={numberFontStyle}
@@ -402,7 +407,7 @@ export function ReceiptModal({
               <div className="pt-2.5 border-t border-dashed border-border/80 flex flex-col items-center gap-1">
                 <img
                   src={qrUrl}
-                  alt="Chek QR kodi"
+                  alt={lang === "ru" ? "QR-код чека" : "Chek QR kodi"}
                   width={qrSizePx}
                   height={qrSizePx}
                   className="rounded border border-border/40 bg-white p-1"
@@ -451,10 +456,14 @@ export function ReceiptModal({
                   size="sm"
                   onClick={handleA4Print}
                   className="flex-1 sm:flex-initial"
-                  title="A4 formatda Yuk xati (Nakladnoy) chop etish"
+                  title={
+                    lang === "ru"
+                      ? "Печать накладной в формате A4"
+                      : "A4 formatda Yuk xati (Nakladnoy) chop etish"
+                  }
                 >
                   <FileText className="h-4 w-4 mr-1.5 text-primary" />
-                  A4 Nakladnoy
+                  {lang === "ru" ? "A4 Накладная" : "A4 Nakladnoy"}
                 </Button>
               </>
             )}
@@ -463,7 +472,7 @@ export function ReceiptModal({
               size="sm"
               onClick={() => handleThermalPrint(58)}
               className="flex-1 sm:flex-initial"
-              title="58mm termo-printer"
+              title={lang === "ru" ? "Термопринтер 58 мм" : "58mm termo-printer"}
             >
               <Printer className="h-3.5 w-3.5 mr-1" />
               58mm
@@ -473,7 +482,7 @@ export function ReceiptModal({
               size="sm"
               onClick={() => handleThermalPrint(80)}
               className="flex-1 sm:flex-initial"
-              title="80mm Xprinter termo-chek"
+              title={lang === "ru" ? "Термочек Xprinter 80 мм" : "80mm Xprinter termo-chek"}
             >
               <Printer className="h-4 w-4 mr-1.5" />
               80mm (Xprinter)

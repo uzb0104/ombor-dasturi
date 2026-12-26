@@ -4,6 +4,7 @@ import { SAAS_PLANS, formatDate } from "@/lib/constants";
 import { exportToExcel } from "@/lib/export";
 import { storesApi } from "@/lib/api";
 import { formatApiError } from "@/lib/api-sync";
+import { getDateLocale, tr } from "@/lib/i18n";
 import type { SaasPayment, SaasPaymentStatus, SaasPlanConfig, StoreTenant } from "@/lib/types";
 import { getTashkentDateStr, getTashkentMonthStr } from "./payment-schedule";
 import type { PaymentFormState, PlanFormState } from "./stores-constants";
@@ -164,7 +165,7 @@ export function useSaasBilling({
     for (let i = 5; i >= 0; i--) {
       const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
       const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-      const label = d.toLocaleDateString("uz-UZ", { month: "short", year: "2-digit" });
+      const label = d.toLocaleDateString(getDateLocale(), { month: "short", year: "2-digit" });
       const summa = payments
         .filter((p) => {
           const st = p.status || "To'langan";
@@ -202,11 +203,13 @@ export function useSaasBilling({
 
   const handleSavePayment = async () => {
     if (!paymentForm.storeId) {
-      toast.error("Do'konni tanlang");
+      toast.error(tr("Do'konni tanlang", "Выберите магазин"));
       return;
     }
     if (!paymentForm.amount || Number(paymentForm.amount) <= 0) {
-      toast.error("To'lov summasi 0 dan katta bo'lishi kerak");
+      toast.error(
+        tr("To'lov summasi 0 dan katta bo'lishi kerak", "Сумма оплаты должна быть больше 0"),
+      );
       return;
     }
     setSavingPayment(true);
@@ -222,7 +225,7 @@ export function useSaasBilling({
         extendSubscription: paymentForm.extendSubscription,
         note: paymentForm.note.trim(),
       });
-      toast.success("Obuna to'lovi saqlandi");
+      toast.success(tr("Obuna to'lovi saqlandi", "Оплата подписки сохранена"));
       setPaymentOpen(false);
       await Promise.all([loadStores(), loadPayments(), loadAuditLogs()]);
     } catch (err) {
@@ -239,7 +242,12 @@ export function useSaasBilling({
         status: nextStatus,
         extendSubscription: extend,
       });
-      toast.success(`To'lov holati "${nextStatus}" ga o'zgartirildi`);
+      toast.success(
+        tr(
+          `To'lov holati "${nextStatus}" ga o'zgartirildi`,
+          `Статус оплаты изменён на «${nextStatus}»`,
+        ),
+      );
       await Promise.all([loadStores(), loadPayments(), loadAuditLogs()]);
     } catch (err) {
       toast.error(formatApiError(err));
@@ -248,15 +256,18 @@ export function useSaasBilling({
 
   const handleDeletePayment = async (p: SaasPayment) => {
     const ok = await confirm({
-      title: "To'lov yozuvini o'chirish",
-      description: `${p.storeName} — ${p.amount.toLocaleString("uz-UZ")} so'm (${formatDate(p.paidAt)}) to'lovini o'chirmoqchimisiz?`,
+      title: tr("To'lov yozuvini o'chirish", "Удалить запись об оплате"),
+      description: tr(
+        `${p.storeName} — ${p.amount.toLocaleString(getDateLocale())} so'm (${formatDate(p.paidAt)}) to'lovini o'chirmoqchimisiz?`,
+        `Удалить оплату ${p.storeName} — ${p.amount.toLocaleString(getDateLocale())} сум (${formatDate(p.paidAt)})?`,
+      ),
       destructive: true,
-      confirmText: "O'chirish",
+      confirmText: tr("O'chirish", "Удалить"),
     });
     if (!ok) return;
     try {
       await storesApi.deletePayment(p.id);
-      toast.success("To'lov yozuvi o'chirildi");
+      toast.success(tr("To'lov yozuvi o'chirildi", "Запись об оплате удалена"));
       await Promise.all([loadStores(), loadPayments(), loadAuditLogs()]);
     } catch (err) {
       toast.error(formatApiError(err));
@@ -265,7 +276,7 @@ export function useSaasBilling({
 
   const handleExportPaymentsExcel = () => {
     if (filteredPayments.length === 0) {
-      toast.error("Eksport qilish uchun to'lovlar mavjud emas");
+      toast.error(tr("Eksport qilish uchun to'lovlar mavjud emas", "Нет оплат для экспорта"));
       return;
     }
     const rows = filteredPayments.map((p) => ({
@@ -274,7 +285,7 @@ export function useSaasBilling({
       storeName: p.storeName || "—",
       status: p.status || "To'langan",
       plan: p.plan,
-      months: p.months > 0 ? `+${p.months} oy` : "Bir martalik",
+      months: p.months > 0 ? `+${p.months} ${tr("oy", "мес.")}` : tr("Bir martalik", "Разовый"),
       paymentMethod: p.paymentMethod,
       amount: p.amount,
       note: p.note || "—",
@@ -282,20 +293,20 @@ export function useSaasBilling({
     exportToExcel(
       rows,
       [
-        { label: "Sana", key: "paidAt" },
-        { label: "Hisob oyi", key: "billingMonth" },
-        { label: "Do'kon", key: "storeName" },
-        { label: "Status", key: "status" },
-        { label: "Tarif", key: "plan" },
-        { label: "Muddat", key: "months" },
-        { label: "To'lov usuli", key: "paymentMethod" },
-        { label: "Summa (so'm)", key: "amount" },
-        { label: "Izoh", key: "note" },
+        { label: tr("Sana", "Дата"), key: "paidAt" },
+        { label: tr("Hisob oyi", "Расчётный месяц"), key: "billingMonth" },
+        { label: tr("Do'kon", "Магазин"), key: "storeName" },
+        { label: tr("Status", "Статус"), key: "status" },
+        { label: tr("Tarif", "Тариф"), key: "plan" },
+        { label: tr("Muddat", "Срок"), key: "months" },
+        { label: tr("To'lov usuli", "Способ оплаты"), key: "paymentMethod" },
+        { label: tr("Summa (so'm)", "Сумма (сум)"), key: "amount" },
+        { label: tr("Izoh", "Примечание"), key: "note" },
       ],
-      "SaaS Obuna To'lovlari Tarixi",
+      tr("SaaS Obuna To'lovlari Tarixi", "История оплат подписок SaaS"),
       `saas-tolovlar-${getTashkentDateStr()}.xls`,
     );
-    toast.success("Excel fayl yuklandi");
+    toast.success(tr("Excel fayl yuklandi", "Файл Excel скачан"));
   };
 
   const openEditPlan = (p: SaasPlanConfig) => {
@@ -313,7 +324,7 @@ export function useSaasBilling({
   const handleSavePlan = async () => {
     if (!editingPlan) return;
     if (!planForm.label.trim()) {
-      toast.error("Tarif nomini kiriting");
+      toast.error(tr("Tarif nomini kiriting", "Введите название тарифа"));
       return;
     }
     setSavingPlan(true);
@@ -326,7 +337,12 @@ export function useSaasBilling({
         description: planForm.description.trim(),
         modules: planForm.modules,
       });
-      toast.success(`"${planForm.label.trim()}" tarifi yangilandi`);
+      toast.success(
+        tr(
+          `"${planForm.label.trim()}" tarifi yangilandi`,
+          `Тариф «${planForm.label.trim()}» обновлён`,
+        ),
+      );
       setEditingPlan(null);
       await loadPlans();
       void loadAuditLogs();
@@ -352,14 +368,27 @@ export function useSaasBilling({
       setTgWebhookLastError(res.webhookLastError || "");
       if (res.suggestedWebhookUrl) setTgSuggestedWebhookUrl(res.suggestedWebhookUrl);
       if (options?.disableWebhook) {
-        toast.success("Webhook o'chirildi — bot faqat lokal polling rejimida ishlaydi");
+        toast.success(
+          tr(
+            "Webhook o'chirildi — bot faqat lokal polling rejimida ishlaydi",
+            "Webhook отключён — бот работает только в локальном режиме polling",
+          ),
+        );
       } else if (res.webhookUrl) {
-        toast.success("Bot va 24/7 Webhook muvaffaqiyatli saqlandi!");
+        toast.success(
+          tr(
+            "Bot va 24/7 Webhook muvaffaqiyatli saqlandi!",
+            "Бот и 24/7 Webhook успешно сохранены!",
+          ),
+        );
       } else {
         toast.success(
           res.botUsername
-            ? `Platforma boti saqlandi: @${res.botUsername}`
-            : "Platforma Telegram boti saqlandi",
+            ? tr(
+                `Platforma boti saqlandi: @${res.botUsername}`,
+                `Бот платформы сохранён: @${res.botUsername}`,
+              )
+            : tr("Platforma Telegram boti saqlandi", "Telegram-бот платформы сохранён"),
         );
       }
       void loadAuditLogs();

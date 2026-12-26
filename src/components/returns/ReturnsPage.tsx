@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { PageHeader, StatCard } from "@/components/ui-kit";
 import { useConfirm } from "@/lib/ui-hooks";
 import { useStore } from "@/lib/store";
-import { formatDate, formatNumber, formatSom } from "@/lib/constants";
+import { formatDate, formatNumber, formatSom, formatUnit } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 import { formatApiError } from "@/lib/api-sync";
 import type { Sale, SaleReturn } from "@/lib/types";
 import { ReturnsTable } from "./ReturnsTable";
@@ -17,6 +18,7 @@ interface ReturnsPageProps {
 }
 
 export function ReturnsPage({ initialSaleId }: ReturnsPageProps) {
+  const { isRu, tr } = useLocale();
   const {
     sales,
     products,
@@ -142,11 +144,14 @@ export function ReturnsPage({ initialSaleId }: ReturnsPageProps) {
   }, [selectedSale, saleRows, qtyMap, customers]);
 
   const formatSaleOption = (s: Sale) => {
-    const cName = customers.find((c) => c.id === s.customerId)?.name || "Umumiy mijoz";
+    const cName =
+      customers.find((c) => c.id === s.customerId)?.name || tr("Umumiy mijoz", "Общий клиент");
     const firstIt = s.items[0];
     const firstProdName = firstIt
-      ? products.find((p) => p.id === firstIt.productId)?.name || firstIt.productName || "Tovar"
-      : "Tovar";
+      ? products.find((p) => p.id === firstIt.productId)?.name ||
+        firstIt.productName ||
+        tr("Tovar", "Товар")
+      : tr("Tovar", "Товар");
     const extra = s.items.length > 1 ? ` (+${s.items.length - 1})` : "";
     return `${formatDate(s.date)} · ${firstProdName}${extra} · ${cName} · ${formatSom(s.total)}`;
   };
@@ -207,7 +212,7 @@ export function ReturnsPage({ initialSaleId }: ReturnsPageProps) {
 
   const handleSubmitReturn = async () => {
     if (!selectedSale) {
-      toast.error("Sotuv chekini tanlang");
+      toast.error(tr("Sotuv chekini tanlang", "Выберите чек продажи"));
       return;
     }
     const chosenItems = saleRows
@@ -218,7 +223,9 @@ export function ReturnsPage({ initialSaleId }: ReturnsPageProps) {
       .filter((x) => x.qty > 0);
 
     if (chosenItems.length === 0) {
-      toast.error("Kamida bitta tovar miqdorini kiriting");
+      toast.error(
+        tr("Kamida bitta tovar miqdorini kiriting", "Укажите количество хотя бы одного товара"),
+      );
       return;
     }
 
@@ -232,7 +239,7 @@ export function ReturnsPage({ initialSaleId }: ReturnsPageProps) {
         reason: reason.trim(),
         items: chosenItems,
       });
-      toast.success("Vozvrat muvaffaqiyatli rasmiylashtirildi");
+      toast.success(tr("Vozvrat muvaffaqiyatli rasmiylashtirildi", "Возврат успешно оформлен"));
       setCreateOpen(false);
     } catch (err) {
       toast.error(formatApiError(err));
@@ -243,14 +250,17 @@ export function ReturnsPage({ initialSaleId }: ReturnsPageProps) {
 
   const handleDeleteReturn = async (ret: SaleReturn) => {
     const reason = await confirmWithReason({
-      title: "Vozvratni bekor qilish",
-      description: `"${ret.id}" qaytarish hujjati o'chiriladi, ombor qoldig'i va sotuv summasi avvalgi holatiga qaytadi. Sababini kiriting:`,
-      confirmText: "O'chirish",
+      title: tr("Vozvratni bekor qilish", "Отмена возврата"),
+      description: tr(
+        `"${ret.id}" qaytarish hujjati o'chiriladi, ombor qoldig'i va sotuv summasi avvalgi holatiga qaytadi. Sababini kiriting:`,
+        `Документ возврата «${ret.id}» будет удалён, остатки и сумма продажи вернутся в прежнее состояние. Укажите причину:`,
+      ),
+      confirmText: tr("O'chirish", "Удалить"),
     });
     if (!reason) return;
     try {
       await deleteReturn(ret.id, reason);
-      toast.success("Vozvrat hujjati o'chirildi");
+      toast.success(tr("Vozvrat hujjati o'chirildi", "Документ возврата удалён"));
       if (viewingReturn?.id === ret.id) setViewingReturn(null);
     } catch (err) {
       toast.error(formatApiError(err));
@@ -262,8 +272,11 @@ export function ReturnsPage({ initialSaleId }: ReturnsPageProps) {
       {confirmNode}
 
       <PageHeader
-        title="Qaytarishlar (Vozvrat)"
-        subtitle="Mijoz qaytargan tovarlarni filial omboriga qaytarish, foyda va qarzni avtomatik tuzatish"
+        title={tr("Qaytarishlar (Vozvrat)", "Возвраты товаров")}
+        subtitle={tr(
+          "Mijoz qaytargan tovarlarni filial omboriga qaytarish, foyda va qarzni avtomatik tuzatish",
+          "Приём возвращённых товаров на склад филиала, автоматический пересчёт прибыли и долга",
+        )}
         actions={
           <Button
             size="sm"
@@ -280,7 +293,7 @@ export function ReturnsPage({ initialSaleId }: ReturnsPageProps) {
             }}
           >
             <Plus className="h-4 w-4" />
-            Yangi vozvrat
+            {tr("Yangi vozvrat", "Новый возврат")}
           </Button>
         }
       />
@@ -290,9 +303,13 @@ export function ReturnsPage({ initialSaleId }: ReturnsPageProps) {
           <div className="flex items-start gap-2.5 text-sm text-amber-700 dark:text-amber-300">
             <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
             <div>
-              Supabase bazasida <code className="font-mono">sale_returns</code> jadvali topilmadi.{" "}
+              {tr("Supabase bazasida", "В базе Supabase не найдена таблица")}{" "}
+              <code className="font-mono">sale_returns</code> {tr("jadvali topilmadi.", ".")}{" "}
               <code className="font-mono">backend/migrations/10_returns_and_telegram.sql</code>{" "}
-              skriptini Supabase SQL Editor&apos;da ishga tushiring.
+              {tr(
+                "skriptini Supabase SQL Editor'da ishga tushiring.",
+                "выполните скрипт в Supabase SQL Editor.",
+              )}
             </div>
           </div>
         </Card>
@@ -300,31 +317,31 @@ export function ReturnsPage({ initialSaleId }: ReturnsPageProps) {
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatCard
-          label="Jami qaytarishlar"
+          label={tr("Jami qaytarishlar", "Всего возвратов")}
           value={String(stats.count)}
           icon={RotateCcw}
-          hint="Rasmiylashtirilgan hujjatlar"
+          hint={tr("Rasmiylashtirilgan hujjatlar", "Оформленные документы")}
         />
         <StatCard
-          label="Qaytarilgan summa"
+          label={tr("Qaytarilgan summa", "Сумма возвратов")}
           value={formatSom(stats.totalRefund)}
           icon={TrendingDown}
           accent="destructive"
-          hint="Sotuv tushumidan chegirilgan"
+          hint={tr("Sotuv tushumidan chegirilgan", "Вычтено из выручки")}
         />
         <StatCard
-          label="Qarzdan chegirilgan"
+          label={tr("Qarzdan chegirilgan", "Списано с долга")}
           value={formatSom(stats.totalDebtReduction)}
           icon={Wallet}
           accent="info"
-          hint="Mijoz qarzidan kamaytirilgan"
+          hint={tr("Mijoz qarzidan kamaytirilgan", "Уменьшен долг клиента")}
         />
         <StatCard
-          label="Omborga qaytgan tovar"
-          value={`${formatNumber(stats.totalUnits)} dona`}
+          label={tr("Omborga qaytgan tovar", "Возвращено на склад")}
+          value={`${formatNumber(stats.totalUnits)} ${formatUnit("dona", isRu)}`}
           icon={Package}
           accent="success"
-          hint="Ombor va filial balansiga qo'shildi"
+          hint={tr("Ombor va filial balansiga qo'shildi", "Добавлено на баланс склада и филиала")}
         />
       </div>
 

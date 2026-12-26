@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { PaginationBar, BulkBar, SelectCell } from "@/components/ui-kit";
 import { usePagination, type useSelection } from "@/lib/ui-hooks";
 import { formatSom, formatDate } from "@/lib/constants";
-import { useT } from "@/lib/i18n";
+import { useLocale, useT } from "@/lib/i18n";
 import { expenseCategoryLabel } from "@/lib/i18n/expense-cats";
 import { Edit, Trash2 } from "lucide-react";
 import type { Expense } from "@/lib/types";
@@ -32,6 +32,7 @@ export function ExpensesTable({
   onDeleteBulk,
 }: ExpensesTableProps) {
   const t = useT();
+  const { tr } = useLocale();
   const pg = usePagination(expenses, 50);
   const pageIds = pg.paged.map((p) => p.id);
   const allChecked = pageIds.length > 0 && pageIds.every((id) => sel.has(id));
@@ -65,7 +66,7 @@ export function ExpensesTable({
             {pg.paged.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
-                  Xarajatlar topilmadi
+                  {tr("Xarajatlar topilmadi", "Расходы не найдены")}
                 </TableCell>
               </TableRow>
             ) : (

@@ -4,7 +4,8 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
-import { daysUntilExpiry, formatDate, formatSom } from "@/lib/constants";
+import { daysUntilExpiry, formatDate, formatSom, getSaasPlanLabel } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 import {
   formatTelegramDisplay,
   hasPlatformSupportContact,
@@ -20,6 +21,7 @@ export function PaymentRequisitesBox({
   contact: PlatformContactSettings;
   compact?: boolean;
 }) {
+  const { tr } = useLocale();
   const [copied, setCopied] = useState(false);
 
   if (!contact.paymentCardNumber) return null;
@@ -28,10 +30,10 @@ export function PaymentRequisitesBox({
     try {
       await navigator.clipboard.writeText(contact.paymentCardNumber);
       setCopied(true);
-      toast.success("Karta raqami nusxalandi");
+      toast.success(tr("Karta raqami nusxalandi", "Номер карты скопирован"));
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast.error("Nusxalab bo'lmadi");
+      toast.error(tr("Nusxalab bo'lmadi", "Не удалось скопировать"));
     }
   };
 
@@ -44,7 +46,7 @@ export function PaymentRequisitesBox({
       <div className="flex items-center justify-between gap-2">
         <div className="text-xs font-semibold flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300">
           <CreditCard className="h-3.5 w-3.5" />
-          Obuna to&apos;lovi uchun karta rekvizitlari
+          {tr("Obuna to'lovi uchun karta rekvizitlari", "Реквизиты карты для оплаты подписки")}
         </div>
         {contact.paymentBankName && (
           <Badge variant="outline" className="text-[10px] border-emerald-500/30">
@@ -72,12 +74,12 @@ export function PaymentRequisitesBox({
           {copied ? (
             <>
               <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
-              Nusxalandi
+              {tr("Nusxalandi", "Скопировано")}
             </>
           ) : (
             <>
               <Copy className="h-3 w-3" />
-              Nusxalash
+              {tr("Nusxalash", "Копировать")}
             </>
           )}
         </Button>
@@ -107,6 +109,7 @@ export function StoreSupportContactTab({
   onSelectTariff,
   onClose,
 }: StoreSupportContactTabProps) {
+  const { isRu, tr } = useLocale();
   const telHref = normalizeTelHref(contact.supportPhone);
   const tgHref = normalizeTelegramHref(contact.supportTelegram);
   const daysLeft = storeExpiresAt ? daysUntilExpiry(storeExpiresAt) : null;
@@ -116,12 +119,14 @@ export function StoreSupportContactTab({
       {(storeName || storeExpiresAt) && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-muted/20 dark:bg-background/40 p-3 text-xs">
           <div>
-            <div className="font-semibold text-foreground">{storeName || "Do'kon"}</div>
+            <div className="font-semibold text-foreground">
+              {storeName || tr("Do'kon", "Магазин")}
+            </div>
             <div className="text-muted-foreground flex items-center gap-1 mt-0.5">
               <Calendar className="h-3.5 w-3.5" />
-              Obuna muddati:{" "}
+              {tr("Obuna muddati:", "Срок подписки:")}{" "}
               <span className="font-medium text-foreground">
-                {storeExpiresAt ? formatDate(storeExpiresAt) : "Cheklanmagan"}
+                {storeExpiresAt ? formatDate(storeExpiresAt) : tr("Cheklanmagan", "Бессрочно")}
               </span>
             </div>
           </div>
@@ -134,7 +139,9 @@ export function StoreSupportContactTab({
                   : "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
               }
             >
-              {daysLeft === 0 ? "Bugun tugaydi" : `${daysLeft} kun qoldi`}
+              {daysLeft === 0
+                ? tr("Bugun tugaydi", "Истекает сегодня")
+                : tr(`${daysLeft} kun qoldi`, `Осталось ${daysLeft} дн.`)}
             </Badge>
           )}
         </div>
@@ -145,7 +152,7 @@ export function StoreSupportContactTab({
       {hasPlatformSupportContact(contact) ? (
         <div className="rounded-xl border border-border p-3.5 space-y-2.5 text-xs">
           <div className="font-semibold text-foreground">
-            Platforma qo&apos;llab-quvvatlash markazi
+            {tr("Platforma qo'llab-quvvatlash markazi", "Служба поддержки платформы")}
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {telHref && (
@@ -155,7 +162,9 @@ export function StoreSupportContactTab({
               >
                 <Phone className="h-4 w-4 text-primary shrink-0" />
                 <div>
-                  <div className="text-[10px] text-muted-foreground">Telefon</div>
+                  <div className="text-[10px] text-muted-foreground">
+                    {tr("Telefon", "Телефон")}
+                  </div>
                   <div className="font-semibold text-foreground">{contact.supportPhone}</div>
                 </div>
               </a>
@@ -180,21 +189,26 @@ export function StoreSupportContactTab({
           {contact.workingHours && (
             <div className="text-[11px] text-muted-foreground flex items-center gap-1.5">
               <Clock className="h-3.5 w-3.5" />
-              Ish vaqti: {contact.workingHours}
+              {tr("Ish vaqti:", "Время работы:")} {contact.workingHours}
             </div>
           )}
         </div>
       ) : (
         <div className="rounded-xl border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
-          Platforma aloqa ma&apos;lumotlari hali kiritilmagan. Murojaat qoldirish uchun &quot;Yangi
-          murojaat&quot; bo&apos;limidan foydalaning.
+          {tr(
+            "Platforma aloqa ma'lumotlari hali kiritilmagan. Murojaat qoldirish uchun \"Yangi murojaat\" bo'limidan foydalaning.",
+            "Контактные данные платформы ещё не указаны. Для отправки запроса воспользуйтесь вкладкой «Новое обращение».",
+          )}
         </div>
       )}
 
       {plans.length > 0 && (
         <div className="space-y-2">
           <div className="text-xs font-semibold text-foreground">
-            Obuna tariflari (so&apos;rov yuborish uchun bosing):
+            {tr(
+              "Obuna tariflari (so'rov yuborish uchun bosing):",
+              "Тарифы подписки (нажмите для отправки заявки):",
+            )}
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {plans.map((p) => (
@@ -204,23 +218,29 @@ export function StoreSupportContactTab({
                 onClick={() => onSelectTariff(p)}
                 className="rounded-xl border border-border bg-muted/20 dark:bg-background/40 p-3 text-left hover:border-primary/60 transition cursor-pointer"
               >
-                <div className="font-semibold text-xs">{p.label}</div>
+                <div className="font-semibold text-xs">{getSaasPlanLabel(p.id, p.label, isRu)}</div>
                 <div className="text-sm font-bold text-emerald-600 dark:text-emerald-400 mt-0.5 tabular-nums">
                   {p.monthlyPrice === 0 ? (
                     <>
-                      Bepul{" "}
-                      <span className="text-[10px] font-normal text-muted-foreground">/ 7 kun</span>
+                      {tr("Bepul", "Бесплатно")}{" "}
+                      <span className="text-[10px] font-normal text-muted-foreground">
+                        / {tr("7 kun", "7 дн.")}
+                      </span>
                     </>
                   ) : (
                     <>
                       {formatSom(p.monthlyPrice)}
-                      <span className="text-[10px] font-normal text-muted-foreground">/oy</span>
+                      <span className="text-[10px] font-normal text-muted-foreground">
+                        /{tr("oy", "мес")}
+                      </span>
                     </>
                   )}
                 </div>
                 <div className="text-[10px] text-muted-foreground mt-1">
-                  {p.maxUsers > 0 ? `${p.maxUsers} ta xodim` : "Cheksiz xodim"} ·{" "}
-                  {p.maxBranches ?? 1} ta filial
+                  {p.maxUsers > 0
+                    ? tr(`${p.maxUsers} ta xodim`, `${p.maxUsers} сотр.`)
+                    : tr("Cheksiz xodim", "Безлимит сотр.")}{" "}
+                  · {p.maxBranches ?? 1} {tr("ta filial", "филиал(ов)")}
                 </div>
               </button>
             ))}
@@ -230,7 +250,7 @@ export function StoreSupportContactTab({
 
       <DialogFooter>
         <Button variant="outline" onClick={onClose}>
-          Yopish
+          {tr("Yopish", "Закрыть")}
         </Button>
       </DialogFooter>
     </div>

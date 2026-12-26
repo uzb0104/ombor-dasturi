@@ -11,12 +11,13 @@ import {
   OstatkaTableTab,
   StockMovementsTab,
 } from "@/components/inventory/InventoryMovementsAndOstatka";
-import { useT } from "@/lib/i18n";
+import { useLocale, useT } from "@/lib/i18n";
 
 export const Route = createFileRoute("/_app/inventory")({ component: InventoryPage });
 
 function InventoryPage() {
   const t = useT();
+  const { tr } = useLocale();
   const {
     products: rawProducts,
     incoming,
@@ -83,32 +84,43 @@ function InventoryPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Omborxona va Ostatka"
+        title={tr("Omborxona va Ostatka", "Склад и Остатки")}
         subtitle={
           activeBranch === "all"
-            ? "Barcha filiallar kesimida qoldiq, kirim va chiqim nazorati"
-            : `Filial: ${activeBranch} · qoldiq va kirim-chiqim harakati`
+            ? tr(
+                "Barcha filiallar kesimida qoldiq, kirim va chiqim nazorati",
+                "Контроль остатков, приходов и расходов по всем филиалам",
+              )
+            : `${tr("Filial:", "Филиал:")} ${activeBranch} · ${tr("qoldiq va kirim-chiqim harakati", "остатки и движение товаров")}`
         }
       />
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <StatCard
-          label={canSeeCostAndExport ? "Ostatka qiymati (tan narxda)" : "Ostatka qiymati (sotuvda)"}
+          label={
+            canSeeCostAndExport
+              ? tr("Ostatka qiymati (tan narxda)", "Стоимость остатков (по закупу)")
+              : tr("Ostatka qiymati (sotuvda)", "Стоимость остатков (по продаже)")
+          }
           value={formatSom(canSeeCostAndExport ? totalBuyVal : totalSellVal)}
-          subValue={canSeeCostAndExport ? `Sotuvda: ${formatSom(totalSellVal)}` : undefined}
+          subValue={
+            canSeeCostAndExport
+              ? `${tr("Sotuvda:", "По продаже:")} ${formatSom(totalSellVal)}`
+              : undefined
+          }
           icon={Warehouse}
           accent="primary"
         />
         <StatCard
-          label="Tovarlar / Jami ostatka"
-          value={`${formatNumber(products.length)} xil`}
-          subValue={`${formatNumber(totalUnits)} dona qoldiq`}
+          label={tr("Tovarlar / Jami ostatka", "Товары / Общий остаток")}
+          value={`${formatNumber(products.length)} ${tr("xil", "поз.")}`}
+          subValue={`${formatNumber(totalUnits)} ${tr("dona qoldiq", "шт. на складе")}`}
           icon={Package}
           accent="info"
         />
         <StatCard
           label={t("dashboard.lowCount")}
-          value={`${low} ta`}
+          value={`${low} ${tr("ta", "шт.")}`}
           icon={AlertTriangle}
           accent="destructive"
         />
@@ -122,11 +134,11 @@ function InventoryPage() {
         <TabsList className="grid w-full max-w-md grid-cols-2 rounded-xl">
           <TabsTrigger value="ostatka" className="gap-1.5 text-xs sm:text-sm">
             <TableProperties className="h-4 w-4" />
-            Ostatka jadvali
+            {tr("Ostatka jadvali", "Таблица остатков")}
           </TabsTrigger>
           <TabsTrigger value="movements" className="gap-1.5 text-xs sm:text-sm">
             <ArrowLeftRight className="h-4 w-4" />
-            Kirim-Chiqim
+            {tr("Kirim-Chiqim", "Приход-Расход")}
           </TabsTrigger>
         </TabsList>
 

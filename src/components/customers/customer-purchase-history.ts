@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import type { Customer, Product, Sale } from "@/lib/types";
 
 export interface CustomerPurchaseItemRow {
@@ -46,7 +47,7 @@ export function buildCustomerPurchaseItems(
   for (const sale of sortedSales) {
     const cust = sale.customerId ? customerMap.get(sale.customerId) : undefined;
     const customerId = cust ? cust.id : "general";
-    const customerName = cust ? cust.name : "Umumiy mijoz";
+    const customerName = cust ? cust.name : tr("Umumiy mijoz", "Общий клиент");
     const customerPhone = cust?.phone || "";
 
     (sale.items || []).forEach((item, idx) => {
@@ -61,7 +62,7 @@ export function buildCustomerPurchaseItems(
         customerName,
         customerPhone,
         productId: item.productId,
-        productName: prod?.name || item.productName || "Mahsulot",
+        productName: prod?.name || item.productName || tr("Mahsulot", "Товар"),
         vehicle: prod?.vehicle || sale.vehicle || "Universal",
         qty,
         price,
@@ -123,7 +124,9 @@ export function summarizeCustomerPurchases(
       .map(([name, qty]) => `${name} (${qty})`)
       .join(", ");
     const topProductsSummary =
-      sortedProducts.length > 3 ? `${head} + yana ${sortedProducts.length - 3} xil` : head;
+      sortedProducts.length > 3
+        ? `${head} + ${tr("yana", "ещё")} ${sortedProducts.length - 3} ${tr("xil", "поз.")}`
+        : head;
 
     summaries.push({
       customerId,

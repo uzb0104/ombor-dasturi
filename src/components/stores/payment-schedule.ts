@@ -1,3 +1,4 @@
+import { isRuLang } from "@/lib/i18n";
 import type { SaasPayment, SaasPaymentStatus, StoreTenant } from "@/lib/types";
 import { isExpiredDate } from "./stores-constants";
 
@@ -14,6 +15,21 @@ const UZ_MONTHS_SHORT = [
   "Okt",
   "Noy",
   "Dek",
+];
+
+const RU_MONTHS_SHORT = [
+  "Янв",
+  "Фев",
+  "Мар",
+  "Апр",
+  "Май",
+  "Июн",
+  "Июл",
+  "Авг",
+  "Сен",
+  "Окт",
+  "Ноя",
+  "Дек",
 ];
 
 export type ScheduleCellStatus =
@@ -60,12 +76,12 @@ export function buildMonthRange(centerYm: string, pastCount = 3, futureCount = 2
   return list;
 }
 
-export function formatMonthShortUz(ym: string): string {
+export function formatMonthShortUz(ym: string, isRu = isRuLang()): string {
   const parts = String(ym || "").split("-");
   if (parts.length < 2) return ym;
   const yearShort = parts[0].slice(-2);
   const idx = Number(parts[1]) - 1;
-  const name = UZ_MONTHS_SHORT[idx] || parts[1];
+  const name = (isRu ? RU_MONTHS_SHORT : UZ_MONTHS_SHORT)[idx] || parts[1];
   return `${name} '${yearShort}`;
 }
 
@@ -197,29 +213,51 @@ export const SCHEDULE_CELL_TONE: Record<ScheduleCellStatus, { label: string; cls
   },
 };
 
-export function getPaymentStatusBadgeMeta(status?: SaasPaymentStatus): {
+export function getScheduleCellLabel(status: ScheduleCellStatus, isRu = isRuLang()): string {
+  switch (status) {
+    case "paid":
+      return isRu ? "Оплачено" : "To'langan";
+    case "partial":
+      return isRu ? "Частично" : "Qisman";
+    case "pending":
+      return isRu ? "Ожидается" : "Kutilmoqda";
+    case "grace":
+      return isRu ? "Льгота" : "Imtiyozli";
+    case "overdue":
+      return isRu ? "Просрочено" : "Kechikkan";
+    case "upcoming":
+      return isRu ? "Впереди" : "Oldinda";
+    case "free":
+      return isRu ? "Бесплатно" : "Bepul";
+  }
+}
+
+export function getPaymentStatusBadgeMeta(
+  status?: SaasPaymentStatus,
+  isRu = isRuLang(),
+): {
   label: string;
   className: string;
 } {
   switch (status) {
     case "Qisman":
       return {
-        label: "Qisman",
+        label: isRu ? "Частично" : "Qisman",
         className: "border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-300",
       };
     case "Kutilmoqda":
       return {
-        label: "Kutilmoqda",
+        label: isRu ? "Ожидается" : "Kutilmoqda",
         className: "border-sky-500/40 bg-sky-500/15 text-sky-700 dark:text-sky-300",
       };
     case "Bekor qilingan":
       return {
-        label: "Bekor qilingan",
+        label: isRu ? "Отменено" : "Bekor qilingan",
         className: "border-border bg-muted text-muted-foreground line-through",
       };
     default:
       return {
-        label: "To'langan",
+        label: isRu ? "Оплачено" : "To'langan",
         className: "border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
       };
   }

@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { daysUntilExpiry, SAAS_PLANS } from "@/lib/constants";
 import { storesApi, type CreateStorePayload } from "@/lib/api";
 import { formatApiError } from "@/lib/api-sync";
+import { tr } from "@/lib/i18n";
 import type { SaasPlanConfig, StoreDetails, StoreEmployeeSummary, StoreTenant } from "@/lib/types";
 import { isStoreGraceActive } from "./payment-schedule";
 import {
@@ -184,7 +185,7 @@ export function useStoreCrud({
 
   const handleCreate = async () => {
     if (!createForm.name.trim()) {
-      toast.error("Do'kon nomini kiriting");
+      toast.error(tr("Do'kon nomini kiriting", "Введите название магазина"));
       return;
     }
     if (
@@ -192,11 +193,21 @@ export function useStoreCrud({
       !createForm.adminEmail.trim() ||
       !createForm.adminPassword.trim()
     ) {
-      toast.error("Do'kon admini ismi, logini va parolini kiriting");
+      toast.error(
+        tr(
+          "Do'kon admini ismi, logini va parolini kiriting",
+          "Введите имя, логин и пароль администратора магазина",
+        ),
+      );
       return;
     }
     if (createForm.adminPassword.trim().length < 4) {
-      toast.error("Parol kamida 4 ta belgidan iborat bo'lishi kerak");
+      toast.error(
+        tr(
+          "Parol kamida 4 ta belgidan iborat bo'lishi kerak",
+          "Пароль должен содержать минимум 4 символа",
+        ),
+      );
       return;
     }
 
@@ -218,7 +229,12 @@ export function useStoreCrud({
         adminEmail: createForm.adminEmail.trim().toLowerCase(),
         adminPassword: createForm.adminPassword,
       });
-      toast.success(`"${createForm.name.trim()}" do'koni muvaffaqiyatli yaratildi`);
+      toast.success(
+        tr(
+          `"${createForm.name.trim()}" do'koni muvaffaqiyatli yaratildi`,
+          `Магазин «${createForm.name.trim()}» успешно создан`,
+        ),
+      );
       setCreateOpen(false);
       void loadAuditLogs();
     } catch (err) {
@@ -249,7 +265,7 @@ export function useStoreCrud({
   const handleEditSave = async () => {
     if (!editingStore) return;
     if (!editForm.name.trim()) {
-      toast.error("Do'kon nomini kiriting");
+      toast.error(tr("Do'kon nomini kiriting", "Введите название магазина"));
       return;
     }
     setSaving(true);
@@ -268,7 +284,7 @@ export function useStoreCrud({
         note: editForm.note.trim(),
         businessType: editForm.businessType,
       });
-      toast.success("Do'kon ma'lumotlari yangilandi");
+      toast.success(tr("Do'kon ma'lumotlari yangilandi", "Данные магазина обновлены"));
       setEditingStore(null);
       void loadAuditLogs();
     } catch (err) {
@@ -281,7 +297,11 @@ export function useStoreCrud({
   const handleToggleActive = async (s: StoreTenant) => {
     try {
       await updateStore(s.id, { active: !s.active });
-      toast.success(!s.active ? `"${s.name}" faollashtirildi` : `"${s.name}" vaqtincha bloklandi`);
+      toast.success(
+        !s.active
+          ? tr(`"${s.name}" faollashtirildi`, `«${s.name}» активирован`)
+          : tr(`"${s.name}" vaqtincha bloklandi`, `«${s.name}» временно заблокирован`),
+      );
       void loadAuditLogs();
     } catch (err) {
       toast.error(formatApiError(err));
@@ -290,19 +310,22 @@ export function useStoreCrud({
 
   const handleDelete = async (s: StoreTenant) => {
     if (s.id === "store_default") {
-      toast.error("Asosiy do'konni o'chirib bo'lmaydi");
+      toast.error(tr("Asosiy do'konni o'chirib bo'lmaydi", "Нельзя удалить основной магазин"));
       return;
     }
     const ok = await confirm({
-      title: "Do'konni o'chirish",
-      description: `"${s.name}" do'koni va unga tegishli barcha tovarlar, sotuvlar, mijozlar hamda xodimlar butunlay o'chiriladi. Davom etasizmi?`,
+      title: tr("Do'konni o'chirish", "Удалить магазин"),
+      description: tr(
+        `"${s.name}" do'koni va unga tegishli barcha tovarlar, sotuvlar, mijozlar hamda xodimlar butunlay o'chiriladi. Davom etasizmi?`,
+        `Магазин «${s.name}» и все его товары, продажи, клиенты и сотрудники будут полностью удалены. Продолжить?`,
+      ),
       destructive: true,
-      confirmText: "O'chirish",
+      confirmText: tr("O'chirish", "Удалить"),
     });
     if (!ok) return;
     try {
       await deleteStore(s.id);
-      toast.success("Do'kon o'chirildi");
+      toast.success(tr("Do'kon o'chirildi", "Магазин удалён"));
       void loadAuditLogs();
     } catch (err) {
       toast.error(formatApiError(err));
@@ -311,7 +334,9 @@ export function useStoreCrud({
 
   const handleEnterStore = async (s: StoreTenant) => {
     await switchActiveStore(s.id);
-    toast.success(`"${s.name}" tekshirish rejimiga kirildi`);
+    toast.success(
+      tr(`"${s.name}" tekshirish rejimiga kirildi`, `Выполнен вход в режим проверки «${s.name}»`),
+    );
     navigate({ to: "/dashboard" });
   };
 
@@ -341,7 +366,9 @@ export function useStoreCrud({
         prev ? { ...prev, users: prev.users.map((u) => (u.id === emp.id ? updated : u)) } : prev,
       );
       toast.success(
-        updated.active ? `${emp.name} faollashtirildi` : `${emp.name} vaqtincha bloklandi`,
+        updated.active
+          ? tr(`${emp.name} faollashtirildi`, `${emp.name} активирован`)
+          : tr(`${emp.name} vaqtincha bloklandi`, `${emp.name} временно заблокирован`),
       );
       void loadAuditLogs();
     } catch (err) {
@@ -354,13 +381,23 @@ export function useStoreCrud({
   const handleResetEmployeePassword = async () => {
     if (!storeDetails || !resetUser) return;
     if (resetPass.trim().length < 4) {
-      toast.error("Yangi parol kamida 4 ta belgidan iborat bo'lishi kerak");
+      toast.error(
+        tr(
+          "Yangi parol kamida 4 ta belgidan iborat bo'lishi kerak",
+          "Новый пароль должен содержать минимум 4 символа",
+        ),
+      );
       return;
     }
     setSavingUserAction(true);
     try {
       await storesApi.updateUser(storeDetails.id, resetUser.id, { password: resetPass.trim() });
-      toast.success(`"${resetUser.name}" paroli muvaffaqiyatli yangilandi`);
+      toast.success(
+        tr(
+          `"${resetUser.name}" paroli muvaffaqiyatli yangilandi`,
+          `Пароль сотрудника «${resetUser.name}» успешно обновлён`,
+        ),
+      );
       setResetUser(null);
       setResetPass("");
       setShowResetPass(false);
@@ -384,8 +421,14 @@ export function useStoreCrud({
       setGraceStore(null);
       toast.success(
         updated.graceUntil
-          ? `"${updated.name}" uchun ${updated.graceUntil} gacha vaqtinchalik ruxsat berildi`
-          : `"${updated.name}" uchun imtiyozli ruxsat bekor qilindi`,
+          ? tr(
+              `"${updated.name}" uchun ${updated.graceUntil} gacha vaqtinchalik ruxsat berildi`,
+              `Для «${updated.name}» выдан временный доступ до ${updated.graceUntil}`,
+            )
+          : tr(
+              `"${updated.name}" uchun imtiyozli ruxsat bekor qilindi`,
+              `Льготный доступ для «${updated.name}» отменён`,
+            ),
       );
     } catch (err) {
       toast.error(formatApiError(err));

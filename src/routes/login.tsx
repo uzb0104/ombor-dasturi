@@ -25,7 +25,8 @@ import {
 import { BrandLogo, BrandMark } from "@/components/common/BrandLogo";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { useT } from "@/lib/i18n";
+import { useLocale, useT } from "@/lib/i18n";
+import { LangSwitcher } from "@/components/layout/LangSwitcher";
 import { getAuthenticatedRedirectPath, isDesktopOrAppMode } from "@/lib/app-mode";
 import { apiGetPlatformContact } from "@/lib/api";
 import {
@@ -47,6 +48,7 @@ export const Route = createFileRoute("/login")({
 
 function LoginPage() {
   const t = useT();
+  const { tr } = useLocale();
   const navigate = useNavigate();
   const login = useStore((s) => s.login);
   const theme = useStore((s) => s.theme);
@@ -78,7 +80,7 @@ function LoginPage() {
   const performLogin = async () => {
     if (loading) return;
     if (!email.trim() || !password) {
-      toast.error("Login va parolni kiriting");
+      toast.error(tr("Login va parolni kiriting", "Введите логин и пароль"));
       return;
     }
     setLoading(true);
@@ -113,9 +115,15 @@ function LoginPage() {
         setBlockedError(message);
         toast.error(message, { duration: 6000 });
       } else if (!status || message.includes("fetch")) {
-        toast.error("Server yuklanmoqda. Iltimos, 10-15 soniya kutib qayta urinib ko'ring.", {
-          duration: 6000,
-        });
+        toast.error(
+          tr(
+            "Server yuklanmoqda. Iltimos, 10-15 soniya kutib qayta urinib ko'ring.",
+            "Сервер запускается. Подождите 10–15 секунд и попробуйте снова.",
+          ),
+          {
+            duration: 6000,
+          },
+        );
       } else {
         toast.error(t("login.serverError"));
       }
@@ -147,7 +155,7 @@ function LoginPage() {
           />
           <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300">
             <ShieldCheck className="h-3.5 w-3.5" />
-            24/7 Xavfsiz
+            {tr("24/7 Xavfsiz", "24/7 Защита")}
           </span>
         </div>
 
@@ -193,20 +201,21 @@ function LoginPage() {
 
         <div className="text-xs text-slate-500 relative z-10 flex items-center justify-between">
           <span>© {new Date().getFullYear()} AvtoStock</span>
-          <span>Ombor · Kassa · Telegram nazorat</span>
+          <span>{tr("Ombor · Kassa · Telegram nazorat", "Склад · Касса · Telegram-контроль")}</span>
         </div>
       </div>
 
       {/* Right Sign-In Area */}
       <div className="relative flex flex-col justify-center items-center px-4 pt-[calc(2rem+env(safe-area-inset-top))] pb-[calc(2rem+env(safe-area-inset-bottom))] sm:p-8 bg-gradient-to-b from-primary/[0.06] via-background to-background">
-        <div className="absolute top-[calc(1rem+env(safe-area-inset-top))] right-4 sm:top-6 sm:right-6">
+        <div className="absolute top-[calc(1rem+env(safe-area-inset-top))] right-4 sm:top-6 sm:right-6 flex items-center gap-2">
+          <LangSwitcher />
           <Button
             type="button"
             variant="outline"
             size="icon"
             className="h-9 w-9 rounded-xl border-border/70 bg-card/80 backdrop-blur"
             onClick={toggleTheme}
-            aria-label="Mavzuni almashtirish"
+            aria-label={tr("Mavzuni almashtirish", "Сменить тему")}
           >
             {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </Button>
@@ -243,7 +252,7 @@ function LoginPage() {
                   htmlFor="avtostock_login_id"
                   className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
                 >
-                  Login
+                  {tr("Login", "Логин")}
                 </Label>
                 <div className="relative group">
                   <div className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 grid h-7 w-7 place-items-center rounded-lg bg-primary/10 text-primary transition-colors group-focus-within:bg-primary group-focus-within:text-primary-foreground">
@@ -290,7 +299,11 @@ function LoginPage() {
                     onClick={() => setShowPassword(!showPassword)}
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 grid h-8 w-8 place-items-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
                     tabIndex={-1}
-                    aria-label={showPassword ? "Parolni yashirish" : "Parolni ko'rsatish"}
+                    aria-label={
+                      showPassword
+                        ? tr("Parolni yashirish", "Скрыть пароль")
+                        : tr("Parolni ko'rsatish", "Показать пароль")
+                    }
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -321,14 +334,14 @@ function LoginPage() {
                   className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" />
-                  Bosh sahifaga qaytish
+                  {tr("Bosh sahifaga qaytish", "На главную")}
                 </Link>
                 <Link
                   to="/"
                   hash="demo-form"
                   className="text-primary font-semibold hover:underline"
                 >
-                  Demo so&apos;rash
+                  {tr("Demo so'rash", "Запросить демо")}
                 </Link>
               </div>
             )}

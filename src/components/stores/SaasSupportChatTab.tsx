@@ -19,6 +19,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { storesApi } from "@/lib/api";
 import { formatApiError } from "@/lib/api-sync";
+import { getDateLocale, tr as translate, useLocale } from "@/lib/i18n";
 import type { TelegramSupportMessage, TelegramSupportThread } from "@/lib/types";
 import { SupportChatStickerPicker } from "./SupportChatStickerPicker";
 
@@ -38,10 +39,11 @@ function formatShortTime(raw: string): string {
     d.getFullYear() === now.getFullYear() &&
     d.getMonth() === now.getMonth() &&
     d.getDate() === now.getDate();
+  const locale = getDateLocale();
   if (sameDay) {
-    return d.toLocaleTimeString("uz-UZ", { hour: "2-digit", minute: "2-digit" });
+    return d.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
   }
-  return d.toLocaleDateString("uz-UZ", { day: "2-digit", month: "2-digit" });
+  return d.toLocaleDateString(locale, { day: "2-digit", month: "2-digit" });
 }
 
 function ChatPhotoAttachment({ fileId }: { fileId: string }) {
@@ -77,7 +79,7 @@ function ChatPhotoAttachment({ fileId }: { fileId: string }) {
   if (failed) {
     return (
       <div className="mb-1.5 rounded-lg border border-border/50 bg-background/40 px-2.5 py-1.5 text-[11px] opacity-80">
-        Rasmni yuklab bo&apos;lmadi
+        {translate("Rasmni yuklab bo'lmadi", "Не удалось загрузить фото")}
       </div>
     );
   }
@@ -88,7 +90,7 @@ function ChatPhotoAttachment({ fileId }: { fileId: string }) {
     <a href={url} target="_blank" rel="noopener noreferrer" className="block mb-1.5">
       <img
         src={url}
-        alt="Telegram skrinshot"
+        alt={translate("Telegram skrinshot", "Скриншот из Telegram")}
         className="max-h-64 w-auto rounded-xl border border-black/10 object-contain"
       />
     </a>
@@ -105,6 +107,7 @@ interface SaasSupportChatTabProps {
 }
 
 export function SaasSupportChatTab({ confirm }: SaasSupportChatTabProps) {
+  const { tr } = useLocale();
   const [threads, setThreads] = useState<TelegramSupportThread[]>([]);
   const [tableMissing, setTableMissing] = useState(false);
   const [loadingThreads, setLoadingThreads] = useState(true);
@@ -211,7 +214,10 @@ export function SaasSupportChatTab({ confirm }: SaasSupportChatTabProps) {
           .sort((a, b) => String(b.lastMessageAt).localeCompare(String(a.lastMessageAt))),
       );
       if (!res.delivered) {
-        toast.warning(res.deliveryError || "Saqlandi, lekin Telegramga yuborilmadi");
+        toast.warning(
+          res.deliveryError ||
+            tr("Saqlandi, lekin Telegramga yuborilmadi", "Сохранено, но не доставлено в Telegram"),
+        );
       }
     } catch (err) {
       toast.error(formatApiError(err));
@@ -228,7 +234,11 @@ export function SaasSupportChatTab({ confirm }: SaasSupportChatTabProps) {
     try {
       const res = await storesApi.updateSupportThreadStatus(activeThread.chatId, next);
       setThreads((prev) => prev.map((t) => (t.chatId === activeThread.chatId ? res.thread : t)));
-      toast.success(next === "closed" ? "Suhbat yopildi" : "Suhbat qayta ochildi");
+      toast.success(
+        next === "closed"
+          ? tr("Suhbat yopildi", "Диалог закрыт")
+          : tr("Suhbat qayta ochildi", "Диалог открыт снова"),
+      );
     } catch (err) {
       toast.error(formatApiError(err));
     }
@@ -237,17 +247,20 @@ export function SaasSupportChatTab({ confirm }: SaasSupportChatTabProps) {
   const handleDeleteThread = async () => {
     if (!activeThread) return;
     const ok = await confirm({
-      title: "Suhbatni o'chirish",
-      description: `${activeThread.chatLabel || activeThread.chatId} bilan barcha chat xabarlari o'chiriladi.`,
+      title: tr("Suhbatni o'chirish", "Удалить диалог"),
+      description: tr(
+        `${activeThread.chatLabel || activeThread.chatId} bilan barcha chat xabarlari o'chiriladi.`,
+        `Все сообщения переписки с ${activeThread.chatLabel || activeThread.chatId} будут удалены.`,
+      ),
       destructive: true,
-      confirmText: "O'chirish",
+      confirmText: tr("O'chirish", "Удалить"),
     });
     if (!ok) return;
     try {
       await storesApi.deleteSupportThread(activeThread.chatId);
       setThreads((prev) => prev.filter((t) => t.chatId !== activeThread.chatId));
       setSelectedChatId(null);
-      toast.success("Suhbat o'chirildi");
+      toast.success(tr("Suhbat o'chirildi", "Диалог удалён"));
     } catch (err) {
       toast.error(formatApiError(err));
     }
@@ -260,10 +273,14 @@ export function SaasSupportChatTab({ confirm }: SaasSupportChatTabProps) {
           <div className="flex items-start gap-2.5 text-sm text-amber-700 dark:text-amber-300">
             <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
             <div>
-              Supabase bazasida <code className="font-mono">telegram_support_threads</code> jadvali
-              topilmadi.{" "}
+              {tr("Supabase bazasida", "В базе Supabase таблица")}{" "}
+              <code className="font-mono">telegram_support_threads</code>{" "}
+              {tr("jadvali topilmadi.", "не найдена.")}{" "}
               <code className="font-mono">backend/migrations/25_telegram_support_chat.sql</code>{" "}
-              faylini Supabase SQL Editor&apos;da ishga tushiring.
+              {tr(
+                "faylini Supabase SQL Editor'da ishga tushiring.",
+                "выполните в Supabase SQL Editor.",
+              )}
             </div>
           </div>
         </Card>
@@ -281,7 +298,7 @@ export function SaasSupportChatTab({ confirm }: SaasSupportChatTabProps) {
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-sm font-bold">
                   <MessageCircle className="h-4 w-4 text-primary" />
-                  <span>Bot murojaatlari</span>
+                  <span>{tr("Bot murojaatlari", "Обращения в боте")}</span>
                   {totalUnread > 0 && (
                     <Badge className="h-5 px-1.5 text-[10px]">{totalUnread}</Badge>
                   )}
@@ -291,7 +308,7 @@ export function SaasSupportChatTab({ confirm }: SaasSupportChatTabProps) {
                   size="icon"
                   className="h-8 w-8"
                   onClick={() => void loadThreads()}
-                  title="Yangilash"
+                  title={tr("Yangilash", "Обновить")}
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${loadingThreads ? "animate-spin" : ""}`} />
                 </Button>
@@ -302,7 +319,10 @@ export function SaasSupportChatTab({ confirm }: SaasSupportChatTabProps) {
                 <Input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Do'kon, ism yoki xabar qidirish..."
+                  placeholder={tr(
+                    "Do'kon, ism yoki xabar qidirish...",
+                    "Поиск магазина, имени или сообщения...",
+                  )}
                   className="h-8 pl-8 text-xs bg-background"
                 />
               </div>
@@ -310,9 +330,9 @@ export function SaasSupportChatTab({ confirm }: SaasSupportChatTabProps) {
               <div className="flex items-center gap-1">
                 {(
                   [
-                    { key: "all", label: "Barchasi" },
-                    { key: "unread", label: "O'qilmagan" },
-                    { key: "open", label: "Ochiq" },
+                    { key: "all", label: tr("Barchasi", "Все") },
+                    { key: "unread", label: tr("O'qilmagan", "Непрочитанные") },
+                    { key: "open", label: tr("Ochiq", "Открытые") },
                   ] as const
                 ).map((item) => (
                   <button
@@ -335,7 +355,12 @@ export function SaasSupportChatTab({ confirm }: SaasSupportChatTabProps) {
               {filteredThreads.length === 0 ? (
                 <div className="p-8 text-center text-xs text-muted-foreground space-y-1.5">
                   <MessageCircle className="h-8 w-8 mx-auto opacity-30" />
-                  <p>Hozircha Telegram botdan murojaat kelmagan.</p>
+                  <p>
+                    {tr(
+                      "Hozircha Telegram botdan murojaat kelmagan.",
+                      "Обращений из Telegram-бота пока не поступало.",
+                    )}
+                  </p>
                 </div>
               ) : (
                 filteredThreads.map((t) => {
@@ -374,7 +399,7 @@ export function SaasSupportChatTab({ confirm }: SaasSupportChatTabProps) {
                         )}
                         <div className="flex items-center justify-between gap-2">
                           <p className="text-[11px] text-muted-foreground truncate">
-                            {t.lastSender === "admin" ? "Siz: " : ""}
+                            {t.lastSender === "admin" ? tr("Siz: ", "Вы: ") : ""}
                             {t.lastMessage || "..."}
                           </p>
                           {t.unreadCount > 0 && (
@@ -401,11 +426,14 @@ export function SaasSupportChatTab({ confirm }: SaasSupportChatTabProps) {
               <div className="flex-1 grid place-items-center p-6 text-center text-muted-foreground">
                 <div className="max-w-xs space-y-2">
                   <MessageCircle className="h-12 w-12 mx-auto opacity-25" />
-                  <div className="text-sm font-semibold text-foreground">Suhbatni tanlang</div>
+                  <div className="text-sm font-semibold text-foreground">
+                    {tr("Suhbatni tanlang", "Выберите диалог")}
+                  </div>
                   <p className="text-xs">
-                    Botdagi «Adminga murojaat» tugmasi orqali kelgan savollarga shu yerdan javob
-                    yozsangiz, xabar to&apos;g&apos;ridan-to&apos;g&apos;ri mijozning
-                    Telegram&apos;iga boradi.
+                    {tr(
+                      "Botdagi «Adminga murojaat» tugmasi orqali kelgan savollarga shu yerdan javob yozsangiz, xabar to'g'ridan-to'g'ri mijozning Telegram'iga boradi.",
+                      "Если ответить здесь на вопросы из кнопки «Связаться с админом» в боте, сообщение придёт клиенту прямо в Telegram.",
+                    )}
                   </p>
                 </div>
               </div>
@@ -430,7 +458,9 @@ export function SaasSupportChatTab({ confirm }: SaasSupportChatTabProps) {
                           variant={activeThread.status === "open" ? "secondary" : "outline"}
                           className="text-[10px]"
                         >
-                          {activeThread.status === "open" ? "Ochiq" : "Yopilgan"}
+                          {activeThread.status === "open"
+                            ? tr("Ochiq", "Открыт")
+                            : tr("Yopilgan", "Закрыт")}
                         </Badge>
                       </div>
                       <div className="text-[11px] text-muted-foreground truncate">
@@ -455,12 +485,14 @@ export function SaasSupportChatTab({ confirm }: SaasSupportChatTabProps) {
                       {activeThread.status === "open" ? (
                         <>
                           <Lock className="h-3.5 w-3.5" />
-                          <span className="hidden sm:inline">Yopish</span>
+                          <span className="hidden sm:inline">{tr("Yopish", "Закрыть")}</span>
                         </>
                       ) : (
                         <>
                           <Unlock className="h-3.5 w-3.5" />
-                          <span className="hidden sm:inline">Qayta ochish</span>
+                          <span className="hidden sm:inline">
+                            {tr("Qayta ochish", "Открыть снова")}
+                          </span>
                         </>
                       )}
                     </Button>
@@ -469,7 +501,7 @@ export function SaasSupportChatTab({ confirm }: SaasSupportChatTabProps) {
                       size="icon"
                       className="h-8 w-8 text-destructive hover:text-destructive"
                       onClick={() => void handleDeleteThread()}
-                      title="Suhbatni o'chirish"
+                      title={tr("Suhbatni o'chirish", "Удалить диалог")}
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>
@@ -479,11 +511,11 @@ export function SaasSupportChatTab({ confirm }: SaasSupportChatTabProps) {
                 <div className="flex-1 overflow-y-auto p-4 space-y-2.5 bg-muted/10">
                   {loadingMessages ? (
                     <div className="text-center py-8 text-xs text-muted-foreground">
-                      Xabarlar yuklanmoqda...
+                      {tr("Xabarlar yuklanmoqda...", "Загрузка сообщений...")}
                     </div>
                   ) : messages.length === 0 ? (
                     <div className="text-center py-8 text-xs text-muted-foreground">
-                      Xabarlar topilmadi.
+                      {tr("Xabarlar topilmadi.", "Сообщения не найдены.")}
                     </div>
                   ) : (
                     messages.map((m) => {
@@ -510,7 +542,7 @@ export function SaasSupportChatTab({ confirm }: SaasSupportChatTabProps) {
                                 }`}
                               >
                                 {isAdmin
-                                  ? `${m.senderName || "SuperAdmin"} (Siz)`
+                                  ? `${m.senderName || "SuperAdmin"} (${tr("Siz", "Вы")})`
                                   : m.senderName || activeThread.chatLabel}
                               </div>
                             )}
@@ -567,7 +599,10 @@ export function SaasSupportChatTab({ confirm }: SaasSupportChatTabProps) {
                         void handleSendReply();
                       }
                     }}
-                    placeholder="Javob yozing... (Enter — Telegramga yuborish, Shift+Enter — yangi qator)"
+                    placeholder={tr(
+                      "Javob yozing... (Enter — Telegramga yuborish, Shift+Enter — yangi qator)",
+                      "Напишите ответ... (Enter — отправить в Telegram, Shift+Enter — новая строка)",
+                    )}
                     className="flex-1 resize-none rounded-xl border border-input bg-background px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                   />
                   <Button
@@ -577,7 +612,7 @@ export function SaasSupportChatTab({ confirm }: SaasSupportChatTabProps) {
                     className="h-10 px-4 rounded-xl gap-1.5 shrink-0"
                   >
                     <Send className="h-4 w-4" />
-                    <span className="hidden sm:inline">Yuborish</span>
+                    <span className="hidden sm:inline">{tr("Yuborish", "Отправить")}</span>
                   </Button>
                 </div>
               </>

@@ -34,7 +34,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { daysUntilExpiry, formatDate, formatSom } from "@/lib/constants";
+import { daysUntilExpiry, formatDate, formatSom, getSaasPlanLabel } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 import type { StoreTenant } from "@/lib/types";
 import { getPaymentStatusBadgeMeta, isStoreGraceActive } from "./payment-schedule";
 import { StoreBranchesTreeRow } from "./StoreBranchesTreeRow";
@@ -99,6 +100,7 @@ export function StoreListTab({
   onOpenEdit,
   onDeleteStore,
 }: StoreListTabProps) {
+  const { isRu, tr } = useLocale();
   const [expandedStores, setExpandedStores] = useState<Record<string, boolean>>({});
 
   const toggleExpand = (storeId: string) => {
@@ -113,7 +115,10 @@ export function StoreListTab({
           <Input
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Do'kon nomi, egasi yoki telefon..."
+            placeholder={tr(
+              "Do'kon nomi, egasi yoki telefon...",
+              "Название магазина, владелец или телефон...",
+            )}
             className="pl-9 h-9"
           />
         </div>
@@ -125,15 +130,28 @@ export function StoreListTab({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Barchasi ({stores.length})</SelectItem>
-            <SelectItem value="active">Faol ({stats.active})</SelectItem>
-            <SelectItem value="grace">Imtiyozli ochiq ({stats.grace})</SelectItem>
-            <SelectItem value="expiring">Tez orada tugaydi ({stats.expiringSoon})</SelectItem>
-            <SelectItem value="unpaid">
-              Bu oy to&apos;lov qilmaganlar ({stats.unpaidThisMonth})
+            <SelectItem value="all">
+              {tr("Barchasi", "Все")} ({stores.length})
             </SelectItem>
-            <SelectItem value="blocked">Bloklangan ({stats.blocked})</SelectItem>
-            <SelectItem value="expired">Muddati tugagan ({stats.expired})</SelectItem>
+            <SelectItem value="active">
+              {tr("Faol", "Активные")} ({stats.active})
+            </SelectItem>
+            <SelectItem value="grace">
+              {tr("Imtiyozli ochiq", "Льготный доступ")} ({stats.grace})
+            </SelectItem>
+            <SelectItem value="expiring">
+              {tr("Tez orada tugaydi", "Скоро истекают")} ({stats.expiringSoon})
+            </SelectItem>
+            <SelectItem value="unpaid">
+              {tr("Bu oy to'lov qilmaganlar", "Не оплатили в этом месяце")} ({stats.unpaidThisMonth}
+              )
+            </SelectItem>
+            <SelectItem value="blocked">
+              {tr("Bloklangan", "Заблокированные")} ({stats.blocked})
+            </SelectItem>
+            <SelectItem value="expired">
+              {tr("Muddati tugagan", "Истекшие")} ({stats.expired})
+            </SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -142,19 +160,19 @@ export function StoreListTab({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Do&apos;kon</TableHead>
-              <TableHead>Tarif & Muddat</TableHead>
-              <TableHead>Xodimlar</TableHead>
-              <TableHead>Ko&apos;rsatkichlar</TableHead>
-              <TableHead>Holat</TableHead>
-              <TableHead className="text-right">Amallar</TableHead>
+              <TableHead>{tr("Do'kon", "Магазин")}</TableHead>
+              <TableHead>{tr("Tarif & Muddat", "Тариф и срок")}</TableHead>
+              <TableHead>{tr("Xodimlar", "Сотрудники")}</TableHead>
+              <TableHead>{tr("Ko'rsatkichlar", "Показатели")}</TableHead>
+              <TableHead>{tr("Holat", "Статус")}</TableHead>
+              <TableHead className="text-right">{tr("Amallar", "Действия")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filtered.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={6} className="text-center py-10 text-muted-foreground text-sm">
-                  Do&apos;konlar topilmadi
+                  {tr("Do'konlar topilmadi", "Магазины не найдены")}
                 </TableCell>
               </TableRow>
             ) : (
@@ -175,11 +193,13 @@ export function StoreListTab({
                           <span>{s.name}</span>
                           {s.id === "store_default" && (
                             <Badge variant="outline" className="text-[10px]">
-                              Standart
+                              {tr("Standart", "Стандарт")}
                             </Badge>
                           )}
                           {isCurrentPreview && (
-                            <Badge className="text-[10px]">Faol ko&apos;rilmoqda</Badge>
+                            <Badge className="text-[10px]">
+                              {tr("Faol ko'rilmoqda", "Активен просмотр")}
+                            </Badge>
                           )}
                         </div>
                         <div className="text-xs text-muted-foreground mt-0.5">
@@ -189,21 +209,23 @@ export function StoreListTab({
 
                       <TableCell className="text-xs">
                         <div className="flex flex-wrap items-center gap-1.5 mb-1">
-                          <Badge variant="secondary">{s.plan || "Start"}</Badge>
+                          <Badge variant="secondary">
+                            {getSaasPlanLabel(s.plan || "Start", s.plan || "Start", isRu)}
+                          </Badge>
                           {s.monthPaymentStatus === "To'langan" || s.paidThisMonth ? (
                             <Badge
                               variant="outline"
                               className="text-[10px] px-1.5 py-0 border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
                             >
-                              Shu oy to&apos;langan
+                              {tr("Shu oy to'langan", "Оплачено в этом мес.")}
                             </Badge>
                           ) : s.monthPaymentStatus === "Qisman" ||
                             s.monthPaymentStatus === "Kutilmoqda" ? (
                             <Badge
                               variant="outline"
-                              className={`text-[10px] px-1.5 py-0 ${getPaymentStatusBadgeMeta(s.monthPaymentStatus).className}`}
+                              className={`text-[10px] px-1.5 py-0 ${getPaymentStatusBadgeMeta(s.monthPaymentStatus, isRu).className}`}
                             >
-                              {s.monthPaymentStatus}
+                              {getPaymentStatusBadgeMeta(s.monthPaymentStatus, isRu).label}
                             </Badge>
                           ) : (
                             s.active && (
@@ -211,7 +233,7 @@ export function StoreListTab({
                                 variant="outline"
                                 className="text-[10px] px-1.5 py-0 border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300"
                               >
-                                To&apos;lov kutilmoqda
+                                {tr("To'lov kutilmoqda", "Ожидается оплата")}
                               </Badge>
                             )
                           )}
@@ -224,7 +246,7 @@ export function StoreListTab({
                                 {formatDate(s.expiresAt)}
                               </span>
                             ) : (
-                              <span>Cheksiz</span>
+                              <span>{tr("Cheksiz", "Бессрочно")}</span>
                             )}
                           </span>
                           {expiringSoon && (
@@ -233,7 +255,9 @@ export function StoreListTab({
                               className="text-[10px] px-1.5 py-0 border-amber-500/60 bg-amber-500/15 text-amber-700 dark:text-amber-300"
                             >
                               <AlertTriangle className="h-2.5 w-2.5 mr-1 text-amber-600 dark:text-amber-400" />
-                              {daysLeft === 0 ? "Bugun tugaydi" : `${daysLeft} kun qoldi`}
+                              {daysLeft === 0
+                                ? tr("Bugun tugaydi", "Истекает сегодня")
+                                : tr(`${daysLeft} kun qoldi`, `Осталось ${daysLeft} дн.`)}
                             </Badge>
                           )}
                         </div>
@@ -241,10 +265,11 @@ export function StoreListTab({
 
                       <TableCell className="text-xs tabular-nums">
                         <div className="font-medium">
-                          {s.usersCount ?? 0} / {s.maxUsers > 0 ? s.maxUsers : "∞"} xodim
+                          {s.usersCount ?? 0} / {s.maxUsers > 0 ? s.maxUsers : "∞"}{" "}
+                          {tr("xodim", "сотр.")}
                         </div>
                         <div className="text-[11px] text-muted-foreground">
-                          {s.branchesCount ?? 0} / {s.maxBranches ?? 3} filial
+                          {s.branchesCount ?? 0} / {s.maxBranches ?? 3} {tr("filial", "филиал(ов)")}
                         </div>
                       </TableCell>
 
@@ -263,7 +288,8 @@ export function StoreListTab({
                           {formatSom(s.totalSalesAmount ?? 0)}
                         </div>
                         <div className="text-[10px] text-muted-foreground mt-0.5">
-                          Oxirgi sotuv: {s.lastSaleDate ? formatDate(s.lastSaleDate) : "Yo'q"}
+                          {tr("Oxirgi sotuv:", "Последняя продажа:")}{" "}
+                          {s.lastSaleDate ? formatDate(s.lastSaleDate) : tr("Yo'q", "Нет")}
                         </div>
                       </TableCell>
 
@@ -272,11 +298,14 @@ export function StoreListTab({
                           <Switch
                             checked={s.active}
                             onCheckedChange={() => onToggleActive(s)}
-                            aria-label="Do'konni faollashtirish yoki bloklash"
+                            aria-label={tr(
+                              "Do'konni faollashtirish yoki bloklash",
+                              "Активировать или заблокировать магазин",
+                            )}
                           />
                           {!s.active ? (
                             <Badge variant="destructive" className="text-[10px]">
-                              Bloklangan
+                              {tr("Bloklangan", "Заблокирован")}
                             </Badge>
                           ) : inGrace ? (
                             <div className="flex flex-col gap-1">
@@ -284,10 +313,16 @@ export function StoreListTab({
                                 type="button"
                                 onClick={() => onOpenGrace(s)}
                                 className="inline-flex items-center rounded-md border border-indigo-500/50 bg-indigo-500/15 px-2 py-0.5 text-[10px] font-medium text-indigo-700 dark:text-indigo-300 hover:bg-indigo-500/25 transition w-fit cursor-pointer"
-                                title={s.graceNote || "Imtiyozli ruxsatni tahrirlash"}
+                                title={
+                                  s.graceNote ||
+                                  tr("Imtiyozli ruxsatni tahrirlash", "Изменить льготный доступ")
+                                }
                               >
                                 <ShieldCheck className="h-3 w-3 mr-1" />
-                                Imtiyoz ({formatDate(s.graceUntil)} gacha)
+                                {tr(
+                                  `Imtiyoz (${formatDate(s.graceUntil)} gacha)`,
+                                  `Льгота (до ${formatDate(s.graceUntil)})`,
+                                )}
                               </button>
                               {s.graceNote && (
                                 <span className="text-[10px] text-muted-foreground max-w-[140px] truncate">
@@ -302,14 +337,14 @@ export function StoreListTab({
                                 className="text-[10px] border-amber-500/50 bg-amber-500/15 text-amber-700 dark:text-amber-300 w-fit"
                               >
                                 <Clock className="h-3 w-3 mr-1" />
-                                Muddati tugagan
+                                {tr("Muddati tugagan", "Срок истёк")}
                               </Badge>
                               <button
                                 type="button"
                                 onClick={() => onOpenGrace(s)}
                                 className="text-[10px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline text-left cursor-pointer"
                               >
-                                + Vaqtincha ochish
+                                {tr("+ Vaqtincha ochish", "+ Открыть временно")}
                               </button>
                             </div>
                           ) : (
@@ -317,7 +352,7 @@ export function StoreListTab({
                               variant="outline"
                               className="text-[10px] border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
                             >
-                              Faol
+                              {tr("Faol", "Активен")}
                             </Badge>
                           )}
                         </div>
@@ -330,30 +365,39 @@ export function StoreListTab({
                             variant="ghost"
                             className="h-8 w-full px-2 text-xs gap-1 justify-center"
                             onClick={() => onOpenPayment(s)}
-                            title="Obuna to'lovini qabul qilish va muddatni uzaytirish"
+                            title={tr(
+                              "Obuna to'lovini qabul qilish va muddatni uzaytirish",
+                              "Принять оплату подписки и продлить срок",
+                            )}
                           >
                             <Banknote className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                            To&apos;lov
+                            {tr("To'lov", "Оплата")}
                           </Button>
                           <Button
                             size="sm"
                             variant="ghost"
                             className="h-8 w-full px-2 text-xs gap-1 justify-center"
                             onClick={() => onOpenDetails(s)}
-                            title="Do'kon statistikasi va xodimlarini ko'rish"
+                            title={tr(
+                              "Do'kon statistikasi va xodimlarini ko'rish",
+                              "Статистика и сотрудники магазина",
+                            )}
                           >
                             <Info className="h-3.5 w-3.5" />
-                            Batafsil
+                            {tr("Batafsil", "Подробнее")}
                           </Button>
                           <Button
                             size="sm"
                             variant="outline"
                             className="h-8 w-full px-2 text-xs gap-1 justify-center"
                             onClick={() => onEnterStore(s)}
-                            title="Tekshirish rejimi: do'kon menyularini vaqtincha ochish"
+                            title={tr(
+                              "Tekshirish rejimi: do'kon menyularini vaqtincha ochish",
+                              "Режим проверки: временно открыть меню магазина",
+                            )}
                           >
                             <LogIn className="h-3.5 w-3.5" />
-                            Kirish
+                            {tr("Kirish", "Войти")}
                           </Button>
                           <Button
                             size="icon"
@@ -361,7 +405,9 @@ export function StoreListTab({
                             className="h-8 w-8"
                             onClick={() => toggleExpand(s.id)}
                             title={
-                              isExpanded ? "Filiallarni yopish" : "Do'kon filiallarini ko'rish"
+                              isExpanded
+                                ? tr("Filiallarni yopish", "Скрыть филиалы")
+                                : tr("Do'kon filiallarini ko'rish", "Показать филиалы магазина")
                             }
                             aria-expanded={isExpanded}
                           >
@@ -376,7 +422,7 @@ export function StoreListTab({
                             variant="ghost"
                             className="h-8 w-8"
                             onClick={() => onOpenEdit(s)}
-                            title="Tahrirlash"
+                            title={tr("Tahrirlash", "Редактировать")}
                           >
                             <Edit className="h-4 w-4" />
                           </Button>
@@ -386,7 +432,7 @@ export function StoreListTab({
                               variant="ghost"
                               className="h-8 w-8"
                               onClick={() => onDeleteStore(s)}
-                              title="O'chirish"
+                              title={tr("O'chirish", "Удалить")}
                             >
                               <Trash2 className="h-4 w-4 text-red-600 dark:text-red-400" />
                             </Button>

@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Car, Edit, Plus, Search, Tags, Trash2, X, Package } from "lucide-react";
 import { toast } from "sonner";
-import { useT } from "@/lib/i18n";
+import { useLocale, useT } from "@/lib/i18n";
 import { CategoryCard } from "./CategoryCard";
 import { CategoryFormDialog } from "./CategoryFormDialog";
 
@@ -21,6 +21,7 @@ export function CategoriesPage({
   initialTab?: "categories" | "brands";
 } = {}) {
   const t = useT();
+  const { isRu, tr } = useLocale();
   const navigate = useNavigate();
   const {
     products,
@@ -121,71 +122,90 @@ export function CategoriesPage({
         : ACCESSORY_CATEGORIES;
   const presetLabel =
     businessType === "construction"
-      ? "Qurilish toifalari"
+      ? tr("Qurilish toifalari", "Стройкатегории")
       : businessType === "general"
-        ? "Umumiy toifalar"
-        : "Aksesuar toifalari";
+        ? tr("Umumiy toifalar", "Общие категории")
+        : tr("Aksesuar toifalari", "Категории аксессуаров");
   const missingPresets = presetList.filter((c) => !categories.includes(c));
   const addPresets = () => {
     missingPresets.forEach((c) => addCategory(c));
-    toast.success(`${missingPresets.length} ta kategoriya qo'shildi`);
+    toast.success(
+      tr(
+        `${missingPresets.length} ta kategoriya qo'shildi`,
+        `Добавлено категорий: ${missingPresets.length}`,
+      ),
+    );
   };
 
   const handleRemoveBrand = async (brandName: string) => {
     const count = products.filter((p) => matchesVehicleBrand(p, brandName)).length;
     const desc =
       count > 0
-        ? `"${brandName}" avto modeliga ${count} ta tovar biriktirilgan. Rostdan ham o'chirilsinmi?`
-        : `"${brandName}" rostdan ham o'chirilsinmi?`;
+        ? tr(
+            `"${brandName}" avto modeliga ${count} ta tovar biriktirilgan. Rostdan ham o'chirilsinmi?`,
+            `К модели авто «${brandName}» привязано товаров: ${count}. Всё равно удалить?`,
+          )
+        : tr(`"${brandName}" rostdan ham o'chirilsinmi?`, `Удалить «${brandName}»?`);
     const reason = await confirmWithReason({
-      title: "Avto modelni o'chirish",
+      title: tr("Avto modelni o'chirish", "Удалить модель авто"),
       description: desc,
       confirmText: t("common.delete"),
     });
     if (!reason) return;
     deleteVehicleBrand(brandName, reason);
-    toast.success("Avto model o'chirildi");
+    toast.success(tr("Avto model o'chirildi", "Модель авто удалена"));
   };
 
   const handleAddBrandInline = () => {
     const b = newBrandName.trim();
     if (!b) {
-      toast.error("Avto model nomini kiriting!");
+      toast.error(tr("Avto model nomini kiriting!", "Введите название модели авто!"));
       return;
     }
     if (vehicleBrands.includes(b)) {
-      toast.error("Ushbu avto model allaqachon mavjud!");
+      toast.error(tr("Ushbu avto model allaqachon mavjud!", "Такая модель авто уже существует!"));
       return;
     }
     addVehicleBrand(b);
     setNewBrandName("");
-    toast.success(`"${b}" avto modellar ro'yxatiga qo'shildi!`);
+    toast.success(
+      tr(`"${b}" avto modellar ro'yxatiga qo'shildi!`, `«${b}» добавлена в список моделей авто!`),
+    );
   };
 
   const handleSaveEditBrand = (oldName: string) => {
     const b = editBrandValue.trim();
     if (!b) return;
     if (b !== oldName && vehicleBrands.includes(b)) {
-      toast.error("Ushbu avto model allaqachon mavjud!");
+      toast.error(tr("Ushbu avto model allaqachon mavjud!", "Такая модель авто уже существует!"));
       return;
     }
     updateVehicleBrand(oldName, b);
     setEditingBrand(null);
-    toast.success("Avto model nomi yangilandi");
+    toast.success(tr("Avto model nomi yangilandi", "Название модели авто обновлено"));
   };
 
   return (
     <div className="space-y-4">
       {confirmNode}
       <PageHeader
-        title={activeTab === "brands" ? "Avto modellar" : t("categories.title")}
+        title={activeTab === "brands" ? tr("Avto modellar", "Модели авто") : t("categories.title")}
         subtitle={
           activeTab === "brands"
-            ? "Avtomobil brendlari va modellarini qo'shish, tahrirlash va boshqarish"
+            ? tr(
+                "Avtomobil brendlari va modellarini qo'shish, tahrirlash va boshqarish",
+                "Добавление, редактирование и управление марками и моделями авто",
+              )
             : businessType === "construction"
-              ? "Qurilish materiallari va xo'jalik tovarlari toifalari"
+              ? tr(
+                  "Qurilish materiallari va xo'jalik tovarlari toifalari",
+                  "Категории стройматериалов и хозтоваров",
+                )
               : businessType === "general"
-                ? "Do'kon tovarlari toifalari va guruhlari"
+                ? tr(
+                    "Do'kon tovarlari toifalari va guruhlari",
+                    "Категории и группы товаров магазина",
+                  )
                 : t("categories.subtitle")
         }
         actions={
@@ -205,7 +225,7 @@ export function CategoriesPage({
                   }`}
                 >
                   <Tags className="h-3.5 w-3.5 text-primary" />
-                  Kategoriyalar
+                  {t("categories.title")}
                 </button>
                 <button
                   type="button"
@@ -220,7 +240,7 @@ export function CategoriesPage({
                   }`}
                 >
                   <Car className="h-3.5 w-3.5 text-primary" />
-                  Avto modellar ({vehicleBrands.length})
+                  {tr("Avto modellar", "Модели авто")} ({vehicleBrands.length})
                 </button>
               </div>
             )}
@@ -251,7 +271,10 @@ export function CategoriesPage({
         <Card className="p-4 sm:p-5 rounded-2xl space-y-4">
           <div className="flex flex-col sm:flex-row gap-2">
             <Input
-              placeholder="Yangi avto model kiritish (Masalan: Shineray T30)..."
+              placeholder={tr(
+                "Yangi avto model kiritish (Masalan: Shineray T30)...",
+                "Введите новую модель авто (например: Shineray T30)...",
+              )}
               value={newBrandName}
               onChange={(e) => setNewBrandName(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleAddBrandInline()}
@@ -259,13 +282,16 @@ export function CategoriesPage({
             />
             <Button onClick={handleAddBrandInline} className="shrink-0">
               <Plus className="h-4 w-4 mr-1.5" />
-              Avto model qo&apos;shish
+              {tr("Avto model qo'shish", "Добавить модель авто")}
             </Button>
           </div>
 
           {vehicleBrands.length === 0 ? (
             <div className="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">
-              Hozircha avto modellar kiritilmagan. Yuqoridan yangi model qo&apos;shing.
+              {tr(
+                "Hozircha avto modellar kiritilmagan. Yuqoridan yangi model qo'shing.",
+                "Модели авто пока не добавлены. Добавьте новую модель выше.",
+              )}
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
@@ -287,7 +313,7 @@ export function CategoriesPage({
                           className="h-8 text-xs"
                         />
                         <Button size="sm" className="h-8" onClick={() => handleSaveEditBrand(b)}>
-                          Saqlash
+                          {t("common.save")}
                         </Button>
                         <Button
                           size="sm"
@@ -295,7 +321,7 @@ export function CategoriesPage({
                           className="h-8"
                           onClick={() => setEditingBrand(null)}
                         >
-                          Bekor
+                          {t("common.cancel")}
                         </Button>
                       </div>
                     ) : (
@@ -307,7 +333,7 @@ export function CategoriesPage({
                           <div className="min-w-0">
                             <div className="font-semibold text-sm truncate">{b}</div>
                             <div className="text-xs text-muted-foreground">
-                              {count} ta tovar biriktirilgan
+                              {tr(`${count} ta tovar biriktirilgan`, `Привязано товаров: ${count}`)}
                             </div>
                           </div>
                         </div>
@@ -349,14 +375,14 @@ export function CategoriesPage({
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Kategoriyalarni qidirish..."
+                placeholder={tr("Kategoriyalarni qidirish...", "Поиск категорий...")}
                 className="pl-9 pr-8 h-9 text-xs bg-background/80 border-border/60 focus:bg-background"
               />
               {search && (
                 <button
                   onClick={() => setSearch("")}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded-sm"
-                  aria-label="Tozalash"
+                  aria-label={tr("Tozalash", "Очистить")}
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -365,27 +391,29 @@ export function CategoriesPage({
 
             <div className="flex items-center gap-2 text-xs">
               <div className="px-2.5 py-1 rounded-lg bg-muted/80 text-muted-foreground font-medium">
-                Jami: <span className="font-semibold text-foreground">{categories.length}</span> ta
-                kategoriya
+                {tr("Jami:", "Всего:")}{" "}
+                <span className="font-semibold text-foreground">{categories.length}</span>{" "}
+                {tr("ta kategoriya", "категорий")}
               </div>
               <div className="px-2.5 py-1 rounded-lg bg-primary/10 text-primary font-medium">
-                <span className="font-semibold">{products.length}</span> ta tovar
+                <span className="font-semibold">{products.length}</span> {tr("ta tovar", "товаров")}
               </div>
             </div>
           </div>
 
-          {/* Categories Grid - 10 columns on desktop */}
           {filteredCategories.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-border/70 p-12 text-center bg-card/40">
               <Package className="h-10 w-10 text-muted-foreground/40 mx-auto mb-2" />
               <div className="font-semibold text-foreground text-sm">
-                Hech qanday kategoriya topilmadi
+                {tr("Hech qanday kategoriya topilmadi", "Категории не найдены")}
               </div>
               <div className="text-xs text-muted-foreground mt-1 mb-3">
-                "{search}" so'rovi bo'yicha kategoriya mavjud emas
+                {isRu
+                  ? `По запросу «${search}» категорий не найдено`
+                  : `"${search}" so'rovi bo'yicha kategoriya mavjud emas`}
               </div>
               <Button variant="outline" size="sm" onClick={() => setSearch("")}>
-                Qidiruvni tozalash
+                {tr("Qidiruvni tozalash", "Сбросить поиск")}
               </Button>
             </div>
           ) : (

@@ -8,7 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useT } from "@/lib/i18n";
+import { useLocale, useT } from "@/lib/i18n";
 import { VOLTAGE_OPTIONS, isBattery, isTire } from "./product-attributes";
 
 interface ProductCategoryAttributesProps {
@@ -39,6 +39,7 @@ export function ProductCategoryAttributes({
   setTireSeason,
 }: ProductCategoryAttributesProps) {
   const t = useT();
+  const { tr } = useLocale();
 
   if (isBattery(category)) {
     return (
@@ -64,14 +65,16 @@ export function ProductCategoryAttributes({
                   {opt}
                 </SelectItem>
               ))}
-              <SelectItem value="custom">Boshqa (Erkin qiymat)</SelectItem>
+              <SelectItem value="custom">
+                {tr("Boshqa (Erkin qiymat)", "Другое (своё значение)")}
+              </SelectItem>
             </SelectContent>
           </Select>
           {voltage === "custom" && (
             <Input
               value={customVoltage}
               onChange={(e) => setCustomVoltage(e.target.value)}
-              placeholder="Masalan: 96V, 100V, Yig'ma batareya..."
+              placeholder={tr("Masalan: 96V, 100V, Yig'ma batareya...", "Например: 96V, 100V...")}
               className="mt-2"
             />
           )}
@@ -99,9 +102,9 @@ export function ProductCategoryAttributes({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="Yozgi">Yozgi</SelectItem>
-              <SelectItem value="Qishki">Qishki</SelectItem>
-              <SelectItem value="Universal">Universal (M+S)</SelectItem>
+              <SelectItem value="Yozgi">{t("products.tire.summer")}</SelectItem>
+              <SelectItem value="Qishki">{t("products.tire.winter")}</SelectItem>
+              <SelectItem value="Universal">{t("products.tire.universal")} (M+S)</SelectItem>
             </SelectContent>
           </Select>
         </div>

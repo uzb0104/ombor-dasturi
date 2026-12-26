@@ -13,7 +13,7 @@ import {
 import { PaginationBar, StatCard } from "@/components/ui-kit";
 import { formatDateTime, formatSom, formatUsd } from "@/lib/constants";
 import { paymentLabel } from "@/lib/i18n/helpers";
-import type { useT } from "@/lib/i18n";
+import { useLocale, type useT } from "@/lib/i18n";
 import type { Customer, Sale } from "@/lib/types";
 
 interface ReportsSalesSectionProps {
@@ -57,6 +57,7 @@ export function ReportsSalesSection({
   onSelectReceiptSale,
   t,
 }: ReportsSalesSectionProps) {
+  const { tr } = useLocale();
   const totalSalesSum = filteredSalesForTable.reduce((s, x) => s + x.total, 0);
   const totalDiscountSum = filteredSalesForTable.reduce((s, x) => s + (x.discount || 0), 0);
 
@@ -64,26 +65,26 @@ export function ReportsSalesSection({
     <>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <StatCard
-          label="Cheklar soni"
-          value={`${filteredSalesForTable.length} ta`}
-          subValue={`Jami davrda: ${summaryTxCount} ta`}
+          label={tr("Cheklar soni", "Кол-во чеков")}
+          value={`${filteredSalesForTable.length} ${tr("ta", "шт.")}`}
+          subValue={`${tr("Jami davrda:", "Всего за период:")} ${summaryTxCount} ${tr("ta", "шт.")}`}
           icon={ShoppingCart}
           accent="primary"
         />
         <StatCard
-          label="Jami sotuv"
+          label={tr("Jami sotuv", "Общие продажи")}
           value={formatSom(totalSalesSum)}
           icon={Wallet}
           accent="success"
         />
         <StatCard
-          label="Chegirmalar"
+          label={tr("Chegirmalar", "Скидки")}
           value={formatSom(totalDiscountSum)}
           icon={Percent}
           accent="warning"
         />
         <StatCard
-          label="O'rtacha chek"
+          label={tr("O'rtacha chek", "Средний чек")}
           value={formatSom(
             filteredSalesForTable.length > 0 ? totalSalesSum / filteredSalesForTable.length : 0,
           )}
@@ -96,7 +97,8 @@ export function ReportsSalesSection({
         <CardHeader className="pb-3 border-b border-border/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <CardTitle className="text-base flex items-center gap-2">
             <ShoppingCart className="h-4 w-4 text-primary" />
-            Sotuvlar ro&apos;yxati ({filteredSalesForTable.length} ta)
+            {tr("Sotuvlar ro'yxati", "Список продаж")} ({filteredSalesForTable.length}{" "}
+            {tr("ta", "шт.")})
           </CardTitle>
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative w-full sm:w-56">
@@ -107,7 +109,7 @@ export function ReportsSalesSection({
                   setSalesSearch(e.target.value);
                   setPage(1);
                 }}
-                placeholder="Mijoz, tovar, kassir..."
+                placeholder={tr("Mijoz, tovar, kassir...", "Клиент, товар, кассир...")}
                 className="pl-8 h-8 text-xs"
               />
             </div>
@@ -122,12 +124,12 @@ export function ReportsSalesSection({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Barcha to&apos;lovlar</SelectItem>
-                <SelectItem value="Naqd">Naqd</SelectItem>
-                <SelectItem value="Karta">Karta</SelectItem>
-                <SelectItem value="O'tkazma">O&apos;tkazma</SelectItem>
-                <SelectItem value="Aralash">Aralash</SelectItem>
-                <SelectItem value="Qarz">Qarz</SelectItem>
+                <SelectItem value="all">{tr("Barcha to'lovlar", "Все оплаты")}</SelectItem>
+                <SelectItem value="Naqd">{tr("Naqd", "Наличные")}</SelectItem>
+                <SelectItem value="Karta">{tr("Karta", "Карта")}</SelectItem>
+                <SelectItem value="O'tkazma">{tr("O'tkazma", "Перевод")}</SelectItem>
+                <SelectItem value="Aralash">{tr("Aralash", "Смешанная")}</SelectItem>
+                <SelectItem value="Qarz">{tr("Qarz", "Долг")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -138,26 +140,27 @@ export function ReportsSalesSection({
               <thead className="bg-muted/70 backdrop-blur sticky top-0 z-10 text-xs text-muted-foreground uppercase border-b border-border/60">
                 <tr>
                   <th className="p-3 w-12 text-center">№</th>
-                  <th className="p-3">Sana va vaqt</th>
-                  <th className="p-3">Mijoz / Filial</th>
-                  <th className="p-3 text-center">To&apos;lov</th>
-                  <th className="p-3 text-right">Chegirma</th>
-                  <th className="p-3 text-right">Umumiy summa</th>
-                  <th className="p-3 text-right w-20">Chek</th>
+                  <th className="p-3">{tr("Sana va vaqt", "Дата и время")}</th>
+                  <th className="p-3">{tr("Mijoz / Filial", "Клиент / Филиал")}</th>
+                  <th className="p-3 text-center">{tr("To'lov", "Оплата")}</th>
+                  <th className="p-3 text-right">{tr("Chegirma", "Скидка")}</th>
+                  <th className="p-3 text-right">{tr("Umumiy summa", "Итого")}</th>
+                  <th className="p-3 text-right w-20">{tr("Chek", "Чек")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/50">
                 {paginatedSales.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="p-6 text-center text-muted-foreground">
-                      Bu davr uchun sotuvlar yo&apos;q
+                      {tr("Bu davr uchun sotuvlar yo'q", "За этот период продаж нет")}
                     </td>
                   </tr>
                 ) : (
                   paginatedSales.map((sale, idx) => {
                     const rowNumber = (page - 1) * pageSize + idx + 1;
                     const customer = customers.find((c) => c.id === sale.customerId);
-                    const sellerName = (sale.sellerId && empMap.get(sale.sellerId)) || "Kassir";
+                    const sellerName =
+                      (sale.sellerId && empMap.get(sale.sellerId)) || tr("Kassir", "Кассир");
                     return (
                       <tr key={sale.id} className="hover:bg-muted/30 transition-colors">
                         <td className="p-3 text-center text-xs text-muted-foreground font-mono">
@@ -183,7 +186,8 @@ export function ReportsSalesSection({
                           </Badge>
                           {sale.paymentType === "Aralash" && (
                             <div className="text-[10px] text-muted-foreground mt-0.5 tabular-nums">
-                              Naqd: {formatSom(sale.cashPaid ?? 0)} · Karta:{" "}
+                              {tr("Naqd:", "Нал:")} {formatSom(sale.cashPaid ?? 0)} ·{" "}
+                              {tr("Karta:", "Карта:")}{" "}
                               {formatSom(
                                 sale.cardPaid ?? Math.max(0, sale.total - (sale.cashPaid ?? 0)),
                               )}
@@ -211,7 +215,7 @@ export function ReportsSalesSection({
                             variant="ghost"
                             size="icon"
                             className="h-7 w-7"
-                            title="Chekni ko'rish va chop etish"
+                            title={tr("Chekni ko'rish va chop etish", "Просмотр и печать чека")}
                             onClick={() => onSelectReceiptSale(sale)}
                           >
                             <Printer className="h-3.5 w-3.5" />

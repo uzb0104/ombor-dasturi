@@ -17,8 +17,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatDate, formatDateTime, formatNumber } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 import type { StockTransfer } from "@/lib/types";
-import { statusBadgeCls } from "./transfer-print";
+import { statusBadgeCls, transferStatusLabel } from "./transfer-print";
 
 interface TransferDetailsDialogProps {
   transfer: StockTransfer | null;
@@ -27,6 +28,7 @@ interface TransferDetailsDialogProps {
 }
 
 export function TransferDetailsDialog({ transfer, onClose, onPrint }: TransferDetailsDialogProps) {
+  const { isRu, tr } = useLocale();
   return (
     <Dialog
       open={Boolean(transfer)}
@@ -38,7 +40,7 @@ export function TransferDetailsDialog({ transfer, onClose, onPrint }: TransferDe
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <ArrowLeftRight className="h-5 w-5 text-primary" />
-            Ko&apos;chirish hujjati: {transfer?.id}
+            {tr("Ko'chirish hujjati:", "Документ перемещения:")} {transfer?.id}
           </DialogTitle>
         </DialogHeader>
 
@@ -46,9 +48,11 @@ export function TransferDetailsDialog({ transfer, onClose, onPrint }: TransferDe
           <div className="space-y-3 text-xs">
             <div className="rounded-lg border border-border bg-muted/30 p-3 space-y-1.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-muted-foreground">Sana: {formatDate(transfer.date)}</span>
+                <span className="text-muted-foreground">
+                  {tr("Sana:", "Дата:")} {formatDate(transfer.date)}
+                </span>
                 <Badge className={`text-[10px] border-none ${statusBadgeCls(transfer.status)}`}>
-                  {transfer.status}
+                  {transferStatusLabel(transfer.status, isRu)}
                 </Badge>
               </div>
               <div className="flex items-center gap-2 font-semibold text-sm pt-1">
@@ -57,24 +61,29 @@ export function TransferDetailsDialog({ transfer, onClose, onPrint }: TransferDe
                 <span>{transfer.toBranch}</span>
               </div>
               <p className="text-muted-foreground">
-                Yaratdi: {transfer.createdByName || "—"} · {formatDateTime(transfer.createdAt)}
+                {tr("Yaratdi:", "Создал:")} {transfer.createdByName || "—"} ·{" "}
+                {formatDateTime(transfer.createdAt)}
               </p>
               {transfer.confirmedByName && (
                 <p className="text-muted-foreground">
-                  Tasdiqladi: {transfer.confirmedByName}
+                  {tr("Tasdiqladi:", "Подтвердил:")} {transfer.confirmedByName}
                   {transfer.confirmedAt ? ` (${formatDateTime(transfer.confirmedAt)})` : ""}
                 </p>
               )}
-              {transfer.note && <p className="text-foreground pt-1">Izoh: {transfer.note}</p>}
+              {transfer.note && (
+                <p className="text-foreground pt-1">
+                  {tr("Izoh:", "Примечание:")} {transfer.note}
+                </p>
+              )}
             </div>
 
             <div className="border border-border rounded-lg overflow-hidden">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Tovar</TableHead>
+                    <TableHead>{tr("Tovar", "Товар")}</TableHead>
                     <TableHead>SKU</TableHead>
-                    <TableHead className="text-right">Miqdor</TableHead>
+                    <TableHead className="text-right">{tr("Miqdor", "Количество")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -85,7 +94,7 @@ export function TransferDetailsDialog({ transfer, onClose, onPrint }: TransferDe
                         {it.sku || "—"}
                       </TableCell>
                       <TableCell className="text-right text-xs font-semibold tabular-nums">
-                        {formatNumber(it.qty)} dona
+                        {formatNumber(it.qty)} {tr("dona", "шт.")}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -99,10 +108,10 @@ export function TransferDetailsDialog({ transfer, onClose, onPrint }: TransferDe
           {transfer && (
             <Button variant="outline" className="gap-1.5" onClick={() => onPrint(transfer)}>
               <Printer className="h-4 w-4" />
-              Nakladnoy chop etish
+              {tr("Nakladnoy chop etish", "Печать накладной")}
             </Button>
           )}
-          <Button onClick={onClose}>Yopish</Button>
+          <Button onClick={onClose}>{tr("Yopish", "Закрыть")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

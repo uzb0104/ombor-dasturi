@@ -14,7 +14,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import { Loader2, ShieldAlert } from "lucide-react";
-import { useT } from "@/lib/i18n";
+import { useLocale, useT } from "@/lib/i18n";
 
 export const Route = createFileRoute("/_app")({
   beforeLoad: () => {
@@ -40,6 +40,7 @@ export const Route = createFileRoute("/_app")({
 
 function AppLayout() {
   const t = useT();
+  const { tr } = useLocale();
   const user = useStore((s) => s.user);
   const activeStoreId = useStore((s) => s.activeStoreId);
   const restoreSession = useStore((s) => s.restoreSession);
@@ -102,16 +103,26 @@ function AppLayout() {
           <ShieldAlert className="h-10 w-10 text-destructive mx-auto" />
           <div className="space-y-1">
             <h2 className="text-lg font-bold">
-              {isPureSuperBlocked ? "Tekshirish rejimi faol emas" : "Kirish taqiqlangan"}
+              {isPureSuperBlocked
+                ? tr("Tekshirish rejimi faol emas", "Режим проверки не активен")
+                : tr("Kirish taqiqlangan", "Доступ запрещён")}
             </h2>
             <p className="text-sm text-muted-foreground">
               {isPureSuperBlocked
-                ? "Do'kon ichki bo'limlarini ko'rish uchun avval Do'konlar ro'yxatidan biror do'konda 'Kirish' tugmasini bosing."
-                : "Sizda ushbu bo'limga kirish ruxsati mavjud emas."}
+                ? tr(
+                    "Do'kon ichki bo'limlarini ko'rish uchun avval Do'konlar ro'yxatidan biror do'konda 'Kirish' tugmasini bosing.",
+                    "Чтобы просмотреть внутренние разделы магазина, нажмите кнопку «Войти» рядом с нужным магазином.",
+                  )
+                : tr(
+                    "Sizda ushbu bo'limga kirish ruxsati mavjud emas.",
+                    "У вас нет доступа к этому разделу.",
+                  )}
             </p>
           </div>
           <Button onClick={() => navigate({ to: fallbackRoute })}>
-            {isPureSuperBlocked ? "Do'konlar paneliga o'tish" : "Ruxsat etilgan sahifaga o'tish"}
+            {isPureSuperBlocked
+              ? tr("Do'konlar paneliga o'tish", "Перейти к списку магазинов")
+              : tr("Ruxsat etilgan sahifaga o'tish", "Перейти в доступный раздел")}
           </Button>
         </Card>
       )}

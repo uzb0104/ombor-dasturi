@@ -1,6 +1,7 @@
 import type { Employee, Expense, Product, Sale, SaleReturn } from "./types";
 import { getEffectiveBuyPrice, getProductUnit } from "./constants";
 import { getProductBranchQty } from "./branch-stock";
+import { tr } from "./i18n";
 
 export type ReportPeriod = "today" | "week" | "month" | "year" | "custom" | "all";
 
@@ -261,7 +262,7 @@ export function buildSellerBreakdown(
 
   for (const sale of sales) {
     const sellerKey = sale.sellerId || "unknown";
-    const name = (sale.sellerId && empMap.get(sale.sellerId)) || "Kassir";
+    const name = (sale.sellerId && empMap.get(sale.sellerId)) || tr("Kassir", "Кассир");
     const cur = map.get(sellerKey) || { sellerKey, name, count: 0, total: 0, profit: 0 };
     cur.count += 1;
     cur.total += sale.total || 0;
@@ -293,7 +294,7 @@ export function buildProductBreakdown(sales: Sale[], products: Product[]): Produ
       const key = item.productId;
       const cur = map.get(key) || {
         productId: key,
-        name: product?.name || item.productName || "Noma'lum",
+        name: product?.name || item.productName || tr("Noma'lum", "Неизвестно"),
         vehicle: String(product?.vehicle || ""),
         unit: getProductUnit(product),
         totalQty: 0,

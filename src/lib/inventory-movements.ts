@@ -1,5 +1,6 @@
 import { getProductBranchQty, normalizeBranchStock } from "./branch-stock";
 import { getEffectiveBuyPrice, getEffectiveSellPrice } from "./constants";
+import { isRuLang, tr } from "./i18n";
 import type { IncomingStock, Product, Sale, SaleReturn, StockTransfer } from "./types";
 
 export type MovementDirection = "in" | "out" | "transfer";
@@ -69,6 +70,7 @@ export function buildStockMovementEntries({
   activeBranch,
   branches,
 }: BuildMovementInput): StockMovementEntry[] {
+  const isRu = isRuLang();
   const primaryBranch = branches[0] || "Asosiy ombor";
   const productMap = new Map(products.map((p) => [p.id, p]));
   const entries: StockMovementEntry[] = [];
@@ -85,7 +87,7 @@ export function buildStockMovementEntries({
       id: `mov_inc_${inc.id}`,
       date: inc.date,
       productId: inc.productId,
-      productName: p?.name || "Noma'lum tovar",
+      productName: p?.name || tr("Noma'lum tovar", "Неизвестный товар"),
       vehicle: p?.vehicle || "",
       direction: "in",
       source: "incoming",
@@ -93,13 +95,18 @@ export function buildStockMovementEntries({
       unitPrice,
       totalPrice: qty * unitPrice,
       branch: br,
-      label: inc.region ? `Kirim (${inc.region})` : "Yangi kirim",
+      label: inc.region
+        ? `${tr("Kirim", "Приход")} (${inc.region})`
+        : tr("Yangi kirim", "Новый приход"),
     });
   }
 
   for (const sale of sales) {
     const br = sale.branch || primaryBranch;
     if (!matchesBranch(br, activeBranch, primaryBranch)) continue;
+    const payMap: Record<string, string> = isRu
+      ? { Naqd: "Наличные", Karta: "Карта", Qarz: "В долг", Aralash: "Смешанная" }
+      : {};
     for (let idx = 0; idx < (sale.items || []).length; idx++) {
       const it = sale.items[idx];
       const qty = Number(it.qty) || 0;
@@ -110,7 +117,7 @@ export function buildStockMovementEntries({
         id: `mov_sale_${sale.id}_${idx}`,
         date: sale.date,
         productId: it.productId,
-        productName: it.productName || p?.name || "Tovar",
+        productName: it.productName || p?.name || tr("Tovar", "Товар"),
         vehicle: p?.vehicle || sale.vehicle || "",
         direction: "out",
         source: "sale",
@@ -118,7 +125,7 @@ export function buildStockMovementEntries({
         unitPrice,
         totalPrice: qty * unitPrice,
         branch: br,
-        label: `Kassa (${sale.paymentType})`,
+        label: `${tr("Kassa", "Касса")} (${payMap[sale.paymentType] || sale.paymentType})`,
       });
     }
   }
@@ -136,7 +143,7 @@ export function buildStockMovementEntries({
         id: `mov_ret_${ret.id}_${idx}`,
         date: ret.date,
         productId: it.productId,
-        productName: it.productName || p?.name || "Tovar",
+        productName: it.productName || p?.name || tr("Tovar", "Товар"),
         vehicle: p?.vehicle || "",
         direction: "in",
         source: "return",
@@ -144,40 +151,42 @@ export function buildStockMovementEntries({
         unitPrice,
         totalPrice: qty * unitPrice,
         branch: br,
-        label: ret.reason ? `Vozvrat: ${ret.reason}` : "Vozvrat (qaytarish)",
+        label: ret.reason
+          ? `${tr("Vozvrat", "Возврат")}: ${ret.reason}`
+          : tr("Vozvrat (qaytarish)", "Возврат товара"),
       });
     }
   }
 
-  for (const tr of transfers) {
-    if (tr.status !== "Tasdiqlangan") continue;
-    for (let idx = 0; idx < (tr.items || []).length; idx++) {
-      const it = tr.items[idx];
+  for (const trf of transfers) {
+    if (trf.status !== "Tasdiqlangan") continue;
+    for (let idx = 0; idx < (trf.items || []).length; idx++) {
+      const it = trf.items[idx];
       const qty = Number(it.qty) || 0;
       if (qty <= 0) continue;
       const p = productMap.get(it.productId);
 
       if (!activeBranch || activeBranch === "all") {
         entries.push({
-          id: `mov_trf_${tr.id}_${idx}`,
-          date: tr.createdAt || tr.date,
+          id: `mov_trf_${trf.id}_${idx}`,
+          date: trf.createdAt || trf.date,
           productId: it.productId,
-          productName: it.productName || p?.name || "Tovar",
+          productName: it.productName || p?.name || tr("Tovar", "Товар"),
           vehicle: p?.vehicle || "",
           direction: "transfer",
           source: "transfer",
           qty,
           unitPrice: 0,
           totalPrice: 0,
-          branch: `${tr.fromBranch} → ${tr.toBranch}`,
-          label: `Filial ko'chirish`,
+          branch: `${trf.fromBranch} → ${trf.toBranch}`,
+          label: tr("Filial ko'chirish", "Перемещение по филиалам"),
         });
-      } else if (tr.toBranch === activeBranch) {
+      } else if (trf.toBranch === activeBranch) {
         entries.push({
-          id: `mov_trf_in_${tr.id}_${idx}`,
-          date: tr.createdAt || tr.date,
+          id: `mov_trf_in_${trf.id}_${idx}`,
+          date: trf.createdAt || trf.date,
           productId: it.productId,
-          productName: it.productName || p?.name || "Tovar",
+          productName: it.productName || p?.name || tr("Tovar", "Товар"),
           vehicle: p?.vehicle || "",
           direction: "in",
           source: "transfer",
@@ -185,14 +194,14 @@ export function buildStockMovementEntries({
           unitPrice: 0,
           totalPrice: 0,
           branch: activeBranch,
-          label: `Kelgan (${tr.fromBranch} dan)`,
+          label: isRu ? `Получено (из ${trf.fromBranch})` : `Kelgan (${trf.fromBranch} dan)`,
         });
-      } else if (tr.fromBranch === activeBranch) {
+      } else if (trf.fromBranch === activeBranch) {
         entries.push({
-          id: `mov_trf_out_${tr.id}_${idx}`,
-          date: tr.createdAt || tr.date,
+          id: `mov_trf_out_${trf.id}_${idx}`,
+          date: trf.createdAt || trf.date,
           productId: it.productId,
-          productName: it.productName || p?.name || "Tovar",
+          productName: it.productName || p?.name || tr("Tovar", "Товар"),
           vehicle: p?.vehicle || "",
           direction: "out",
           source: "transfer",
@@ -200,7 +209,7 @@ export function buildStockMovementEntries({
           unitPrice: 0,
           totalPrice: 0,
           branch: activeBranch,
-          label: `Yuborilgan (${tr.toBranch} ga)`,
+          label: isRu ? `Отправлено (в ${trf.toBranch})` : `Yuborilgan (${trf.toBranch} ga)`,
         });
       }
     }

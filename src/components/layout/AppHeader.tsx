@@ -29,31 +29,32 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useT } from "@/lib/i18n";
+import { useLocale, useT } from "@/lib/i18n";
+import { roleLabel } from "@/lib/i18n/helpers";
 import type { SessionUser, StoreTenant } from "@/lib/types";
 import { LangSwitcher } from "./LangSwitcher";
 
-const MOBILE_ROUTE_TITLES: Array<{ prefix: string; title: string }> = [
-  { prefix: "/dashboard", title: "Bosh sahifa" },
-  { prefix: "/sales", title: "Kassa (POS)" },
-  { prefix: "/products", title: "Tovarlar" },
-  { prefix: "/incoming", title: "Kirim" },
-  { prefix: "/inventory", title: "Ostatka" },
-  { prefix: "/debts", title: "Qarzlar" },
-  { prefix: "/customers", title: "Mijozlar" },
-  { prefix: "/suppliers", title: "Ta'minotchilar" },
-  { prefix: "/categories", title: "Toifalar" },
-  { prefix: "/reports", title: "Hisobotlar" },
-  { prefix: "/transfers", title: "Filiallar" },
-  { prefix: "/returns", title: "Vozvrat" },
-  { prefix: "/stock-checks", title: "Reviziya" },
-  { prefix: "/shifts", title: "Smenalar" },
-  { prefix: "/barcode-print", title: "Barkod" },
-  { prefix: "/telegram", title: "Telegram Bot" },
-  { prefix: "/audit", title: "Audit" },
-  { prefix: "/employees", title: "Xodimlar" },
-  { prefix: "/settings", title: "Sozlamalar" },
-  { prefix: "/stores", title: "Do'konlar" },
+const MOBILE_ROUTE_TITLES: Array<{ prefix: string; uz: string; ru: string }> = [
+  { prefix: "/dashboard", uz: "Bosh sahifa", ru: "Главная" },
+  { prefix: "/sales", uz: "Kassa (POS)", ru: "Касса (POS)" },
+  { prefix: "/products", uz: "Tovarlar", ru: "Товары" },
+  { prefix: "/incoming", uz: "Kirim", ru: "Поступления" },
+  { prefix: "/inventory", uz: "Ostatka", ru: "Остатки" },
+  { prefix: "/debts", uz: "Qarzlar", ru: "Долги" },
+  { prefix: "/customers", uz: "Mijozlar", ru: "Клиенты" },
+  { prefix: "/suppliers", uz: "Ta'minotchilar", ru: "Поставщики" },
+  { prefix: "/categories", uz: "Toifalar", ru: "Категории" },
+  { prefix: "/reports", uz: "Hisobotlar", ru: "Отчёты" },
+  { prefix: "/transfers", uz: "Filiallar", ru: "Филиалы" },
+  { prefix: "/returns", uz: "Vozvrat", ru: "Возвраты" },
+  { prefix: "/stock-checks", uz: "Reviziya", ru: "Ревизия" },
+  { prefix: "/shifts", uz: "Smenalar", ru: "Смены" },
+  { prefix: "/barcode-print", uz: "Barkod", ru: "Штрих-код" },
+  { prefix: "/telegram", uz: "Telegram Bot", ru: "Telegram-бот" },
+  { prefix: "/audit", uz: "Audit", ru: "Аудит" },
+  { prefix: "/employees", uz: "Xodimlar", ru: "Сотрудники" },
+  { prefix: "/settings", uz: "Sozlamalar", ru: "Настройки" },
+  { prefix: "/stores", uz: "Do'konlar", ru: "Магазины" },
 ];
 
 interface AppHeaderProps {
@@ -107,9 +108,11 @@ export function AppHeader({
   onLogout,
 }: AppHeaderProps) {
   const t = useT();
-  const mobileTitle =
-    MOBILE_ROUTE_TITLES.find((r) => pathname === r.prefix || pathname.startsWith(`${r.prefix}/`))
-      ?.title || "AvtoStock";
+  const { isRu, tr } = useLocale();
+  const matchedTitle = MOBILE_ROUTE_TITLES.find(
+    (r) => pathname === r.prefix || pathname.startsWith(`${r.prefix}/`),
+  );
+  const mobileTitle = matchedTitle ? (isRu ? matchedTitle.ru : matchedTitle.uz) : "AvtoStock";
 
   return (
     <>
@@ -118,7 +121,7 @@ export function AppHeader({
           type="button"
           className="md:hidden h-9 w-9 grid place-items-center rounded-lg hover:bg-muted/60 shrink-0"
           onClick={onOpenMobileMenu}
-          aria-label="Menyu"
+          aria-label={t("nav.menu")}
         >
           <Menu className="h-5 w-5" />
         </button>
@@ -156,7 +159,10 @@ export function AppHeader({
 
         <div className="ml-auto flex items-center gap-2">
           <div className="hidden lg:block text-xs text-muted-foreground tabular-nums px-2">
-            {now.toLocaleString("uz-UZ", { dateStyle: "medium", timeStyle: "short" })}
+            {now.toLocaleString(isRu ? "ru-RU" : "uz-UZ", {
+              dateStyle: "medium",
+              timeStyle: "short",
+            })}
           </div>
 
           {isSuperAdmin && !isInspectingStore && (
@@ -173,7 +179,7 @@ export function AppHeader({
             <Select value={activeStoreId || undefined} onValueChange={onSwitchStore}>
               <SelectTrigger className="hidden sm:flex h-9 w-[175px] text-xs">
                 <Store className="h-3.5 w-3.5 mr-1.5 text-primary shrink-0" />
-                <SelectValue placeholder="Do'kon tanlang" />
+                <SelectValue placeholder={tr("Do'kon tanlang", "Выберите магазин")} />
               </SelectTrigger>
               <SelectContent>
                 {stores.map((st) => (
@@ -189,7 +195,7 @@ export function AppHeader({
             <Badge
               variant="outline"
               className="hidden sm:inline-flex h-8 gap-1.5 px-2.5 text-xs border-primary/30 text-primary bg-primary/5"
-              title="Siz biriktirilgan filial"
+              title={tr("Siz biriktirilgan filial", "Ваш закреплённый филиал")}
             >
               <Building2 className="h-3.5 w-3.5 shrink-0" />
               {user.branch}
@@ -201,10 +207,10 @@ export function AppHeader({
               <Select value={activeBranch} onValueChange={onSwitchBranch}>
                 <SelectTrigger className="hidden sm:flex h-9 w-[160px] text-xs">
                   <Building2 className="h-3.5 w-3.5 mr-1.5 text-primary shrink-0" />
-                  <SelectValue placeholder="Filial tanlang" />
+                  <SelectValue placeholder={tr("Filial tanlang", "Выберите филиал")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Barcha filiallar</SelectItem>
+                  <SelectItem value="all">{tr("Barcha filiallar", "Все филиалы")}</SelectItem>
                   {branches.map((br) => (
                     <SelectItem key={br} value={br}>
                       {br}
@@ -221,10 +227,13 @@ export function AppHeader({
               size="sm"
               className="h-8 gap-1.5 text-xs px-2.5"
               onClick={onOpenSupport}
-              title="Super Adminga murojaat yuborish / Yordam"
+              title={tr(
+                "Super Adminga murojaat yuborish / Yordam",
+                "Обратиться к Супер Админу / Помощь",
+              )}
             >
               <LifeBuoy className="h-3.5 w-3.5 text-primary" />
-              <span className="hidden sm:inline">Yordam</span>
+              <span className="hidden sm:inline">{tr("Yordam", "Помощь")}</span>
             </Button>
           )}
 
@@ -263,7 +272,9 @@ export function AppHeader({
                 </Avatar>
                 <div className="hidden md:flex flex-col items-start leading-tight">
                   <span className="text-xs font-medium">{user?.name}</span>
-                  <span className="text-[10px] text-muted-foreground">{user?.role}</span>
+                  <span className="text-[10px] text-muted-foreground">
+                    {user?.role ? roleLabel(t, user.role) : ""}
+                  </span>
                 </div>
                 <ChevronDown className="h-3 w-3 opacity-60" />
               </Button>
@@ -279,7 +290,9 @@ export function AppHeader({
                   ) : (
                     <Sun className="h-3.5 w-3.5" />
                   )}
-                  <span className="text-xs">{theme === "light" ? "Tungi" : "Kunduzgi"}</span>
+                  <span className="text-xs">
+                    {theme === "light" ? tr("Tungi", "Тёмная") : tr("Kunduzgi", "Светлая")}
+                  </span>
                 </Button>
               </div>
               <DropdownMenuSeparator className="sm:hidden" />
@@ -299,7 +312,7 @@ export function AppHeader({
             <Select value={activeStoreId || undefined} onValueChange={onSwitchStore}>
               <SelectTrigger className="h-8 flex-1 min-w-[140px] text-xs">
                 <Store className="h-3.5 w-3.5 mr-1 text-primary shrink-0" />
-                <SelectValue placeholder="Do'kon" />
+                <SelectValue placeholder={tr("Do'kon", "Магазин")} />
               </SelectTrigger>
               <SelectContent>
                 {stores.map((st) => (
@@ -314,10 +327,10 @@ export function AppHeader({
             <Select value={activeBranch} onValueChange={onSwitchBranch}>
               <SelectTrigger className="h-8 flex-1 min-w-[140px] text-xs">
                 <Building2 className="h-3.5 w-3.5 mr-1 text-primary shrink-0" />
-                <SelectValue placeholder="Filial" />
+                <SelectValue placeholder={tr("Filial", "Филиал")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Barcha filiallar</SelectItem>
+                <SelectItem value="all">{tr("Barcha filiallar", "Все филиалы")}</SelectItem>
                 {branches.map((br) => (
                   <SelectItem key={br} value={br}>
                     {br}

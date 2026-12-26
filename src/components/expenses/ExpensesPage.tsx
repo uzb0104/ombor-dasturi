@@ -7,7 +7,7 @@ import { useStore } from "@/lib/store";
 import { formatSom } from "@/lib/constants";
 import { Plus, Receipt } from "lucide-react";
 import { toast } from "sonner";
-import { useT } from "@/lib/i18n";
+import { useLocale, useT } from "@/lib/i18n";
 import { EXPENSE_CAT_VALUES, expenseCategoryLabel } from "@/lib/i18n/expense-cats";
 import { ExpenseFormDialog, type ExpenseFormData } from "./ExpenseFormDialog";
 import { ExpenseFilterBar, type ExpenseDateMode } from "./ExpenseFilterBar";
@@ -21,6 +21,7 @@ const emptyForm = (): ExpenseFormData => ({
 
 export function ExpensesPage() {
   const t = useT();
+  const { tr } = useLocale();
   const { expenses, addExpense, updateExpense, deleteExpense } = useStore();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
@@ -166,14 +167,18 @@ export function ExpensesPage() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <StatCard
-          label={isFilterActive ? "Filtrlangan xarajatlar" : t("expenses.total")}
+          label={
+            isFilterActive
+              ? tr("Filtrlangan xarajatlar", "Отфильтрованные расходы")
+              : t("expenses.total")
+          }
           value={formatSom(totalFiltered)}
           icon={Receipt}
           accent="warning"
         />
         {isFilterActive && (
           <StatCard
-            label="Jami barcha xarajatlar"
+            label={tr("Jami barcha xarajatlar", "Итого все расходы")}
             value={formatSom(overallTotal)}
             icon={Receipt}
             accent="primary"

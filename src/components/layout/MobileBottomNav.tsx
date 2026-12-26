@@ -11,6 +11,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { hasRoutePermission } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import type { SessionUser } from "@/lib/types";
 
@@ -21,6 +22,7 @@ interface MobileBottomNavProps {
 }
 
 export function MobileBottomNav({ user, activeStoreId, onOpenMenu }: MobileBottomNavProps) {
+  const { tr } = useLocale();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const searchTab = useRouterState({
     select: (s) => (s.location.search as { tab?: string } | undefined)?.tab || "stores",
@@ -31,23 +33,23 @@ export function MobileBottomNav({ user, activeStoreId, onOpenMenu }: MobileBotto
   const simpleMode = useStore((s) => s.simpleMode);
 
   const storeItems = [
-    { to: "/dashboard", label: "Asosiy", icon: LayoutDashboard },
-    { to: "/sales", label: "Kassa", icon: ShoppingCart },
-    { to: "/products", label: "Tovarlar", icon: Package },
+    { to: "/dashboard", label: tr("Asosiy", "Главная"), icon: LayoutDashboard },
+    { to: "/sales", label: tr("Kassa", "Касса"), icon: ShoppingCart },
+    { to: "/products", label: tr("Tovarlar", "Товары"), icon: Package },
     simpleMode
-      ? { to: "/debts", label: "Qarzlar", icon: Wallet }
-      : { to: "/reports", label: "Hisobot", icon: BarChart3 },
+      ? { to: "/debts", label: tr("Qarzlar", "Долги"), icon: Wallet }
+      : { to: "/reports", label: tr("Hisobot", "Отчёт"), icon: BarChart3 },
   ].filter((item) => hasRoutePermission(user, item.to, activeStoreId));
 
   const superItems = [
-    { tab: "stores", label: "Do'konlar", icon: Store },
-    { tab: "payments", label: "To'lovlar", icon: CreditCard },
-    { tab: "tickets", label: "Murojaat", icon: LifeBuoy },
+    { tab: "stores", label: tr("Do'konlar", "Магазины"), icon: Store },
+    { tab: "payments", label: tr("To'lovlar", "Оплаты"), icon: CreditCard },
+    { tab: "tickets", label: tr("Murojaat", "Обращения"), icon: LifeBuoy },
   ] as const;
 
   return (
     <nav
-      aria-label="Mobil navigatsiya"
+      aria-label={tr("Mobil navigatsiya", "Мобильная навигация")}
       className="fixed bottom-0 left-0 right-0 z-30 border-t border-border/80 bg-card/95 backdrop-blur-lg shadow-[0_-4px_20px_rgba(0,0,0,0.08)] md:hidden pb-[env(safe-area-inset-bottom)]"
     >
       <div className="flex items-stretch justify-around px-1.5 py-1.5">
@@ -111,7 +113,7 @@ export function MobileBottomNav({ user, activeStoreId, onOpenMenu }: MobileBotto
           <span className="grid place-items-center rounded-full px-3 py-0.5">
             <Menu className="h-[18px] w-[18px]" />
           </span>
-          <span>Menyu</span>
+          <span>{tr("Menyu", "Меню")}</span>
         </button>
       </div>
     </nav>

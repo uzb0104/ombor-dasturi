@@ -50,16 +50,25 @@
   </head>
   <body>
     <div class="card">
-      <h1>Internet aloqasi yo&apos;q</h1>
-      <p>
+      <h1 id="offline-title">Internet aloqasi yo&apos;q</h1>
+      <p id="offline-desc">
         AvtoStock dasturi serverga ulana olmadi. Mobil internet yoki Wi-Fi ni yoqib qayta urinib
         ko&apos;ring.
       </p>
       <button
+        id="offline-btn"
         onclick="window.location.replace('https://avtostock.vercel.app/login?app=1&mobile=1')"
       >
         Qayta urinish
       </button>
     </div>
+    <script>
+      if ((navigator.language || "").toLowerCase().indexOf("ru") === 0) {
+        document.getElementById("offline-title").textContent = "Нет подключения к интернету";
+        document.getElementById("offline-desc").textContent =
+          "Приложение AvtoStock не смогло подключиться к серверу. Включите мобильный интернет или Wi-Fi и попробуйте снова.";
+        document.getElementById("offline-btn").textContent = "Повторить";
+      }
+    </script>
   </body>
 </html>

@@ -18,6 +18,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatDateTime } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 import type { DemoRequest, DemoRequestStatus, SaasTicket, SaasTicketStatus } from "@/lib/types";
 import { SaasDemoRequestsCard } from "./SaasDemoRequestsCard";
 
@@ -56,6 +57,14 @@ export function SaasTicketsTab({
   resettingDemo,
   onResetDemo,
 }: SaasTicketsTabProps) {
+  const { isRu, tr } = useLocale();
+  const statusLabel = (s: SaasTicketStatus) => {
+    if (!isRu) return s;
+    if (s === "Kutilmoqda") return "Ожидается";
+    if (s === "Jarayonda") return "В работе";
+    if (s === "Hal qilindi") return "Решено";
+    return s;
+  };
   return (
     <div className="space-y-4">
       <SaasDemoRequestsCard
@@ -72,9 +81,14 @@ export function SaasTicketsTab({
           <div className="flex items-start gap-2.5 text-sm text-amber-700 dark:text-amber-300">
             <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
             <div>
-              Supabase bazasida <code className="font-mono">saas_tickets</code> jadvali topilmadi.{" "}
+              {tr("Supabase bazasida", "В базе Supabase таблица")}{" "}
+              <code className="font-mono">saas_tickets</code>{" "}
+              {tr("jadvali topilmadi.", "не найдена.")}{" "}
               <code className="font-mono">backend/migrations/08_saas_support_and_plans.sql</code>{" "}
-              skriptini Supabase SQL Editor&apos;da ishga tushiring.
+              {tr(
+                "skriptini Supabase SQL Editor'da ishga tushiring.",
+                "выполните в Supabase SQL Editor.",
+              )}
             </div>
           </div>
         </Card>
@@ -85,11 +99,13 @@ export function SaasTicketsTab({
           <div>
             <h3 className="text-sm font-semibold flex items-center gap-2">
               <LifeBuoy className="h-4 w-4 text-sky-600 dark:text-sky-400" />
-              Do&apos;konlardan kelgan murojaatlar
+              {tr("Do'konlardan kelgan murojaatlar", "Обращения от магазинов")}
             </h3>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Savollar, xatolik xabarlari va tarifni oshirish so&apos;rovlari (faol:{" "}
-              {openTicketsCount} ta)
+              {tr(
+                `Savollar, xatolik xabarlari va tarifni oshirish so'rovlari (faol: ${openTicketsCount} ta)`,
+                `Вопросы, сообщения об ошибках и запросы по тарифам (активных: ${openTicketsCount})`,
+              )}
             </p>
           </div>
           <Select
@@ -100,10 +116,12 @@ export function SaasTicketsTab({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Barchasi ({totalCount})</SelectItem>
-              <SelectItem value="Kutilmoqda">Kutilmoqda</SelectItem>
-              <SelectItem value="Jarayonda">Jarayonda</SelectItem>
-              <SelectItem value="Hal qilindi">Hal qilindi</SelectItem>
+              <SelectItem value="all">
+                {tr("Barchasi", "Все")} ({totalCount})
+              </SelectItem>
+              <SelectItem value="Kutilmoqda">{tr("Kutilmoqda", "Ожидается")}</SelectItem>
+              <SelectItem value="Jarayonda">{tr("Jarayonda", "В работе")}</SelectItem>
+              <SelectItem value="Hal qilindi">{tr("Hal qilindi", "Решено")}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -112,12 +130,12 @@ export function SaasTicketsTab({
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Sana</TableHead>
-                <TableHead>Do&apos;kon / Admin</TableHead>
-                <TableHead>Turi</TableHead>
-                <TableHead>Murojaat va javob</TableHead>
-                <TableHead>Holat</TableHead>
-                <TableHead className="text-right">Amallar</TableHead>
+                <TableHead>{tr("Sana", "Дата")}</TableHead>
+                <TableHead>{tr("Do'kon / Admin", "Магазин / Админ")}</TableHead>
+                <TableHead>{tr("Turi", "Тип")}</TableHead>
+                <TableHead>{tr("Murojaat va javob", "Обращение и ответ")}</TableHead>
+                <TableHead>{tr("Holat", "Статус")}</TableHead>
+                <TableHead className="text-right">{tr("Amallar", "Действия")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -127,7 +145,7 @@ export function SaasTicketsTab({
                     colSpan={6}
                     className="text-center py-10 text-muted-foreground text-sm"
                   >
-                    Murojaatlar topilmadi
+                    {tr("Murojaatlar topilmadi", "Обращения не найдены")}
                   </TableCell>
                 </TableRow>
               ) : (
@@ -160,7 +178,7 @@ export function SaasTicketsTab({
                         {tk.adminReply && (
                           <div className="rounded-md bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1.5 text-[11px]">
                             <span className="font-semibold text-emerald-700 dark:text-emerald-300">
-                              Javobingiz:{" "}
+                              {tr("Javobingiz:", "Ваш ответ:")}{" "}
                             </span>
                             <span className="text-foreground whitespace-pre-wrap">
                               {tk.adminReply}
@@ -170,7 +188,7 @@ export function SaasTicketsTab({
                       </TableCell>
                       <TableCell className="text-xs whitespace-nowrap">
                         <Badge className={`text-[10px] border-none ${statusCls}`}>
-                          {tk.status}
+                          {statusLabel(tk.status)}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right whitespace-nowrap">
@@ -182,14 +200,14 @@ export function SaasTicketsTab({
                             onClick={() => onOpenReply(tk)}
                           >
                             <Send className="h-3 w-3" />
-                            Javob / Holat
+                            {tr("Javob / Holat", "Ответ / Статус")}
                           </Button>
                           <Button
                             size="icon"
                             variant="ghost"
                             className="h-7 w-7 text-destructive"
                             onClick={() => onDeleteTicket(tk)}
-                            title="O'chirish"
+                            title={tr("O'chirish", "Удалить")}
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>

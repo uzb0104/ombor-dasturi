@@ -21,7 +21,8 @@ import {
 import { StatusBadge, PaginationBar } from "@/components/ui-kit";
 import { usePagination } from "@/lib/ui-hooks";
 import { exportToExcel } from "@/lib/export";
-import { formatNumber, formatSom, getProductUnit } from "@/lib/constants";
+import { formatNumber, formatSom, formatUnit, getProductUnit } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 import type { ProductOstatkaRow } from "@/lib/inventory-movements";
 import { useStore } from "@/lib/store";
 import { findProductByScanCode, useHardwareBarcodeScanner } from "@/lib/use-hardware-scanner";
@@ -46,6 +47,7 @@ export function OstatkaTableTab({
   activeBranch,
   canSeeCostAndExport,
 }: OstatkaTableTabProps) {
+  const { isRu, tr } = useLocale();
   const isAutoStore = useStore((s) => s.businessType) === "auto";
   const usdRate = useStore((s) => s.usdRate);
   const [search, setSearch] = useState("");
@@ -69,10 +71,15 @@ export function OstatkaTableTab({
       if (matchedRow) {
         setScannedRow(matchedRow);
       } else {
-        toast.error(`Ostatkada bunday shtrix-kod topilmadi: ${code}`);
+        toast.error(
+          tr(
+            `Ostatkada bunday shtrix-kod topilmadi: ${code}`,
+            `В остатках не найден такой штрих-код: ${code}`,
+          ),
+        );
       }
     },
-    [rows],
+    [rows, tr],
   );
 
   useHardwareBarcodeScanner({
@@ -113,24 +120,24 @@ export function OstatkaTableTab({
 
   const handleExport = () => {
     const headers = [
-      { label: "Tovar nomi", key: "name" },
+      { label: tr("Tovar nomi", "Наименование"), key: "name" },
       ...(isAutoStore
-        ? [{ label: "Mashina", key: "vehicle" }]
-        : [{ label: "Birlik", key: "unit" }]),
-      { label: "Kategoriya", key: "category" },
-      { label: "Kirim (+)", key: "inQty" },
-      { label: "Chiqim (-)", key: "outQty" },
-      { label: "Ostatka", key: "qty" },
-      { label: "Tan narxi", key: "buyPrice" },
-      { label: "Sotuv narxi", key: "sellPrice" },
-      { label: "Ostatka (tan narxda)", key: "buyValue" },
-      { label: "Ostatka (sotuvda)", key: "sellValue" },
-      { label: "Filiallar", key: "branchDetail" },
+        ? [{ label: tr("Mashina", "Авто"), key: "vehicle" }]
+        : [{ label: tr("Birlik", "Единица"), key: "unit" }]),
+      { label: tr("Kategoriya", "Категория"), key: "category" },
+      { label: tr("Kirim (+)", "Приход (+)"), key: "inQty" },
+      { label: tr("Chiqim (-)", "Расход (-)"), key: "outQty" },
+      { label: tr("Ostatka", "Остаток"), key: "qty" },
+      { label: tr("Tan narxi", "Себестоимость"), key: "buyPrice" },
+      { label: tr("Sotuv narxi", "Цена продажи"), key: "sellPrice" },
+      { label: tr("Ostatka (tan narxda)", "Остаток (закуп)"), key: "buyValue" },
+      { label: tr("Ostatka (sotuvda)", "Остаток (продажа)"), key: "sellValue" },
+      { label: tr("Filiallar", "Филиалы"), key: "branchDetail" },
     ];
     const exportRows = filtered.map((r) => ({
       name: r.product.name,
       vehicle: r.product.vehicle || "",
-      unit: getProductUnit(r.product),
+      unit: formatUnit(getProductUnit(r.product), isRu),
       category: r.product.category || "",
       inQty: r.inQty,
       outQty: r.outQty,
@@ -144,8 +151,8 @@ export function OstatkaTableTab({
     exportToExcel(
       exportRows,
       headers,
-      "Ombor Ostatkasi",
-      `ostatka_${new Date().toISOString().slice(0, 10)}.xls`,
+      tr("Ombor Ostatkasi", "Остатки склада"),
+      `${tr("ostatka", "ostatki")}_${new Date().toISOString().slice(0, 10)}.xls`,
     );
   };
 
@@ -158,8 +165,14 @@ export function OstatkaTableTab({
             <Input
               placeholder={
                 isAutoStore
-                  ? "Tovar, shtrix-kod, SKU yoki mashina..."
-                  : "Tovar, shtrix-kod, SKU yoki kategoriya..."
+                  ? tr(
+                      "Tovar, shtrix-kod, SKU yoki mashina...",
+                      "Товар, штрих-код, SKU или авто...",
+                    )
+                  : tr(
+                      "Tovar, shtrix-kod, SKU yoki kategoriya...",
+                      "Товар, штрих-код, SKU или категория...",
+                    )
               }
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -172,20 +185,23 @@ export function OstatkaTableTab({
               className="pl-9 pr-24 h-9 text-sm"
             />
             <span
-              title="USB/Bluetooth shtrix-kod skaner bilan istalgan payt urib topishingiz mumkin"
+              title={tr(
+                "USB/Bluetooth shtrix-kod skaner bilan istalgan payt urib topishingiz mumkin",
+                "Можно в любой момент отсканировать USB/Bluetooth сканером",
+              )}
               className="pointer-events-none hidden sm:inline-flex items-center gap-1 absolute right-2 top-1/2 -translate-y-1/2 rounded border border-primary/25 bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary"
             >
               <ScanBarcode className="h-3 w-3" />
-              Skaner
+              {tr("Skaner", "Сканер")}
             </span>
           </div>
           {isAutoStore && (
             <Select value={vehFilter} onValueChange={setVehFilter}>
               <SelectTrigger className="w-[155px] h-9 text-xs">
-                <SelectValue placeholder="Mashina" />
+                <SelectValue placeholder={tr("Mashina", "Авто")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Barcha mashinalar</SelectItem>
+                <SelectItem value="all">{tr("Barcha mashinalar", "Все марки авто")}</SelectItem>
                 {vehicleBrands.map((b) => (
                   <SelectItem key={b} value={b}>
                     {b}
@@ -196,10 +212,10 @@ export function OstatkaTableTab({
           )}
           <Select value={catFilter} onValueChange={setCatFilter}>
             <SelectTrigger className="w-[155px] h-9 text-xs">
-              <SelectValue placeholder="Kategoriya" />
+              <SelectValue placeholder={tr("Kategoriya", "Категория")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Barcha kategoriyalar</SelectItem>
+              <SelectItem value="all">{tr("Barcha kategoriyalar", "Все категории")}</SelectItem>
               {categories.map((c) => (
                 <SelectItem key={c} value={c}>
                   {c}
@@ -215,10 +231,10 @@ export function OstatkaTableTab({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Barcha qoldiq</SelectItem>
-              <SelectItem value="out">🔴 Tugagan (0)</SelectItem>
-              <SelectItem value="low">🟡 Kam qolgan</SelectItem>
-              <SelectItem value="ok">🟢 Yetarli</SelectItem>
+              <SelectItem value="all">{tr("Barcha qoldiq", "Все остатки")}</SelectItem>
+              <SelectItem value="out">{tr("🔴 Tugagan (0)", "🔴 Нет в наличии (0)")}</SelectItem>
+              <SelectItem value="low">{tr("🟡 Kam qolgan", "🟡 Мало осталось")}</SelectItem>
+              <SelectItem value="ok">{tr("🟢 Yetarli", "🟢 Достаточно")}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -240,7 +256,7 @@ export function OstatkaTableTab({
       <div className="md:hidden space-y-2.5">
         {pg.paged.length === 0 ? (
           <div className="rounded-xl border border-border/50 py-10 text-center text-sm text-muted-foreground">
-            Mos tovarlar topilmadi.
+            {tr("Mos tovarlar topilmadi.", "Подходящие товары не найдены.")}
           </div>
         ) : (
           pg.paged.map((row) => (
@@ -268,30 +284,33 @@ export function OstatkaTableTab({
 
               <div className="grid grid-cols-3 gap-1.5 text-center rounded-xl bg-muted/35 p-2 text-xs tabular-nums">
                 <div>
-                  <div className="text-[10px] text-muted-foreground">Kirim</div>
+                  <div className="text-[10px] text-muted-foreground">{tr("Kirim", "Приход")}</div>
                   <div className="font-bold text-emerald-600 dark:text-emerald-400">
                     +{formatNumber(row.inQty)}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[10px] text-muted-foreground">Chiqim</div>
+                  <div className="text-[10px] text-muted-foreground">{tr("Chiqim", "Расход")}</div>
                   <div className="font-bold text-rose-600 dark:text-rose-400">
                     -{formatNumber(row.outQty)}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[10px] text-muted-foreground">Ostatka</div>
+                  <div className="text-[10px] text-muted-foreground">
+                    {tr("Ostatka", "Остаток")}
+                  </div>
                   <div className="font-extrabold text-foreground">{formatNumber(row.qty)}</div>
                 </div>
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs border-t border-border/50 pt-2">
                 <span className="font-semibold text-foreground tabular-nums">
-                  Sotuv: {formatSom(row.sellPrice)}
+                  {tr("Sotuv:", "Продажа:")} {formatSom(row.sellPrice)}
                 </span>
                 {canSeeCostAndExport && (
                   <span className="text-muted-foreground tabular-nums">
-                    Qiymat: <strong className="text-foreground">{formatSom(row.buyValue)}</strong>
+                    {tr("Qiymat:", "Стоимость:")}{" "}
+                    <strong className="text-foreground">{formatSom(row.buyValue)}</strong>
                   </span>
                 )}
               </div>
@@ -323,30 +342,38 @@ export function OstatkaTableTab({
           <TableHeader className="bg-muted/40">
             <TableRow>
               <TableHead className="w-10 text-center">№</TableHead>
-              <TableHead>Tovar</TableHead>
+              <TableHead>{tr("Tovar", "Товар")}</TableHead>
               <TableHead className="text-right text-emerald-600 dark:text-emerald-400">
-                Kirim (+)
+                {tr("Kirim (+)", "Приход (+)")}
               </TableHead>
               <TableHead className="text-right text-rose-600 dark:text-rose-400">
-                Chiqim (-)
+                {tr("Chiqim (-)", "Расход (-)")}
               </TableHead>
-              <TableHead className="text-right font-bold">Ostatka</TableHead>
+              <TableHead className="text-right font-bold">{tr("Ostatka", "Остаток")}</TableHead>
               {activeBranch === "all" && branches.length > 1 && (
-                <TableHead className="hidden lg:table-cell">Filiallar kesimida</TableHead>
+                <TableHead className="hidden lg:table-cell">
+                  {tr("Filiallar kesimida", "По филиалам")}
+                </TableHead>
               )}
               {canSeeCostAndExport && (
-                <TableHead className="hidden sm:table-cell text-right">Tan narxi</TableHead>
+                <TableHead className="hidden sm:table-cell text-right">
+                  {tr("Tan narxi", "Себестоимость")}
+                </TableHead>
               )}
-              <TableHead className="hidden sm:table-cell text-right">Sotuv narxi</TableHead>
-              <TableHead className="hidden md:table-cell text-right">Ostatka summasi</TableHead>
-              <TableHead className="text-center">Holat</TableHead>
+              <TableHead className="hidden sm:table-cell text-right">
+                {tr("Sotuv narxi", "Цена продажи")}
+              </TableHead>
+              <TableHead className="hidden md:table-cell text-right">
+                {tr("Ostatka summasi", "Сумма остатка")}
+              </TableHead>
+              <TableHead className="text-center">{tr("Holat", "Статус")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {pg.paged.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={10} className="text-center py-10 text-muted-foreground text-sm">
-                  Mos tovarlar topilmadi.
+                  {tr("Mos tovarlar topilmadi.", "Подходящие товары не найдены.")}
                 </TableCell>
               </TableRow>
             ) : (
@@ -407,7 +434,7 @@ export function OstatkaTableTab({
                       <div>
                         <div className="text-xs font-bold">{formatSom(row.buyValue)}</div>
                         <div className="text-[10px] text-muted-foreground">
-                          Sotuvda: {formatSom(row.sellValue)}
+                          {tr("Sotuvda:", "Продажа:")} {formatSom(row.sellValue)}
                         </div>
                       </div>
                     ) : (

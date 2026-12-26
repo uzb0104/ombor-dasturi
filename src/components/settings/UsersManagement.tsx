@@ -32,7 +32,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useConfirm } from "@/lib/ui-hooks";
 import { ROLES, PERMISSION_MODULES } from "@/lib/constants";
 import { useStore } from "@/lib/store";
-import { useT } from "@/lib/i18n";
+import { useLocale, useT } from "@/lib/i18n";
 import { roleLabel } from "@/lib/i18n/helpers";
 import { Plus, Edit, Trash2, Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
@@ -58,6 +58,7 @@ interface UsersManagementProps {
 
 export function UsersManagement({ appUsers, add, update, remove }: UsersManagementProps) {
   const t = useT();
+  const { tr } = useLocale();
   const currentUser = useStore((s) => s.user);
   const branches = useStore((s) => s.branches);
   const callerBranch = currentUser?.branch || null;
@@ -101,11 +102,11 @@ export function UsersManagement({ appUsers, add, update, remove }: UsersManageme
   const submit = async () => {
     if (saving) return;
     if (!form.name.trim()) {
-      toast.error(t("crm.required.name") || "F.I.SH majburiy");
+      toast.error(t("crm.required.name") || tr("F.I.SH majburiy", "Ф.И.О. обязательно"));
       return;
     }
     if (!form.email.trim()) {
-      toast.error("Login kiritilishi shart");
+      toast.error(tr("Login kiritilishi shart", "Необходимо указать логин"));
       return;
     }
     if (!editing && !(form.password || "").trim()) {
@@ -114,7 +115,7 @@ export function UsersManagement({ appUsers, add, update, remove }: UsersManageme
     }
     const cleanLogin = form.email.trim().toLowerCase();
     if (appUsers.some((u) => u.id !== editing && u.email.toLowerCase() === cleanLogin)) {
-      toast.error("Bu login allaqachon mavjud");
+      toast.error(tr("Bu login allaqachon mavjud", "Этот логин уже занят"));
       return;
     }
     const trimmedPassword = (form.password || "").trim();
@@ -193,12 +194,12 @@ export function UsersManagement({ appUsers, add, update, remove }: UsersManageme
                   />
                 </div>
                 <div>
-                  <Label>Login *</Label>
+                  <Label>{tr("Login *", "Логин *")}</Label>
                   <Input
                     type="text"
                     value={form.email}
                     onChange={(e) => setForm({ ...form, email: e.target.value })}
-                    placeholder="Masalan: sotuvchi1 yoki ali"
+                    placeholder={tr("Masalan: sotuvchi1 yoki ali", "Например: prodavec1 или ali")}
                     autoComplete="username"
                   />
                 </div>
@@ -243,10 +244,14 @@ export function UsersManagement({ appUsers, add, update, remove }: UsersManageme
                   </Select>
                 </div>
                 <div className="col-span-2">
-                  <Label>Filialga biriktirish</Label>
+                  <Label>{tr("Filialga biriktirish", "Привязка к филиалу")}</Label>
                   {callerBranch ? (
                     <div className="mt-1 rounded-lg border px-3 py-2 text-xs text-muted-foreground bg-muted/30">
-                      Faqat sizning filialingizga qo&apos;shiladi: <strong>{callerBranch}</strong>
+                      {tr(
+                        "Faqat sizning filialingizga qo'shiladi:",
+                        "Добавляется только в ваш филиал:",
+                      )}{" "}
+                      <strong>{callerBranch}</strong>
                     </div>
                   ) : (
                     <Select
@@ -259,7 +264,9 @@ export function UsersManagement({ appUsers, add, update, remove }: UsersManageme
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="__all__">Bosh do&apos;kon (Barcha filiallar)</SelectItem>
+                        <SelectItem value="__all__">
+                          {tr("Bosh do'kon (Barcha filiallar)", "Главный магазин (Все филиалы)")}
+                        </SelectItem>
                         {branches.map((br) => (
                           <SelectItem key={br} value={br}>
                             {br}
@@ -327,7 +334,7 @@ export function UsersManagement({ appUsers, add, update, remove }: UsersManageme
             </div>
             <DialogFooter>
               <Button disabled={saving} onClick={() => void submit()}>
-                {saving ? "Saqlanmoqda..." : t("common.save")}
+                {saving ? tr("Saqlanmoqda...", "Сохранение...") : t("common.save")}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -339,9 +346,9 @@ export function UsersManagement({ appUsers, add, update, remove }: UsersManageme
           <TableHeader>
             <TableRow>
               <TableHead>{t("common.user")}</TableHead>
-              <TableHead>Login</TableHead>
+              <TableHead>{tr("Login", "Логин")}</TableHead>
               <TableHead>{t("common.role")}</TableHead>
-              <TableHead>Filial</TableHead>
+              <TableHead>{tr("Filial", "Филиал")}</TableHead>
               <TableHead>{t("settings.permissions")}</TableHead>
               <TableHead>{t("common.status")}</TableHead>
               <TableHead className="text-right">{t("common.actions")}</TableHead>
@@ -359,7 +366,7 @@ export function UsersManagement({ appUsers, add, update, remove }: UsersManageme
                 </TableCell>
                 <TableCell>
                   <Badge variant="outline" className="text-[11px]">
-                    {u.branch || "Bosh do'kon"}
+                    {u.branch || tr("Bosh do'kon", "Главный магазин")}
                   </Badge>
                 </TableCell>
                 <TableCell className="text-xs text-muted-foreground">

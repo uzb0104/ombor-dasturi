@@ -47,6 +47,7 @@ export const extraUz: Record<string, string> = {
   "payment.cash": "Naqd",
   "payment.card": "Karta",
   "payment.credit": "Qarz",
+  "payment.mixed": "Aralash (Naqd+Karta)",
   "payment.cashFull": "Naqd pul",
   "payment.cardFull": "Plastik karta",
 
@@ -440,6 +441,7 @@ export const extraRu: Record<string, string> = {
   "payment.cash": "Наличные",
   "payment.card": "Карта",
   "payment.credit": "В долг",
+  "payment.mixed": "Смешанная (Нал+Карта)",
   "payment.cashFull": "Наличные",
   "payment.cardFull": "Банковская карта",
 

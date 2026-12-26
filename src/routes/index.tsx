@@ -4,11 +4,15 @@ import { SAAS_PLANS } from "@/lib/constants";
 import { getAuthenticatedRedirectPath, isDesktopOrAppMode } from "@/lib/app-mode";
 import { apiGetAuthPlans, apiGetPlatformContact } from "@/lib/api";
 import { useStore } from "@/lib/store";
+import { useLocale } from "@/lib/i18n";
 import type { PlatformContactSettings, SaasPlanConfig } from "@/lib/types";
 import { PromoNavbar } from "@/components/promo/PromoNavbar";
 import { PromoHeroSection } from "@/components/promo/PromoHeroSection";
 import { PromoShowcaseSection } from "@/components/promo/PromoShowcaseSection";
-import { PromoSectorsAndComparison } from "@/components/promo/PromoSectorsAndComparison";
+import {
+  PromoComparisonSection,
+  PromoSectorsSection,
+} from "@/components/promo/PromoSectorsAndComparison";
 import { LandingFaqSection } from "@/components/landing/LandingWorkflowAndFaq";
 import { LandingPricingAndDemo } from "@/components/landing/LandingPricingAndDemo";
 
@@ -36,6 +40,7 @@ export const Route = createFileRoute("/")({
 });
 
 function LandingPage() {
+  const { tr } = useLocale();
   const theme = useStore((s) => s.theme);
   const toggleTheme = useStore((s) => s.toggleTheme);
   const [plans, setPlans] = useState<SaasPlanConfig[]>(FALLBACK_PLANS);
@@ -67,20 +72,21 @@ function LandingPage() {
     <div className="flex min-h-screen flex-col bg-background text-foreground overflow-x-clip">
       <PromoNavbar theme={theme} onToggleTheme={toggleTheme} onScrollTo={scrollTo} />
       <main className="flex-1">
-        <PromoHeroSection
-          onScrollToDemo={() => scrollTo("demo-form")}
-          onScrollToShowcase={() => scrollTo("promo-showcase")}
-        />
+        <PromoHeroSection onScrollToShowcase={() => scrollTo("promo-showcase")} />
+        <PromoSectorsSection />
         <PromoShowcaseSection />
-        <PromoSectorsAndComparison />
+        <PromoComparisonSection />
         <LandingFaqSection />
         <LandingPricingAndDemo plans={plans} contact={contact} />
       </main>
       <footer className="shrink-0 border-t border-border/60 py-6 px-4 text-center text-xs text-muted-foreground overflow-hidden">
         <div className="mx-auto max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-3">
           <span>
-            © {new Date().getFullYear()} AvtoStock · Avto-zapchast, Qurilish mollari va Savdo
-            do&apos;konlari uchun ombor &amp; POS tizimi
+            © {new Date().getFullYear()} AvtoStock ·{" "}
+            {tr(
+              "Avto-zapchast, Qurilish mollari va Savdo do'konlari uchun ombor & POS tizimi",
+              "Система склада и POS для автозапчастей, стройматериалов и торговых магазинов",
+            )}
           </span>
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5">
             <a

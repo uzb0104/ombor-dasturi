@@ -11,7 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useT } from "@/lib/i18n";
+import { useLocale, useT } from "@/lib/i18n";
 
 type ConfirmOpts = {
   title?: string;
@@ -26,6 +26,7 @@ type ConfirmOpts = {
 
 export function useConfirm() {
   const t = useT();
+  const { tr } = useLocale();
   const [state, setState] = useState<(ConfirmOpts & { open: boolean }) | null>(null);
   const [reason, setReason] = useState("");
   const boolResolver = useRef<((v: boolean) => void) | null>(null);
@@ -79,7 +80,11 @@ export function useConfirm() {
         {state?.requireReason && (
           <div className="space-y-1.5 py-1">
             <Label htmlFor="confirm-delete-reason" className="text-xs font-medium">
-              {state.reasonLabel || "O'chirish sababi / izoh (majburiy)"}
+              {state.reasonLabel ||
+                tr(
+                  "O'chirish sababi / izoh (majburiy)",
+                  "Причина удаления / примечание (обязательно)",
+                )}
             </Label>
             <Input
               id="confirm-delete-reason"
@@ -92,13 +97,17 @@ export function useConfirm() {
                 }
               }}
               placeholder={
-                state.reasonPlaceholder || "Masalan: Xato kiritilgan / Mijoz bekor qildi..."
+                state.reasonPlaceholder ||
+                tr(
+                  "Masalan: Xato kiritilgan / Mijoz bekor qildi...",
+                  "Например: ошибочный ввод / отмена клиента...",
+                )
               }
               autoFocus
             />
             {trimmedReason.length > 0 && trimmedReason.length < 3 && (
               <p className="text-[11px] text-amber-600 dark:text-amber-400">
-                Kamida 3 ta belgi kiriting
+                {tr("Kamida 3 ta belgi kiriting", "Введите минимум 3 символа")}
               </p>
             )}
           </div>

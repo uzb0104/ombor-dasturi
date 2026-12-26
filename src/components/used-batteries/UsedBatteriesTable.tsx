@@ -27,6 +27,7 @@ import {
   User,
 } from "lucide-react";
 import { formatSom, formatNumber, formatDate } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 import type { UsedBatteryEntry } from "@/lib/types";
 
 interface UsedBatteriesTableProps {
@@ -70,6 +71,7 @@ export function UsedBatteriesTable({
   getDateFilterLabel,
   onRemove,
 }: UsedBatteriesTableProps) {
+  const { tr } = useLocale();
   return (
     <Card className="rounded-2xl p-4 card-elevated border-border/60">
       <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 mb-4">
@@ -84,7 +86,7 @@ export function UsedBatteriesTable({
             }`}
             onClick={() => setActiveTab("ALL")}
           >
-            Barchasi ({totalItemsCount})
+            {tr("Barchasi", "Все")} ({totalItemsCount})
           </button>
           <button
             type="button"
@@ -96,7 +98,7 @@ export function UsedBatteriesTable({
             onClick={() => setActiveTab("kirim")}
           >
             <ArrowDownLeft className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-            Qabul qilinganlar
+            {tr("Qabul qilinganlar", "Принятые")}
           </button>
           <button
             type="button"
@@ -108,7 +110,7 @@ export function UsedBatteriesTable({
             onClick={() => setActiveTab("chiqim")}
           >
             <Truck className="h-3.5 w-3.5 text-primary" />
-            Zavodga topshirilganlar
+            {tr("Zavodga topshirilganlar", "Сданные на завод")}
           </button>
         </div>
 
@@ -116,7 +118,7 @@ export function UsedBatteriesTable({
           <div className="relative flex-1 md:w-64">
             <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder="Qidirish (mijoz, zavod, turi)..."
+              placeholder={tr("Qidirish (mijoz, zavod, turi)...", "Поиск (клиент, завод, тип)...")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="pl-9 h-9 text-xs"
@@ -149,14 +151,14 @@ export function UsedBatteriesTable({
             </PopoverTrigger>
             <PopoverContent className="w-72 p-3 space-y-3" align="end">
               <div className="text-xs font-semibold flex items-center justify-between">
-                <span>Sanani filtrlash</span>
+                <span>{tr("Sanani filtrlash", "Фильтр по дате")}</span>
                 {dateMode !== "ALL" && (
                   <button
                     type="button"
                     onClick={() => setDateMode("ALL")}
                     className="text-[11px] text-primary hover:underline"
                   >
-                    Barchasini ko'rsatish
+                    {tr("Barchasini ko'rsatish", "Показать все")}
                   </button>
                 )}
               </div>
@@ -171,7 +173,7 @@ export function UsedBatteriesTable({
                   }`}
                   onClick={() => setDateMode("ALL")}
                 >
-                  Barchasi
+                  {tr("Barchasi", "Все")}
                 </button>
                 <button
                   type="button"
@@ -182,7 +184,7 @@ export function UsedBatteriesTable({
                   }`}
                   onClick={() => setDateMode("DAY")}
                 >
-                  Kunlik
+                  {tr("Kunlik", "День")}
                 </button>
                 <button
                   type="button"
@@ -193,7 +195,7 @@ export function UsedBatteriesTable({
                   }`}
                   onClick={() => setDateMode("MONTH")}
                 >
-                  Oylik
+                  {tr("Oylik", "Месяц")}
                 </button>
                 <button
                   type="button"
@@ -204,13 +206,13 @@ export function UsedBatteriesTable({
                   }`}
                   onClick={() => setDateMode("YEAR")}
                 >
-                  Yillik
+                  {tr("Yillik", "Год")}
                 </button>
               </div>
 
               {dateMode === "DAY" && (
                 <div className="space-y-1.5">
-                  <Label className="text-xs">Kungi sanani tanlang:</Label>
+                  <Label className="text-xs">{tr("Kungi sanani tanlang:", "Выберите день:")}</Label>
                   <Input
                     type="date"
                     value={selectedDay}
@@ -222,7 +224,7 @@ export function UsedBatteriesTable({
 
               {dateMode === "MONTH" && (
                 <div className="space-y-1.5">
-                  <Label className="text-xs">Oyni tanlang:</Label>
+                  <Label className="text-xs">{tr("Oyni tanlang:", "Выберите месяц:")}</Label>
                   <Input
                     type="month"
                     value={selectedMonth}
@@ -234,7 +236,7 @@ export function UsedBatteriesTable({
 
               {dateMode === "YEAR" && (
                 <div className="space-y-1.5">
-                  <Label className="text-xs">Yilni tanlang:</Label>
+                  <Label className="text-xs">{tr("Yilni tanlang:", "Выберите год:")}</Label>
                   <Input
                     type="number"
                     min="2020"
@@ -255,22 +257,22 @@ export function UsedBatteriesTable({
         <Table>
           <TableHeader className="bg-muted/40">
             <TableRow>
-              <TableHead>Sana</TableHead>
-              <TableHead>Operatsiya turi</TableHead>
-              <TableHead>Mijoz / Zavod</TableHead>
-              <TableHead>Hajm / Tur</TableHead>
-              <TableHead className="text-right">Og'irlik</TableHead>
-              <TableHead className="text-right">1 kg narxi</TableHead>
-              <TableHead className="text-right">Jami summa</TableHead>
-              <TableHead>Izoh</TableHead>
-              <TableHead className="text-right pr-4">Amallar</TableHead>
+              <TableHead>{tr("Sana", "Дата")}</TableHead>
+              <TableHead>{tr("Operatsiya turi", "Тип операции")}</TableHead>
+              <TableHead>{tr("Mijoz / Zavod", "Клиент / Завод")}</TableHead>
+              <TableHead>{tr("Hajm / Tur", "Объём / Тип")}</TableHead>
+              <TableHead className="text-right">{tr("Og'irlik", "Вес")}</TableHead>
+              <TableHead className="text-right">{tr("1 kg narxi", "Цена за 1 кг")}</TableHead>
+              <TableHead className="text-right">{tr("Jami summa", "Итого сумма")}</TableHead>
+              <TableHead>{tr("Izoh", "Примечание")}</TableHead>
+              <TableHead className="text-right pr-4">{tr("Amallar", "Действия")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {pg.paged.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={9} className="text-center py-10 text-muted-foreground">
-                  Eski akkumulyator yozuvlari topilmadi.
+                  {tr("Eski akkumulyator yozuvlari topilmadi.", "Записи старых АКБ не найдены.")}
                 </TableCell>
               </TableRow>
             ) : (
@@ -282,11 +284,13 @@ export function UsedBatteriesTable({
                   <TableCell>
                     {item.type === "kirim" ? (
                       <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-none hover:bg-emerald-500/25">
-                        <ArrowDownLeft className="h-3 w-3 mr-1" /> Mijozdan Kirim
+                        <ArrowDownLeft className="h-3 w-3 mr-1" />{" "}
+                        {tr("Mijozdan Kirim", "Приход от клиента")}
                       </Badge>
                     ) : (
                       <Badge className="bg-blue-500/15 text-blue-700 dark:text-blue-400 border-none hover:bg-blue-500/25">
-                        <ArrowUpRight className="h-3 w-3 mr-1" /> Zavodga Chiqim
+                        <ArrowUpRight className="h-3 w-3 mr-1" />{" "}
+                        {tr("Zavodga Chiqim", "Сдача на завод")}
                       </Badge>
                     )}
                   </TableCell>
@@ -305,11 +309,13 @@ export function UsedBatteriesTable({
                   </TableCell>
                   <TableCell>
                     <Badge variant="secondary" className="text-xs">
-                      {item.batteryType || "Lom"}
+                      {item.batteryType === "Lom (Aralash)"
+                        ? tr("Lom (Aralash)", "Лом (Смешанный)")
+                        : item.batteryType || tr("Lom", "Лом")}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-right font-bold tabular-nums">
-                    {formatNumber(item.weightKg)} kg
+                    {formatNumber(item.weightKg)} {tr("kg", "кг")}
                   </TableCell>
                   <TableCell className="text-right tabular-nums text-muted-foreground">
                     {item.pricePerKg ? formatSom(item.pricePerKg) : "—"}

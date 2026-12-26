@@ -10,7 +10,7 @@ import {
   BookmarkPlus,
   PauseCircle,
 } from "lucide-react";
-import { formatSom } from "@/lib/constants";
+import { formatSom, formatUnit } from "@/lib/constants";
 import { useLang } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import type { Customer } from "@/lib/types";
@@ -141,10 +141,14 @@ export function SalesPosCart({
               size="sm"
               onClick={onOpenOrderDialog}
               className="h-7 px-2 text-[11px] font-semibold border-sky-500/40 text-sky-600 hover:bg-sky-500/10 dark:text-sky-400"
-              title="Mijoz uchun tovarlarni band qilish (Zakaz)"
+              title={
+                lang === "ru"
+                  ? "Забронировать товары для клиента (Заказ)"
+                  : "Mijoz uchun tovarlarni band qilish (Zakaz)"
+              }
             >
               <BookmarkPlus className="h-3.5 w-3.5 mr-1" />
-              <span>Zakaz</span>
+              <span>{lang === "ru" ? "Заказ" : "Zakaz"}</span>
             </Button>
           )}
 
@@ -211,7 +215,7 @@ export function SalesPosCart({
                     {item.productName}
                   </h5>
                   <span className="text-[10px] text-muted-foreground shrink-0 hidden sm:inline">
-                    ({item.availableStock} {item.unit})
+                    ({item.availableStock} {formatUnit(item.unit, lang === "ru")})
                   </span>
                 </div>
 
@@ -256,7 +260,9 @@ export function SalesPosCart({
 
                 <div className="flex items-center gap-2 ml-auto">
                   <div className="flex items-center gap-1">
-                    <span className="text-[10px] text-muted-foreground">Narx:</span>
+                    <span className="text-[10px] text-muted-foreground">
+                      {lang === "ru" ? "Цена:" : "Narx:"}
+                    </span>
                     <input
                       type="number"
                       min={0}

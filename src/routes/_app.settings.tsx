@@ -7,12 +7,13 @@ import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import {
   BUSINESS_TYPE_LABELS,
+  getBusinessTypeLabel,
   hasRoutePermission,
   hasSaasPermission,
   type StoreBusinessType,
 } from "@/lib/constants";
 import { useStore } from "@/lib/store";
-import { useT } from "@/lib/i18n";
+import { useLocale, useT } from "@/lib/i18n";
 import { UsersManagement } from "@/components/settings/UsersManagement";
 import { PlatformContactSettings } from "@/components/settings/PlatformContactSettings";
 import { ProfileSettingsCards } from "@/components/settings/ProfileSettingsCards";
@@ -40,6 +41,7 @@ export const Route = createFileRoute("/_app/settings")({
 
 function SettingsPage() {
   const t = useT();
+  const { isRu, tr } = useLocale();
   const { tab: searchTab } = Route.useSearch();
   const {
     user,
@@ -98,10 +100,10 @@ function SettingsPage() {
     profile: t("settings.tab.profile"),
     currency: t("settings.tab.currency"),
     users: t("settings.tab.users"),
-    receipt: "Chek ko'rinishi",
-    barcode: "Barkod etiketka",
+    receipt: tr("Chek ko'rinishi", "Дизайн чека"),
+    barcode: tr("Barkod etiketka", "Штрих-код этикетки"),
     audit: t("nav.audit"),
-    "superadmin-team": "SuperAdmin jamoasi",
+    "superadmin-team": tr("SuperAdmin jamoasi", "Команда SuperAdmin"),
     platform: t("settings.tab.platform"),
     appearance: t("settings.tab.appearance"),
   };
@@ -179,7 +181,7 @@ function SettingsPage() {
             <Suspense
               fallback={
                 <div className="py-12 text-center text-xs text-muted-foreground">
-                  Yuklanmoqda...
+                  {tr("Yuklanmoqda...", "Загрузка...")}
                 </div>
               }
             >
@@ -193,7 +195,7 @@ function SettingsPage() {
             <Suspense
               fallback={
                 <div className="py-12 text-center text-xs text-muted-foreground">
-                  Yuklanmoqda...
+                  {tr("Yuklanmoqda...", "Загрузка...")}
                 </div>
               }
             >
@@ -229,11 +231,16 @@ function SettingsPage() {
               <div className="flex items-center justify-between gap-4 pt-4 border-t border-border/60">
                 <div>
                   <div className="font-medium text-sm">
-                    Oddiy rejim (Kichik / Aksesuar do&apos;koni)
+                    {tr(
+                      "Oddiy rejim (Kichik / Aksesuar do'koni)",
+                      "Простой режим (Малый магазин / Аксессуары)",
+                    )}
                   </div>
                   <div className="text-xs text-muted-foreground">
-                    Filiallar, Z-otchet, reviziya, audit kabi katta bo&apos;limlarni yashirib, faqat
-                    asosiy (Asosiy, Tovarlar, Kirim, Kassa, Qarzlar) bo&apos;limlarni qoldiradi
+                    {tr(
+                      "Filiallar, Z-otchet, reviziya, audit kabi katta bo'limlarni yashirib, faqat asosiy (Asosiy, Tovarlar, Kirim, Kassa, Qarzlar) bo'limlarni qoldiradi",
+                      "Скрывает филиалы, Z-отчёт, ревизию и аудит, оставляя только основные разделы (Главная, Товары, Приход, Касса, Долги)",
+                    )}
                   </div>
                 </div>
                 <Switch
@@ -242,8 +249,14 @@ function SettingsPage() {
                     setSimpleMode(checked);
                     toast.success(
                       checked
-                        ? "Oddiy rejim yoqildi — menyu soddalashtirildi"
-                        : "To'liq rejim yoqildi — barcha bo'limlar ochildi",
+                        ? tr(
+                            "Oddiy rejim yoqildi — menyu soddalashtirildi",
+                            "Простой режим включён — меню упрощено",
+                          )
+                        : tr(
+                            "To'liq rejim yoqildi — barcha bo'limlar ochildi",
+                            "Полный режим включён — все разделы открыты",
+                          ),
                     );
                   }}
                 />
@@ -253,10 +266,12 @@ function SettingsPage() {
             {showStoreSettings && isAdmin && (
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-border/60">
                 <div>
-                  <div className="font-medium text-sm">Do&apos;kon sohasi</div>
+                  <div className="font-medium text-sm">{tr("Do'kon sohasi", "Сфера магазина")}</div>
                   <div className="text-xs text-muted-foreground">
-                    Qurilish mollari tanlansa mashina brendlari yashirilib, o&apos;lchov birliklari
-                    (metr, kg, m², qop...) va qurilish toifalari moslashadi
+                    {tr(
+                      "Qurilish mollari tanlansa mashina brendlari yashirilib, o'lchov birliklari (metr, kg, m², qop...) va qurilish toifalari moslashadi",
+                      "При выборе стройматериалов марки авто скрываются, а единицы измерения (м, кг, м², мешок...) и категории адаптируются",
+                    )}
                   </div>
                 </div>
                 <select
@@ -264,13 +279,18 @@ function SettingsPage() {
                   onChange={(e) => {
                     const next = e.target.value as StoreBusinessType;
                     setBusinessType(next);
-                    toast.success(`Do'kon sohasi "${BUSINESS_TYPE_LABELS[next]}" ga o'zgartirildi`);
+                    toast.success(
+                      tr(
+                        `Do'kon sohasi "${getBusinessTypeLabel(next, false)}" ga o'zgartirildi`,
+                        `Сфера магазина изменена на «${getBusinessTypeLabel(next, true)}»`,
+                      ),
+                    );
                   }}
                   className="h-9 rounded-md border border-input bg-background px-3 text-sm sm:w-56"
                 >
                   {(Object.keys(BUSINESS_TYPE_LABELS) as StoreBusinessType[]).map((k) => (
                     <option key={k} value={k}>
-                      {BUSINESS_TYPE_LABELS[k]}
+                      {getBusinessTypeLabel(k, isRu)}
                     </option>
                   ))}
                 </select>

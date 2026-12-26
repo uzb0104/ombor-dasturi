@@ -26,7 +26,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatNumber, getProductUnit } from "@/lib/constants";
+import { formatNumber, formatUnit, getProductUnit } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import type { Product } from "@/lib/types";
 import type { DraftItem } from "./TransferDialogs";
@@ -58,6 +59,7 @@ export function TransferProductPickerDialog({
   existingItems,
   onConfirmSelection,
 }: TransferProductPickerDialogProps) {
+  const { isRu, tr } = useLocale();
   const isAutoStore = useStore((s) => s.businessType) === "auto";
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
@@ -155,10 +157,11 @@ export function TransferProductPickerDialog({
           <DialogTitle className="flex flex-wrap items-center justify-between gap-2 pr-6">
             <span className="flex items-center gap-2">
               <Package className="h-5 w-5 text-primary" />
-              Ombordan ko&apos;chiriladigan tovarlarni tanlash
+              {tr("Ombordan ko'chiriladigan tovarlarni tanlash", "Выбор товаров для перемещения")}
             </span>
             <Badge variant="outline" className="text-xs font-normal">
-              {fromBranch} → {toBranch} · Jami {formatNumber(products.length)} xil tovar
+              {fromBranch} → {toBranch} · {tr("Jami", "Всего")} {formatNumber(products.length)}{" "}
+              {tr("xil tovar", "поз. товаров")}
             </Badge>
           </DialogTitle>
         </DialogHeader>
@@ -173,18 +176,24 @@ export function TransferProductPickerDialog({
               onChange={(e) => setSearch(e.target.value)}
               placeholder={
                 isAutoStore
-                  ? "Nomi, SKU, barkod yoki avtomobil rusumi bo'yicha qidirish..."
-                  : "Nomi, SKU, barkod yoki kategoriya bo'yicha qidirish..."
+                  ? tr(
+                      "Nomi, SKU, barkod yoki avtomobil rusumi bo'yicha qidirish...",
+                      "Поиск по названию, SKU, штрих-коду или марке авто...",
+                    )
+                  : tr(
+                      "Nomi, SKU, barkod yoki kategoriya bo'yicha qidirish...",
+                      "Поиск по названию, SKU, штрих-коду или категории...",
+                    )
               }
               className="pl-9 h-9 text-xs"
             />
           </div>
           <Select value={category} onValueChange={setCategory}>
             <SelectTrigger className="w-[180px] h-9 text-xs">
-              <SelectValue placeholder="Barcha kategoriyalar" />
+              <SelectValue placeholder={tr("Barcha kategoriyalar", "Все категории")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Barcha kategoriyalar</SelectItem>
+              <SelectItem value="all">{tr("Barcha kategoriyalar", "Все категории")}</SelectItem>
               {categories.map((c) => (
                 <SelectItem key={c} value={c}>
                   {c}
@@ -197,7 +206,9 @@ export function TransferProductPickerDialog({
               checked={onlyAvailable}
               onCheckedChange={(v) => setOnlyAvailable(Boolean(v))}
             />
-            <span>Faqat {fromBranch} da borlari</span>
+            <span>
+              {isRu ? `Только в наличии (${fromBranch})` : `Faqat ${fromBranch} da borlari`}
+            </span>
           </label>
         </div>
 
@@ -208,12 +219,18 @@ export function TransferProductPickerDialog({
               <TableRow>
                 <TableHead className="w-10" />
                 <TableHead>
-                  {isAutoStore ? "Tovar / Avto / SKU" : "Tovar / Kategoriya / SKU"}
+                  {isAutoStore
+                    ? tr("Tovar / Avto / SKU", "Товар / Авто / SKU")
+                    : tr("Tovar / Kategoriya / SKU", "Товар / Категория / SKU")}
                 </TableHead>
                 <TableHead className="text-right w-32">{fromBranch}</TableHead>
                 <TableHead className="text-right w-28 hidden sm:table-cell">{toBranch}</TableHead>
-                <TableHead className="w-44 text-center">O&apos;tkazish miqdori</TableHead>
-                <TableHead className="w-40 hidden md:table-cell">Qoldiq holati</TableHead>
+                <TableHead className="w-44 text-center">
+                  {tr("O'tkazish miqdori", "Количество")}
+                </TableHead>
+                <TableHead className="w-40 hidden md:table-cell">
+                  {tr("Qoldiq holati", "Состояние остатка")}
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -223,7 +240,7 @@ export function TransferProductPickerDialog({
                     colSpan={6}
                     className="text-center py-10 text-xs text-muted-foreground"
                   >
-                    Mos tovar topilmadi.
+                    {tr("Mos tovar topilmadi.", "Подходящие товары не найдены.")}
                   </TableCell>
                 </TableRow>
               ) : (
@@ -276,11 +293,11 @@ export function TransferProductPickerDialog({
                             avail > 0 ? "font-semibold text-foreground" : "text-muted-foreground"
                           }
                         >
-                          {formatNumber(avail)} {getProductUnit(p)}
+                          {formatNumber(avail)} {formatUnit(getProductUnit(p), isRu)}
                         </span>
                       </TableCell>
                       <TableCell className="text-right text-xs tabular-nums text-muted-foreground hidden sm:table-cell">
-                        {formatNumber(destAvail)} {getProductUnit(p)}
+                        {formatNumber(destAvail)} {formatUnit(getProductUnit(p), isRu)}
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center justify-center gap-1">
@@ -322,7 +339,7 @@ export function TransferProductPickerDialog({
                               variant="ghost"
                               className="h-7 px-1.5 text-[10px] text-primary"
                               onClick={() => setProductQty(p.id, avail)}
-                              title="Hammasi"
+                              title={tr("Hammasi", "Все")}
                             >
                               Max
                             </Button>
@@ -343,9 +360,9 @@ export function TransferProductPickerDialog({
                             >
                               {checked
                                 ? over
-                                  ? `Yetarli emas (${avail})`
-                                  : `Qoladi: ${formatNumber(remaining)}`
-                                : `${formatNumber(avail)} mavjud`}
+                                  ? `${tr("Yetarli emas", "Недостаточно")} (${avail})`
+                                  : `${tr("Qoladi:", "Остаток:")} ${formatNumber(remaining)}`
+                                : `${formatNumber(avail)} ${tr("mavjud", "в наличии")}`}
                             </span>
                             {checked && <span className="text-muted-foreground">{pct}%</span>}
                           </div>
@@ -376,14 +393,15 @@ export function TransferProductPickerDialog({
         {/* Sahifalash va umumiy tanlov holati */}
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
           <div>
-            Ko&apos;rsatilmoqda: <strong>{paged.length}</strong> / {formatNumber(filtered.length)}{" "}
-            ta mahsulot · Tanlangan:{" "}
-            <strong className="text-foreground">{selectedSummary.count}</strong> xil (
-            <strong className="text-foreground">{formatNumber(selectedSummary.totalUnits)}</strong>{" "}
-            dona)
+            {tr("Ko'rsatilmoqda:", "Показано:")} <strong>{paged.length}</strong> /{" "}
+            {formatNumber(filtered.length)} {tr("ta mahsulot · Tanlangan:", "товаров · Выбрано:")}{" "}
+            <strong className="text-foreground">{selectedSummary.count}</strong> {tr("xil", "поз.")}{" "}
+            (<strong className="text-foreground">{formatNumber(selectedSummary.totalUnits)}</strong>{" "}
+            {tr("dona", "шт.")})
             {selectedSummary.overCount > 0 && (
               <span className="ml-2 text-destructive font-medium">
-                · {selectedSummary.overCount} ta tovarda qoldiq yetarli emas
+                · {selectedSummary.overCount}{" "}
+                {tr("ta tovarda qoldiq yetarli emas", "поз. с нехваткой остатка")}
               </span>
             )}
           </div>
@@ -397,7 +415,7 @@ export function TransferProductPickerDialog({
                 disabled={page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
               >
-                Oldingi
+                {tr("Oldingi", "Назад")}
               </Button>
               <span className="px-1.5 tabular-nums">
                 {page} / {totalPages}
@@ -410,7 +428,7 @@ export function TransferProductPickerDialog({
                 disabled={page >= totalPages}
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               >
-                Keyingi
+                {tr("Keyingi", "Вперёд")}
               </Button>
             </div>
           )}
@@ -418,7 +436,7 @@ export function TransferProductPickerDialog({
 
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            Bekor qilish
+            {tr("Bekor qilish", "Отмена")}
           </Button>
           <Button
             type="button"
@@ -427,7 +445,7 @@ export function TransferProductPickerDialog({
             className="gap-1.5"
           >
             <Check className="h-4 w-4" />
-            Tanlanganlarni qo&apos;shish ({selectedSummary.count})
+            {tr("Tanlanganlarni qo'shish", "Добавить выбранные")} ({selectedSummary.count})
           </Button>
         </DialogFooter>
       </DialogContent>

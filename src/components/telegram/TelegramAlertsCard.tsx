@@ -9,6 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useLocale } from "@/lib/i18n";
 import type { TelegramConfig } from "@/lib/types";
 
 interface TelegramAlertsCardProps {
@@ -17,24 +18,33 @@ interface TelegramAlertsCardProps {
 }
 
 export function TelegramAlertsCard({ config, setConfig }: TelegramAlertsCardProps) {
+  const { tr } = useLocale();
   return (
     <Card className="p-5 space-y-4">
       <div>
         <h3 className="text-sm font-semibold flex items-center gap-2">
           <BellRing className="h-4 w-4 text-amber-500" />
-          Hisobot va xavfsizlik bildirishnomalari
+          {tr("Hisobot va xavfsizlik bildirishnomalari", "Уведомления об отчётах и безопасности")}
         </h3>
         <p className="text-xs text-muted-foreground mt-0.5">
-          Qaysi holatlarda Telegram&apos;ga darhol xabar kelishini tanlang
+          {tr(
+            "Qaysi holatlarda Telegram'ga darhol xabar kelishini tanlang",
+            "Выберите, при каких событиях отправлять мгновенные уведомления в Telegram",
+          )}
         </p>
       </div>
 
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
           <div>
-            <p className="text-xs font-semibold">Avtomatik kunlik hisobot</p>
+            <p className="text-xs font-semibold">
+              {tr("Avtomatik kunlik hisobot", "Автоматический ежедневный отчёт")}
+            </p>
             <p className="text-[11px] text-muted-foreground">
-              Har kuni kechqurun savdo, kassa, foyda va ombor xulosasi
+              {tr(
+                "Har kuni kechqurun savdo, kassa, foyda va ombor xulosasi",
+                "Ежедневная вечерняя сводка по продажам, кассе, прибыли и складу",
+              )}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -63,9 +73,14 @@ export function TelegramAlertsCard({ config, setConfig }: TelegramAlertsCardProp
 
         <div className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
           <div>
-            <p className="text-xs font-semibold">Sotuv o&apos;chirilganda ogohlantirish</p>
+            <p className="text-xs font-semibold">
+              {tr("Sotuv o'chirilganda ogohlantirish", "Уведомлять об удалении продажи")}
+            </p>
             <p className="text-[11px] text-muted-foreground">
-              Xodim sotuv chekini bekor qilsa darhol xabar boradi
+              {tr(
+                "Xodim sotuv chekini bekor qilsa darhol xabar boradi",
+                "Мгновенное сообщение при отмене чека сотрудником",
+              )}
             </p>
           </div>
           <Switch
@@ -76,9 +91,14 @@ export function TelegramAlertsCard({ config, setConfig }: TelegramAlertsCardProp
 
         <div className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
           <div>
-            <p className="text-xs font-semibold">Vozvrat (qaytarish) qilinganda</p>
+            <p className="text-xs font-semibold">
+              {tr("Vozvrat (qaytarish) qilinganda", "При оформлении возврата")}
+            </p>
             <p className="text-[11px] text-muted-foreground">
-              Mijoz tovar qaytarganda summa va sababi yuboriladi
+              {tr(
+                "Mijoz tovar qaytarganda summa va sababi yuboriladi",
+                "Отправляет сумму и причину при возврате товара клиентом",
+              )}
             </p>
           </div>
           <Switch
@@ -89,9 +109,14 @@ export function TelegramAlertsCard({ config, setConfig }: TelegramAlertsCardProp
 
         <div className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
           <div>
-            <p className="text-xs font-semibold">Katta chegirma berilganda</p>
+            <p className="text-xs font-semibold">
+              {tr("Katta chegirma berilganda", "При большой скидке")}
+            </p>
             <p className="text-[11px] text-muted-foreground">
-              Belgilangan foizdan katta skidka qilinsa xabar boradi
+              {tr(
+                "Belgilangan foizdan katta skidka qilinsa xabar boradi",
+                "Уведомление, если скидка превышает указанный процент",
+              )}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -117,9 +142,14 @@ export function TelegramAlertsCard({ config, setConfig }: TelegramAlertsCardProp
 
         <div className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
           <div>
-            <p className="text-xs font-semibold">Tovar bazadan o&apos;chirilganda</p>
+            <p className="text-xs font-semibold">
+              {tr("Tovar bazadan o'chirilganda", "При удалении товара из базы")}
+            </p>
             <p className="text-[11px] text-muted-foreground">
-              Mahsulot o&apos;chirilsa izohi bilan xabar yuborish
+              {tr(
+                "Mahsulot o'chirilsa izohi bilan xabar yuborish",
+                "Отправляет уведомление с причиной при удалении товара",
+              )}
             </p>
           </div>
           <Switch
@@ -130,9 +160,14 @@ export function TelegramAlertsCard({ config, setConfig }: TelegramAlertsCardProp
 
         <div className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
           <div>
-            <p className="text-xs font-semibold">Barcha boshqa o&apos;chirishlar (Majburiy izoh)</p>
+            <p className="text-xs font-semibold">
+              {tr("Barcha boshqa o'chirishlar (Majburiy izoh)", "Все прочие удаления (с причиной)")}
+            </p>
             <p className="text-[11px] text-muted-foreground">
-              Kirim, xarajat, mijoz, ta&apos;minotchi, smena, vozvrat va transfer o&apos;chirilsa
+              {tr(
+                "Kirim, xarajat, mijoz, ta'minotchi, smena, vozvrat va transfer o'chirilsa",
+                "Удаление прихода, расхода, клиента, поставщика, смены, возврата и перемещения",
+              )}
             </p>
           </div>
           <Switch
@@ -144,11 +179,16 @@ export function TelegramAlertsCard({ config, setConfig }: TelegramAlertsCardProp
         <div className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
           <div>
             <p className="text-xs font-semibold">
-              Filiallar (Shogirtlar) barcha amallari darhol kelsin
+              {tr(
+                "Filiallar (Shogirtlar) barcha amallari darhol kelsin",
+                "Все действия филиалов (сотрудников) в реальном времени",
+              )}
             </p>
             <p className="text-[11px] text-muted-foreground">
-              Filial xodimi sotuv, kirim, xarajat, tahrir, smena yoki o&apos;chirish qilsa darhol
-              Bosh do&apos;kon botiga boradi
+              {tr(
+                "Filial xodimi sotuv, kirim, xarajat, tahrir, smena yoki o'chirish qilsa darhol Bosh do'kon botiga boradi",
+                "Любые продажи, приходы, расходы, смены и удаления по филиалам сразу приходят в бот",
+              )}
             </p>
           </div>
           <Switch
@@ -159,10 +199,14 @@ export function TelegramAlertsCard({ config, setConfig }: TelegramAlertsCardProp
 
         <div className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
           <div>
-            <p className="text-xs font-semibold">Qo&apos;shish va operatsiyalar (Real-vaqt)</p>
+            <p className="text-xs font-semibold">
+              {tr("Qo'shish va operatsiyalar (Real-vaqt)", "Добавления и операции (Real-time)")}
+            </p>
             <p className="text-[11px] text-muted-foreground">
-              Yangi tovar, kirim, xarajat, qarz to&apos;lovi, smena va ko&apos;chirishlar darhol
-              keladi
+              {tr(
+                "Yangi tovar, kirim, xarajat, qarz to'lovi, smena va ko'chirishlar darhol keladi",
+                "Мгновенные сообщения о новых товарах, приходах, расходах, оплатах долгов и сменах",
+              )}
             </p>
           </div>
           <Switch
@@ -173,9 +217,14 @@ export function TelegramAlertsCard({ config, setConfig }: TelegramAlertsCardProp
 
         <div className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
           <div>
-            <p className="text-xs font-semibold">Har bir sotuv (Kassa cheki) darhol kelsin</p>
+            <p className="text-xs font-semibold">
+              {tr("Har bir sotuv (Kassa cheki) darhol kelsin", "Каждый кассовый чек мгновенно")}
+            </p>
             <p className="text-[11px] text-muted-foreground">
-              Yoqilsa, kassadagi har bir yangi sotuv cheki ham real-vaqtda Telegram&apos;ga boradi
+              {tr(
+                "Yoqilsa, kassadagi har bir yangi sotuv cheki ham real-vaqtda Telegram'ga boradi",
+                "При включении каждый новый кассовый чек сразу отправляется в Telegram",
+              )}
             </p>
           </div>
           <Switch

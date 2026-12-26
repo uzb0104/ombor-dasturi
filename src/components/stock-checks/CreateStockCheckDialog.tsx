@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/table";
 import { normalizeBranchStock } from "@/lib/branch-stock";
 import { formatNumber, formatSom } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 import type { CreateStockCheckPayload, Product, StockCheckStatus } from "@/lib/types";
 
 type DraftRow = {
@@ -56,6 +57,7 @@ export function CreateStockCheckDialog({
   saving,
   onSubmit,
 }: CreateStockCheckDialogProps) {
+  const { tr } = useLocale();
   const [branch, setBranch] = useState(() => branches[0] || "Asosiy ombor");
   const [date, setDate] = useState(() => new Date().toISOString().split("T")[0]);
   const [note, setNote] = useState("");
@@ -176,14 +178,14 @@ export function CreateStockCheckDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <ClipboardCheck className="h-5 w-5 text-primary" />
-            Yangi inventarizatsiya (reviziya)
+            {tr("Yangi inventarizatsiya (reviziya)", "Новая инвентаризация (ревизия)")}
           </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4 py-1">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1.5">
-              <Label>Ombor / Filial *</Label>
+              <Label>{tr("Ombor / Filial *", "Склад / Филиал *")}</Label>
               <Select value={branch} onValueChange={handleBranchChange}>
                 <SelectTrigger className="rounded-xl">
                   <SelectValue />
@@ -198,7 +200,7 @@ export function CreateStockCheckDialog({
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label>Sana</Label>
+              <Label>{tr("Sana", "Дата")}</Label>
               <Input
                 type="date"
                 value={date}
@@ -207,11 +209,14 @@ export function CreateStockCheckDialog({
               />
             </div>
             <div className="space-y-1.5">
-              <Label>Izoh</Label>
+              <Label>{tr("Izoh", "Примечание")}</Label>
               <Input
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder="Masalan: Oylik to'liq reviziya..."
+                placeholder={tr(
+                  "Masalan: Oylik to'liq reviziya...",
+                  "Например: ежемесячная ревизия...",
+                )}
                 className="rounded-xl"
               />
             </div>
@@ -235,7 +240,10 @@ export function CreateStockCheckDialog({
                       addProduct(exact || searchResults[0]);
                     }
                   }}
-                  placeholder="Tovar nomi, SKU yoki barkodni yozib qo'shing..."
+                  placeholder={tr(
+                    "Tovar nomi, SKU yoki barkodni yozib qo'shing...",
+                    "Введите название, SKU или штрих-код...",
+                  )}
                   className="pl-9 rounded-xl"
                 />
               </div>
@@ -248,7 +256,7 @@ export function CreateStockCheckDialog({
                   onClick={() => loadProductsIntoCheck(true)}
                 >
                   <PackagePlus className="h-3.5 w-3.5" />
-                  Qoldiqdagilarni yuklash
+                  {tr("Qoldiqdagilarni yuklash", "Загрузить с остатком")}
                 </Button>
                 <Button
                   type="button"
@@ -257,7 +265,7 @@ export function CreateStockCheckDialog({
                   className="rounded-xl"
                   onClick={() => loadProductsIntoCheck(false)}
                 >
-                  Barchasini yuklash
+                  {tr("Barchasini yuklash", "Загрузить все")}
                 </Button>
               </div>
             </div>
@@ -274,7 +282,8 @@ export function CreateStockCheckDialog({
                     <div className="min-w-0">
                       <div className="font-medium truncate">{p.name}</div>
                       <div className="text-[11px] text-muted-foreground">
-                        {p.sku || p.barcode || "Kodsiz"} · Hisobda: {stockMap.get(p.id) || 0} dona
+                        {p.sku || p.barcode || tr("Kodsiz", "Без кода")} ·{" "}
+                        {tr("Hisobda:", "По учёту:")} {stockMap.get(p.id) || 0} {tr("dona", "шт.")}
                       </div>
                     </div>
                     <Plus className="h-3.5 w-3.5 text-primary shrink-0" />
@@ -288,11 +297,15 @@ export function CreateStockCheckDialog({
             <Table>
               <TableHeader className="bg-muted/40 sticky top-0 z-10">
                 <TableRow>
-                  <TableHead>Tovar</TableHead>
-                  <TableHead className="text-right w-24">Hisobda</TableHead>
-                  <TableHead className="text-right w-32">Haqiqiy (Sanalgan)</TableHead>
-                  <TableHead className="text-right w-24">Farq</TableHead>
-                  <TableHead className="text-right w-32">Summa farqi</TableHead>
+                  <TableHead>{tr("Tovar", "Товар")}</TableHead>
+                  <TableHead className="text-right w-24">{tr("Hisobda", "По учёту")}</TableHead>
+                  <TableHead className="text-right w-32">
+                    {tr("Haqiqiy (Sanalgan)", "Факт (Подсчёт)")}
+                  </TableHead>
+                  <TableHead className="text-right w-24">{tr("Farq", "Разница")}</TableHead>
+                  <TableHead className="text-right w-32">
+                    {tr("Summa farqi", "Разница суммы")}
+                  </TableHead>
                   <TableHead className="w-10" />
                 </TableRow>
               </TableHeader>
@@ -303,8 +316,10 @@ export function CreateStockCheckDialog({
                       colSpan={6}
                       className="text-center py-8 text-xs text-muted-foreground"
                     >
-                      Tekshiriladigan tovarlarni qidirib qo&apos;shing yoki yuqoridagi tugma orqali
-                      yuklang.
+                      {tr(
+                        "Tekshiriladigan tovarlarni qidirib qo'shing yoki yuqoridagi tugma orqali yuklang.",
+                        "Найдите и добавьте товары для проверки или загрузите кнопкой выше.",
+                      )}
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -392,12 +407,13 @@ export function CreateStockCheckDialog({
           {rows.length > 0 && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted/40 px-3.5 py-2.5 text-xs">
               <div>
-                Tekshirilmoqda: <strong>{rows.length}</strong> ta tovar · Tafovutli:{" "}
-                <strong>{totals.mismatches}</strong> ta
+                {tr("Tekshirilmoqda:", "Проверяется:")} <strong>{rows.length}</strong>{" "}
+                {tr("ta tovar · Tafovutli:", "товаров · С расхождением:")}{" "}
+                <strong>{totals.mismatches}</strong> {tr("ta", "поз.")}
               </div>
               <div className="flex items-center gap-4">
                 <span>
-                  Miqdor farqi:{" "}
+                  {tr("Miqdor farqi:", "Разница кол-ва:")}{" "}
                   <strong
                     className={
                       totals.diffQty > 0
@@ -408,11 +424,11 @@ export function CreateStockCheckDialog({
                     }
                   >
                     {totals.diffQty > 0 ? "+" : ""}
-                    {formatNumber(totals.diffQty)} dona
+                    {formatNumber(totals.diffQty)} {tr("dona", "шт.")}
                   </strong>
                 </span>
                 <span>
-                  Tannarx bo&apos;yicha farq:{" "}
+                  {tr("Tannarx bo'yicha farq:", "Разница по себест.:")}{" "}
                   <strong
                     className={
                       totals.diffAmount > 0
@@ -433,7 +449,7 @@ export function CreateStockCheckDialog({
 
         <DialogFooter className="gap-2 sm:gap-2">
           <Button variant="outline" className="rounded-xl" onClick={() => onOpenChange(false)}>
-            Bekor qilish
+            {tr("Bekor qilish", "Отмена")}
           </Button>
           <Button
             type="button"
@@ -442,7 +458,7 @@ export function CreateStockCheckDialog({
             className="rounded-xl"
             onClick={() => handleSave("Qoralama")}
           >
-            Qoralama saqlash
+            {tr("Qoralama saqlash", "Сохранить черновик")}
           </Button>
           <Button
             type="button"
@@ -451,7 +467,9 @@ export function CreateStockCheckDialog({
             onClick={() => handleSave("Tasdiqlangan")}
           >
             <CheckCircle2 className="h-4 w-4" />
-            {saving ? "Saqlanmoqda..." : "Tasdiqlash va omborni yangilash"}
+            {saving
+              ? tr("Saqlanmoqda...", "Сохранение...")
+              : tr("Tasdiqlash va omborni yangilash", "Подтвердить и обновить склад")}
           </Button>
         </DialogFooter>
       </DialogContent>

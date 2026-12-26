@@ -1,6 +1,6 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { formatSom, formatDate, getProductUnit } from "@/lib/constants";
-import { useT } from "@/lib/i18n";
+import { formatSom, formatDate, formatUnit, getProductUnit } from "@/lib/constants";
+import { useLocale, useT } from "@/lib/i18n";
 import { paymentLabel } from "@/lib/i18n/helpers";
 import { useStore } from "@/lib/store";
 
@@ -33,6 +33,7 @@ export interface DashboardDetailDialogProps {
 
 export function DashboardDetailDialog({ kind, onClose, ctx }: DashboardDetailDialogProps) {
   const t = useT();
+  const { isRu, tr } = useLocale();
   const isAutoStore = useStore((s) => s.businessType) === "auto";
   if (!kind) return null;
 
@@ -46,7 +47,7 @@ export function DashboardDetailDialog({ kind, onClose, ctx }: DashboardDetailDia
     salary: t("dashboard.detail.salary"),
     net: t("dashboard.detail.net"),
     debt: t("dashboard.detail.debt"),
-    battery: "Eski Akkumulyatorlar (Lom) Balansi",
+    battery: tr("Eski Akkumulyatorlar (Lom) Balansi", "Баланс старых аккумуляторов (лом)"),
   };
 
   const now = new Date();
@@ -74,7 +75,7 @@ export function DashboardDetailDialog({ kind, onClose, ctx }: DashboardDetailDia
                 .map((p) => ({
                   key: p.id,
                   title: p.name,
-                  sub: `${isAutoStore && p.vehicle ? `${p.vehicle} · ` : p.category ? `${p.category} · ` : ""}${p.quantity} ${getProductUnit(p)} × ${formatSom(p.buyPrice)}`,
+                  sub: `${isAutoStore && p.vehicle ? `${p.vehicle} · ` : p.category ? `${p.category} · ` : ""}${p.quantity} ${formatUnit(getProductUnit(p), isRu)} × ${formatSom(p.buyPrice)}`,
                   amount: formatSom(p.buyPrice * p.quantity),
                 }))}
             />
@@ -143,7 +144,7 @@ export function DashboardDetailDialog({ kind, onClose, ctx }: DashboardDetailDia
                   .map((c) => ({
                     key: c.id,
                     title: c.name,
-                    sub: `${c.phone || "Telefon yo'q"} · ${c.address || ""}`,
+                    sub: `${c.phone || tr("Telefon yo'q", "Нет телефона")} · ${c.address || ""}`,
                     amount: formatSom(c.debt),
                     tone: "destructive" as const,
                   }))}
@@ -158,9 +159,9 @@ export function DashboardDetailDialog({ kind, onClose, ctx }: DashboardDetailDia
                   key: b.id,
                   title:
                     b.type === "kirim"
-                      ? `Kirim: ${b.customerName || "Mijoz"}`
-                      : `Chiqim: ${b.factoryName || "Zavod"}`,
-                  sub: `${formatDate(b.date)} · ${b.weightKg} kg (${b.batteryType || "Standart"})`,
+                      ? `${tr("Kirim:", "Приход:")} ${b.customerName || tr("Mijoz", "Клиент")}`
+                      : `${tr("Chiqim:", "Сдача:")} ${b.factoryName || tr("Zavod", "Завод")}`,
+                  sub: `${formatDate(b.date)} · ${b.weightKg} ${tr("kg", "кг")} (${b.batteryType || tr("Standart", "Стандарт")})`,
                   amount: `${b.type === "kirim" ? "+" : "−"}${formatSom(b.totalAmount)}`,
                   tone: b.type === "kirim" ? ("success" as const) : ("destructive" as const),
                 }))}

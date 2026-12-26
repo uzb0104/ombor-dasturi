@@ -17,7 +17,7 @@ import { BulkBar, PageHeader, PaginationBar, SelectCell, StatusBadge } from "@/c
 import { formatNumber, formatSom } from "@/lib/constants";
 import { matchesVehicleBrand } from "@/lib/inventory-movements";
 import type { usePagination, useSelection } from "@/lib/ui-hooks";
-import type { useT } from "@/lib/i18n";
+import { useLocale, type useT } from "@/lib/i18n";
 import type { Product } from "@/lib/types";
 import { toast } from "sonner";
 
@@ -181,6 +181,7 @@ export function BrandCardsGrid({
   onSelectBrand: (brand: string) => void;
   t: ReturnType<typeof useT>;
 }) {
+  const { tr } = useLocale();
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
       {brandStats.map((b) => (
@@ -207,7 +208,9 @@ export function BrandCardsGrid({
           </div>
           <div className="mt-3 pt-3 border-t text-sm">
             <span className="text-muted-foreground">
-              {canSeeCostAndExport ? t("inventory.valueLabel") : "Sotuv qiymati:"}{" "}
+              {canSeeCostAndExport
+                ? t("inventory.valueLabel")
+                : tr("Sotuv qiymati:", "Стоимость продажи:")}{" "}
             </span>
             <span className="font-semibold">{formatSom(b.value)}</span>
           </div>
@@ -234,6 +237,7 @@ export function ManageVehicleBrandsDialog({
   onUpdateBrand: (oldName: string, nextName: string) => void;
   onRemoveBrand: (name: string) => void;
 }) {
+  const { tr } = useLocale();
   const [newBrandName, setNewBrandName] = useState("");
   const [editingBrand, setEditingBrand] = useState<string | null>(null);
   const [editBrandValue, setEditBrandValue] = useState("");
@@ -241,28 +245,33 @@ export function ManageVehicleBrandsDialog({
   const handleAddBrand = () => {
     const name = newBrandName.trim();
     if (!name) {
-      toast.error("Avto model nomini kiriting!");
+      toast.error(tr("Avto model nomini kiriting!", "Введите название модели авто!"));
       return;
     }
     if (vehicleBrands.includes(name)) {
-      toast.error("Ushbu avto model allaqachon mavjud!");
+      toast.error(tr("Ushbu avto model allaqachon mavjud!", "Такая модель авто уже существует!"));
       return;
     }
     onAddBrand(name);
     setNewBrandName("");
-    toast.success(`"${name}" omborxona modellari ro'yxatiga qo'shildi!`);
+    toast.success(
+      tr(
+        `"${name}" omborxona modellari ro'yxatiga qo'shildi!`,
+        `«${name}» добавлена в список моделей склада!`,
+      ),
+    );
   };
 
   const handleSaveEditBrand = (oldName: string) => {
     const name = editBrandValue.trim();
     if (!name) return;
     if (name !== oldName && vehicleBrands.includes(name)) {
-      toast.error("Ushbu avto model allaqachon mavjud!");
+      toast.error(tr("Ushbu avto model allaqachon mavjud!", "Такая модель авто уже существует!"));
       return;
     }
     onUpdateBrand(oldName, name);
     setEditingBrand(null);
-    toast.success("Avto model nomi yangilandi");
+    toast.success(tr("Avto model nomi yangilandi", "Название модели авто обновлено"));
   };
 
   return (
@@ -271,21 +280,24 @@ export function ManageVehicleBrandsDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Car className="h-5 w-5 text-primary" />
-            Avto modellarni boshqarish
+            {tr("Avto modellarni boshqarish", "Управление моделями авто")}
           </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4 pt-2">
           <div className="flex gap-2">
             <Input
-              placeholder="Yangi avto model kiritish (Masalan: Shineray T30)..."
+              placeholder={tr(
+                "Yangi avto model kiritish (Masalan: Shineray T30)...",
+                "Введите новую модель авто (например: Shineray T30)...",
+              )}
               value={newBrandName}
               onChange={(e) => setNewBrandName(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleAddBrand()}
             />
             <Button onClick={handleAddBrand} className="shrink-0">
               <Plus className="h-4 w-4 mr-1" />
-              Qo&apos;shish
+              {tr("Qo'shish", "Добавить")}
             </Button>
           </div>
 
@@ -308,10 +320,10 @@ export function ManageVehicleBrandsDialog({
                         className="h-9"
                       />
                       <Button size="sm" onClick={() => handleSaveEditBrand(b)}>
-                        Saqlash
+                        {tr("Saqlash", "Сохранить")}
                       </Button>
                       <Button size="sm" variant="ghost" onClick={() => setEditingBrand(null)}>
-                        Bekor qilish
+                        {tr("Bekor qilish", "Отмена")}
                       </Button>
                     </div>
                   ) : (
@@ -323,7 +335,7 @@ export function ManageVehicleBrandsDialog({
                         <div>
                           <div className="font-semibold text-sm">{b}</div>
                           <div className="text-xs text-muted-foreground">
-                            {count} ta tovar biriktirilgan
+                            {tr(`${count} ta tovar biriktirilgan`, `Привязано товаров: ${count}`)}
                           </div>
                         </div>
                       </div>

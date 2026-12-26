@@ -17,7 +17,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ArrowUpDown, MapPin } from "lucide-react";
-import { formatSom, formatDate } from "@/lib/constants";
+import { formatSom, formatDate, formatUnit } from "@/lib/constants";
 import type { IncomingStock, Product } from "@/lib/types";
 
 interface ProductCompareHistoryDialogProps {
@@ -50,7 +50,9 @@ export function ProductCompareHistoryDialog({
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground pt-1">
             <span>🚗 {product.vehicle || "Universal"}</span>
             {product.sku && <span>· #{product.sku}</span>}
-            <span>· Omborda: {product.quantity} dona</span>
+            <span>
+              · {isRu ? "На складе:" : "Omborda:"} {product.quantity} {formatUnit("dona", isRu)}
+            </span>
           </div>
         </DialogHeader>
 
@@ -65,11 +67,11 @@ export function ProductCompareHistoryDialog({
             <Table>
               <TableHeader className="bg-muted/30">
                 <TableRow>
-                  <TableHead>Sana</TableHead>
+                  <TableHead>{isRu ? "Дата" : "Sana"}</TableHead>
                   <TableHead>{isRu ? "Регион" : "Viloyat"}</TableHead>
-                  <TableHead className="text-right">Miqdor</TableHead>
-                  <TableHead className="text-right">Narxi</TableHead>
-                  <TableHead className="text-right pr-4">Jami</TableHead>
+                  <TableHead className="text-right">{isRu ? "Кол-во" : "Miqdor"}</TableHead>
+                  <TableHead className="text-right">{isRu ? "Цена" : "Narxi"}</TableHead>
+                  <TableHead className="text-right pr-4">{isRu ? "Итого" : "Jami"}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -79,7 +81,9 @@ export function ProductCompareHistoryDialog({
                       colSpan={5}
                       className="text-center py-6 text-xs text-muted-foreground"
                     >
-                      Ushbu tovar bo'yicha kirimlar tarixi topilmadi
+                      {isRu
+                        ? "История поступлений по этому товару не найдена"
+                        : "Ushbu tovar bo'yicha kirimlar tarixi topilmadi"}
                     </TableCell>
                   </TableRow>
                 ) : (

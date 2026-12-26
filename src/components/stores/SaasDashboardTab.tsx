@@ -4,6 +4,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { StatCard } from "@/components/ui-kit";
 import { formatSom } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 import type { StoreListStats } from "./StoreListTab";
 
 interface SaasDashboardTabProps {
@@ -22,44 +23,55 @@ export function SaasDashboardTab({
   paymentsSummary,
   paymentsChartData,
 }: SaasDashboardTabProps) {
+  const { tr } = useLocale();
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
         <StatCard
-          label="Jami do'konlar"
-          value={`${stats.total} ta`}
-          hint="Tizimga ulangan bizneslar"
+          label={tr("Jami do'konlar", "Всего магазинов")}
+          value={`${stats.total} ${tr("ta", "шт.")}`}
+          hint={tr("Tizimga ulangan bizneslar", "Подключённые бизнесы")}
           icon={Store}
           accent="primary"
         />
         <StatCard
-          label="Faol do'konlar"
-          value={`${stats.active} ta`}
-          hint={stats.grace > 0 ? `${stats.grace} ta imtiyozli` : "Ishlayotgan obunalar"}
+          label={tr("Faol do'konlar", "Активные магазины")}
+          value={`${stats.active} ${tr("ta", "шт.")}`}
+          hint={
+            stats.grace > 0
+              ? tr(`${stats.grace} ta imtiyozli`, `${stats.grace} на льготе`)
+              : tr("Ishlayotgan obunalar", "Действующие подписки")
+          }
           icon={CheckCircle2}
           accent="success"
         />
         <StatCard
-          label="Blok / Muddati tugagan"
-          value={`${stats.blocked + stats.expired} ta`}
-          hint={`${stats.blocked} blok · ${stats.expired} tugagan`}
+          label={tr("Blok / Muddati tugagan", "Блок / Истёк срок")}
+          value={`${stats.blocked + stats.expired} ${tr("ta", "шт.")}`}
+          hint={tr(
+            `${stats.blocked} blok · ${stats.expired} tugagan`,
+            `${stats.blocked} блок · ${stats.expired} истекло`,
+          )}
           icon={Ban}
           accent={stats.blocked + stats.expired > 0 ? "destructive" : "info"}
         />
         <StatCard
-          label="Jami xodimlar"
-          value={`${stats.totalUsers} nafar`}
-          hint="Barcha do'konlar bo'yicha"
+          label={tr("Jami xodimlar", "Всего сотрудников")}
+          value={`${stats.totalUsers} ${tr("nafar", "чел.")}`}
+          hint={tr("Barcha do'konlar bo'yicha", "По всем магазинам")}
           icon={Users}
           accent="info"
         />
         <StatCard
-          label="Shu oylik tushum"
+          label={tr("Shu oylik tushum", "Поступления за месяц")}
           value={formatSom(paymentsSummary.thisMonthAmount)}
           hint={
             Number(paymentsSummary.pendingAmount || 0) > 0
-              ? `Jami: ${formatSom(paymentsSummary.totalAmount)} · Kutilyapti: ${formatSom(paymentsSummary.pendingAmount || 0)}`
-              : `Jami: ${formatSom(paymentsSummary.totalAmount)}`
+              ? tr(
+                  `Jami: ${formatSom(paymentsSummary.totalAmount)} · Kutilyapti: ${formatSom(paymentsSummary.pendingAmount || 0)}`,
+                  `Всего: ${formatSom(paymentsSummary.totalAmount)} · Ожидается: ${formatSom(paymentsSummary.pendingAmount || 0)}`,
+                )
+              : `${tr("Jami:", "Всего:")} ${formatSom(paymentsSummary.totalAmount)}`
           }
           icon={Banknote}
           accent="success"
@@ -71,13 +83,13 @@ export function SaasDashboardTab({
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold flex items-center gap-2">
               <Trophy className="h-4 w-4 text-amber-500" />
-              Top do&apos;konlar (Savdo hajmi bo&apos;yicha)
+              {tr("Top do'konlar (Savdo hajmi bo'yicha)", "Топ-магазины (по объёму продаж)")}
             </h3>
-            <span className="text-[11px] text-muted-foreground">Top 5</span>
+            <span className="text-[11px] text-muted-foreground">{tr("Top 5", "Топ 5")}</span>
           </div>
           {stats.topStores.length === 0 ? (
             <div className="text-xs text-muted-foreground py-6 text-center">
-              Hozircha do&apos;konlar mavjud emas
+              {tr("Hozircha do'konlar mavjud emas", "Магазинов пока нет")}
             </div>
           ) : (
             <div className="space-y-3">
@@ -104,7 +116,7 @@ export function SaasDashboardTab({
                           {formatSom(st.totalSalesAmount || 0)}
                         </span>
                         <span className="text-[10px] text-muted-foreground ml-1.5">
-                          ({st.salesCount || 0} chek)
+                          ({st.salesCount || 0} {tr("chek", "чеков")})
                         </span>
                       </div>
                     </div>
@@ -124,19 +136,24 @@ export function SaasDashboardTab({
         <Card className="p-4 sm:p-5 rounded-2xl border-border/60 space-y-3">
           <h3 className="text-sm font-semibold flex items-center gap-2">
             <BarChart3 className="h-4 w-4 text-primary" />
-            Umumiy tizim ko&apos;rsatkichlari
+            {tr("Umumiy tizim ko'rsatkichlari", "Общие показатели системы")}
           </h3>
           <div className="grid grid-cols-2 gap-2.5">
             <div className="rounded-xl border border-border bg-muted/30 dark:bg-background/40 p-3">
-              <div className="text-[11px] text-muted-foreground">Jami do&apos;kon savdosi</div>
+              <div className="text-[11px] text-muted-foreground">
+                {tr("Jami do'kon savdosi", "Общий оборот магазинов")}
+              </div>
               <div className="text-sm font-bold text-emerald-600 dark:text-emerald-400 tabular-nums mt-0.5">
                 {formatSom(stats.totalTurnover)}
               </div>
             </div>
             <div className="rounded-xl border border-border bg-muted/30 dark:bg-background/40 p-3">
-              <div className="text-[11px] text-muted-foreground">Jami cheklar / Tovarlar</div>
+              <div className="text-[11px] text-muted-foreground">
+                {tr("Jami cheklar / Tovarlar", "Всего чеков / Товаров")}
+              </div>
               <div className="text-sm font-bold tabular-nums mt-0.5">
-                {stats.totalSalesCount} chek · {stats.totalProductsCount} xil
+                {stats.totalSalesCount} {tr("chek", "чек.")} · {stats.totalProductsCount}{" "}
+                {tr("xil", "вид.")}
               </div>
             </div>
           </div>
@@ -144,21 +161,22 @@ export function SaasDashboardTab({
             <div className="flex items-center justify-between text-xs">
               <span className="text-muted-foreground flex items-center gap-1.5">
                 <Layers className="h-3.5 w-3.5" />
-                Tariflar bo&apos;yicha taqsimot
+                {tr("Tariflar bo'yicha taqsimot", "Распределение по тарифам")}
               </span>
               <span className="text-[11px] text-muted-foreground">
-                Bu oy to&apos;lamagan: {stats.unpaidThisMonth} ta
+                {tr("Bu oy to'lamagan:", "Не оплатили в этом мес.:")} {stats.unpaidThisMonth}{" "}
+                {tr("ta", "шт.")}
               </span>
             </div>
             <div className="flex flex-wrap gap-2">
               <Badge variant="outline" className="text-xs">
-                Start: {stats.planCounts.Start} ta
+                Start: {stats.planCounts.Start} {tr("ta", "шт.")}
               </Badge>
               <Badge variant="outline" className="text-xs">
-                Pro: {stats.planCounts.Pro} ta
+                Pro: {stats.planCounts.Pro} {tr("ta", "шт.")}
               </Badge>
               <Badge variant="outline" className="text-xs">
-                Business: {stats.planCounts.Business} ta
+                Business: {stats.planCounts.Business} {tr("ta", "шт.")}
               </Badge>
             </div>
           </div>
@@ -170,14 +188,19 @@ export function SaasDashboardTab({
           <div>
             <h3 className="text-sm font-semibold flex items-center gap-2">
               <BarChart3 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-              So&apos;nggi 6 oylik SaaS tushumi
+              {tr("So'nggi 6 oylik SaaS tushumi", "Поступления SaaS за последние 6 месяцев")}
             </h3>
             <p className="text-xs text-muted-foreground">
-              Do&apos;konlardan obuna uchun qabul qilingan oylik to&apos;lovlar dinamikasi
+              {tr(
+                "Do'konlardan obuna uchun qabul qilingan oylik to'lovlar dinamikasi",
+                "Динамика ежемесячных оплат подписок от магазинов",
+              )}
             </p>
           </div>
           <div className="text-right">
-            <div className="text-[11px] text-muted-foreground">Jami tushum</div>
+            <div className="text-[11px] text-muted-foreground">
+              {tr("Jami tushum", "Всего поступлений")}
+            </div>
             <div className="text-sm font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
               {formatSom(paymentsSummary.totalAmount)}
             </div>
@@ -191,7 +214,9 @@ export function SaasDashboardTab({
               stroke="var(--muted-foreground)"
               fontSize={11}
               tickFormatter={(value) =>
-                value >= 1e6 ? `${(value / 1e6).toFixed(1)}M` : `${Math.round(value / 1e3)}k`
+                value >= 1e6
+                  ? `${(value / 1e6).toFixed(1)}${tr("M", "М")}`
+                  : `${Math.round(value / 1e3)}${tr("k", "к")}`
               }
             />
             <Tooltip
@@ -201,7 +226,7 @@ export function SaasDashboardTab({
                 borderRadius: 12,
                 color: "var(--foreground)",
               }}
-              formatter={(value: number) => [formatSom(value), "Tushum"]}
+              formatter={(value: number) => [formatSom(value), tr("Tushum", "Поступление")]}
             />
             <Bar dataKey="summa" fill="var(--chart-2)" radius={[6, 6, 0, 0]} />
           </BarChart>

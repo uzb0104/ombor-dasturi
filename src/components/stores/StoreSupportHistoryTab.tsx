@@ -1,6 +1,7 @@
 import { CheckCircle2, Clock, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { formatDateTime } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 import type { SaasTicket } from "@/lib/types";
 
 interface StoreSupportHistoryTabProps {
@@ -9,11 +10,19 @@ interface StoreSupportHistoryTabProps {
 }
 
 export function StoreSupportHistoryTab({ loading, tickets }: StoreSupportHistoryTabProps) {
+  const { isRu, tr } = useLocale();
+  const statusLabel = (s: SaasTicket["status"]) => {
+    if (!isRu) return s;
+    if (s === "Kutilmoqda") return "Ожидается";
+    if (s === "Jarayonda") return "В работе";
+    if (s === "Hal qilindi") return "Решено";
+    return s;
+  };
   if (loading) {
     return (
       <div className="flex items-center justify-center py-8 text-xs text-muted-foreground gap-2">
         <Loader2 className="h-4 w-4 animate-spin" />
-        Yuklanmoqda...
+        {tr("Yuklanmoqda...", "Загрузка...")}
       </div>
     );
   }
@@ -21,7 +30,7 @@ export function StoreSupportHistoryTab({ loading, tickets }: StoreSupportHistory
   if (tickets.length === 0) {
     return (
       <div className="text-center py-8 text-xs text-muted-foreground border border-border rounded-xl">
-        Hozircha yuborilgan murojaatlar yo&apos;q
+        {tr("Hozircha yuborilgan murojaatlar yo'q", "Отправленных обращений пока нет")}
       </div>
     );
   }
@@ -55,17 +64,17 @@ export function StoreSupportHistoryTab({ loading, tickets }: StoreSupportHistory
               ) : (
                 <Clock className="h-3 w-3 mr-1" />
               )}
-              {tk.status}
+              {statusLabel(tk.status)}
             </Badge>
           </div>
           <p className="text-muted-foreground whitespace-pre-wrap">{tk.message}</p>
           <div className="text-[10px] text-muted-foreground">
-            Yuborildi: {formatDateTime(tk.createdAt)} · {tk.userName}
+            {tr("Yuborildi:", "Отправлено:")} {formatDateTime(tk.createdAt)} · {tk.userName}
           </div>
           {tk.adminReply && (
             <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-2.5 space-y-1">
               <div className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-                Super Admin javobi ({tk.repliedBy || "SuperAdmin"}):
+                {tr("Super Admin javobi", "Ответ Супер-админа")} ({tk.repliedBy || "SuperAdmin"}):
               </div>
               <div className="text-xs text-foreground whitespace-pre-wrap">{tk.adminReply}</div>
             </div>

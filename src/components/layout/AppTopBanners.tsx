@@ -1,6 +1,7 @@
 import { AlertTriangle, ArrowLeft, Eye, Megaphone, Phone, Send, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 import {
   formatTelegramDisplay,
   normalizeTelegramHref,
@@ -37,6 +38,7 @@ export function AppTopBanners({
   announcements,
   onDismissAnnouncement,
 }: AppTopBannersProps) {
+  const { isRu, tr } = useLocale();
   const telHref = normalizeTelHref(platformContact?.supportPhone);
   const tgHref = normalizeTelegramHref(platformContact?.supportTelegram);
 
@@ -47,9 +49,18 @@ export function AppTopBanners({
           <div className="flex items-center gap-2 min-w-0">
             <Eye className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
             <span className="truncate">
-              Tekshirish rejimi: Siz hozir{" "}
-              <strong className="font-semibold">{activeStoreName}</strong> do&apos;konini
-              ko&apos;ryapsiz
+              {isRu ? (
+                <>
+                  Режим проверки: Вы сейчас просматриваете магазин{" "}
+                  <strong className="font-semibold">{activeStoreName}</strong>
+                </>
+              ) : (
+                <>
+                  Tekshirish rejimi: Siz hozir{" "}
+                  <strong className="font-semibold">{activeStoreName}</strong> do&apos;konini
+                  ko&apos;ryapsiz
+                </>
+              )}
             </span>
           </div>
           <Button
@@ -59,7 +70,7 @@ export function AppTopBanners({
             onClick={onExitInspect}
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            Orqaga qaytish
+            {tr("Orqaga qaytish", "Назад")}
           </Button>
         </div>
       )}
@@ -70,10 +81,24 @@ export function AppTopBanners({
             <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
             <span>
               {storeDaysLeft === 0 ? (
+                isRu ? (
+                  <>
+                    Внимание! Срок подписки магазина истекает <strong>сегодня</strong> (
+                    {formatDate(storeExpiresAt)}). Обратитесь к администратору, чтобы избежать
+                    отключения.
+                  </>
+                ) : (
+                  <>
+                    Diqqat! Do&apos;kon obuna muddati <strong>bugun</strong> (
+                    {formatDate(storeExpiresAt)}) tugaydi. Tizim uzilib qolmasligi uchun
+                    administratorga murojaat qiling.
+                  </>
+                )
+              ) : isRu ? (
                 <>
-                  Diqqat! Do&apos;kon obuna muddati <strong>bugun</strong> (
-                  {formatDate(storeExpiresAt)}) tugaydi. Tizim uzilib qolmasligi uchun
-                  administratorga murojaat qiling.
+                  Внимание! Срок подписки магазина истекает через{" "}
+                  <strong>{storeDaysLeft} дн.</strong> ({formatDate(storeExpiresAt)}). Обратитесь к
+                  администратору для продления.
                 </>
               ) : (
                 <>
@@ -112,14 +137,14 @@ export function AppTopBanners({
                 className="h-7 text-xs border-amber-500/40 bg-background/80 hover:bg-background"
                 onClick={onOpenSubscriptionContact}
               >
-                Obuna / Rekvizitlar
+                {tr("Obuna / Rekvizitlar", "Подписка / Реквизиты")}
               </Button>
             )}
             <button
               type="button"
               onClick={onDismissExpiryWarning}
               className="p-1 rounded hover:bg-amber-500/20 shrink-0"
-              aria-label="Ogohlantirishni yopish"
+              aria-label={tr("Ogohlantirishni yopish", "Закрыть предупреждение")}
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -151,7 +176,7 @@ export function AppTopBanners({
               type="button"
               onClick={() => onDismissAnnouncement(ann.id)}
               className="p-1 rounded hover:bg-black/10 dark:hover:bg-white/10 shrink-0"
-              aria-label="Xabarni yopish"
+              aria-label={tr("Xabarni yopish", "Закрыть сообщение")}
             >
               <X className="h-3.5 w-3.5" />
             </button>

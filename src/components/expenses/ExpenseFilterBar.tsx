@@ -238,7 +238,7 @@ export function ExpenseFilterBar({
                   setSelectedDay(new Date().toISOString().slice(0, 10));
                 }}
               >
-                Bugun
+                {lang === "ru" ? "Сегодня" : "Bugun"}
               </Button>
               <Button
                 variant="outline"
@@ -249,7 +249,7 @@ export function ExpenseFilterBar({
                   setSelectedMonth(new Date().toISOString().slice(0, 7));
                 }}
               >
-                Shu oy
+                {lang === "ru" ? "Этот месяц" : "Shu oy"}
               </Button>
               <Button
                 variant="outline"
@@ -260,7 +260,7 @@ export function ExpenseFilterBar({
                   setSelectedYear(new Date().getFullYear().toString());
                 }}
               >
-                Shu yil
+                {lang === "ru" ? "Этот год" : "Shu yil"}
               </Button>
             </div>
           </PopoverContent>
@@ -273,7 +273,7 @@ export function ExpenseFilterBar({
             className="h-9 text-xs text-muted-foreground hover:text-foreground"
             onClick={onClearFilters}
           >
-            Filtrni tozash
+            {lang === "ru" ? "Сбросить фильтр" : "Filtrni tozalash"}
           </Button>
         )}
       </div>

@@ -1,4 +1,5 @@
 import { toast } from "sonner";
+import { isRuLang, tr as trText } from "@/lib/i18n";
 import type { StockTransfer, StockTransferStatus } from "@/lib/types";
 
 function escapeHtml(str: string): string {
@@ -7,6 +8,14 @@ function escapeHtml(str: string): string {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+export function transferStatusLabel(status: StockTransferStatus, isRu = isRuLang()): string {
+  if (!isRu) return status;
+  if (status === "Tasdiqlangan") return "Подтверждён";
+  if (status === "Kutilmoqda") return "В ожидании";
+  if (status === "Bekor qilingan") return "Отменён";
+  return status;
 }
 
 export function statusBadgeCls(status: StockTransferStatus): string {
@@ -20,11 +29,13 @@ export function statusBadgeCls(status: StockTransferStatus): string {
 }
 
 export function printTransferDocument(tr: StockTransfer, storeName?: string) {
+  const isRu = isRuLang();
   const win = window.open("", "_blank", "width=780,height=900");
   if (!win) {
-    toast.error("Brauzer chop etish oynasini blokladi");
+    toast.error(trText("Brauzer chop etish oynasini blokladi", "Браузер заблокировал окно печати"));
     return;
   }
+  const pcsLabel = isRu ? "шт." : "dona";
   const rowsHtml = tr.items
     .map(
       (it, idx) => `
@@ -32,7 +43,7 @@ export function printTransferDocument(tr: StockTransfer, storeName?: string) {
           <td>${idx + 1}</td>
           <td>${escapeHtml(it.productName)}</td>
           <td>${escapeHtml(it.sku || "—")}</td>
-          <td style="text-align:right;font-weight:600;">${Number(it.qty)} dona</td>
+          <td style="text-align:right;font-weight:600;">${Number(it.qty)} ${pcsLabel}</td>
         </tr>`,
     )
     .join("");
@@ -43,7 +54,7 @@ export function printTransferDocument(tr: StockTransfer, storeName?: string) {
 <html>
 <head>
   <meta charset="utf-8" />
-  <title>Ko'chirish nakladnoyi — ${escapeHtml(tr.id)}</title>
+  <title>${isRu ? "Накладная перемещения" : "Ko'chirish nakladnoyi"} — ${escapeHtml(tr.id)}</title>
   <style>
     body { font-family: Arial, sans-serif; padding: 24px; color: #111; }
     h1 { font-size: 18px; margin: 0 0 4px; }
@@ -56,33 +67,33 @@ export function printTransferDocument(tr: StockTransfer, storeName?: string) {
   </style>
 </head>
 <body>
-  <h1>${escapeHtml(storeTitle)} — Omborlararo ko'chirish nakladnoyi</h1>
-  <div class="meta">Hujjat: <b>${escapeHtml(tr.id)}</b> · Sana: <b>${escapeHtml(tr.date)}</b> · Holat: <b>${escapeHtml(tr.status)}</b></div>
+  <h1>${escapeHtml(storeTitle)} — ${isRu ? "Межскладская накладная перемещения" : "Omborlararo ko'chirish nakladnoyi"}</h1>
+  <div class="meta">${isRu ? "Документ" : "Hujjat"}: <b>${escapeHtml(tr.id)}</b> · ${isRu ? "Дата" : "Sana"}: <b>${escapeHtml(tr.date)}</b> · ${isRu ? "Статус" : "Holat"}: <b>${escapeHtml(transferStatusLabel(tr.status, isRu))}</b></div>
   <div class="box">
-    <div><b>Qayerdan:</b> ${escapeHtml(tr.fromBranch)} &nbsp;→&nbsp; <b>Qayerga:</b> ${escapeHtml(tr.toBranch)}</div>
-    <div><b>Mas'ul xodim:</b> ${escapeHtml(tr.createdByName || "—")}${tr.confirmedByName ? ` · <b>Tasdiqladi:</b> ${escapeHtml(tr.confirmedByName)}` : ""}</div>
-    ${tr.note ? `<div><b>Izoh:</b> ${escapeHtml(tr.note)}</div>` : ""}
+    <div><b>${isRu ? "Откуда" : "Qayerdan"}:</b> ${escapeHtml(tr.fromBranch)} &nbsp;→&nbsp; <b>${isRu ? "Куда" : "Qayerga"}:</b> ${escapeHtml(tr.toBranch)}</div>
+    <div><b>${isRu ? "Ответственный" : "Mas'ul xodim"}:</b> ${escapeHtml(tr.createdByName || "—")}${tr.confirmedByName ? ` · <b>${isRu ? "Подтвердил" : "Tasdiqladi"}:</b> ${escapeHtml(tr.confirmedByName)}` : ""}</div>
+    ${tr.note ? `<div><b>${isRu ? "Примечание" : "Izoh"}:</b> ${escapeHtml(tr.note)}</div>` : ""}
   </div>
   <table>
     <thead>
       <tr>
         <th style="width:40px;">#</th>
-        <th>Tovar nomi</th>
-        <th>SKU / Kod</th>
-        <th style="width:110px;text-align:right;">Miqdor</th>
+        <th>${isRu ? "Наименование товара" : "Tovar nomi"}</th>
+        <th>${isRu ? "SKU / Код" : "SKU / Kod"}</th>
+        <th style="width:110px;text-align:right;">${isRu ? "Количество" : "Miqdor"}</th>
       </tr>
     </thead>
     <tbody>${rowsHtml}</tbody>
     <tfoot>
       <tr>
-        <th colspan="3" style="text-align:right;">Jami ko'chirilgan:</th>
-        <th style="text-align:right;">${totalUnits} dona</th>
+        <th colspan="3" style="text-align:right;">${isRu ? "Итого перемещено" : "Jami ko'chirilgan"}:</th>
+        <th style="text-align:right;">${totalUnits} ${pcsLabel}</th>
       </tr>
     </tfoot>
   </table>
   <div class="sign">
-    <div>Topshirdi: ______________________</div>
-    <div>Qabul qildi: ______________________</div>
+    <div>${isRu ? "Сдал" : "Topshirdi"}: ______________________</div>
+    <div>${isRu ? "Принял" : "Qabul qildi"}: ______________________</div>
   </div>
   <script>window.onload = () => { window.print(); };</script>
 </body>

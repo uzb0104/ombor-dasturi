@@ -1,7 +1,7 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Edit, Trash2 } from "lucide-react";
-import { useT } from "@/lib/i18n";
+import { useLocale, useT } from "@/lib/i18n";
 import { getCategoryMeta } from "./category-meta";
 
 interface CategoryCardProps {
@@ -13,6 +13,7 @@ interface CategoryCardProps {
 
 export function CategoryCard({ category, productCount, onEdit, onDelete }: CategoryCardProps) {
   const t = useT();
+  const { tr } = useLocale();
   const { Icon, theme } = getCategoryMeta(category);
 
   return (
@@ -45,7 +46,7 @@ export function CategoryCard({ category, productCount, onEdit, onDelete }: Categ
           {category}
         </div>
         <div className="text-[10px] text-muted-foreground mt-0.5 font-medium">
-          {productCount} ta tovar
+          {tr(`${productCount} ta tovar`, `${productCount} товаров`)}
         </div>
       </div>
 

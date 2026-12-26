@@ -2,6 +2,7 @@ import React from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { CheckCircle2, Circle } from "lucide-react";
+import { useLocale } from "@/lib/i18n";
 
 interface ProductVehiclesPickerProps {
   vehicleBrands: readonly string[];
@@ -14,6 +15,7 @@ export function ProductVehiclesPicker({
   selectedVehicles,
   onChange,
 }: ProductVehiclesPickerProps) {
+  const { isRu, tr } = useLocale();
   const isAllSelected =
     vehicleBrands.length > 0 && selectedVehicles.length === vehicleBrands.length;
 
@@ -41,7 +43,10 @@ export function ProductVehiclesPicker({
     <div className="space-y-2 border rounded-2xl p-4 bg-muted/10">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Label className="font-bold text-foreground text-xs uppercase tracking-wider">
-          MOS KELADIGAN AVTOMOBILLAR (IXTIYORIY · AKSESUAR BO&apos;LSA UNIVERSAL)
+          {tr(
+            "MOS KELADIGAN AVTOMOBILLAR (IXTIYORIY · AKSESUAR BO'LSA UNIVERSAL)",
+            "ПОДХОДЯЩИЕ АВТО (НЕОБЯЗ. · ДЛЯ АКСЕССУАРОВ — UNIVERSAL)",
+          )}
         </Label>
         <div className="flex items-center gap-1">
           <Button
@@ -61,7 +66,9 @@ export function ProductVehiclesPicker({
               className="h-6 text-xs font-semibold text-foreground hover:text-primary px-2"
               onClick={handleToggleAll}
             >
-              {isAllSelected ? "Bekor qilish" : "Barchasini tanlash"}
+              {isAllSelected
+                ? tr("Bekor qilish", "Снять все")
+                : tr("Barchasini tanlash", "Выбрать все")}
             </Button>
           )}
         </div>
@@ -69,8 +76,17 @@ export function ProductVehiclesPicker({
 
       {vehicleBrands.length === 0 ? (
         <p className="text-xs text-muted-foreground pt-1">
-          Mashina brendlari qo&apos;shilmagan — tovar avtomatik <strong>Universal</strong> deb
-          saqlanadi.
+          {isRu ? (
+            <>
+              Марки авто не добавлены — товар автоматически сохранится как{" "}
+              <strong>Universal</strong>.
+            </>
+          ) : (
+            <>
+              Mashina brendlari qo&apos;shilmagan — tovar avtomatik <strong>Universal</strong> deb
+              saqlanadi.
+            </>
+          )}
         </p>
       ) : (
         <div className="flex flex-wrap gap-2 pt-2">
@@ -101,7 +117,9 @@ export function ProductVehiclesPicker({
 
       {selectedVehicles.length > 0 && (
         <div className="text-xs text-muted-foreground pt-2 flex flex-wrap gap-1 items-center">
-          <span>Tanlangan mashinalar ({selectedVehicles.length}):</span>
+          <span>
+            {tr("Tanlangan mashinalar", "Выбрано моделей")} ({selectedVehicles.length}):
+          </span>
           <span className="font-semibold text-foreground">{selectedVehicles.join(", ")}</span>
         </div>
       )}

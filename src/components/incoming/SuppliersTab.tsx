@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Search, ChevronDown, ChevronRight, Phone, MapPin, Edit, Trash2 } from "lucide-react";
-import { formatSom, formatDate } from "@/lib/constants";
+import { formatSom, formatDate, formatUnit } from "@/lib/constants";
 import type { IncomingStock, Product, Supplier } from "@/lib/types";
 
 interface SuppliersTabProps {
@@ -176,7 +176,9 @@ export function SuppliersTab({
                                         )}
                                       </div>
                                       <div className="flex justify-between font-medium">
-                                        <span>{inc.qty} dona</span>
+                                        <span>
+                                          {inc.qty} {formatUnit("dona", isRu)}
+                                        </span>
                                         <span>{formatSom(inc.buyPrice)}</span>
                                       </div>
                                     </div>

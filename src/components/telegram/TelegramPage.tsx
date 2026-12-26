@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui-kit";
 import { telegramApi } from "@/lib/api";
 import { formatApiError } from "@/lib/api-sync";
+import { useLocale } from "@/lib/i18n";
 import type { TelegramConfig, TelegramLog, TelegramPlatformInfo } from "@/lib/types";
 import { TelegramAlertsCard } from "./TelegramAlertsCard";
 import { TelegramConnectCard } from "./TelegramConnectCard";
@@ -33,6 +34,7 @@ const EMPTY_CONFIG: TelegramConfig = {
 };
 
 export function TelegramPage() {
+  const { tr } = useLocale();
   const [config, setConfig] = useState<TelegramConfig>(EMPTY_CONFIG);
   const [platformBot, setPlatformBot] = useState<TelegramPlatformInfo>({
     hasPlatformBot: false,
@@ -91,7 +93,9 @@ export function TelegramPage() {
             setConfig(res.config);
             setWaitingConnect(false);
             setDeepLink(null);
-            toast.success("Telegram bot muvaffaqiyatli ulandi!");
+            toast.success(
+              tr("Telegram bot muvaffaqiyatli ulandi!", "Telegram бот успешно подключён!"),
+            );
             void loadData();
           }
         })
@@ -103,7 +107,7 @@ export function TelegramPage() {
         pollTimerRef.current = null;
       }
     };
-  }, [waitingConnect, config.chatId]);
+  }, [waitingConnect, config.chatId, tr]);
 
   const handleStartOneClickConnect = async () => {
     setConnecting(true);
@@ -114,9 +118,19 @@ export function TelegramPage() {
       setWaitingConnect(true);
       if (res.deepLink) {
         window.open(res.deepLink, "_blank", "noopener,noreferrer");
-        toast.info("Telegram ochildi — botda 'Start' tugmasini bosing!");
+        toast.info(
+          tr(
+            "Telegram ochildi — botda 'Start' tugmasini bosing!",
+            "Telegram открыт — нажмите «Start» в боте!",
+          ),
+        );
       } else {
-        toast.warning("Umumiy bot token hali Super Admin panelida kiritilmagan");
+        toast.warning(
+          tr(
+            "Umumiy bot token hali Super Admin panelida kiritilmagan",
+            "Токен общего бота ещё не задан в панели Super Admin",
+          ),
+        );
       }
     } catch (err) {
       toast.error(formatApiError(err));
@@ -133,10 +147,15 @@ export function TelegramPage() {
         setConfig(res.config);
         setWaitingConnect(false);
         setDeepLink(null);
-        toast.success("Telegram muvaffaqiyatli ulandi!");
+        toast.success(tr("Telegram muvaffaqiyatli ulandi!", "Telegram успешно подключён!"));
         void loadData();
       } else {
-        toast.info("Hali Telegram'da Start bosilmadi. Botni ochib Start tugmasini bosing.");
+        toast.info(
+          tr(
+            "Hali Telegram'da Start bosilmadi. Botni ochib Start tugmasini bosing.",
+            "В Telegram ещё не нажали Start. Откройте бот и нажмите Start.",
+          ),
+        );
       }
     } catch (err) {
       toast.error(formatApiError(err));
@@ -151,7 +170,7 @@ export function TelegramPage() {
       setConfig(res.config);
       setWaitingConnect(false);
       setDeepLink(null);
-      toast.success("Telegram chat uzildi");
+      toast.success(tr("Telegram chat uzildi", "Telegram-чат отключён"));
       void loadData();
     } catch (err) {
       toast.error(formatApiError(err));
@@ -178,7 +197,7 @@ export function TelegramPage() {
         alertOnEverySale: config.alertOnEverySale ?? false,
       });
       setConfig(res.config);
-      toast.success("Telegram sozlamalari saqlandi");
+      toast.success(tr("Telegram sozlamalari saqlandi", "Настройки Telegram сохранены"));
     } catch (err) {
       toast.error(formatApiError(err));
     } finally {
@@ -190,7 +209,7 @@ export function TelegramPage() {
     setTesting(true);
     try {
       await telegramApi.test({ botToken: config.botToken, chatId: config.chatId });
-      toast.success("Test xabar Telegram'ga yuborildi!");
+      toast.success(tr("Test xabar Telegram'ga yuborildi!", "Тестовое сообщение отправлено!"));
       void loadData();
     } catch (err) {
       toast.error(formatApiError(err));
@@ -204,7 +223,9 @@ export function TelegramPage() {
     try {
       const res = await telegramApi.sendDaily();
       setPreviewHtml(res.preview || "");
-      toast.success("Bugungi hisobot Telegram'ga yuborildi!");
+      toast.success(
+        tr("Bugungi hisobot Telegram'ga yuborildi!", "Сегодняшний отчёт отправлен в Telegram!"),
+      );
       void loadData();
     } catch (err) {
       toast.error(formatApiError(err));
@@ -218,8 +239,11 @@ export function TelegramPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Telegram Bot hisoboti (Business)"
-        subtitle="Do'koningizga tegishli kunlik kassa, foyda hisobotlari va shubhali amallar haqida tezkor xabarlar"
+        title={tr("Telegram Bot hisoboti (Business)", "Отчёты Telegram-бота (Бизнес)")}
+        subtitle={tr(
+          "Do'koningizga tegishli kunlik kassa, foyda hisobotlari va shubhali amallar haqida tezkor xabarlar",
+          "Ежедневные отчёты по кассе и прибыли вашего магазина и мгновенные уведомления",
+        )}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -230,7 +254,7 @@ export function TelegramPage() {
               disabled={loading}
             >
               <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-              Yangilash
+              {tr("Yangilash", "Обновить")}
             </Button>
             <Button
               size="sm"
@@ -239,7 +263,9 @@ export function TelegramPage() {
               disabled={sendingDaily || tableMissing || !isConnected}
             >
               <Send className="h-4 w-4" />
-              {sendingDaily ? "Yuborilmoqda..." : "Bugungi hisobotni yuborish"}
+              {sendingDaily
+                ? tr("Yuborilmoqda...", "Отправка...")
+                : tr("Bugungi hisobotni yuborish", "Отправить отчёт за сегодня")}
             </Button>
           </div>
         }
@@ -250,10 +276,11 @@ export function TelegramPage() {
           <div className="flex items-start gap-2.5 text-sm text-amber-700 dark:text-amber-300">
             <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
             <div>
-              Supabase bazasida <code className="font-mono">telegram_configs</code> jadvali
-              topilmadi. <code className="font-mono">10_returns_and_telegram.sql</code> va{" "}
-              <code className="font-mono">11_telegram_shared_bot.sql</code> skriptlarini ishga
-              tushiring.
+              {tr("Supabase bazasida", "В базе Supabase не найдена таблица")}{" "}
+              <code className="font-mono">telegram_configs</code> {tr("jadvali topilmadi.", ".")}{" "}
+              <code className="font-mono">10_returns_and_telegram.sql</code> {tr("va", "и")}{" "}
+              <code className="font-mono">11_telegram_shared_bot.sql</code>{" "}
+              {tr("skriptlarini ishga tushiring.", "скрипты выполните.")}
             </div>
           </div>
         </Card>

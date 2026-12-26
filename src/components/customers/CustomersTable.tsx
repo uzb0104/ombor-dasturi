@@ -14,7 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { PaginationBar, BulkBar, SelectCell, SortButton } from "@/components/ui-kit";
 import { usePagination, type useSelection, type useSortableData } from "@/lib/ui-hooks";
 import { formatSom } from "@/lib/constants";
-import { useT } from "@/lib/i18n";
+import { useLocale, useT } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import {
   Phone,
@@ -58,6 +58,7 @@ export function CustomersTable({
   onDeleteBulk,
 }: CustomersTableProps) {
   const t = useT();
+  const { tr } = useLocale();
   const isAutoStore = useStore((s) => s.businessType) === "auto";
   const pg = usePagination(customers, 50);
   const pageIds = pg.paged.map((p) => p.id);
@@ -120,14 +121,14 @@ export function CustomersTable({
                   </Badge>
                 ) : (
                   <Badge variant="outline" className="text-[10px] shrink-0">
-                    Qarzsiz
+                    {tr("Qarzsiz", "Без долга")}
                   </Badge>
                 )}
               </div>
 
               <div className="flex items-center justify-between gap-2 border-t border-border/50 pt-2">
                 <span className="text-[11px] text-muted-foreground tabular-nums">
-                  Xaridlar:{" "}
+                  {tr("Xaridlar:", "Покупки:")}{" "}
                   <strong className="text-foreground">{formatSom(c.totalPurchases)}</strong>
                 </span>
                 <div className="flex items-center gap-1">
@@ -137,7 +138,7 @@ export function CustomersTable({
                       size="icon"
                       className="h-8 w-8 rounded-lg"
                       onClick={() => onOpenAktSverka(c.id)}
-                      title="Akt Sverka"
+                      title={tr("Akt Sverka", "Акт сверки")}
                     >
                       <FileText className="h-3.5 w-3.5 text-primary" />
                     </Button>
@@ -147,7 +148,7 @@ export function CustomersTable({
                     size="icon"
                     className="h-8 w-8 rounded-lg"
                     onClick={() => onViewHistory(c.id)}
-                    title="Tarix"
+                    title={tr("Tarix", "История")}
                   >
                     <ShoppingBag className="h-3.5 w-3.5 text-primary" />
                   </Button>
@@ -194,7 +195,7 @@ export function CustomersTable({
                 <Checkbox
                   checked={allChecked}
                   onCheckedChange={(v) => sel.toggleAll(pageIds, !!v)}
-                  aria-label="Hammasi"
+                  aria-label={tr("Hammasi", "Выбрать все")}
                 />
               </TableHead>
               <TableHead>
@@ -309,7 +310,7 @@ export function CustomersTable({
                       size="icon"
                       onClick={() => onOpenAktSverka(c.id)}
                       className="h-8 w-8 hover:bg-primary/10"
-                      title="Akt Sverka"
+                      title={tr("Akt Sverka", "Акт сверки")}
                     >
                       <FileText className="h-4 w-4 text-primary" />
                     </Button>
@@ -319,7 +320,7 @@ export function CustomersTable({
                     size="icon"
                     onClick={() => onViewHistory(c.id)}
                     className="h-8 w-8 hover:bg-primary/10"
-                    title="Olgan tovarlari tarixi"
+                    title={tr("Olgan tovarlari tarixi", "История покупок клиента")}
                   >
                     <ShoppingBag className="h-4 w-4 text-primary" />
                   </Button>

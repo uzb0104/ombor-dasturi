@@ -26,6 +26,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatNumber } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 import type { Product } from "@/lib/types";
 import { TransferProductPickerDialog } from "./TransferProductPickerDialog";
 
@@ -87,6 +88,7 @@ export function CreateTransferDialog({
   saving,
   onSubmit,
 }: CreateTransferDialogProps) {
+  const { isRu, tr } = useLocale();
   const [pickerOpen, setPickerOpen] = useState(false);
   const totalDraftUnits = draftItems.reduce((s, it) => s + (Number(it.qty) || 0), 0);
 
@@ -96,21 +98,30 @@ export function CreateTransferDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <ArrowLeftRight className="h-5 w-5 text-primary" />
-            Yangi filialga ko&apos;chirish hujjati
+            {tr("Yangi filialga ko'chirish hujjati", "Новый документ перемещения")}
           </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4">
           {branches.length < 2 && (
             <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-300">
-              Ko&apos;chirish uchun kamida 2 ta ombor/filial bo&apos;lishi kerak. Yuqoridagi{" "}
-              <b>Filiallar</b> tugmasi orqali yangi filial qo&apos;shing.
+              {isRu ? (
+                <>
+                  Для перемещения необходимо минимум 2 склада/филиала. Добавьте новый филиал через
+                  кнопку <b>Филиалы</b> выше.
+                </>
+              ) : (
+                <>
+                  Ko&apos;chirish uchun kamida 2 ta ombor/filial bo&apos;lishi kerak. Yuqoridagi{" "}
+                  <b>Filiallar</b> tugmasi orqali yangi filial qo&apos;shing.
+                </>
+              )}
             </div>
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <Label className="text-xs">Sana</Label>
+              <Label className="text-xs">{tr("Sana", "Дата")}</Label>
               <Input
                 type="date"
                 value={date}
@@ -119,7 +130,7 @@ export function CreateTransferDialog({
               />
             </div>
             <div>
-              <Label className="text-xs">Hujjat holati</Label>
+              <Label className="text-xs">{tr("Hujjat holati", "Статус документа")}</Label>
               <Select
                 value={docStatus}
                 onValueChange={(v) => onDocStatusChange(v as "Tasdiqlangan" | "Kutilmoqda")}
@@ -128,8 +139,12 @@ export function CreateTransferDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="Tasdiqlangan">Darhol o&apos;tkazish (Tasdiqlangan)</SelectItem>
-                  <SelectItem value="Kutilmoqda">Yo&apos;lda (Kutilmoqda)</SelectItem>
+                  <SelectItem value="Tasdiqlangan">
+                    {tr("Darhol o'tkazish (Tasdiqlangan)", "Провести сразу (Подтверждён)")}
+                  </SelectItem>
+                  <SelectItem value="Kutilmoqda">
+                    {tr("Yo'lda (Kutilmoqda)", "В пути (В ожидании)")}
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -137,7 +152,9 @@ export function CreateTransferDialog({
 
           <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-end gap-2">
             <div>
-              <Label className="text-xs">Qayerdan (Chiqish ombori) *</Label>
+              <Label className="text-xs">
+                {tr("Qayerdan (Chiqish ombori) *", "Откуда (Склад отправления) *")}
+              </Label>
               <Select value={fromBranch} onValueChange={onFromBranchChange}>
                 <SelectTrigger className="mt-1 h-9 text-xs">
                   <SelectValue />
@@ -157,12 +174,14 @@ export function CreateTransferDialog({
               size="icon"
               className="h-9 w-9 shrink-0 mx-auto"
               onClick={onSwapBranches}
-              title="Almashtirish"
+              title={tr("Almashtirish", "Поменять местами")}
             >
               <ArrowLeftRight className="h-4 w-4" />
             </Button>
             <div>
-              <Label className="text-xs">Qayerga (Qabul qiluvchi filial) *</Label>
+              <Label className="text-xs">
+                {tr("Qayerga (Qabul qiluvchi filial) *", "Куда (Филиал получения) *")}
+              </Label>
               <Select value={toBranch} onValueChange={onToBranchChange}>
                 <SelectTrigger className="mt-1 h-9 text-xs">
                   <SelectValue />
@@ -182,12 +201,16 @@ export function CreateTransferDialog({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <Label className="text-xs font-semibold">
-                  Ko&apos;chiriladigan tovarlar ({draftItems.length} xil ·{" "}
-                  {formatNumber(totalDraftUnits)} dona)
+                  {tr(
+                    `Ko'chiriladigan tovarlar (${draftItems.length} xil · ${formatNumber(totalDraftUnits)} dona)`,
+                    `Перемещаемые товары (${draftItems.length} поз. · ${formatNumber(totalDraftUnits)} шт.)`,
+                  )}
                 </Label>
                 <p className="text-[11px] text-muted-foreground">
-                  Ombordagi barcha {formatNumber(products.length)} xil tovardan keraklisini soni
-                  bilan tanlang
+                  {tr(
+                    `Ombordagi barcha ${formatNumber(products.length)} xil tovardan keraklisini soni bilan tanlang`,
+                    `Выберите нужные товары и количество из ${formatNumber(products.length)} позиций на складе`,
+                  )}
                 </p>
               </div>
               <Button
@@ -197,7 +220,7 @@ export function CreateTransferDialog({
                 className="h-9 gap-1.5"
               >
                 <PackagePlus className="h-4 w-4" />
-                Tovarlar tanlash
+                {tr("Tovarlar tanlash", "Выбрать товары")}
               </Button>
             </div>
 
@@ -207,17 +230,29 @@ export function CreateTransferDialog({
                 onClick={() => setPickerOpen(true)}
                 className="w-full rounded-lg border border-dashed border-border/80 bg-background/60 py-6 text-center text-xs text-muted-foreground hover:border-primary/50 hover:text-foreground transition cursor-pointer"
               >
-                Hali tovar tanlanmagan. <b>&quot;Tovarlar tanlash&quot;</b> tugmasini bosing.
+                {isRu ? (
+                  <>
+                    Товары ещё не выбраны. Нажмите кнопку <b>«Выбрать товары»</b>.
+                  </>
+                ) : (
+                  <>
+                    Hali tovar tanlanmagan. <b>&quot;Tovarlar tanlash&quot;</b> tugmasini bosing.
+                  </>
+                )}
               </button>
             ) : (
               <div className="border border-border rounded-lg overflow-hidden bg-background">
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Tovar</TableHead>
-                      <TableHead className="text-right">Ombor qoldig&apos;i</TableHead>
-                      <TableHead className="text-right w-28">Miqdor</TableHead>
-                      <TableHead className="w-36 hidden sm:table-cell">Qoladigan zaxira</TableHead>
+                      <TableHead>{tr("Tovar", "Товар")}</TableHead>
+                      <TableHead className="text-right">
+                        {tr("Ombor qoldig'i", "Остаток на складе")}
+                      </TableHead>
+                      <TableHead className="text-right w-28">{tr("Miqdor", "Кол-во")}</TableHead>
+                      <TableHead className="w-36 hidden sm:table-cell">
+                        {tr("Qoladigan zaxira", "Останется")}
+                      </TableHead>
                       <TableHead className="w-10" />
                     </TableRow>
                   </TableHeader>
@@ -236,7 +271,7 @@ export function CreateTransferDialog({
                               over ? "text-destructive font-semibold" : "text-muted-foreground"
                             }`}
                           >
-                            {formatNumber(avail)} dona
+                            {formatNumber(avail)} {tr("dona", "шт.")}
                           </TableCell>
                           <TableCell className="text-right">
                             <Input
@@ -264,7 +299,9 @@ export function CreateTransferDialog({
                                       : "text-emerald-600 dark:text-emerald-400"
                                   }
                                 >
-                                  {over ? "Yetmaydi" : `${formatNumber(remaining)} qoladi`}
+                                  {over
+                                    ? tr("Yetmaydi", "Не хватает")
+                                    : `${formatNumber(remaining)} ${tr("qoladi", "ост.")}`}
                                 </span>
                                 <span className="text-muted-foreground">{pct}%</span>
                               </div>
@@ -316,11 +353,14 @@ export function CreateTransferDialog({
           />
 
           <div>
-            <Label className="text-xs">Izoh (ixtiyoriy)</Label>
+            <Label className="text-xs">{tr("Izoh (ixtiyoriy)", "Примечание (необяз.)")}</Label>
             <Input
               value={note}
               onChange={(e) => onNoteChange(e.target.value)}
-              placeholder="Masalan: Filial 1 vitrina to'ldirish uchun..."
+              placeholder={tr(
+                "Masalan: Filial 1 vitrina to'ldirish uchun...",
+                "Например: пополнение витрины Филиал 1...",
+              )}
               className="mt-1 h-9 text-xs"
             />
           </div>
@@ -328,10 +368,10 @@ export function CreateTransferDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Bekor qilish
+            {tr("Bekor qilish", "Отмена")}
           </Button>
           <Button onClick={onSubmit} disabled={saving || branches.length < 2}>
-            {saving ? "Saqlanmoqda..." : "Saqlash"}
+            {saving ? tr("Saqlanmoqda...", "Сохранение...") : tr("Saqlash", "Сохранить")}
           </Button>
         </DialogFooter>
       </DialogContent>

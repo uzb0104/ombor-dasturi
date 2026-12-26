@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { ArrowDownToLine, CheckCircle2 } from "lucide-react";
-import { formatSom, formatUsd, formatDate } from "@/lib/constants";
+import { formatSom, formatUnit, formatUsd, formatDate } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import type { IncomingStock, Product } from "@/lib/types";
 
@@ -160,7 +160,7 @@ export function TransferToProductsDialog({
                         </TableCell>
                         <TableCell>
                           <div className="font-semibold text-sm">
-                            {prod?.name || "Noma'lum tovar"}
+                            {prod?.name || (isRu ? "Неизвестный товар" : "Noma'lum tovar")}
                           </div>
                           <div className="text-[11px] text-muted-foreground flex items-center gap-1">
                             {prod?.vehicle && <span>🚗 {prod.vehicle}</span>}
@@ -168,13 +168,13 @@ export function TransferToProductsDialog({
                           </div>
                         </TableCell>
                         <TableCell className="text-right tabular-nums text-xs text-muted-foreground font-medium">
-                          {currentQty} dona
+                          {currentQty} {formatUnit("dona", isRu)}
                         </TableCell>
                         <TableCell className="text-right tabular-nums text-xs font-bold text-primary">
-                          +{item.qty} dona
+                          +{item.qty} {formatUnit("dona", isRu)}
                         </TableCell>
                         <TableCell className="text-right tabular-nums text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                          = {newQty} dona
+                          = {newQty} {formatUnit("dona", isRu)}
                         </TableCell>
                         <TableCell className="text-right tabular-nums text-xs font-medium">
                           {item.currency === "USD" ||
@@ -220,7 +220,7 @@ export function TransferToProductsDialog({
                     <span className="text-foreground">
                       {selectedItems.length} {isRu ? "наименований" : "ta tovar"} (
                       <strong className="text-emerald-600 dark:text-emerald-400">
-                        {totalUnits} dona
+                        {totalUnits} {formatUnit("dona", isRu)}
                       </strong>
                       )
                     </span>

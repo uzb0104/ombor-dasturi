@@ -12,6 +12,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatDate } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 import type { SaasAnnouncement } from "@/lib/types";
 
 interface SaasAnnouncementsTabProps {
@@ -31,26 +32,34 @@ export function SaasAnnouncementsTab({
   onToggle,
   onDelete,
 }: SaasAnnouncementsTabProps) {
+  const { tr } = useLocale();
   return (
     <Card className="rounded-2xl border-border/60">
       {announcementsTableMissing && (
         <div className="m-4 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-200 flex items-center gap-2">
           <AlertTriangle className="h-4 w-4 shrink-0 text-amber-500" />
           <span>
-            Supabase bazasida <code>saas_announcements</code> jadvali topilmadi.{" "}
-            <code>backend/migrations/06_saas_announcements.sql</code> faylini Supabase SQL Editor da
-            ishga tushiring.
+            {tr("Supabase bazasida", "В базе Supabase таблица")} <code>saas_announcements</code>{" "}
+            {tr("jadvali topilmadi.", "не найдена.")}{" "}
+            <code>backend/migrations/06_saas_announcements.sql</code>{" "}
+            {tr(
+              "faylini Supabase SQL Editor da ishga tushiring.",
+              "выполните в Supabase SQL Editor.",
+            )}
           </span>
         </div>
       )}
 
       <div className="p-4 border-b flex items-center justify-between gap-3">
         <div className="text-xs text-muted-foreground">
-          Barcha do&apos;konlarga yoki tanlangan do&apos;konga tizim ichida bildirishnoma chiqarish
+          {tr(
+            "Barcha do'konlarga yoki tanlangan do'konga tizim ichida bildirishnoma chiqarish",
+            "Отправка системных уведомлений всем или выбранному магазину",
+          )}
         </div>
         <Button size="sm" onClick={onOpenCreate} className="gap-1.5 shrink-0">
           <Plus className="h-4 w-4" />
-          Yangi e&apos;lon yuborish
+          {tr("Yangi e'lon yuborish", "Отправить объявление")}
         </Button>
       </div>
 
@@ -58,19 +67,19 @@ export function SaasAnnouncementsTab({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Sarlavha & Xabar</TableHead>
-              <TableHead>Manzil</TableHead>
-              <TableHead>Muhimlik</TableHead>
-              <TableHead>Muddat</TableHead>
-              <TableHead>Holat</TableHead>
-              <TableHead className="text-right">Amallar</TableHead>
+              <TableHead>{tr("Sarlavha & Xabar", "Заголовок и сообщение")}</TableHead>
+              <TableHead>{tr("Manzil", "Получатель")}</TableHead>
+              <TableHead>{tr("Muhimlik", "Важность")}</TableHead>
+              <TableHead>{tr("Muddat", "Срок")}</TableHead>
+              <TableHead>{tr("Holat", "Статус")}</TableHead>
+              <TableHead className="text-right">{tr("Amallar", "Действия")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {announcements.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={6} className="text-center py-10 text-muted-foreground text-sm">
-                  Hozircha e&apos;lonlar yuborilmagan
+                  {tr("Hozircha e'lonlar yuborilmagan", "Объявлений пока нет")}
                 </TableCell>
               </TableRow>
             ) : (
@@ -84,7 +93,7 @@ export function SaasAnnouncementsTab({
                   </TableCell>
                   <TableCell className="text-xs">
                     <Badge variant="outline" className="text-[10px]">
-                      {a.targetStoreName || "Barcha do'konlar"}
+                      {a.targetStoreName || tr("Barcha do'konlar", "Все магазины")}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-xs">
@@ -97,24 +106,27 @@ export function SaasAnnouncementsTab({
                       }`}
                     >
                       {a.severity === "urgent"
-                        ? "Shoshilinch"
+                        ? tr("Shoshilinch", "Срочно")
                         : a.severity === "warning"
-                          ? "Ogohlantirish"
-                          : "Oddiy"}
+                          ? tr("Ogohlantirish", "Предупреждение")
+                          : tr("Oddiy", "Обычное")}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
-                    {a.expiresAt ? formatDate(a.expiresAt) : "Cheksiz"}
+                    {a.expiresAt ? formatDate(a.expiresAt) : tr("Cheksiz", "Бессрочно")}
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-2">
                       <Switch
                         checked={a.active}
                         onCheckedChange={() => onToggle(a)}
-                        aria-label="E'lonni yoqish yoki o'chirish"
+                        aria-label={tr(
+                          "E'lonni yoqish yoki o'chirish",
+                          "Включить или выключить объявление",
+                        )}
                       />
                       <span className="text-xs text-muted-foreground">
-                        {a.active ? "Faol" : "O'chirilgan"}
+                        {a.active ? tr("Faol", "Активно") : tr("O'chirilgan", "Отключено")}
                       </span>
                     </div>
                   </TableCell>
@@ -124,7 +136,7 @@ export function SaasAnnouncementsTab({
                       variant="ghost"
                       className="h-8 w-8"
                       onClick={() => onOpenEdit(a)}
-                      title="E'lonni tahrirlash"
+                      title={tr("E'lonni tahrirlash", "Редактировать объявление")}
                     >
                       <Edit className="h-4 w-4" />
                     </Button>
@@ -133,7 +145,7 @@ export function SaasAnnouncementsTab({
                       variant="ghost"
                       className="h-8 w-8"
                       onClick={() => onDelete(a)}
-                      title="E'lonni o'chirish"
+                      title={tr("E'lonni o'chirish", "Удалить объявление")}
                     >
                       <Trash2 className="h-4 w-4 text-red-600 dark:text-red-400" />
                     </Button>

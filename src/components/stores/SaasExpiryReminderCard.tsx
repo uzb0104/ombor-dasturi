@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { storesApi } from "@/lib/api";
 import { formatApiError } from "@/lib/api-sync";
 import { formatDate } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 import type { SaasExpiryReminderStore } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,29 +13,30 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 
-function daysBadge(daysLeft: number) {
+function daysBadge(daysLeft: number, tr: (uz: string, ru: string) => string) {
   if (daysLeft < 0) {
     return (
       <Badge variant="destructive" className="text-[11px]">
-        {Math.abs(daysLeft)} kun o&apos;tgan
+        {Math.abs(daysLeft)} {tr("kun o'tgan", "дн. просрочено")}
       </Badge>
     );
   }
   if (daysLeft === 0) {
     return (
       <Badge className="bg-red-500/15 text-red-700 dark:text-red-300 border-none text-[11px]">
-        Bugun tugaydi
+        {tr("Bugun tugaydi", "Истекает сегодня")}
       </Badge>
     );
   }
   return (
     <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-300 border-none text-[11px]">
-      {daysLeft} kun qoldi
+      {daysLeft} {tr("kun qoldi", "дн. осталось")}
     </Badge>
   );
 }
 
 export function SaasExpiryReminderCard() {
+  const { tr } = useLocale();
   const [enabled, setEnabled] = useState(true);
   const [days, setDays] = useState(3);
   const [stores, setStores] = useState<SaasExpiryReminderStore[]>([]);
@@ -68,7 +70,9 @@ export function SaasExpiryReminderCard() {
       setEnabled(res.enabled);
       setDays(res.days);
       setStores(res.stores || []);
-      toast.success("Obuna Telegram eslatma sozlamasi saqlandi");
+      toast.success(
+        tr("Obuna Telegram eslatma sozlamasi saqlandi", "Настройка Telegram-напоминаний сохранена"),
+      );
     } catch (err) {
       toast.error(formatApiError(err));
     } finally {
@@ -81,13 +85,21 @@ export function SaasExpiryReminderCard() {
     try {
       const res = await storesApi.sendExpiryReminders(storeId);
       if (res.sentCount > 0) {
-        toast.success(`${res.sentCount} ta do'kon egasiga Telegram eslatma yuborildi!`);
+        toast.success(
+          tr(
+            `${res.sentCount} ta do'kon egasiga Telegram eslatma yuborildi!`,
+            `Отправлено Telegram-напоминаний владельцам магазинов: ${res.sentCount}!`,
+          ),
+        );
       } else {
         const firstSkip = res.skipped?.[0]?.reason;
         toast.info(
           firstSkip
-            ? `Yuborilmadi: ${firstSkip}`
-            : "Yuborish uchun Telegram ulangan yaqin muddatli do'kon topilmadi",
+            ? `${tr("Yuborilmadi:", "Не отправлено:")} ${firstSkip}`
+            : tr(
+                "Yuborish uchun Telegram ulangan yaqin muddatli do'kon topilmadi",
+                "Не найдено магазинов с истекающей подпиской и подключённым Telegram",
+              ),
         );
       }
       await load(days);
@@ -104,18 +116,23 @@ export function SaasExpiryReminderCard() {
         <div>
           <h3 className="text-sm font-semibold flex items-center gap-2">
             <BellRing className="h-4 w-4 text-amber-500" />
-            Obuna tugashi bo&apos;yicha Telegram eslatmasi (Glavni admin)
+            {tr(
+              "Obuna tugashi bo'yicha Telegram eslatmasi (Glavni admin)",
+              "Telegram-напоминания об окончании подписки (Гл. админ)",
+            )}
           </h3>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Obuna tugashiga belgilangan kun qolganda do&apos;kon egasining Telegram&apos;iga
-            avtomatik ogohlantirish va karta rekvizitlari boradi.
+            {tr(
+              "Obuna tugashiga belgilangan kun qolganda do'kon egasining Telegram'iga avtomatik ogohlantirish va karta rekvizitlari boradi.",
+              "За указанное количество дней до конца подписки владельцу магазина в Telegram придёт предупреждение и реквизиты карты.",
+            )}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-2 rounded-lg border border-border px-2.5 py-1.5">
             <Label htmlFor="expiry-rem-switch" className="text-xs">
-              Avto-eslatma
+              {tr("Avto-eslatma", "Авто-напоминание")}
             </Label>
             <Switch id="expiry-rem-switch" checked={enabled} onCheckedChange={setEnabled} />
           </div>
@@ -128,10 +145,10 @@ export function SaasExpiryReminderCard() {
               onChange={(e) => setDays(Number(e.target.value) || 3)}
               className="w-16 h-8 text-xs text-center"
             />
-            <span className="text-xs text-muted-foreground">kun oldin</span>
+            <span className="text-xs text-muted-foreground">{tr("kun oldin", "дн. до")}</span>
           </div>
           <Button size="sm" variant="outline" onClick={handleSave} disabled={saving}>
-            {saving ? "Saqlanmoqda..." : "Saqlash"}
+            {saving ? tr("Saqlanmoqda...", "Сохранение...") : tr("Saqlash", "Сохранить")}
           </Button>
           <Button
             size="sm"
@@ -140,19 +157,24 @@ export function SaasExpiryReminderCard() {
             className="gap-1.5"
           >
             <Send className="h-3.5 w-3.5" />
-            {sendingId === "ALL" ? "Yuborilmoqda..." : "Barchasiga yuborish"}
+            {sendingId === "ALL"
+              ? tr("Yuborilmoqda...", "Отправка...")
+              : tr("Barchasiga yuborish", "Отправить всем")}
           </Button>
         </div>
       </div>
 
       {loading ? (
         <div className="py-4 text-xs text-muted-foreground flex items-center gap-2">
-          <RefreshCw className="h-3.5 w-3.5 animate-spin" /> Yuklanmoqda...
+          <RefreshCw className="h-3.5 w-3.5 animate-spin" /> {tr("Yuklanmoqda...", "Загрузка...")}
         </div>
       ) : stores.length === 0 ? (
         <div className="rounded-lg border border-dashed border-border px-4 py-4 text-xs text-muted-foreground flex items-center gap-2">
           <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
-          Yaqin {days} kun ichida muddati tugaydigan faol do&apos;kon hozircha yo&apos;q.
+          {tr(
+            `Yaqin ${days} kun ichida muddati tugaydigan faol do'kon hozircha yo'q.`,
+            `Активных магазинов с окончанием подписки в ближайшие ${days} дн. пока нет.`,
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
@@ -164,15 +186,17 @@ export function SaasExpiryReminderCard() {
               <div className="min-w-0 space-y-0.5">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="text-xs font-semibold truncate">{s.storeName}</span>
-                  {daysBadge(s.daysLeft)}
+                  {daysBadge(s.daysLeft, tr)}
                   <Badge variant="outline" className="text-[10px]">
                     {s.plan}
                   </Badge>
                 </div>
                 <p className="text-[11px] text-muted-foreground truncate">
-                  Tugash: {formatDate(s.expiresAt)}
+                  {tr("Tugash:", "Окончание:")} {formatDate(s.expiresAt)}
                   {s.ownerName ? ` · ${s.ownerName}` : ""}
-                  {s.hasTelegram ? ` · TG: ${s.chatLabel || "ulangan"}` : " · Telegram ulanmagan"}
+                  {s.hasTelegram
+                    ? ` · TG: ${s.chatLabel || tr("ulangan", "подключён")}`
+                    : ` · ${tr("Telegram ulanmagan", "Telegram не подключён")}`}
                 </p>
               </div>
               <Button
@@ -183,7 +207,11 @@ export function SaasExpiryReminderCard() {
                 className="shrink-0 h-8 text-xs gap-1"
               >
                 <Send className="h-3 w-3" />
-                {sendingId === s.storeId ? "..." : s.remindedToday ? "Qayta yuborish" : "Yuborish"}
+                {sendingId === s.storeId
+                  ? "..."
+                  : s.remindedToday
+                    ? tr("Qayta yuborish", "Повторить")
+                    : tr("Yuborish", "Отправить")}
               </Button>
             </div>
           ))}

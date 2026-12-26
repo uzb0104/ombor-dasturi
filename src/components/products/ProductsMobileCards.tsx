@@ -1,7 +1,8 @@
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/ui-kit";
 import { Edit, Package, Trash2 } from "lucide-react";
-import { formatPriceBoth, getProductUnit } from "@/lib/constants";
+import { formatPriceBoth, formatUnit, getProductUnit } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 import type { Product } from "@/lib/types";
 
 interface ProductsMobileCardsProps {
@@ -28,6 +29,7 @@ export function ProductsMobileCards({
   onEdit,
   onDelete,
 }: ProductsMobileCardsProps) {
+  const { isRu, tr } = useLocale();
   return (
     <div className="md:hidden space-y-2.5">
       {products.length === 0 ? (
@@ -107,12 +109,14 @@ export function ProductsMobileCards({
                   </div>
                   <div className="flex flex-wrap items-center gap-x-2 text-[11px] text-muted-foreground tabular-nums">
                     <span>
-                      Qoldiq: <strong className="text-foreground">{p.quantity}</strong>{" "}
-                      {getProductUnit(p)}
+                      {tr("Qoldiq:", "Остаток:")}{" "}
+                      <strong className="text-foreground">{p.quantity}</strong>{" "}
+                      {formatUnit(getProductUnit(p), isRu)}
                     </span>
                     {canSeeCost && (
                       <span>
-                        Tan: {formatPriceBoth(p.buyPrice, p.buyPriceUsd, usdRate, p.currency)}
+                        {tr("Tan:", "Закуп:")}{" "}
+                        {formatPriceBoth(p.buyPrice, p.buyPriceUsd, usdRate, p.currency)}
                       </span>
                     )}
                   </div>

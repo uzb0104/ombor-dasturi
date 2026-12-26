@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import type { StoreTenant } from "@/lib/types";
 import { formatDate } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 import { getTashkentDateStr, isStoreGraceActive } from "./payment-schedule";
 
 interface StoreGraceDialogProps {
@@ -26,6 +27,7 @@ interface StoreGraceDialogProps {
 }
 
 export function StoreGraceDialog({ store, onClose, saving, onSubmit }: StoreGraceDialogProps) {
+  const { tr } = useLocale();
   const [graceUntil, setGraceUntil] = useState("");
   const [graceNote, setGraceNote] = useState("");
 
@@ -44,18 +46,24 @@ export function StoreGraceDialog({ store, onClose, saving, onSubmit }: StoreGrac
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <ShieldCheck className="h-5 w-5 text-indigo-500" />
-            Kechikkan do&apos;konga vaqtinchalik ruxsat
+            {tr(
+              "Kechikkan do'konga vaqtinchalik ruxsat",
+              "Временный доступ для просроченного магазина",
+            )}
           </DialogTitle>
           <DialogDescription>
-            <strong>{store.name}</strong> obuna muddati (
-            {store.expiresAt ? formatDate(store.expiresAt) : "—"}) o&apos;tgan bo&apos;lsa ham
-            vaqtinchalik ishlashga ruxsat berish.
+            <strong>{store.name}</strong> {tr("obuna muddati", "срок подписки")} (
+            {store.expiresAt ? formatDate(store.expiresAt) : "—"}){" "}
+            {tr(
+              "o'tgan bo'lsa ham vaqtinchalik ishlashga ruxsat berish.",
+              "— разрешить временную работу даже после истечения срока.",
+            )}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3.5">
           <div>
-            <Label className="text-xs">Tezkor muddat tanlash</Label>
+            <Label className="text-xs">{tr("Tezkor muddat tanlash", "Быстрый выбор срока")}</Label>
             <div className="mt-1.5 flex flex-wrap gap-2">
               {[3, 5, 7, 10, 15].map((days) => {
                 const target = getTashkentDateStr(days);
@@ -69,7 +77,7 @@ export function StoreGraceDialog({ store, onClose, saving, onSubmit }: StoreGrac
                     className="h-8 text-xs"
                     onClick={() => setGraceUntil(target)}
                   >
-                    +{days} kun
+                    +{days} {tr("kun", "дн.")}
                   </Button>
                 );
               })}
@@ -77,7 +85,9 @@ export function StoreGraceDialog({ store, onClose, saving, onSubmit }: StoreGrac
           </div>
 
           <div>
-            <Label className="text-xs">Ruxsat tugash sanasi *</Label>
+            <Label className="text-xs">
+              {tr("Ruxsat tugash sanasi *", "Дата окончания доступа *")}
+            </Label>
             <Input
               type="date"
               value={graceUntil}
@@ -85,17 +95,26 @@ export function StoreGraceDialog({ store, onClose, saving, onSubmit }: StoreGrac
               className="mt-1 h-9"
             />
             <p className="text-[11px] text-muted-foreground mt-1">
-              Asosiy obuna sanasi ({store.expiresAt ? formatDate(store.expiresAt) : "—"})
-              o&apos;zgarmaydi — to&apos;lov qilinguncha qarz nazoratda qoladi.
+              {tr("Asosiy obuna sanasi", "Основная дата подписки")} (
+              {store.expiresAt ? formatDate(store.expiresAt) : "—"}){" "}
+              {tr(
+                "o'zgarmaydi — to'lov qilinguncha qarz nazoratda qoladi.",
+                "не изменится — долг остаётся на контроле до оплаты.",
+              )}
             </p>
           </div>
 
           <div>
-            <Label className="text-xs">Izoh / Va&apos;da qaydnomasi</Label>
+            <Label className="text-xs">
+              {tr("Izoh / Va'da qaydnomasi", "Комментарий / Обещание оплаты")}
+            </Label>
             <Input
               value={graceNote}
               onChange={(e) => setGraceNote(e.target.value)}
-              placeholder="Masalan: 25-sanagacha to'lashga va'da berdi"
+              placeholder={tr(
+                "Masalan: 25-sanagacha to'lashga va'da berdi",
+                "Например: обещал оплатить до 25-го числа",
+              )}
               className="mt-1 h-9"
             />
           </div>
@@ -110,14 +129,14 @@ export function StoreGraceDialog({ store, onClose, saving, onSubmit }: StoreGrac
               disabled={saving}
               onClick={() => onSubmit(store.id, { graceUntil: null, graceNote: "" })}
             >
-              Ruxsatni bekor qilish
+              {tr("Ruxsatni bekor qilish", "Отменить доступ")}
             </Button>
           ) : (
             <span />
           )}
           <div className="flex items-center gap-2">
             <Button type="button" variant="outline" onClick={onClose}>
-              Yopish
+              {tr("Yopish", "Закрыть")}
             </Button>
             <Button
               type="button"
@@ -129,7 +148,7 @@ export function StoreGraceDialog({ store, onClose, saving, onSubmit }: StoreGrac
                 })
               }
             >
-              {saving ? "Saqlanmoqda..." : "Ruxsat berish"}
+              {saving ? tr("Saqlanmoqda...", "Сохранение...") : tr("Ruxsat berish", "Разрешить")}
             </Button>
           </div>
         </DialogFooter>

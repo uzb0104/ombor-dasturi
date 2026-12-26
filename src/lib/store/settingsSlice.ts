@@ -6,6 +6,7 @@ import {
 } from "../constants";
 import { ordersApi, settingsApi } from "../api";
 import { syncApi } from "../api-sync";
+import { tr } from "../i18n";
 import type { AuthSlice, SliceCreator } from "./types";
 
 type StoreSet = Parameters<SliceCreator<unknown>>[0];
@@ -121,7 +122,7 @@ export function createSettingsSlice(
         action: "create",
         entity: "order",
         entityId: order.id,
-        summary: `Yangi buyurtma (Zakaz): ${order.customerName} — ${order.total.toLocaleString()} so'm`,
+        summary: `${tr("Yangi buyurtma (Zakaz)", "Новый заказ")}: ${order.customerName} — ${order.total.toLocaleString()} ${tr("so'm", "сум")}`,
       });
     },
 
@@ -134,7 +135,7 @@ export function createSettingsSlice(
         action: "update",
         entity: "order",
         entityId: id,
-        summary: `Buyurtma yangilandi (${updates.status || "tahrir"})`,
+        summary: `${tr("Buyurtma yangilandi", "Заказ обновлён")} (${updates.status || tr("tahrir", "правка")})`,
       });
     },
 
@@ -145,7 +146,7 @@ export function createSettingsSlice(
         action: "delete",
         entity: "order",
         entityId: id,
-        summary: `Buyurtma o'chirildi (${id})`,
+        summary: `${tr("Buyurtma o'chirildi", "Заказ удалён")} (${id})`,
       });
     },
 

@@ -2,6 +2,7 @@ import { DEFAULT_BRANCHES, DEFAULT_CATEGORIES } from "../constants";
 import { auditApi, employeesApi, expensesApi, incomingApi, transfersApi } from "../api";
 import { normalizeBranchStock } from "../branch-stock";
 import { syncApi } from "../api-sync";
+import { tr } from "../i18n";
 import type { AuditEntry, IncomingStock, Product } from "../types";
 import type { OpsSlice, SliceCreator } from "./types";
 
@@ -49,7 +50,7 @@ export const createOpsSlice: SliceCreator<OpsSlice> = (set, get) => {
         action: "create",
         entity: "employee",
         entityId: e.id,
-        summary: `Xodim: ${e.name} (${e.role})`,
+        summary: `${tr("Xodim", "Сотрудник")}: ${e.name} (${e.role})`,
       });
     },
 
@@ -60,7 +61,7 @@ export const createOpsSlice: SliceCreator<OpsSlice> = (set, get) => {
         action: "update",
         entity: "employee",
         entityId: id,
-        summary: `Xodim yangilandi`,
+        summary: tr("Xodim yangilandi", "Сотрудник обновлён"),
       });
     },
 
@@ -72,7 +73,7 @@ export const createOpsSlice: SliceCreator<OpsSlice> = (set, get) => {
         action: "delete",
         entity: "employee",
         entityId: id,
-        summary: `Xodim o'chirildi: ${prev?.name}${reason ? ` (Sabab: ${reason})` : ""}`,
+        summary: `${tr("Xodim o'chirildi", "Сотрудник удалён")}: ${prev?.name}${reason ? ` (${tr("Sabab", "Причина")}: ${reason})` : ""}`,
       });
     },
 
@@ -84,7 +85,7 @@ export const createOpsSlice: SliceCreator<OpsSlice> = (set, get) => {
         action: "create",
         entity: "expense",
         entityId: e.id,
-        summary: `Xarajat: ${e.category} — ${e.amount.toLocaleString()} so'm`,
+        summary: `${tr("Xarajat", "Расход")}: ${e.category} — ${e.amount.toLocaleString()} ${tr("so'm", "сум")}`,
       });
     },
 
@@ -95,7 +96,7 @@ export const createOpsSlice: SliceCreator<OpsSlice> = (set, get) => {
         action: "update",
         entity: "expense",
         entityId: id,
-        summary: `Xarajat yangilandi`,
+        summary: tr("Xarajat yangilandi", "Расход обновлён"),
       });
     },
 
@@ -107,7 +108,7 @@ export const createOpsSlice: SliceCreator<OpsSlice> = (set, get) => {
         action: "delete",
         entity: "expense",
         entityId: id,
-        summary: `Xarajat o'chirildi: ${prev?.category}${reason ? ` (Sabab: ${reason})` : ""}`,
+        summary: `${tr("Xarajat o'chirildi", "Расход удалён")}: ${prev?.category}${reason ? ` (${tr("Sabab", "Причина")}: ${reason})` : ""}`,
       });
     },
 
@@ -141,8 +142,8 @@ export const createOpsSlice: SliceCreator<OpsSlice> = (set, get) => {
         entityId: fullItem.id,
         summary:
           itemStatus === "pending"
-            ? `Kirim qoralama (kutilmoqda): ${prod?.name || ""} +${fullItem.qty} dona`
-            : `Kirim: ${prod?.name || ""} +${fullItem.qty} dona`,
+            ? `${tr("Kirim qoralama (kutilmoqda)", "Черновик поступления (ожидает)")}: ${prod?.name || ""} +${fullItem.qty} ${tr("dona", "шт.")}`
+            : `${tr("Kirim", "Поступление")}: ${prod?.name || ""} +${fullItem.qty} ${tr("dona", "шт.")}`,
       });
     },
 
@@ -211,7 +212,7 @@ export const createOpsSlice: SliceCreator<OpsSlice> = (set, get) => {
         action: "update",
         entity: "incoming",
         entityId: id,
-        summary: `Kirim tahrirlandi`,
+        summary: tr("Kirim tahrirlandi", "Поступление отредактировано"),
       });
     },
 
@@ -237,7 +238,7 @@ export const createOpsSlice: SliceCreator<OpsSlice> = (set, get) => {
         action: "delete",
         entity: "incoming",
         entityId: id,
-        summary: `Kirim bekor qilindi${reason ? ` (Sabab: ${reason})` : ""}`,
+        summary: `${tr("Kirim bekor qilindi", "Поступление отменено")}${reason ? ` (${tr("Sabab", "Причина")}: ${reason})` : ""}`,
       });
     },
 
@@ -302,7 +303,7 @@ export const createOpsSlice: SliceCreator<OpsSlice> = (set, get) => {
           action: "update",
           entity: "incoming",
           entityId: inc.id,
-          summary: `Tovar bazasiga qo'shildi: ${p?.name || ""} (+${inc.qty} dona)`,
+          summary: `${tr("Tovar bazasiga qo'shildi", "Добавлено в базу товаров")}: ${p?.name || ""} (+${inc.qty} ${tr("dona", "шт.")})`,
         });
       });
     },
@@ -331,7 +332,7 @@ export const createOpsSlice: SliceCreator<OpsSlice> = (set, get) => {
         action: "create",
         entity: "transfer",
         entityId: res.transfer.id,
-        summary: `Ko'chirish (${res.transfer.status}): ${res.transfer.fromBranch} → ${res.transfer.toBranch} (${res.transfer.items.length} xil, ${totalUnits} dona)`,
+        summary: `${tr("Ko'chirish", "Перемещение")} (${res.transfer.status}): ${res.transfer.fromBranch} → ${res.transfer.toBranch} (${res.transfer.items.length} ${tr("xil", "поз.")}, ${totalUnits} ${tr("dona", "шт.")})`,
       });
       return res.transfer;
     },
@@ -350,7 +351,7 @@ export const createOpsSlice: SliceCreator<OpsSlice> = (set, get) => {
         action: "update",
         entity: "transfer",
         entityId: id,
-        summary: `Ko'chirish tasdiqlandi: ${res.transfer.fromBranch} → ${res.transfer.toBranch}`,
+        summary: `${tr("Ko'chirish tasdiqlandi", "Перемещение подтверждено")}: ${res.transfer.fromBranch} → ${res.transfer.toBranch}`,
       });
       return res.transfer;
     },
@@ -369,7 +370,7 @@ export const createOpsSlice: SliceCreator<OpsSlice> = (set, get) => {
         action: "update",
         entity: "transfer",
         entityId: id,
-        summary: `Ko'chirish bekor qilindi: ${res.transfer.fromBranch} → ${res.transfer.toBranch}`,
+        summary: `${tr("Ko'chirish bekor qilindi", "Перемещение отменено")}: ${res.transfer.fromBranch} → ${res.transfer.toBranch}`,
       });
       return res.transfer;
     },
@@ -390,7 +391,7 @@ export const createOpsSlice: SliceCreator<OpsSlice> = (set, get) => {
           action: "delete",
           entity: "transfer",
           entityId: id,
-          summary: `Ko'chirish hujjati o'chirildi: ${prev.fromBranch} → ${prev.toBranch}${reason ? ` (Sabab: ${reason})` : ""}`,
+          summary: `${tr("Ko'chirish hujjati o'chirildi", "Документ перемещения удалён")}: ${prev.fromBranch} → ${prev.toBranch}${reason ? ` (${tr("Sabab", "Причина")}: ${reason})` : ""}`,
         });
       }
     },
@@ -405,7 +406,7 @@ export const createOpsSlice: SliceCreator<OpsSlice> = (set, get) => {
         id: `aud_${Math.random().toString(36).slice(2, 9)}`,
         ts: new Date().toISOString(),
         userId: u?.id || "system",
-        userName: u?.name || "Tizim",
+        userName: u?.name || tr("Tizim", "Система"),
         ...e,
       };
       const log = [entry, ...get().auditLog].slice(0, 2000);

@@ -13,7 +13,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { StatCard } from "@/components/ui-kit";
-import { formatDate, formatSom } from "@/lib/constants";
+import { formatDate, formatSom, formatUnit } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import type { CustomerOrder, CustomerOrderStatus } from "@/lib/types";
 import { toast } from "sonner";
@@ -23,6 +24,7 @@ interface SalesOrdersViewProps {
 }
 
 export function SalesOrdersView({ onLoadOrderToPos }: SalesOrdersViewProps) {
+  const { isRu, tr } = useLocale();
   const { customerOrders, updateCustomerOrder, deleteCustomerOrder } = useStore();
   const [statusFilter, setStatusFilter] = useState<"all" | CustomerOrderStatus>("Band qilingan");
   const [search, setSearch] = useState("");
@@ -58,19 +60,19 @@ export function SalesOrdersView({ onLoadOrderToPos }: SalesOrdersViewProps) {
     <div className="space-y-4">
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <StatCard
-          label="Faol buyurtmalar (Band)"
-          value={`${activeReserved.length} ta`}
+          label={tr("Faol buyurtmalar (Band)", "Активные заказы (Бронь)")}
+          value={`${activeReserved.length} ${tr("ta", "шт.")}`}
           icon={BookmarkCheck}
           accent="primary"
         />
         <StatCard
-          label="Band qilingan summa"
+          label={tr("Band qilingan summa", "Сумма брони")}
           value={formatSom(totalReservedSum)}
           icon={ShoppingCart}
           accent="info"
         />
         <StatCard
-          label="Olingan zaklad (Avans)"
+          label={tr("Olingan zaklad (Avans)", "Полученный аванс")}
           value={formatSom(totalPrepaidSum)}
           icon={CheckCircle2}
           accent="success"
@@ -84,26 +86,36 @@ export function SalesOrdersView({ onLoadOrderToPos }: SalesOrdersViewProps) {
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Mijoz, telefon yoki tovar..."
+              placeholder={tr("Mijoz, telefon yoki tovar...", "Клиент, телефон или товар...")}
               className="pl-9 h-9 text-xs"
             />
           </div>
 
           <div className="flex flex-wrap gap-1 p-1 rounded-xl bg-muted/50 border border-border/60">
-            {(["Band qilingan", "Yakunlangan", "Bekor qilingan", "all"] as const).map((st) => (
-              <button
-                key={st}
-                type="button"
-                onClick={() => setStatusFilter(st)}
-                className={`px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                  statusFilter === st
-                    ? "bg-background text-foreground shadow-xs"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {st === "all" ? "Barchasi" : st}
-              </button>
-            ))}
+            {(["Band qilingan", "Yakunlangan", "Bekor qilingan", "all"] as const).map((st) => {
+              const label =
+                st === "all"
+                  ? tr("Barchasi", "Все")
+                  : st === "Band qilingan"
+                    ? tr("Band qilingan", "Забронировано")
+                    : st === "Yakunlangan"
+                      ? tr("Yakunlangan", "Завершено")
+                      : tr("Bekor qilingan", "Отменено");
+              return (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setStatusFilter(st)}
+                  className={`px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                    statusFilter === st
+                      ? "bg-background text-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -111,13 +123,15 @@ export function SalesOrdersView({ onLoadOrderToPos }: SalesOrdersViewProps) {
           <Table>
             <TableHeader className="bg-muted/30">
               <TableRow>
-                <TableHead>Mijoz / Olib ketish</TableHead>
-                <TableHead>Tovarlar</TableHead>
-                <TableHead className="text-right">Jami</TableHead>
-                <TableHead className="text-right">Avans (Zaklad)</TableHead>
-                <TableHead className="text-right">Qolgan to&apos;lov</TableHead>
-                <TableHead className="text-center">Holat</TableHead>
-                <TableHead className="text-right pr-4">Amallar</TableHead>
+                <TableHead>{tr("Mijoz / Olib ketish", "Клиент / Самовывоз")}</TableHead>
+                <TableHead>{tr("Tovarlar", "Товары")}</TableHead>
+                <TableHead className="text-right">{tr("Jami", "Итого")}</TableHead>
+                <TableHead className="text-right">{tr("Avans (Zaklad)", "Аванс")}</TableHead>
+                <TableHead className="text-right">
+                  {tr("Qolgan to'lov", "Остаток оплаты")}
+                </TableHead>
+                <TableHead className="text-center">{tr("Holat", "Статус")}</TableHead>
+                <TableHead className="text-right pr-4">{tr("Amallar", "Действия")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -127,8 +141,10 @@ export function SalesOrdersView({ onLoadOrderToPos }: SalesOrdersViewProps) {
                     colSpan={7}
                     className="text-center py-10 text-muted-foreground text-xs"
                   >
-                    Buyurtmalar topilmadi. Kassa savatidan &laquo;Zakaz&raquo; tugmasi bilan tovar
-                    band qilishingiz mumkin.
+                    {tr(
+                      'Buyurtmalar topilmadi. Kassa savatidan "Zakaz" tugmasi bilan tovar band qilishingiz mumkin.',
+                      "Заказы не найдены. Вы можете забронировать товары из корзины кассы кнопкой «Заказ».",
+                    )}
                   </TableCell>
                 </TableRow>
               ) : (
@@ -139,8 +155,10 @@ export function SalesOrdersView({ onLoadOrderToPos }: SalesOrdersViewProps) {
                       <TableCell>
                         <div className="font-semibold text-xs">{ord.customerName}</div>
                         <div className="text-[11px] text-muted-foreground">
-                          {ord.customerPhone || "Tel yo'q"}
-                          {ord.dueDate ? ` · Muddat: ${formatDate(ord.dueDate)}` : ""}
+                          {ord.customerPhone || tr("Tel yo'q", "Нет телефона")}
+                          {ord.dueDate
+                            ? ` · ${tr("Muddat:", "Срок:")} ${formatDate(ord.dueDate)}`
+                            : ""}
                         </div>
                         {ord.note && (
                           <div className="text-[10px] text-primary mt-0.5">{ord.note}</div>
@@ -152,13 +170,13 @@ export function SalesOrdersView({ onLoadOrderToPos }: SalesOrdersViewProps) {
                             <div key={idx} className="truncate">
                               <span className="font-medium">{it.productName}</span>{" "}
                               <span className="text-muted-foreground">
-                                ({it.qty} {it.unit || "dona"})
+                                ({it.qty} {formatUnit(it.unit || "dona", isRu)})
                               </span>
                             </div>
                           ))}
                           {ord.items.length > 3 && (
                             <div className="text-[10px] text-primary">
-                              + {ord.items.length - 3} xil tovar
+                              + {ord.items.length - 3} {tr("xil tovar", "поз.")}
                             </div>
                           )}
                         </div>
@@ -187,7 +205,11 @@ export function SalesOrdersView({ onLoadOrderToPos }: SalesOrdersViewProps) {
                               : "text-[10px]"
                           }
                         >
-                          {ord.status}
+                          {ord.status === "Band qilingan"
+                            ? tr("Band qilingan", "Забронировано")
+                            : ord.status === "Yakunlangan"
+                              ? tr("Yakunlangan", "Завершено")
+                              : tr("Bekor qilingan", "Отменено")}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right pr-4 whitespace-nowrap">
@@ -200,16 +222,16 @@ export function SalesOrdersView({ onLoadOrderToPos }: SalesOrdersViewProps) {
                                 onClick={() => onLoadOrderToPos(ord)}
                               >
                                 <ShoppingCart className="h-3 w-3 mr-1" />
-                                Kassaga olish
+                                {tr("Kassaga olish", "В кассу")}
                               </Button>
                               <Button
                                 variant="ghost"
                                 size="icon"
                                 className="h-7 w-7 text-amber-600 hover:bg-amber-500/10"
-                                title="Buyurtmani bekor qilish"
+                                title={tr("Buyurtmani bekor qilish", "Отменить заказ")}
                                 onClick={() => {
                                   void updateCustomerOrder(ord.id, { status: "Bekor qilingan" });
-                                  toast.info("Buyurtma bekor qilindi");
+                                  toast.info(tr("Buyurtma bekor qilindi", "Заказ отменён"));
                                 }}
                               >
                                 <XCircle className="h-3.5 w-3.5" />
@@ -220,10 +242,10 @@ export function SalesOrdersView({ onLoadOrderToPos }: SalesOrdersViewProps) {
                             variant="ghost"
                             size="icon"
                             className="h-7 w-7 text-destructive hover:bg-destructive/10"
-                            title="O'chirish"
+                            title={tr("O'chirish", "Удалить")}
                             onClick={() => {
                               void deleteCustomerOrder(ord.id);
-                              toast.success("Buyurtma o'chirildi");
+                              toast.success(tr("Buyurtma o'chirildi", "Заказ удалён"));
                             }}
                           >
                             <Trash2 className="h-3.5 w-3.5" />

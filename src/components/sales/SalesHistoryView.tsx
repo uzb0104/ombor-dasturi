@@ -21,7 +21,14 @@ import {
 } from "@/components/ui/select";
 import { StatCard, PaginationBar } from "@/components/ui-kit";
 import { useConfirm } from "@/lib/ui-hooks";
-import { formatSom, hasRoutePermission, canAccessCostAndExport } from "@/lib/constants";
+import {
+  formatSom,
+  hasRoutePermission,
+  canAccessCostAndExport,
+  formatUnit,
+  getProductUnit,
+} from "@/lib/constants";
+import { getDateLocale, useLocale } from "@/lib/i18n";
 import { salesApi, type SalesPageResponse } from "@/lib/api/sales";
 import { useStore } from "@/lib/store";
 import type { Sale } from "@/lib/types";
@@ -42,6 +49,7 @@ function getPeriodFromIso(period: string): string | undefined {
 }
 
 export function SalesHistoryView() {
+  const { isRu, tr } = useLocale();
   const navigate = useNavigate();
   const { sales, products, deleteSale, user, activeStoreId, activeBranch, businessType } =
     useStore();
@@ -159,14 +167,17 @@ export function SalesHistoryView() {
 
   const handleDelete = async (id: string) => {
     const reason = await confirmWithReason({
-      title: "Sotuvni bekor qilish",
-      description: "Ushbu sotuv bekor qilinsa, tovarlar omborga qaytariladi. Sababini kiriting:",
-      confirmText: "Bekor qilish",
-      cancelText: "Ortga",
+      title: tr("Sotuvni bekor qilish", "Отмена продажи"),
+      description: tr(
+        "Ushbu sotuv bekor qilinsa, tovarlar omborga qaytariladi. Sababini kiriting:",
+        "При отмене продажи товары вернутся на склад. Укажите причину:",
+      ),
+      confirmText: tr("Bekor qilish", "Отменить"),
+      cancelText: tr("Ortga", "Назад"),
     });
     if (reason) {
       deleteSale(id, reason);
-      toast.success("Sotuv bekor qilindi");
+      toast.success(tr("Sotuv bekor qilindi", "Продажа отменена"));
     }
   };
 
@@ -206,7 +217,9 @@ export function SalesHistoryView() {
       const listToExport = await fetchFilteredSalesForExport();
 
       if (listToExport.length === 0) {
-        toast.warning("Eksport qilish uchun hech qanday sotuv mavjud emas");
+        toast.warning(
+          tr("Eksport qilish uchun hech qanday sotuv mavjud emas", "Нет продаж для экспорта"),
+        );
         return;
       }
 
@@ -214,9 +227,9 @@ export function SalesHistoryView() {
         const goods = sale.items
           .map((item) => {
             const p = products.find((prod) => prod.id === item.productId);
-            const name = p?.name || item.productName || "Tovar";
+            const name = p?.name || item.productName || tr("Tovar", "Товар");
             const veh = p?.vehicle ? `[${p.vehicle}] ` : "";
-            return `${veh}${name} (${item.qty} dona)`;
+            return `${veh}${name} (${item.qty} ${formatUnit(getProductUnit(p), isRu)})`;
           })
           .join(", ");
 
@@ -225,9 +238,24 @@ export function SalesHistoryView() {
         const paidAmount = isDebt ? (sale.paid ?? 0) : sale.total;
         const debtRemaining = isDebt ? Math.max(0, sale.total - paidAmount) : 0;
 
+        if (isRu) {
+          return {
+            "№": index + 1,
+            "Дата и время": new Date(sale.date).toLocaleString(getDateLocale()),
+            "ID чека": sale.id,
+            "Купленные товары": goods,
+            "Общее кол-во": totalQty,
+            "Итого (сум)": sale.total,
+            "Оплачено (сум)": paidAmount,
+            "Остаток долга (сум)": debtRemaining,
+            "Прибыль (сум)": sale.profit,
+            "Способ оплаты": sale.paymentType,
+          };
+        }
+
         return {
           "№": index + 1,
-          "Sana va vaqt": new Date(sale.date).toLocaleString("uz-UZ"),
+          "Sana va vaqt": new Date(sale.date).toLocaleString(getDateLocale()),
           "Chek ID": sale.id,
           "Xarid qilingan tovarlar": goods,
           "Umumiy soni (dona)": totalQty,
@@ -254,15 +282,22 @@ export function SalesHistoryView() {
       ];
 
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "Sotuvlar Tarixi");
-      XLSX.writeFile(wb, `sotuvlar_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      XLSX.utils.book_append_sheet(wb, ws, tr("Sotuvlar Tarixi", "История продаж"));
+      XLSX.writeFile(
+        wb,
+        `${isRu ? "prodazhi" : "sotuvlar"}_${new Date().toISOString().slice(0, 10)}.xlsx`,
+      );
 
       toast.success(
-        `Jami ${listToExport.length} ta sotuv Excel formatida muvaffaqiyatli yuklandi!`,
+        isRu
+          ? `Успешно выгружено продаж в Excel: ${listToExport.length}`
+          : `Jami ${listToExport.length} ta sotuv Excel formatida muvaffaqiyatli yuklandi!`,
       );
     } catch (err) {
       console.error(err);
-      toast.error("Excel faylni yaratishda xatolik yuz berdi");
+      toast.error(
+        tr("Excel faylni yaratishda xatolik yuz berdi", "Ошибка при создании файла Excel"),
+      );
     }
   };
 
@@ -272,22 +307,22 @@ export function SalesHistoryView() {
         className={`grid grid-cols-1 ${canSeeProfitAndExport ? "md:grid-cols-3" : "md:grid-cols-2"} gap-4`}
       >
         <StatCard
-          label="Jami tushum"
+          label={tr("Jami tushum", "Общая выручка")}
           value={formatSom(total)}
           icon={ShoppingCart}
           accent="primary"
         />
         {canSeeProfitAndExport && (
           <StatCard
-            label="Sof foyda"
+            label={tr("Sof foyda", "Чистая прибыль")}
             value={formatSom(profit)}
             icon={CreditCard}
             accent="success"
           />
         )}
         <StatCard
-          label="Tranzaksiyalar soni"
-          value={`${totalItems} ta`}
+          label={tr("Tranzaksiyalar soni", "Кол-во транзакций")}
+          value={`${totalItems} ${tr("ta", "шт.")}`}
           icon={Receipt}
           accent="info"
         />
@@ -300,8 +335,14 @@ export function SalesHistoryView() {
             <Input
               placeholder={
                 isAutoStore
-                  ? "Tovar nomi, chek ID yoki mashina modeli bo'yicha qidirish..."
-                  : "Tovar nomi yoki chek ID bo'yicha qidirish..."
+                  ? tr(
+                      "Tovar nomi, chek ID yoki mashina modeli bo'yicha qidirish...",
+                      "Поиск по названию, ID чека или марке авто...",
+                    )
+                  : tr(
+                      "Tovar nomi yoki chek ID bo'yicha qidirish...",
+                      "Поиск по названию товара или ID чека...",
+                    )
               }
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -322,28 +363,28 @@ export function SalesHistoryView() {
             <Select value={period} onValueChange={setPeriod}>
               <SelectTrigger className="w-36 h-10 text-xs bg-muted/20 rounded-xl border-border/70">
                 <Calendar className="h-3.5 w-3.5 mr-1 text-muted-foreground" />
-                <SelectValue placeholder="Davr" />
+                <SelectValue placeholder={tr("Davr", "Период")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Barcha vaqt</SelectItem>
-                <SelectItem value="today">Bugun</SelectItem>
-                <SelectItem value="week">Oxirgi 7 kun</SelectItem>
-                <SelectItem value="month">Shu oy</SelectItem>
+                <SelectItem value="all">{tr("Barcha vaqt", "За всё время")}</SelectItem>
+                <SelectItem value="today">{tr("Bugun", "Сегодня")}</SelectItem>
+                <SelectItem value="week">{tr("Oxirgi 7 kun", "Последние 7 дней")}</SelectItem>
+                <SelectItem value="month">{tr("Shu oy", "Этот месяц")}</SelectItem>
               </SelectContent>
             </Select>
 
             <Select value={paymentFilter} onValueChange={setPaymentFilter}>
               <SelectTrigger className="w-36 h-10 text-xs bg-muted/20 rounded-xl border-border/70">
                 <CreditCard className="h-3.5 w-3.5 mr-1 text-muted-foreground" />
-                <SelectValue placeholder="To'lov turi" />
+                <SelectValue placeholder={tr("To'lov turi", "Способ оплаты")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Barcha to'lovlar</SelectItem>
-                <SelectItem value="Naqd">Naqd</SelectItem>
-                <SelectItem value="Karta">Karta</SelectItem>
-                <SelectItem value="O'tkazma">O'tkazma</SelectItem>
-                <SelectItem value="Aralash">Aralash</SelectItem>
-                <SelectItem value="Qarz">Qarz</SelectItem>
+                <SelectItem value="all">{tr("Barcha to'lovlar", "Все оплаты")}</SelectItem>
+                <SelectItem value="Naqd">{tr("Naqd", "Наличные")}</SelectItem>
+                <SelectItem value="Karta">{tr("Karta", "Карта")}</SelectItem>
+                <SelectItem value="O'tkazma">{tr("O'tkazma", "Перевод")}</SelectItem>
+                <SelectItem value="Aralash">{tr("Aralash", "Смешанная")}</SelectItem>
+                <SelectItem value="Qarz">{tr("Qarz", "Долг")}</SelectItem>
               </SelectContent>
             </Select>
 

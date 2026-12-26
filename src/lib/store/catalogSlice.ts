@@ -8,6 +8,7 @@ import {
   vehicleBrandsApi,
 } from "../api";
 import { syncApi } from "../api-sync";
+import { tr } from "../i18n";
 import type { Product } from "../types";
 import type { CatalogSlice, SliceCreator } from "./types";
 
@@ -64,7 +65,11 @@ export const createCatalogSlice: SliceCreator<CatalogSlice> = (set, get) => {
         action: "create",
         entity: "used_battery",
         entityId: b.id,
-        summary: `Eski akkumulyator ${b.type === "kirim" ? "qabul qilindi" : "zavodga topshirildi"}: ${b.weightKg} kg`,
+        summary: `${tr("Eski akkumulyator", "Старый аккумулятор")} ${
+          b.type === "kirim"
+            ? tr("qabul qilindi", "принят")
+            : tr("zavodga topshirildi", "сдан на завод")
+        }: ${b.weightKg} ${tr("kg", "кг")}`,
       });
     },
 
@@ -77,7 +82,7 @@ export const createCatalogSlice: SliceCreator<CatalogSlice> = (set, get) => {
         action: "update",
         entity: "used_battery",
         entityId: id,
-        summary: `Eski akkumulyator yozuvi yangilandi`,
+        summary: tr("Eski akkumulyator yozuvi yangilandi", "Запись старого аккумулятора обновлена"),
       });
     },
 
@@ -90,7 +95,7 @@ export const createCatalogSlice: SliceCreator<CatalogSlice> = (set, get) => {
         action: "delete",
         entity: "used_battery",
         entityId: id,
-        summary: `Eski akkumulyator yozuvi o'chirildi${reason ? ` (Sabab: ${reason})` : ""}`,
+        summary: `${tr("Eski akkumulyator yozuvi o'chirildi", "Запись старого аккумулятора удалена")}${reason ? ` (${tr("Sabab", "Причина")}: ${reason})` : ""}`,
       });
     },
 
@@ -125,7 +130,7 @@ export const createCatalogSlice: SliceCreator<CatalogSlice> = (set, get) => {
         action: "create",
         entity: "product",
         entityId: p.id,
-        summary: `Tovar qo'shildi: ${p.name}`,
+        summary: `${tr("Tovar qo'shildi", "Товар добавлен")}: ${p.name}`,
       });
     },
 
@@ -137,7 +142,7 @@ export const createCatalogSlice: SliceCreator<CatalogSlice> = (set, get) => {
         action: "update",
         entity: "product",
         entityId: id,
-        summary: `Tovar yangilandi: ${prev?.name}`,
+        summary: `${tr("Tovar yangilandi", "Товар обновлён")}: ${prev?.name}`,
       });
     },
 
@@ -149,7 +154,7 @@ export const createCatalogSlice: SliceCreator<CatalogSlice> = (set, get) => {
         action: "delete",
         entity: "product",
         entityId: id,
-        summary: `Tovar o'chirildi: ${prev?.name}${reason ? ` (Sabab: ${reason})` : ""}`,
+        summary: `${tr("Tovar o'chirildi", "Товар удалён")}: ${prev?.name}${reason ? ` (${tr("Sabab", "Причина")}: ${reason})` : ""}`,
       });
     },
 

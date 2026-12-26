@@ -1,6 +1,7 @@
 import type { RefObject } from "react";
 import { Hand, ScanBarcode, Sparkles } from "lucide-react";
 import { useStore } from "@/lib/store";
+import { useLocale } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -34,12 +35,13 @@ export function ProductBarcodeEntry({
   barcodeMatch,
   onApplyMatch,
 }: ProductBarcodeEntryProps) {
+  const { tr } = useLocale();
   const isAutoStore = useStore((s) => s.businessType) === "auto";
   return (
     <div className="rounded-xl border border-border/70 bg-muted/25 p-3 space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-          Kiritish usuli
+          {tr("Kiritish usuli", "Способ ввода")}
         </span>
         <div className="inline-flex rounded-lg border border-border/70 bg-background p-0.5">
           <button
@@ -53,7 +55,7 @@ export function ProductBarcodeEntry({
             )}
           >
             <ScanBarcode className="h-3.5 w-3.5" />
-            Skaner (Shtrix-kod)
+            {tr("Skaner (Shtrix-kod)", "Сканер (Штрих-код)")}
           </button>
           <button
             type="button"
@@ -66,7 +68,7 @@ export function ProductBarcodeEntry({
             )}
           >
             <Hand className="h-3.5 w-3.5" />
-            Shtrix-kodsiz (Ruchnoy)
+            {tr("Shtrix-kodsiz (Ruchnoy)", "Без штрих-кода (Вручную)")}
           </button>
         </div>
       </div>
@@ -89,7 +91,10 @@ export function ProductBarcodeEntry({
                   }
                 }
               }}
-              placeholder="Skaner bilan urib kiriting yoki qo'lda yozing..."
+              placeholder={tr(
+                "Skaner bilan urib kiriting yoki qo'lda yozing...",
+                "Отсканируйте или введите вручную...",
+              )}
               className="pl-9 font-mono text-xs sm:text-sm"
             />
           </div>
@@ -100,15 +105,18 @@ export function ProductBarcodeEntry({
               size="sm"
               onClick={() => onBarcodeChange(generateInternalBarcode())}
               className="h-9 text-xs gap-1"
-              title="Tovar uchun avtomatik ichki shtrix-kod yaratish"
+              title={tr(
+                "Tovar uchun avtomatik ichki shtrix-kod yaratish",
+                "Создать внутренний штрих-код автоматически",
+              )}
             >
               <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-              Kod yaratish
+              {tr("Kod yaratish", "Создать код")}
             </Button>
             <Input
               value={sku}
               onChange={(e) => onSkuChange(e.target.value)}
-              placeholder="SKU / Artikul"
+              placeholder={tr("SKU / Artikul", "SKU / Артикул")}
               className="w-28 h-9 text-xs font-mono"
             />
           </div>
@@ -117,13 +125,19 @@ export function ProductBarcodeEntry({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-[11px] text-muted-foreground">
             {isAutoStore
-              ? "Shtrix-kod talab qilinmaydi — tovar nomi va mashina rusumi bo'yicha qo'lda kiritiladi."
-              : "Shtrix-kod talab qilinmaydi — tovar nomi va kategoriya bo'yicha qo'lda kiritiladi."}
+              ? tr(
+                  "Shtrix-kod talab qilinmaydi — tovar nomi va mashina rusumi bo'yicha qo'lda kiritiladi.",
+                  "Штрих-код не требуется — товар вводится по названию и марке авто.",
+                )
+              : tr(
+                  "Shtrix-kod talab qilinmaydi — tovar nomi va kategoriya bo'yicha qo'lda kiritiladi.",
+                  "Штрих-код не требуется — товар вводится по названию и категории.",
+                )}
           </p>
           <Input
             value={sku}
             onChange={(e) => onSkuChange(e.target.value)}
-            placeholder="Artikul / SKU (ixtiyoriy)"
+            placeholder={tr("Artikul / SKU (ixtiyoriy)", "Артикул / SKU (необяз.)")}
             className="w-44 h-8 text-xs font-mono"
           />
         </div>
@@ -132,8 +146,12 @@ export function ProductBarcodeEntry({
       {barcodeMatch && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 text-xs">
           <span>
-            Bu shtrix-kod bazada bor: <strong>{barcodeMatch.name}</strong> (Qoldiq:{" "}
-            <strong>{barcodeMatch.quantity} ta</strong>)
+            {tr("Bu shtrix-kod bazada bor:", "Этот штрих-код уже есть в базе:")}{" "}
+            <strong>{barcodeMatch.name}</strong> ({tr("Qoldiq:", "Остаток:")}{" "}
+            <strong>
+              {barcodeMatch.quantity} {tr("ta", "шт.")}
+            </strong>
+            )
           </span>
           <Button
             type="button"
@@ -142,7 +160,7 @@ export function ProductBarcodeEntry({
             onClick={() => onApplyMatch(barcodeMatch)}
             className="h-7 text-xs"
           >
-            Tovarni yuklash
+            {tr("Tovarni yuklash", "Загрузить товар")}
           </Button>
         </div>
       )}

@@ -404,15 +404,25 @@ export function IncomingFormDialog({
                         );
                         if (found) {
                           handleProductSelect(found);
-                          toast.success(`"${found.name}" topildi va tanlandi!`);
+                          toast.success(
+                            isRu
+                              ? `«${found.name}» найден и выбран!`
+                              : `"${found.name}" topildi va tanlandi!`,
+                          );
                         } else {
                           toast.info(
-                            "Bu shtrix-kod bazada yo'q — pastdan tovar nomini yozib saqlasangiz avtomatik biriktiriladi.",
+                            isRu
+                              ? "Штрих-код не найден — введите название товара ниже, код привяжется при сохранении."
+                              : "Bu shtrix-kod bazada yo'q — pastdan tovar nomini yozib saqlasangiz avtomatik biriktiriladi.",
                           );
                         }
                       }
                     }}
-                    placeholder="Shtrix-kodni skanerlang va Enter bosing..."
+                    placeholder={
+                      isRu
+                        ? "Отсканируйте штрих-код и нажмите Enter..."
+                        : "Shtrix-kodni skanerlang va Enter bosing..."
+                    }
                     className="pl-9 font-mono text-xs sm:text-sm"
                   />
                 </div>

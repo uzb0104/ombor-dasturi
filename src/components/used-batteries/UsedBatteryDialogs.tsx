@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/select";
 import { ArrowDownLeft, Truck } from "lucide-react";
 import { formatSom } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 import type { Customer } from "@/lib/types";
 
 export interface KirimFormState {
@@ -64,6 +65,7 @@ export function UsedBatteryDialogs({
   setChiqimForm,
   handleChiqimSubmit,
 }: UsedBatteryDialogsProps) {
+  const { tr } = useLocale();
   return (
     <>
       {/* Dialog 1: Mijozdan qabul qilish (Kirim) */}
@@ -72,22 +74,29 @@ export function UsedBatteryDialogs({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <ArrowDownLeft className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
-              Mijozdan eski akkumulyator qabul qilish (Kirim)
+              {tr(
+                "Mijozdan eski akkumulyator qabul qilish (Kirim)",
+                "Приём старого аккумулятора от клиента (Приход)",
+              )}
             </DialogTitle>
           </DialogHeader>
 
           <div className="space-y-4 py-2">
             <div>
-              <Label>Mijoz ismi / Telefon (Ixtiyoriy)</Label>
+              <Label>
+                {tr("Mijoz ismi / Telefon (Ixtiyoriy)", "Имя / Телефон клиента (необяз.)")}
+              </Label>
               <Input
-                placeholder="Masalan: Alijon Valiyev"
+                placeholder={tr("Masalan: Alijon Valiyev", "Например: Алижон Валиев")}
                 value={kirimForm.customerName}
                 onChange={(e) => setKirimForm({ ...kirimForm, customerName: e.target.value })}
                 className="mt-1"
               />
               {customers.length > 0 && (
                 <div className="flex flex-wrap gap-1 mt-1.5">
-                  <span className="text-[11px] text-muted-foreground mr-1">Tezkor tanlash:</span>
+                  <span className="text-[11px] text-muted-foreground mr-1">
+                    {tr("Tezkor tanlash:", "Быстрый выбор:")}
+                  </span>
                   {customers.slice(0, 4).map((c) => (
                     <button
                       key={c.id}
@@ -104,7 +113,7 @@ export function UsedBatteryDialogs({
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label>Akkumulyator hajm/amper</Label>
+                <Label>{tr("Akkumulyator hajm/amper", "Ёмкость АКБ")}</Label>
                 <Select
                   value={kirimForm.batteryType}
                   onValueChange={(v) => setKirimForm({ ...kirimForm, batteryType: v })}
@@ -117,14 +126,18 @@ export function UsedBatteryDialogs({
                     <SelectItem value="75 Ah">75 Ah</SelectItem>
                     <SelectItem value="90 Ah">90 Ah</SelectItem>
                     <SelectItem value="100 Ah">100 Ah</SelectItem>
-                    <SelectItem value="190 Ah">190 Ah (Yuk avto)</SelectItem>
-                    <SelectItem value="Lom (Aralash)">Lom (Aralash)</SelectItem>
+                    <SelectItem value="190 Ah">
+                      {tr("190 Ah (Yuk avto)", "190 Ah (Грузовые)")}
+                    </SelectItem>
+                    <SelectItem value="Lom (Aralash)">
+                      {tr("Lom (Aralash)", "Лом (Смешанный)")}
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
               <div>
-                <Label>Og'irligi (kg)</Label>
+                <Label>{tr("Og'irligi (kg)", "Вес (кг)")}</Label>
                 <Input
                   type="number"
                   placeholder="15"
@@ -136,7 +149,9 @@ export function UsedBatteryDialogs({
             </div>
 
             <div>
-              <Label>Tushib berilgan summa / Chegirma (so'm)</Label>
+              <Label>
+                {tr("Tushib berilgan summa / Chegirma (so'm)", "Вычет / Скидка за сдачу (сум)")}
+              </Label>
               <Input
                 type="number"
                 placeholder="180000"
@@ -145,14 +160,20 @@ export function UsedBatteryDialogs({
                 className="mt-1"
               />
               <p className="text-[11px] text-muted-foreground mt-1">
-                Eski akkumulyator evaziga mijozga yangi batareyadan chegirma qilib berilgan summa
+                {tr(
+                  "Eski akkumulyator evaziga mijozga yangi batareyadan chegirma qilib berilgan summa",
+                  "Сумма скидки на новый аккумулятор в обмен на старый",
+                )}
               </p>
             </div>
 
             <div>
-              <Label>Izoh / Qayd (Ixtiyoriy)</Label>
+              <Label>{tr("Izoh / Qayd (Ixtiyoriy)", "Примечание (необяз.)")}</Label>
               <Input
-                placeholder="Masalan: Yangi 60A batareya olganda topshirdi"
+                placeholder={tr(
+                  "Masalan: Yangi 60A batareya olganda topshirdi",
+                  "Например: сдал при покупке нового 60А",
+                )}
                 value={kirimForm.note}
                 onChange={(e) => setKirimForm({ ...kirimForm, note: e.target.value })}
                 className="mt-1"
@@ -162,10 +183,10 @@ export function UsedBatteryDialogs({
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setKirimOpen(false)}>
-              Bekor qilish
+              {tr("Bekor qilish", "Отмена")}
             </Button>
             <Button onClick={handleKirimSubmit} className="bg-emerald-600 hover:bg-emerald-700">
-              Qabul qilish
+              {tr("Qabul qilish", "Принять")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -177,15 +198,18 @@ export function UsedBatteryDialogs({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Truck className="h-5 w-5 text-primary" />
-              Zavodga lom topshirish (Chiqim)
+              {tr("Zavodga lom topshirish (Chiqim)", "Сдача лома на завод (Расход)")}
             </DialogTitle>
           </DialogHeader>
 
           <div className="space-y-4 py-2">
             <div>
-              <Label>Zavod / Lom oluvchi nomi</Label>
+              <Label>{tr("Zavod / Lom oluvchi nomi", "Завод / Получатель лома")}</Label>
               <Input
-                placeholder="Masalan: Jizzax Akkumulyator Zavodi"
+                placeholder={tr(
+                  "Masalan: Jizzax Akkumulyator Zavodi",
+                  "Например: Джизакский завод АКБ",
+                )}
                 value={chiqimForm.factoryName}
                 onChange={(e) => setChiqimForm({ ...chiqimForm, factoryName: e.target.value })}
                 className="mt-1"
@@ -194,7 +218,7 @@ export function UsedBatteryDialogs({
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label>Umumiy og'irlik (kg)</Label>
+                <Label>{tr("Umumiy og'irlik (kg)", "Общий вес (кг)")}</Label>
                 <Input
                   type="number"
                   placeholder="250"
@@ -205,7 +229,7 @@ export function UsedBatteryDialogs({
               </div>
 
               <div>
-                <Label>1 kg narxi (so'm)</Label>
+                <Label>{tr("1 kg narxi (so'm)", "Цена за 1 кг (сум)")}</Label>
                 <Input
                   type="number"
                   placeholder="12500"
@@ -217,7 +241,9 @@ export function UsedBatteryDialogs({
             </div>
 
             <div className="p-3 bg-muted/60 rounded-xl flex items-center justify-between text-sm">
-              <span className="text-muted-foreground font-medium">Jami hisoblangan summa:</span>
+              <span className="text-muted-foreground font-medium">
+                {tr("Jami hisoblangan summa:", "Итоговая сумма:")}
+              </span>
               <span className="font-bold text-base text-primary">
                 {formatSom(chiqimForm.weightKg * chiqimForm.pricePerKg)}
               </span>
@@ -225,7 +251,7 @@ export function UsedBatteryDialogs({
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label>To'lov turi</Label>
+                <Label>{tr("To'lov turi", "Способ оплаты")}</Label>
                 <Select
                   value={chiqimForm.paymentMethod}
                   onValueChange={(v) =>
@@ -239,16 +265,20 @@ export function UsedBatteryDialogs({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Naqd">Naqd pul</SelectItem>
-                    <SelectItem value="Karta">Bank kartasi</SelectItem>
-                    <SelectItem value="O'tkazma">Bank o'tkazmasi</SelectItem>
-                    <SelectItem value="Qarz">Zavod qarzdorligi (Nasiya)</SelectItem>
+                    <SelectItem value="Naqd">{tr("Naqd pul", "Наличные")}</SelectItem>
+                    <SelectItem value="Karta">{tr("Bank kartasi", "Карта")}</SelectItem>
+                    <SelectItem value="O'tkazma">
+                      {tr("Bank o'tkazmasi", "Перечисление")}
+                    </SelectItem>
+                    <SelectItem value="Qarz">
+                      {tr("Zavod qarzdorligi (Nasiya)", "В долг (Завод)")}
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
               <div>
-                <Label>To'lov holati</Label>
+                <Label>{tr("To'lov holati", "Статус оплаты")}</Label>
                 <Select
                   value={chiqimForm.status}
                   onValueChange={(v) =>
@@ -259,17 +289,19 @@ export function UsedBatteryDialogs({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="To'langan">To'langan</SelectItem>
-                    <SelectItem value="Kutilmoqda">Kutilmoqda (Nasiya)</SelectItem>
+                    <SelectItem value="To'langan">{tr("To'langan", "Оплачено")}</SelectItem>
+                    <SelectItem value="Kutilmoqda">
+                      {tr("Kutilmoqda (Nasiya)", "Ожидается")}
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
             </div>
 
             <div>
-              <Label>Izoh / Hujjat raqami (Ixtiyoriy)</Label>
+              <Label>{tr("Izoh / Hujjat raqami (Ixtiyoriy)", "Примечание / № документа")}</Label>
               <Input
-                placeholder="Masalan: N-124 yuk xati bo'yicha"
+                placeholder={tr("Masalan: N-124 yuk xati bo'yicha", "Например: по накладной №124")}
                 value={chiqimForm.note}
                 onChange={(e) => setChiqimForm({ ...chiqimForm, note: e.target.value })}
                 className="mt-1"
@@ -279,9 +311,11 @@ export function UsedBatteryDialogs({
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setChiqimOpen(false)}>
-              Bekor qilish
+              {tr("Bekor qilish", "Отмена")}
             </Button>
-            <Button onClick={handleChiqimSubmit}>Saqlash va topshirish</Button>
+            <Button onClick={handleChiqimSubmit}>
+              {tr("Saqlash va topshirish", "Сохранить и сдать")}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -9,6 +9,7 @@ import {
   Legend,
 } from "recharts";
 import { formatSom } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 
 type ChartPoint = {
   date: string;
@@ -24,13 +25,25 @@ export function ReportsChart({
   data: ChartPoint[];
   showProfit?: boolean;
 }) {
+  const { tr } = useLocale();
+
   if (data.length === 0) {
     return (
       <div className="h-[260px] flex items-center justify-center text-xs text-muted-foreground">
-        Tanlangan davr uchun grafik ma&apos;lumotlari yo&apos;q
+        {tr(
+          "Tanlangan davr uchun grafik ma'lumotlari yo'q",
+          "Нет данных графика за выбранный период",
+        )}
       </div>
     );
   }
+
+  const labelFor = (key: string) =>
+    key === "sotuv"
+      ? tr("Sotuv", "Продажи")
+      : key === "foyda"
+        ? tr("Sof foyda", "Чистая прибыль")
+        : tr("Chegirma", "Скидка");
 
   return (
     <ResponsiveContainer width="100%" height={280}>
@@ -50,16 +63,9 @@ export function ReportsChart({
             border: "1px solid var(--border)",
             borderRadius: 12,
           }}
-          formatter={(value: number, name: string) => [
-            formatSom(value),
-            name === "sotuv" ? "Sotuv" : name === "foyda" ? "Sof foyda" : "Chegirma",
-          ]}
+          formatter={(value: number, name: string) => [formatSom(value), labelFor(name)]}
         />
-        <Legend
-          formatter={(val: string) =>
-            val === "sotuv" ? "Sotuv" : val === "foyda" ? "Sof foyda" : "Chegirma"
-          }
-        />
+        <Legend formatter={labelFor} />
         <Line
           type="monotone"
           dataKey="sotuv"

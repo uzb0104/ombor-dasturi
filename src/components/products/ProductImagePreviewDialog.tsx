@@ -1,7 +1,8 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { formatSom, getProductUnit } from "@/lib/constants";
+import { formatSom, formatUnit, getProductUnit } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 import type { Product } from "@/lib/types";
 import { Plus } from "lucide-react";
 
@@ -19,6 +20,7 @@ export function ProductImagePreviewDialog({
   sellPrice,
   onAddToCart,
 }: ProductImagePreviewDialogProps) {
+  const { isRu, tr } = useLocale();
   if (!product) return null;
 
   const isOutOfStock = product.quantity <= 0;
@@ -40,7 +42,8 @@ export function ProductImagePreviewDialog({
               </Badge>
             )}
             <Badge variant={isOutOfStock ? "destructive" : "outline"} className="text-[11px]">
-              Qoldiq: {product.quantity} {getProductUnit(product)}
+              {tr("Qoldiq:", "Остаток:")} {product.quantity}{" "}
+              {formatUnit(getProductUnit(product), isRu)}
             </Badge>
             {sellPrice != null && sellPrice > 0 && (
               <Badge className="text-[11px] bg-primary/15 text-primary border-0 hover:bg-primary/15">
@@ -63,7 +66,7 @@ export function ProductImagePreviewDialog({
         {onAddToCart && (
           <div className="flex justify-end gap-2 pt-1">
             <Button type="button" variant="outline" size="sm" onClick={() => onOpenChange(false)}>
-              Yopish
+              {tr("Yopish", "Закрыть")}
             </Button>
             <Button
               type="button"
@@ -75,7 +78,7 @@ export function ProductImagePreviewDialog({
               }}
             >
               <Plus className="h-4 w-4 mr-1" />
-              Savatga qo&apos;shish
+              {tr("Savatga qo'shish", "В корзину")}
             </Button>
           </div>
         )}

@@ -1,4 +1,5 @@
 import type { StoreBusinessType } from "./constants";
+import { isRuLang } from "./i18n";
 import type { Product } from "./types";
 
 export type ImportRow = Partial<Product> & { name: string };
@@ -150,8 +151,65 @@ export function parseProductCsv(
 
 export async function downloadImportTemplate(businessType: StoreBusinessType = "auto") {
   const XLSX = await import("xlsx");
-  const rows =
-    businessType === "construction"
+  const isRu = isRuLang();
+  const rows = isRu
+    ? businessType === "construction"
+      ? [
+          [
+            "наименование",
+            "штрихкод",
+            "категория",
+            "количество",
+            "единица",
+            "закупочная цена",
+            "цена продажи",
+            "оптовая цена",
+            "min",
+          ],
+          ["Цемент М400 (50 кг)", "4870001", "Сухие смеси", 50, "qop", 38000, 46000, 43000, 10],
+        ]
+      : businessType === "general"
+        ? [
+            [
+              "наименование",
+              "штрихкод",
+              "категория",
+              "количество",
+              "единица",
+              "закупочная цена",
+              "цена продажи",
+              "оптовая цена",
+              "min",
+            ],
+            ["Пример товара", "4870001", "Основные товары", 20, "dona", 50000, 75000, 65000, 5],
+          ]
+        : [
+            [
+              "наименование",
+              "штрихкод",
+              "brend",
+              "категория",
+              "количество",
+              "единица",
+              "закупочная цена",
+              "цена продажи",
+              "оптовая цена",
+              "min",
+            ],
+            [
+              "Тормозные колодки",
+              "4870001",
+              "Chevrolet",
+              "Тормозная система",
+              10,
+              "dona",
+              50000,
+              75000,
+              65000,
+              5,
+            ],
+          ]
+    : businessType === "construction"
       ? [
           ["nom", "kod", "kategoriya", "miqdor", "birlik", "sotib", "sotuv", "optom", "min"],
           [
@@ -199,6 +257,6 @@ export async function downloadImportTemplate(businessType: StoreBusinessType = "
           ];
   const ws = XLSX.utils.aoa_to_sheet(rows);
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "Tovarlar");
-  XLSX.writeFile(wb, "tovarlar_import_shablon.xlsx");
+  XLSX.utils.book_append_sheet(wb, ws, isRu ? "Товары" : "Tovarlar");
+  XLSX.writeFile(wb, isRu ? "shablon_importa_tovarov.xlsx" : "tovarlar_import_shablon.xlsx");
 }

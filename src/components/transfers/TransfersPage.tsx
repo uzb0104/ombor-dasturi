@@ -18,6 +18,7 @@ import { useStore } from "@/lib/store";
 import { normalizeBranchStock } from "@/lib/branch-stock";
 import { formatNumber } from "@/lib/constants";
 import { formatApiError } from "@/lib/api-sync";
+import { useLocale } from "@/lib/i18n";
 import type { Product, StockTransfer, StockTransferStatus } from "@/lib/types";
 import { printTransferDocument } from "./transfer-print";
 import { TransferHistoryTab, BranchBalancesTab } from "./TransferTabs";
@@ -29,6 +30,7 @@ import {
 } from "./TransferDialogs";
 
 export function TransfersPage() {
+  const { isRu, tr } = useLocale();
   const {
     products,
     categories,
@@ -171,27 +173,45 @@ export function TransfersPage() {
 
   const handleCreateSubmit = async () => {
     if (branches.length < 2) {
-      toast.error("Ko'chirish uchun kamida 2 ta filial bo'lishi kerak");
+      toast.error(
+        tr(
+          "Ko'chirish uchun kamida 2 ta filial bo'lishi kerak",
+          "Для перемещения нужно минимум 2 филиала",
+        ),
+      );
       return;
     }
     if (!fromBranch || !toBranch || fromBranch === toBranch) {
-      toast.error("Chiqish va qabul qiluvchi omborlar har xil bo'lishi kerak");
+      toast.error(
+        tr(
+          "Chiqish va qabul qiluvchi omborlar har xil bo'lishi kerak",
+          "Склад отправления и склад получения должны отличаться",
+        ),
+      );
       return;
     }
     if (draftItems.length === 0) {
-      toast.error("Kamida bitta tovar qo'shing");
+      toast.error(tr("Kamida bitta tovar qo'shing", "Добавьте хотя бы один товар"));
       return;
     }
     for (const item of draftItems) {
       if ((Number(item.qty) || 0) <= 0) {
-        toast.error(`"${item.productName}" miqdori 0 dan katta bo'lishi kerak`);
+        toast.error(
+          tr(
+            `"${item.productName}" miqdori 0 dan katta bo'lishi kerak`,
+            `Количество «${item.productName}» должно быть больше 0`,
+          ),
+        );
         return;
       }
       if (docStatus === "Tasdiqlangan") {
         const available = productStockById.get(item.productId)?.[fromBranch] || 0;
         if (item.qty > available) {
           toast.error(
-            `"${item.productName}" uchun "${fromBranch}" da yetarli qoldiq yo'q (mavjud: ${available})`,
+            tr(
+              `"${item.productName}" uchun "${fromBranch}" da yetarli qoldiq yo'q (mavjud: ${available})`,
+              `Для «${item.productName}» недостаточно остатка на складе «${fromBranch}» (доступно: ${available})`,
+            ),
           );
           return;
         }
@@ -210,8 +230,11 @@ export function TransfersPage() {
       });
       toast.success(
         docStatus === "Tasdiqlangan"
-          ? "Tovarlar muvaffaqiyatli ko'chirildi"
-          : "Ko'chirish hujjati kutilmoqda holatida saqlandi",
+          ? tr("Tovarlar muvaffaqiyatli ko'chirildi", "Товары успешно перемещены")
+          : tr(
+              "Ko'chirish hujjati kutilmoqda holatida saqlandi",
+              "Документ перемещения сохранён в ожидании",
+            ),
       );
       setCreateOpen(false);
     } catch (err) {
@@ -221,11 +244,13 @@ export function TransfersPage() {
     }
   };
 
-  const handleConfirm = async (tr: StockTransfer) => {
-    setBusyId(tr.id);
+  const handleConfirm = async (tRow: StockTransfer) => {
+    setBusyId(tRow.id);
     try {
-      await confirmTransfer(tr.id);
-      toast.success(`Ko'chirish tasdiqlandi: ${tr.fromBranch} → ${tr.toBranch}`);
+      await confirmTransfer(tRow.id);
+      toast.success(
+        `${tr("Ko'chirish tasdiqlandi:", "Перемещение подтверждено:")} ${tRow.fromBranch} → ${tRow.toBranch}`,
+      );
     } catch (err) {
       toast.error(formatApiError(err));
     } finally {
@@ -233,21 +258,27 @@ export function TransfersPage() {
     }
   };
 
-  const handleCancel = async (tr: StockTransfer) => {
+  const handleCancel = async (tRow: StockTransfer) => {
     const ok = await confirm({
-      title: "Ko'chirishni bekor qilish",
+      title: tr("Ko'chirishni bekor qilish", "Отменить перемещение"),
       description:
-        tr.status === "Tasdiqlangan"
-          ? `${tr.fromBranch} → ${tr.toBranch} hujjati bekor qilinadi va tovar qoldiqlari "${tr.fromBranch}" omboriga qaytariladi. Davom etasizmi?`
-          : `Kutilayotgan ko'chirish hujjati bekor qilinadi. Davom etasizmi?`,
+        tRow.status === "Tasdiqlangan"
+          ? tr(
+              `${tRow.fromBranch} → ${tRow.toBranch} hujjati bekor qilinadi va tovar qoldiqlari "${tRow.fromBranch}" omboriga qaytariladi. Davom etasizmi?`,
+              `Документ ${tRow.fromBranch} → ${tRow.toBranch} будет отменён, а остатки вернутся на склад «${tRow.fromBranch}». Продолжить?`,
+            )
+          : tr(
+              `Kutilayotgan ko'chirish hujjati bekor qilinadi. Davom etasizmi?`,
+              `Ожидающий документ перемещения будет отменён. Продолжить?`,
+            ),
       destructive: true,
-      confirmText: "Bekor qilish",
+      confirmText: tr("Bekor qilish", "Отменить"),
     });
     if (!ok) return;
-    setBusyId(tr.id);
+    setBusyId(tRow.id);
     try {
-      await cancelTransfer(tr.id);
-      toast.success("Ko'chirish bekor qilindi");
+      await cancelTransfer(tRow.id);
+      toast.success(tr("Ko'chirish bekor qilindi", "Перемещение отменено"));
     } catch (err) {
       toast.error(formatApiError(err));
     } finally {
@@ -255,21 +286,27 @@ export function TransfersPage() {
     }
   };
 
-  const handleDelete = async (tr: StockTransfer) => {
+  const handleDelete = async (tRow: StockTransfer) => {
     const reason = await confirmWithReason({
-      title: "Hujjatni o'chirish",
+      title: tr("Hujjatni o'chirish", "Удалить документ"),
       description:
-        tr.status === "Tasdiqlangan"
-          ? `"${tr.id}" hujjati o'chiriladi va ko'chirilgan tovarlar "${tr.fromBranch}" omboriga qaytariladi. Sababini kiriting:`
-          : `"${tr.id}" hujjatini o'chirish sababini kiriting:`,
-      confirmText: "O'chirish",
+        tRow.status === "Tasdiqlangan"
+          ? tr(
+              `"${tRow.id}" hujjati o'chiriladi va ko'chirilgan tovarlar "${tRow.fromBranch}" omboriga qaytariladi. Sababini kiriting:`,
+              `Документ «${tRow.id}» будет удалён, товары вернутся на склад «${tRow.fromBranch}». Укажите причину:`,
+            )
+          : tr(
+              `"${tRow.id}" hujjatini o'chirish sababini kiriting:`,
+              `Укажите причину удаления документа «${tRow.id}»:`,
+            ),
+      confirmText: tr("O'chirish", "Удалить"),
     });
     if (!reason) return;
-    setBusyId(tr.id);
+    setBusyId(tRow.id);
     try {
-      await deleteTransfer(tr.id, reason);
-      toast.success("Ko'chirish hujjati o'chirildi");
-      if (viewingTransfer?.id === tr.id) setViewingTransfer(null);
+      await deleteTransfer(tRow.id, reason);
+      toast.success(tr("Ko'chirish hujjati o'chirildi", "Документ перемещения удалён"));
+      if (viewingTransfer?.id === tRow.id) setViewingTransfer(null);
     } catch (err) {
       toast.error(formatApiError(err));
     } finally {
@@ -282,8 +319,11 @@ export function TransfersPage() {
       {confirmNode}
 
       <PageHeader
-        title="Filiallar o'rtasida ko'chirish"
-        subtitle="Asosiy ombor va filiallar o'rtasida tovar o'tkazish hujjatlari hamda filial kesimidagi qoldiq"
+        title={tr("Filiallar o'rtasida ko'chirish", "Перемещение между филиалами")}
+        subtitle={tr(
+          "Asosiy ombor va filiallar o'rtasida tovar o'tkazish hujjatlari hamda filial kesimidagi qoldiq",
+          "Документы перемещения между основным складом и филиалами, а также остатки по филиалам",
+        )}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -293,11 +333,11 @@ export function TransfersPage() {
               onClick={() => setBranchesModalOpen(true)}
             >
               <Building2 className="h-4 w-4" />
-              Filiallar ({branches.length})
+              {tr("Filiallar", "Филиалы")} ({branches.length})
             </Button>
             <Button size="sm" className="gap-1.5" onClick={() => openNewTransfer()}>
               <Plus className="h-4 w-4" />
-              Yangi ko&apos;chirish
+              {tr("Yangi ko'chirish", "Новое перемещение")}
             </Button>
           </div>
         }
@@ -308,12 +348,25 @@ export function TransfersPage() {
           <div className="flex items-start gap-2.5 text-sm text-amber-700 dark:text-amber-300">
             <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
             <div>
-              Supabase bazasida <code className="font-mono">stock_transfers</code> jadvali
-              topilmadi.{" "}
-              <code className="font-mono">
-                backend/migrations/09_transfers_and_branch_stock.sql
-              </code>{" "}
-              skriptini Supabase SQL Editor&apos;da ishga tushiring.
+              {isRu ? (
+                <>
+                  В базе Supabase не найдена таблица{" "}
+                  <code className="font-mono">stock_transfers</code>. Выполните{" "}
+                  <code className="font-mono">
+                    backend/migrations/09_transfers_and_branch_stock.sql
+                  </code>{" "}
+                  в Supabase SQL Editor.
+                </>
+              ) : (
+                <>
+                  Supabase bazasida <code className="font-mono">stock_transfers</code> jadvali
+                  topilmadi.{" "}
+                  <code className="font-mono">
+                    backend/migrations/09_transfers_and_branch_stock.sql
+                  </code>{" "}
+                  skriptini Supabase SQL Editor&apos;da ishga tushiring.
+                </>
+              )}
             </div>
           </div>
         </Card>
@@ -321,24 +374,27 @@ export function TransfersPage() {
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <StatCard
-          label="Jami ko'chirish hujjatlari"
+          label={tr("Jami ko'chirish hujjatlari", "Всего документов перемещения")}
           value={String(stats.total)}
           icon={ArrowLeftRight}
-          hint={`${branches.length} ta ombor/filial`}
+          hint={`${branches.length} ${tr("ta ombor/filial", "складов/филиалов")}`}
         />
         <StatCard
-          label="Tasdiqlangan o'tkazmalar"
+          label={tr("Tasdiqlangan o'tkazmalar", "Подтверждённые перемещения")}
           value={String(stats.confirmedCount)}
           icon={CheckCircle2}
           accent="success"
-          hint={`Jami ${formatNumber(stats.totalMovedUnits)} dona ko'chirilgan`}
+          hint={tr(
+            `Jami ${formatNumber(stats.totalMovedUnits)} dona ko'chirilgan`,
+            `Всего перемещено ${formatNumber(stats.totalMovedUnits)} шт.`,
+          )}
         />
         <StatCard
-          label="Yo'lda / Kutilmoqda"
+          label={tr("Yo'lda / Kutilmoqda", "В пути / В ожидании")}
           value={String(stats.pendingCount)}
           icon={Clock}
           accent={stats.pendingCount > 0 ? "warning" : "primary"}
-          hint="Tasdiqlashni kutayotgan hujjatlar"
+          hint={tr("Tasdiqlashni kutayotgan hujjatlar", "Документы, ожидающие подтверждения")}
         />
       </div>
 
@@ -346,11 +402,11 @@ export function TransfersPage() {
         <TabsList className="flex flex-wrap h-auto">
           <TabsTrigger value="history" className="gap-1.5">
             <ArrowLeftRight className="h-4 w-4 text-primary" />
-            Ko&apos;chirish hujjatlari ({transfers.length})
+            {tr("Ko'chirish hujjatlari", "Документы перемещения")} ({transfers.length})
           </TabsTrigger>
           <TabsTrigger value="balances" className="gap-1.5">
             <Package className="h-4 w-4 text-emerald-500" />
-            Filiallar kesimidagi qoldiq ({products.length})
+            {tr("Filiallar kesimidagi qoldiq", "Остатки по филиалам")} ({products.length})
           </TabsTrigger>
         </TabsList>
 

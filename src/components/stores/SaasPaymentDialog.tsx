@@ -18,6 +18,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { getSaasPlanLabel } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 import type { SaasPaymentStatus, SaasPlanConfig, StoreTenant } from "@/lib/types";
 import type { PaymentFormState } from "./stores-constants";
 
@@ -44,22 +46,26 @@ export function SaasPaymentDialog({
   saving,
   onSubmit,
 }: SaasPaymentDialogProps) {
+  const { isRu, tr } = useLocale();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Banknote className="h-5 w-5 text-emerald-500" />
-            Obuna to&apos;lovini qabul qilish
+            {tr("Obuna to'lovini qabul qilish", "Приём оплаты подписки")}
           </DialogTitle>
           <DialogDescription>
-            Qaysi oy uchun to&apos;lov qilinayotganini va to&apos;lov statusini belgilang.
+            {tr(
+              "Qaysi oy uchun to'lov qilinayotganini va to'lov statusini belgilang.",
+              "Укажите расчётный месяц и статус оплаты.",
+            )}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3.5">
           <div>
-            <Label className="text-xs">Do&apos;kon *</Label>
+            <Label className="text-xs">{tr("Do'kon *", "Магазин *")}</Label>
             <Select
               value={form.storeId}
               onValueChange={(v) => {
@@ -75,7 +81,7 @@ export function SaasPaymentDialog({
               }}
             >
               <SelectTrigger className="mt-1 h-9">
-                <SelectValue placeholder="Do'konni tanlang" />
+                <SelectValue placeholder={tr("Do'konni tanlang", "Выберите магазин")} />
               </SelectTrigger>
               <SelectContent>
                 {stores.map((s) => (
@@ -89,7 +95,7 @@ export function SaasPaymentDialog({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label className="text-xs">Tarif</Label>
+              <Label className="text-xs">{tr("Tarif", "Тариф")}</Label>
               <Select
                 value={form.plan}
                 onValueChange={(v) => {
@@ -108,14 +114,14 @@ export function SaasPaymentDialog({
                 <SelectContent>
                   {plansList.map((p) => (
                     <SelectItem key={p.id} value={p.id}>
-                      {p.label}
+                      {getSaasPlanLabel(p.id, p.label, isRu)}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div>
-              <Label className="text-xs">Muddat (oy)</Label>
+              <Label className="text-xs">{tr("Muddat (oy)", "Срок (мес.)")}</Label>
               <Select
                 value={String(form.months)}
                 onValueChange={(v) => {
@@ -132,11 +138,13 @@ export function SaasPaymentDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="1">1 oy</SelectItem>
-                  <SelectItem value="3">3 oy</SelectItem>
-                  <SelectItem value="6">6 oy</SelectItem>
-                  <SelectItem value="12">12 oy (1 yil)</SelectItem>
-                  <SelectItem value="0">Muddat uzaytirmasdan</SelectItem>
+                  <SelectItem value="1">{tr("1 oy", "1 мес.")}</SelectItem>
+                  <SelectItem value="3">{tr("3 oy", "3 мес.")}</SelectItem>
+                  <SelectItem value="6">{tr("6 oy", "6 мес.")}</SelectItem>
+                  <SelectItem value="12">{tr("12 oy (1 yil)", "12 мес. (1 год)")}</SelectItem>
+                  <SelectItem value="0">
+                    {tr("Muddat uzaytirmasdan", "Без продления срока")}
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -144,7 +152,9 @@ export function SaasPaymentDialog({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label className="text-xs">To&apos;lov summasi (so&apos;m) *</Label>
+              <Label className="text-xs">
+                {tr("To'lov summasi (so'm) *", "Сумма оплаты (сум) *")}
+              </Label>
               <Input
                 type="number"
                 min={1}
@@ -154,7 +164,7 @@ export function SaasPaymentDialog({
               />
             </div>
             <div>
-              <Label className="text-xs">To&apos;lov usuli</Label>
+              <Label className="text-xs">{tr("To'lov usuli", "Способ оплаты")}</Label>
               <Select
                 value={form.paymentMethod}
                 onValueChange={(v) =>
@@ -165,9 +175,9 @@ export function SaasPaymentDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="Naqd">Naqd</SelectItem>
-                  <SelectItem value="Karta">Karta</SelectItem>
-                  <SelectItem value="O'tkazma">O&apos;tkazma</SelectItem>
+                  <SelectItem value="Naqd">{tr("Naqd", "Наличные")}</SelectItem>
+                  <SelectItem value="Karta">{tr("Karta", "Карта")}</SelectItem>
+                  <SelectItem value="O'tkazma">{tr("O'tkazma", "Перевод")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -175,7 +185,7 @@ export function SaasPaymentDialog({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label className="text-xs">To&apos;lov sanasi</Label>
+              <Label className="text-xs">{tr("To'lov sanasi", "Дата оплаты")}</Label>
               <Input
                 type="date"
                 value={form.paidAt}
@@ -184,7 +194,9 @@ export function SaasPaymentDialog({
               />
             </div>
             <div>
-              <Label className="text-xs">Qaysi oy uchun (Grafik)</Label>
+              <Label className="text-xs">
+                {tr("Qaysi oy uchun (Grafik)", "За какой месяц (График)")}
+              </Label>
               <Input
                 type="month"
                 value={form.billingMonth}
@@ -195,7 +207,7 @@ export function SaasPaymentDialog({
           </div>
 
           <div>
-            <Label className="text-xs">To&apos;lov statusi</Label>
+            <Label className="text-xs">{tr("To'lov statusi", "Статус оплаты")}</Label>
             <Select
               value={form.status}
               onValueChange={(v) => onChange({ ...form, status: v as SaasPaymentStatus })}
@@ -204,10 +216,16 @@ export function SaasPaymentDialog({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="To'langan">To&apos;langan (to&apos;liq to&apos;lov)</SelectItem>
-                <SelectItem value="Qisman">Qisman to&apos;langan</SelectItem>
-                <SelectItem value="Kutilmoqda">Kutilmoqda (va&apos;da / hisob-faktura)</SelectItem>
-                <SelectItem value="Bekor qilingan">Bekor qilingan</SelectItem>
+                <SelectItem value="To'langan">
+                  {tr("To'langan (to'liq to'lov)", "Оплачено (полная оплата)")}
+                </SelectItem>
+                <SelectItem value="Qisman">
+                  {tr("Qisman to'langan", "Частично оплачено")}
+                </SelectItem>
+                <SelectItem value="Kutilmoqda">
+                  {tr("Kutilmoqda (va'da / hisob-faktura)", "Ожидается (обещание / счёт)")}
+                </SelectItem>
+                <SelectItem value="Bekor qilingan">{tr("Bekor qilingan", "Отменено")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -215,11 +233,19 @@ export function SaasPaymentDialog({
           {form.months > 0 && (
             <div className="flex items-center justify-between rounded-xl border p-3">
               <div>
-                <div className="text-xs font-medium">Obunani avtomatik uzaytirish</div>
+                <div className="text-xs font-medium">
+                  {tr("Obunani avtomatik uzaytirish", "Автоматически продлить подписку")}
+                </div>
                 <div className="text-[11px] text-muted-foreground">
                   {form.status === "To'langan"
-                    ? `Tugash sanasiga +${form.months} oy qo'shiladi va imtiyoz tozalanadi`
-                    : "Faqat 'To'langan' statusida obuna muddati avtomatik uzaytiriladi"}
+                    ? tr(
+                        `Tugash sanasiga +${form.months} oy qo'shiladi va imtiyoz tozalanadi`,
+                        `К дате окончания добавится +${form.months} мес., льгота будет снята`,
+                      )
+                    : tr(
+                        "Faqat 'To'langan' statusida obuna muddati avtomatik uzaytiriladi",
+                        "Срок подписки продлевается автоматически только при статусе «Оплачено»",
+                      )}
                 </div>
               </div>
               <Switch
@@ -231,11 +257,14 @@ export function SaasPaymentDialog({
           )}
 
           <div>
-            <Label className="text-xs">Izoh</Label>
+            <Label className="text-xs">{tr("Izoh", "Примечание")}</Label>
             <Input
               value={form.note}
               onChange={(e) => onChange({ ...form, note: e.target.value })}
-              placeholder="Masalan: Dekabr oyi uchun naqd to'landi"
+              placeholder={tr(
+                "Masalan: Dekabr oyi uchun naqd to'landi",
+                "Например: Оплачено наличными за декабрь",
+              )}
               className="mt-1 h-9"
             />
           </div>
@@ -243,10 +272,10 @@ export function SaasPaymentDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Bekor qilish
+            {tr("Bekor qilish", "Отмена")}
           </Button>
           <Button onClick={onSubmit} disabled={saving}>
-            {saving ? "Saqlanmoqda..." : "Saqlash"}
+            {saving ? tr("Saqlanmoqda...", "Сохранение...") : tr("Saqlash", "Сохранить")}
           </Button>
         </DialogFooter>
       </DialogContent>

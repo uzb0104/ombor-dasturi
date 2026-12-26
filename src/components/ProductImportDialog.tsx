@@ -10,13 +10,14 @@ import {
 import { Button } from "@/components/ui/button";
 import { Upload, FileSpreadsheet } from "lucide-react";
 import { toast } from "sonner";
-import { useT } from "@/lib/i18n";
+import { useLocale, useT } from "@/lib/i18n";
 import { downloadImportTemplate, resolveProductImportRows } from "@/lib/product-import";
 import { productsApi } from "@/lib/api";
 import { useStore } from "@/lib/store";
 
 export function ProductImportDialog() {
   const t = useT();
+  const { tr } = useLocale();
   const { categories, vehicleBrands, businessType, loadFromBackend } = useStore();
   const inputRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
@@ -39,7 +40,7 @@ export function ProductImportDialog() {
       });
       setOpen(false);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Import xatosi");
+      toast.error(e instanceof Error ? e.message : tr("Import xatosi", "Ошибка импорта"));
     } finally {
       setLoading(false);
       if (inputRef.current) inputRef.current.value = "";
@@ -60,9 +61,15 @@ export function ProductImportDialog() {
         </DialogHeader>
         <p className="text-sm text-muted-foreground">
           {businessType === "construction"
-            ? "Excel yoki CSV fayldan qurilish tovarlarini yuklang (nom, kod, kategoriya, miqdor, birlik, sotib, sotuv, optom, min)."
+            ? tr(
+                "Excel yoki CSV fayldan qurilish tovarlarini yuklang (nom, kod, kategoriya, miqdor, birlik, sotib, sotuv, optom, min).",
+                "Загрузите стройматериалы из Excel или CSV (наименование, код, категория, количество, единица, закуп, продажа, опт, мин).",
+              )
             : businessType === "general"
-              ? "Excel yoki CSV fayldan tovarlarni yuklang (nom, kod, kategoriya, miqdor, birlik, sotib, sotuv, optom, min)."
+              ? tr(
+                  "Excel yoki CSV fayldan tovarlarni yuklang (nom, kod, kategoriya, miqdor, birlik, sotib, sotuv, optom, min).",
+                  "Загрузите товары из Excel или CSV (наименование, код, категория, количество, единица, закуп, продажа, опт, мин).",
+                )
               : t("products.importHint")}
         </p>
         <div className="flex flex-col gap-2 py-2">

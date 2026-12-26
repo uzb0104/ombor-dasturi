@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useT } from "@/lib/i18n";
+import { useLocale, useT } from "@/lib/i18n";
 import { roleLabel } from "@/lib/i18n/helpers";
 import type { SessionUser } from "@/lib/types";
 
@@ -21,6 +21,7 @@ export function ProfileSettingsCards({
   changePassword,
 }: ProfileSettingsCardsProps) {
   const t = useT();
+  const { tr } = useLocale();
   const isBranchAccount = Boolean(user?.branch);
   const [profileName, setProfileName] = useState(user?.name || "");
   const [profileEmail, setProfileEmail] = useState(user?.email || "");
@@ -37,7 +38,7 @@ export function ProfileSettingsCards({
       return;
     }
     if (!profileEmail.trim()) {
-      toast.error("Email yoki Login kiritilishi shart");
+      toast.error(tr("Email yoki Login kiritilishi shart", "Необходимо указать Email или Логин"));
       return;
     }
     const ok = await updateProfile({ name: profileName.trim(), email: profileEmail.trim() });
@@ -101,17 +102,22 @@ export function ProfileSettingsCards({
             />
           </div>
           <div>
-            <Label className="text-xs text-muted-foreground">Email / Login</Label>
+            <Label className="text-xs text-muted-foreground">
+              {tr("Email / Login", "Email / Логин")}
+            </Label>
             <Input
               value={profileEmail}
               disabled={isBranchAccount}
               onChange={(e) => setProfileEmail(e.target.value)}
-              placeholder="admin@avtostock.uz yoki login"
+              placeholder={tr("admin@avtostock.uz yoki login", "admin@avtostock.uz или логин")}
               className={`h-9 text-xs sm:text-sm mt-1 ${isBranchAccount ? "bg-muted/40" : ""}`}
             />
             {isBranchAccount && (
               <p className="text-[11px] text-muted-foreground mt-1">
-                Filial logini faqat Bosh do&apos;kon Admini tomonidan o&apos;zgartiriladi.
+                {tr(
+                  "Filial logini faqat Bosh do'kon Admini tomonidan o'zgartiriladi.",
+                  "Логин филиала может изменить только администратор главного магазина.",
+                )}
               </p>
             )}
           </div>
@@ -152,11 +158,14 @@ export function ProfileSettingsCards({
         </h3>
         {isBranchAccount ? (
           <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-800 dark:text-amber-200 space-y-1">
-            <p className="font-semibold">🔒 Filial paroli himoyalangan</p>
+            <p className="font-semibold">
+              🔒 {tr("Filial paroli himoyalangan", "Пароль филиала защищён")}
+            </p>
             <p className="leading-relaxed">
-              Filial hisobining kirish paroli (kodi) Bosh do&apos;kon tomonidan belgilanadi va
-              filial ichidan o&apos;zgartirib bo&apos;lmaydi. Parolni yangilash uchun Bosh
-              do&apos;kon Adminiga murojaat qiling.
+              {tr(
+                "Filial hisobining kirish paroli (kodi) Bosh do'kon tomonidan belgilanadi va filial ichidan o'zgartirib bo'lmaydi. Parolni yangilash uchun Bosh do'kon Adminiga murojaat qiling.",
+                "Пароль входа аккаунта филиала задаётся главным магазином и не может быть изменён из филиала. Для смены пароля обратитесь к администратору главного магазина.",
+              )}
             </p>
           </div>
         ) : (

@@ -22,13 +22,13 @@ import {
   ShoppingCart,
   ArrowDownToLine,
 } from "lucide-react";
-import { useT, useLang } from "@/lib/i18n";
+import { useT, useLocale } from "@/lib/i18n";
 import { DashboardHeroBanner } from "./DashboardHeroBanner";
 import { DashboardDetailDialog, type DetailKind } from "./DashboardDetailDialog";
 
 export function DashboardPage() {
   const t = useT();
-  const { lang } = useLang();
+  const { lang, tr } = useLocale();
   const {
     user,
     activeStoreId,
@@ -115,25 +115,25 @@ export function DashboardPage() {
   const mobileQuickActions = [
     {
       to: "/sales",
-      label: "Kassa",
+      label: tr("Kassa", "Касса"),
       icon: ShoppingCart,
       tone: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/25",
     },
     {
       to: "/products",
-      label: "Tovarlar",
+      label: tr("Tovarlar", "Товары"),
       icon: Package,
       tone: "bg-primary/15 text-primary border-primary/25",
     },
     {
       to: "/incoming",
-      label: "Kirim",
+      label: tr("Kirim", "Приход"),
       icon: ArrowDownToLine,
       tone: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/25",
     },
     {
       to: "/debts",
-      label: "Qarzlar",
+      label: tr("Qarzlar", "Долги"),
       icon: Wallet,
       tone: "bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/25",
     },
@@ -143,12 +143,18 @@ export function DashboardPage() {
     <div className="space-y-6">
       <PageHeader
         showBack={false}
-        title="Dashboard"
+        title={tr("Dashboard", "Панель управления")}
         subtitle={
           businessType === "construction"
-            ? "Qurilish mollari do'koni — ombor, savdo va moliya ko'rsatkichlari"
+            ? tr(
+                "Qurilish mollari do'koni — ombor, savdo va moliya ko'rsatkichlari",
+                "Магазин стройматериалов — показатели склада, продаж и финансов",
+              )
             : businessType === "general"
-              ? "Do'kon — ombor, savdo va moliya ko'rsatkichlari"
+              ? tr(
+                  "Do'kon — ombor, savdo va moliya ko'rsatkichlari",
+                  "Магазин — показатели склада, продаж и финансов",
+                )
               : businessType !== "auto" || vehicleFilter === "all"
                 ? t("dashboard.subtitleAll")
                 : t("dashboard.subtitleFilter", { brand: vehicleFilter })
@@ -215,7 +221,7 @@ export function DashboardPage() {
         <StatCard
           label={t("dashboard.warehouseValue")}
           value={formatSom(warehouseValue)}
-          hint={`${totalProductsCount} xil · ${totalItemsQty} dona`}
+          hint={`${totalProductsCount} ${tr("xil", "поз.")} · ${totalItemsQty} ${tr("dona", "шт.")}`}
           icon={Package}
           accent="primary"
           onClick={() => setDetail("warehouse")}
@@ -223,7 +229,7 @@ export function DashboardPage() {
         <StatCard
           label={t("dashboard.todaySales")}
           value={formatSom(todaySales)}
-          hint={`${todaySalesList.length} ta savdo`}
+          hint={`${todaySalesList.length} ${tr("ta savdo", "продаж")}`}
           icon={TrendingUp}
           accent="success"
           onClick={() => setDetail("today")}
@@ -231,7 +237,7 @@ export function DashboardPage() {
         <StatCard
           label={t("dashboard.weekSales")}
           value={formatSom(weekSales)}
-          hint={`${weekSalesList.length} ta savdo`}
+          hint={`${weekSalesList.length} ${tr("ta savdo", "продаж")}`}
           icon={Calendar}
           accent="info"
           onClick={() => setDetail("week")}
@@ -239,7 +245,7 @@ export function DashboardPage() {
         <StatCard
           label={t("dashboard.monthSales")}
           value={formatSom(monthSales)}
-          hint={`${monthSalesList.length} ta savdo`}
+          hint={`${monthSalesList.length} ${tr("ta savdo", "продаж")}`}
           icon={CalendarDays}
           accent="info"
           onClick={() => setDetail("month")}
@@ -247,7 +253,7 @@ export function DashboardPage() {
         <StatCard
           label={t("dashboard.grossProfit")}
           value={formatSom(totalProfit)}
-          hint={`Sof foyda: ${formatSom(netProfit)}`}
+          hint={`${tr("Sof foyda:", "Чистая прибыль:")} ${formatSom(netProfit)}`}
           icon={PiggyBank}
           accent="success"
           onClick={() => setDetail("profit")}
@@ -255,7 +261,7 @@ export function DashboardPage() {
         <StatCard
           label={t("dashboard.debt")}
           value={formatSom(customerDebt)}
-          hint={`${debtCustomersCount} ta mijoz qarzdor`}
+          hint={`${debtCustomersCount} ${tr("ta mijoz qarzdor", "должников")}`}
           icon={customerDebt > 0 ? AlertTriangle : Wallet}
           accent={customerDebt > 0 ? "destructive" : "primary"}
           onClick={() => setDetail("debt")}

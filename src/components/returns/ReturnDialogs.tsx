@@ -24,7 +24,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatDateTime, formatSom } from "@/lib/constants";
+import { formatDateTime, formatSom, formatUnit } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import type { Sale, SaleReturn } from "@/lib/types";
 
@@ -100,6 +101,7 @@ export function CreateReturnDialog({
   saving,
   onSubmit,
 }: CreateReturnDialogProps) {
+  const { tr } = useLocale();
   const isAutoStore = useStore((s) => s.businessType) === "auto";
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -107,31 +109,31 @@ export function CreateReturnDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <RotateCcw className="h-5 w-5 text-amber-500" />
-            Sotuvdan tovar qaytarish (Vozvrat)
+            {tr("Sotuvdan tovar qaytarish (Vozvrat)", "Возврат товара из продажи")}
           </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="min-w-0">
-              <Label className="text-xs">Sotuvni qidirish</Label>
+              <Label className="text-xs">{tr("Sotuvni qidirish", "Поиск продажи")}</Label>
               <Input
                 value={saleSearch}
                 onChange={(e) => onSaleSearchChange(e.target.value)}
-                placeholder="Tovar, mijoz yoki sana..."
+                placeholder={tr("Tovar, mijoz yoki sana...", "Товар, клиент или дата...")}
                 className="mt-1 h-9 text-xs"
               />
             </div>
             <div className="min-w-0">
-              <Label className="text-xs">Sotuv hujjati *</Label>
+              <Label className="text-xs">{tr("Sotuv hujjati *", "Документ продажи *")}</Label>
               <Select value={selectedSaleId} onValueChange={onSelectSale}>
                 <SelectTrigger className="mt-1 h-9 w-full min-w-0 text-xs">
-                  <SelectValue placeholder="Sotuvni tanlang" />
+                  <SelectValue placeholder={tr("Sotuvni tanlang", "Выберите продажу")} />
                 </SelectTrigger>
                 <SelectContent className="w-[var(--radix-select-trigger-width)] max-h-64">
                   {pickerSales.length === 0 ? (
                     <div className="px-3 py-4 text-center text-xs text-muted-foreground">
-                      Mos sotuv topilmadi
+                      {tr("Mos sotuv topilmadi", "Подходящих продаж не найдено")}
                     </div>
                   ) : (
                     pickerSales.map((s) => (
@@ -147,7 +149,7 @@ export function CreateReturnDialog({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="min-w-0">
-              <Label className="text-xs">Qabul qiluvchi filial</Label>
+              <Label className="text-xs">{tr("Qabul qiluvchi filial", "Принимающий филиал")}</Label>
               <Select value={targetBranch} onValueChange={onTargetBranchChange}>
                 <SelectTrigger className="mt-1 h-9 w-full min-w-0 text-xs">
                   <SelectValue />
@@ -162,7 +164,7 @@ export function CreateReturnDialog({
               </Select>
             </div>
             <div className="min-w-0">
-              <Label className="text-xs">Qaytarish usuli</Label>
+              <Label className="text-xs">{tr("Qaytarish usuli", "Способ возврата")}</Label>
               <Select
                 value={paymentMethod}
                 onValueChange={(v) => onPaymentMethodChange(v as ReturnPaymentMethod)}
@@ -172,22 +174,22 @@ export function CreateReturnDialog({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="Naqd" className="text-xs">
-                    Naqd pul
+                    {tr("Naqd pul", "Наличные")}
                   </SelectItem>
                   <SelectItem value="Karta" className="text-xs">
-                    Karta
+                    {tr("Karta", "Карта")}
                   </SelectItem>
                   <SelectItem value="O'tkazma" className="text-xs">
-                    O&apos;tkazma
+                    {tr("O'tkazma", "Перевод")}
                   </SelectItem>
                   <SelectItem value="Qarzdan chegirish" className="text-xs">
-                    Qarzdan chegirish
+                    {tr("Qarzdan chegirish", "Списание с долга")}
                   </SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="min-w-0">
-              <Label className="text-xs">Sana</Label>
+              <Label className="text-xs">{tr("Sana", "Дата")}</Label>
               <Input
                 type="date"
                 value={returnDate}
@@ -202,11 +204,13 @@ export function CreateReturnDialog({
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Tovar</TableHead>
-                    <TableHead className="text-right">Sotilgan</TableHead>
-                    <TableHead className="text-right">Mumkin</TableHead>
-                    <TableHead className="text-right">1 dona narxi</TableHead>
-                    <TableHead className="text-right w-28">Qaytarish</TableHead>
+                    <TableHead>{tr("Tovar", "Товар")}</TableHead>
+                    <TableHead className="text-right">{tr("Sotilgan", "Продано")}</TableHead>
+                    <TableHead className="text-right">{tr("Mumkin", "Доступно")}</TableHead>
+                    <TableHead className="text-right">
+                      {tr("1 dona narxi", "Цена за ед.")}
+                    </TableHead>
+                    <TableHead className="text-right w-28">{tr("Qaytarish", "Возврат")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -245,14 +249,22 @@ export function CreateReturnDialog({
           )}
 
           <div>
-            <Label className="text-xs">Qaytarish sababi (ixtiyoriy)</Label>
+            <Label className="text-xs">
+              {tr("Qaytarish sababi (ixtiyoriy)", "Причина возврата (необяз.)")}
+            </Label>
             <Input
               value={reason}
               onChange={(e) => onReasonChange(e.target.value)}
               placeholder={
                 isAutoStore
-                  ? "Masalan: Avtomobilga mos kelmadi, zavod brak..."
-                  : "Masalan: O'lchami to'g'ri kelmadi, ortiqcha qoldi..."
+                  ? tr(
+                      "Masalan: Avtomobilga mos kelmadi, zavod brak...",
+                      "Например: Не подошло к авто, заводской брак...",
+                    )
+                  : tr(
+                      "Masalan: O'lchami to'g'ri kelmadi, ortiqcha qoldi...",
+                      "Например: Не подошёл размер, лишнее...",
+                    )
               }
               className="mt-1 h-9 text-xs"
             />
@@ -261,20 +273,26 @@ export function CreateReturnDialog({
           {selectedSale && returnSummary.totalQty > 0 && (
             <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-xs space-y-1">
               <div className="flex justify-between">
-                <span className="text-muted-foreground">Jami qaytariladigan summa:</span>
+                <span className="text-muted-foreground">
+                  {tr("Jami qaytariladigan summa:", "Общая сумма возврата:")}
+                </span>
                 <span className="font-bold text-foreground">
                   {formatSom(returnSummary.totalRefund)}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">Sotuv foydasidan ayriladi:</span>
+                <span className="text-muted-foreground">
+                  {tr("Sotuv foydasidan ayriladi:", "Вычет из прибыли продажи:")}
+                </span>
                 <span className="font-semibold text-destructive">
                   -{formatSom(returnSummary.profitReduction)}
                 </span>
               </div>
               {returnSummary.debtReduction > 0 && (
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Mijoz qarzidan ayriladi:</span>
+                  <span className="text-muted-foreground">
+                    {tr("Mijoz qarzidan ayriladi:", "Списание с долга клиента:")}
+                  </span>
                   <span className="font-semibold text-emerald-600 dark:text-emerald-400">
                     -{formatSom(returnSummary.debtReduction)}
                   </span>
@@ -286,13 +304,15 @@ export function CreateReturnDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Bekor qilish
+            {tr("Bekor qilish", "Отмена")}
           </Button>
           <Button
             onClick={onSubmit}
             disabled={saving || !selectedSale || returnSummary.totalQty === 0}
           >
-            {saving ? "Saqlanmoqda..." : "Vozvratni tasdiqlash"}
+            {saving
+              ? tr("Saqlanmoqda...", "Сохранение...")
+              : tr("Vozvratni tasdiqlash", "Подтвердить возврат")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -306,6 +326,15 @@ interface ReturnDetailsDialogProps {
 }
 
 export function ReturnDetailsDialog({ viewingReturn, onClose }: ReturnDetailsDialogProps) {
+  const { isRu, tr } = useLocale();
+  const methodLabel = (m: string) => {
+    if (!isRu) return m;
+    if (m === "Naqd") return "Наличные";
+    if (m === "Karta") return "Карта";
+    if (m === "O'tkazma") return "Перевод";
+    if (m === "Qarzdan chegirish") return "Списание с долга";
+    return m;
+  };
   return (
     <Dialog
       open={Boolean(viewingReturn)}
@@ -317,7 +346,7 @@ export function ReturnDetailsDialog({ viewingReturn, onClose }: ReturnDetailsDia
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <RotateCcw className="h-5 w-5 text-amber-500" />
-            Vozvrat hujjati: {viewingReturn?.id}
+            {tr("Vozvrat hujjati:", "Документ возврата:")} {viewingReturn?.id}
           </DialogTitle>
         </DialogHeader>
 
@@ -325,19 +354,21 @@ export function ReturnDetailsDialog({ viewingReturn, onClose }: ReturnDetailsDia
           <div className="space-y-3 text-xs">
             <div className="rounded-lg border border-border bg-muted/30 p-3 space-y-1">
               <p>
-                <b>Sotuv ID:</b> <span className="font-mono">{viewingReturn.saleId}</span> ·{" "}
-                <b>Mijoz:</b> {viewingReturn.customerName}
+                <b>{tr("Sotuv ID:", "ID продажи:")}</b>{" "}
+                <span className="font-mono">{viewingReturn.saleId}</span> ·{" "}
+                <b>{tr("Mijoz:", "Клиент:")}</b> {viewingReturn.customerName}
               </p>
               <p>
-                <b>Filial:</b> {viewingReturn.branch} · <b>Usul:</b> {viewingReturn.paymentMethod}
+                <b>{tr("Filial:", "Филиал:")}</b> {viewingReturn.branch} ·{" "}
+                <b>{tr("Usul:", "Способ:")}</b> {methodLabel(viewingReturn.paymentMethod)}
               </p>
               <p>
-                <b>Qabul qildi:</b> {viewingReturn.createdByName || "—"} ·{" "}
+                <b>{tr("Qabul qildi:", "Принял:")}</b> {viewingReturn.createdByName || "—"} ·{" "}
                 {formatDateTime(viewingReturn.createdAt)}
               </p>
               {viewingReturn.reason && (
                 <p>
-                  <b>Sabab:</b> {viewingReturn.reason}
+                  <b>{tr("Sabab:", "Причина:")}</b> {viewingReturn.reason}
                 </p>
               )}
             </div>
@@ -346,9 +377,9 @@ export function ReturnDetailsDialog({ viewingReturn, onClose }: ReturnDetailsDia
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Tovar</TableHead>
-                    <TableHead className="text-right">Soni</TableHead>
-                    <TableHead className="text-right">Summa</TableHead>
+                    <TableHead>{tr("Tovar", "Товар")}</TableHead>
+                    <TableHead className="text-right">{tr("Soni", "Кол-во")}</TableHead>
+                    <TableHead className="text-right">{tr("Summa", "Сумма")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -356,7 +387,7 @@ export function ReturnDetailsDialog({ viewingReturn, onClose }: ReturnDetailsDia
                     <TableRow key={it.productId}>
                       <TableCell className="text-xs font-medium">{it.productName}</TableCell>
                       <TableCell className="text-right text-xs tabular-nums">
-                        {it.qty} dona
+                        {it.qty} {formatUnit("dona", isRu)}
                       </TableCell>
                       <TableCell className="text-right text-xs font-semibold tabular-nums">
                         {formatSom(it.refundAmount)}
@@ -370,7 +401,7 @@ export function ReturnDetailsDialog({ viewingReturn, onClose }: ReturnDetailsDia
         )}
 
         <DialogFooter>
-          <Button onClick={onClose}>Yopish</Button>
+          <Button onClick={onClose}>{tr("Yopish", "Закрыть")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

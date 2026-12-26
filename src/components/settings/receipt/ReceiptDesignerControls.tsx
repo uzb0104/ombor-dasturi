@@ -10,26 +10,36 @@ import {
   getDefaultReceiptTemplate,
   type StoreBusinessType,
 } from "@/lib/constants";
+import { tr, useLocale } from "@/lib/i18n";
 import type { ReceiptFontFamily, ReceiptQrSize, ReceiptTemplate } from "@/lib/types";
 import { ReceiptFontSizeSection, WordFormatBar } from "./WordFormatBar";
 
-function getPresetsForBusiness(businessType: StoreBusinessType): Array<{
+function getPresetsForBusiness(
+  businessType: StoreBusinessType,
+  isRu: boolean,
+): Array<{
   id: string;
   label: string;
   patch: Partial<ReceiptTemplate>;
 }> {
-  const baseDefault = getDefaultReceiptTemplate(businessType);
+  const baseDefault = getDefaultReceiptTemplate(businessType, isRu);
   if (businessType === "construction") {
     return [
-      { id: "default", label: "Standart", patch: baseDefault },
+      { id: "default", label: isRu ? "Стандарт" : "Standart", patch: baseDefault },
       {
         id: "construction",
-        label: "Qurilish mollari",
+        label: isRu ? "Стройматериалы" : "Qurilish mollari",
         patch: {
-          headerSubtitle: "Qurilish materiallari va xo'jalik tovarlari",
-          footerTitle: "Xaridingiz uchun rahmat!",
-          footerNote: "Qaytarish va almashtirish — chek bilan 3 kun ichida.",
-          extraNote: "Yetkazib berish va ulgurji buyurtmalar uchun bog'laning.",
+          headerSubtitle: isRu
+            ? "Строительные материалы и хозтовары"
+            : "Qurilish materiallari va xo'jalik tovarlari",
+          footerTitle: isRu ? "Спасибо за покупку!" : "Xaridingiz uchun rahmat!",
+          footerNote: isRu
+            ? "Возврат и обмен — по чеку в течение 3 дней."
+            : "Qaytarish va almashtirish — chek bilan 3 kun ichida.",
+          extraNote: isRu
+            ? "По вопросам доставки и опта обращайтесь по телефону."
+            : "Yetkazib berish va ulgurji buyurtmalar uchun bog'laning.",
           headerAlign: "center",
           headerBold: true,
           headerItalic: false,
@@ -39,12 +49,18 @@ function getPresetsForBusiness(businessType: StoreBusinessType): Array<{
       },
       {
         id: "sanitary",
-        label: "Santexnika & Elektr",
+        label: isRu ? "Сантехника и электрика" : "Santexnika & Elektr",
         patch: {
-          headerSubtitle: "Santexnika, elektr jihozlari va asbob-uskunalar",
-          footerTitle: "Uyingiz obod bo'lsin!",
-          footerNote: "Sifat va kafolat — chek taqdim etilganda amal qiladi.",
-          extraNote: "Ustalar va quruvchilar uchun maxsus optom narxlar.",
+          headerSubtitle: isRu
+            ? "Сантехника, электрика и инструменты"
+            : "Santexnika, elektr jihozlari va asbob-uskunalar",
+          footerTitle: isRu ? "Уюта вашему дому!" : "Uyingiz obod bo'lsin!",
+          footerNote: isRu
+            ? "Качество и гарантия — при предъявлении чека."
+            : "Sifat va kafolat — chek taqdim etilganda amal qiladi.",
+          extraNote: isRu
+            ? "Специальные оптовые цены для мастеров и строителей."
+            : "Ustalar va quruvchilar uchun maxsus optom narxlar.",
           headerAlign: "center",
           headerBold: true,
           headerItalic: false,
@@ -56,15 +72,19 @@ function getPresetsForBusiness(businessType: StoreBusinessType): Array<{
   }
   if (businessType === "general") {
     return [
-      { id: "default", label: "Standart", patch: baseDefault },
+      { id: "default", label: isRu ? "Стандарт" : "Standart", patch: baseDefault },
       {
         id: "retail",
-        label: "Chakana savdo",
+        label: isRu ? "Розничная торговля" : "Chakana savdo",
         patch: {
-          headerSubtitle: "Sifatli mahsulotlar va qulay narxlar",
-          footerTitle: "Xaridingiz uchun rahmat!",
-          footerNote: "Qaytarish va almashtirish — chek bilan 3 kun ichida.",
-          extraNote: "Yana tashrif buyuring!",
+          headerSubtitle: isRu
+            ? "Качественные товары и выгодные цены"
+            : "Sifatli mahsulotlar va qulay narxlar",
+          footerTitle: isRu ? "Спасибо за покупку!" : "Xaridingiz uchun rahmat!",
+          footerNote: isRu
+            ? "Возврат и обмен — по чеку в течение 3 дней."
+            : "Qaytarish va almashtirish — chek bilan 3 kun ichida.",
+          extraNote: isRu ? "Ждём вас снова!" : "Yana tashrif buyuring!",
           headerAlign: "center",
           headerBold: true,
           headerItalic: false,
@@ -75,15 +95,21 @@ function getPresetsForBusiness(businessType: StoreBusinessType): Array<{
     ];
   }
   return [
-    { id: "default", label: "Standart", patch: baseDefault },
+    { id: "default", label: isRu ? "Стандарт" : "Standart", patch: baseDefault },
     {
       id: "parts",
-      label: "Avto-zapchast",
+      label: isRu ? "Автозапчасти" : "Avto-zapchast",
       patch: {
-        headerSubtitle: "Original avto ehtiyot qismlar va akkumulyatorlar",
-        footerTitle: "Xaridingiz uchun rahmat!",
-        footerNote: "Qaytarish va almashtirish — chek bilan 3 kun ichida.",
-        extraNote: "Telegram orqali buyurtma va maslahat olishingiz mumkin.",
+        headerSubtitle: isRu
+          ? "Оригинальные автозапчасти и аккумуляторы"
+          : "Original avto ehtiyot qismlar va akkumulyatorlar",
+        footerTitle: isRu ? "Спасибо за покупку!" : "Xaridingiz uchun rahmat!",
+        footerNote: isRu
+          ? "Возврат и обмен — по чеку в течение 3 дней."
+          : "Qaytarish va almashtirish — chek bilan 3 kun ichida.",
+        extraNote: isRu
+          ? "Заказы и консультации через Telegram."
+          : "Telegram orqali buyurtma va maslahat olishingiz mumkin.",
         headerAlign: "center",
         headerBold: true,
         headerItalic: false,
@@ -93,12 +119,18 @@ function getPresetsForBusiness(businessType: StoreBusinessType): Array<{
     },
     {
       id: "service",
-      label: "Avto-moy / Servis",
+      label: isRu ? "Автомасла / Сервис" : "Avto-moy / Servis",
       patch: {
-        headerSubtitle: "Avto-moy almashtirish va tezkor texnik xizmat",
-        footerTitle: "Yo'lingiz bexatar bo'lsin!",
-        footerNote: "Keyingi moy almashtirish muddati uchun chekni saqlang.",
-        extraNote: "Har 8,000 km da moy va filtrni tekshirtirishni unutmang.",
+        headerSubtitle: isRu
+          ? "Замена автомасла и быстрый техосмотр"
+          : "Avto-moy almashtirish va tezkor texnik xizmat",
+        footerTitle: isRu ? "Счастливого пути!" : "Yo'lingiz bexatar bo'lsin!",
+        footerNote: isRu
+          ? "Сохраните чек для следующей замены масла."
+          : "Keyingi moy almashtirish muddati uchun chekni saqlang.",
+        extraNote: isRu
+          ? "Не забывайте проверять масло и фильтры каждые 8 000 км."
+          : "Har 8,000 km da moy va filtrni tekshirtirishni unutmang.",
         headerAlign: "center",
         headerBold: true,
         headerItalic: false,
@@ -108,30 +140,6 @@ function getPresetsForBusiness(businessType: StoreBusinessType): Array<{
     },
   ];
 }
-
-const VISIBILITY_OPTIONS = [
-  { key: "showBranch" as const, label: "Filial nomi", desc: "Qaysi filialdan sotilgani" },
-  {
-    key: "showCustomer" as const,
-    label: "Mijoz ismi va telefoni",
-    desc: "Chek tepasida mijoz chiqishi",
-  },
-  {
-    key: "showSeller" as const,
-    label: "Sotuvchi / Kassir ismi",
-    desc: "Kim sotganini ko'rsatish",
-  },
-  {
-    key: "showChange" as const,
-    label: "Qabul qilingan naqd va qaytim",
-    desc: "Naqd to'lovda qaytim qatori",
-  },
-  {
-    key: "showBrandFooter" as const,
-    label: "AvtoStock POS yozuvi",
-    desc: "Chek eng pastidagi brend izohi",
-  },
-];
 
 export function ReceiptDesignerControls({
   draft,
@@ -144,8 +152,36 @@ export function ReceiptDesignerControls({
   storeName?: string;
   businessType?: StoreBusinessType;
 }) {
-  const presets = getPresetsForBusiness(businessType);
-  const subtitlePlaceholder = getDefaultReceiptSubtitle(businessType);
+  const { isRu } = useLocale();
+  const presets = getPresetsForBusiness(businessType, isRu);
+  const subtitlePlaceholder = getDefaultReceiptSubtitle(businessType, isRu);
+  const visibilityOptions = [
+    {
+      key: "showBranch" as const,
+      label: tr("Filial nomi", "Название филиала"),
+      desc: tr("Qaysi filialdan sotilgani", "Филиал продажи"),
+    },
+    {
+      key: "showCustomer" as const,
+      label: tr("Mijoz ismi va telefoni", "Имя и телефон клиента"),
+      desc: tr("Chek tepasida mijoz chiqishi", "Показывать клиента в шапке чека"),
+    },
+    {
+      key: "showSeller" as const,
+      label: tr("Sotuvchi / Kassir ismi", "Имя продавца / кассира"),
+      desc: tr("Kim sotganini ko'rsatish", "Показывать кассира"),
+    },
+    {
+      key: "showChange" as const,
+      label: tr("Qabul qilingan naqd va qaytim", "Полученные наличные и сдача"),
+      desc: tr("Naqd to'lovda qaytim qatori", "Строка сдачи при оплате наличными"),
+    },
+    {
+      key: "showBrandFooter" as const,
+      label: tr("AvtoStock POS yozuvi", "Подпись AvtoStock POS"),
+      desc: tr("Chek eng pastidagi brend izohi", "Брендовая подпись внизу чека"),
+    },
+  ];
 
   return (
     <div className="xl:col-span-7 space-y-4">
@@ -153,7 +189,7 @@ export function ReceiptDesignerControls({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
             <Sparkles className="h-3.5 w-3.5 text-primary" />
-            Tayyor shablonlar
+            {tr("Tayyor shablonlar", "Готовые шаблоны")}
           </div>
           <div className="flex flex-wrap gap-1.5">
             {presets.map((p) => (
@@ -173,7 +209,9 @@ export function ReceiptDesignerControls({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1 border-t border-border/60">
           <div className="space-y-1.5">
-            <Label className="text-xs">Qog&apos;oz kengligi (printer)</Label>
+            <Label className="text-xs">
+              {tr("Qog'oz kengligi (printer)", "Ширина бумаги (принтер)")}
+            </Label>
             <div className="grid grid-cols-2 gap-2">
               {([80, 58] as const).map((mm) => (
                 <Button
@@ -183,20 +221,21 @@ export function ReceiptDesignerControls({
                   size="sm"
                   onClick={() => patch({ paperWidth: mm })}
                 >
-                  {mm} mm {mm === 80 ? "(Standart)" : "(Tor)"}
+                  {mm} {tr("mm", "мм")}{" "}
+                  {mm === 80 ? tr("(Standart)", "(Стандарт)") : tr("(Tor)", "(Узкий)")}
                 </Button>
               ))}
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <Label className="text-xs">Shrift turi</Label>
+            <Label className="text-xs">{tr("Shrift turi", "Шрифт")}</Label>
             <div className="grid grid-cols-3 gap-1.5">
               {(
                 [
-                  { id: "mono", label: "Chek (Mono)" },
-                  { id: "sans", label: "Zamonaviy" },
-                  { id: "serif", label: "Klassik" },
+                  { id: "mono", label: tr("Chek (Mono)", "Чек (Mono)") },
+                  { id: "sans", label: tr("Zamonaviy", "Современный") },
+                  { id: "serif", label: tr("Klassik", "Классический") },
                 ] as Array<{ id: ReceiptFontFamily; label: string }>
               ).map((f) => (
                 <Button
@@ -219,7 +258,9 @@ export function ReceiptDesignerControls({
 
       <Card className="p-5 rounded-2xl space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h4 className="font-semibold text-sm">1. Chek yuqori qismi (Sarlavha)</h4>
+          <h4 className="font-semibold text-sm">
+            {tr("1. Chek yuqori qismi (Sarlavha)", "1. Верхняя часть чека (Заголовок)")}
+          </h4>
           <WordFormatBar
             bold={draft.headerBold}
             italic={draft.headerItalic}
@@ -235,7 +276,10 @@ export function ReceiptDesignerControls({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1.5">
             <Label htmlFor="rc-title" className="text-xs">
-              Do&apos;kon sarlavhasi (bo&apos;sh bo&apos;lsa do&apos;kon nomi chiqadi)
+              {tr(
+                "Do'kon sarlavhasi (bo'sh bo'lsa do'kon nomi chiqadi)",
+                "Заголовок магазина (если пусто — название магазина)",
+              )}
             </Label>
             <Input
               id="rc-title"
@@ -246,7 +290,7 @@ export function ReceiptDesignerControls({
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="rc-sub" className="text-xs">
-              Sarlavha osti yozuvi / shior
+              {tr("Sarlavha osti yozuvi / shior", "Подзаголовок / слоган")}
             </Label>
             <Input
               id="rc-sub"
@@ -257,33 +301,39 @@ export function ReceiptDesignerControls({
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="rc-addr" className="text-xs">
-              Manzil
+              {tr("Manzil", "Адрес")}
             </Label>
             <Input
               id="rc-addr"
-              placeholder="Masalan: Jizzax sh., Mustaqillik ko'chasi 14"
+              placeholder={tr(
+                "Masalan: Jizzax sh., Mustaqillik ko'chasi 14",
+                "Например: г. Ташкент, ул. Навои 14",
+              )}
               value={draft.address}
               onChange={(e) => patch({ address: e.target.value })}
             />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="rc-phone" className="text-xs">
-              Telefon raqam
+              {tr("Telefon raqam", "Номер телефона")}
             </Label>
             <Input
               id="rc-phone"
-              placeholder="Masalan: +998 90 123 45 67"
+              placeholder={tr("Masalan: +998 90 123 45 67", "Например: +998 90 123 45 67")}
               value={draft.phone}
               onChange={(e) => patch({ phone: e.target.value })}
             />
           </div>
           <div className="space-y-1.5 sm:col-span-2">
             <Label htmlFor="rc-social" className="text-xs">
-              Ijtimoiy tarmoq / Telegram / Instagram
+              {tr("Ijtimoiy tarmoq / Telegram / Instagram", "Соцсети / Telegram / Instagram")}
             </Label>
             <Input
               id="rc-social"
-              placeholder="Masalan: Instagram: @avtostock.uz | Telegram: @avtostock_bot"
+              placeholder={tr(
+                "Masalan: Instagram: @avtostock.uz | Telegram: @avtostock_bot",
+                "Например: Instagram: @avtostock.uz | Telegram: @avtostock_bot",
+              )}
               value={draft.socialText}
               onChange={(e) => patch({ socialText: e.target.value })}
             />
@@ -292,9 +342,11 @@ export function ReceiptDesignerControls({
       </Card>
 
       <Card className="p-5 rounded-2xl space-y-3">
-        <h4 className="font-semibold text-sm">2. Chek ichida ko&apos;rinadigan maydonlar</h4>
+        <h4 className="font-semibold text-sm">
+          {tr("2. Chek ichida ko'rinadigan maydonlar", "2. Отображаемые поля в чеке")}
+        </h4>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {VISIBILITY_OPTIONS.map((item) => (
+          {visibilityOptions.map((item) => (
             <div
               key={item.key}
               className="flex items-center justify-between gap-3 rounded-xl border border-border/60 p-3"
@@ -319,9 +371,14 @@ export function ReceiptDesignerControls({
               <QrCode className="h-4 w-4" />
             </div>
             <div>
-              <h4 className="font-semibold text-sm">QR kod (Yoqish / O&apos;chirish)</h4>
+              <h4 className="font-semibold text-sm">
+                {tr("QR kod (Yoqish / O'chirish)", "QR-код (Вкл / Выкл)")}
+              </h4>
               <p className="text-[11px] text-muted-foreground">
-                Chek pastida mijoz skanerlashi uchun QR kod chiqarish
+                {tr(
+                  "Chek pastida mijoz skanerlashi uchun QR kod chiqarish",
+                  "Печатать QR-код внизу чека для сканирования клиентом",
+                )}
               </p>
             </div>
           </div>
@@ -335,34 +392,43 @@ export function ReceiptDesignerControls({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-border/60">
             <div className="space-y-1.5 sm:col-span-2">
               <Label htmlFor="rc-qrtext" className="text-xs">
-                QR kod havolasi yoki matni (bo&apos;sh qolsa chek ma&apos;lumoti kodlanadi)
+                {tr(
+                  "QR kod havolasi yoki matni (bo'sh qolsa chek ma'lumoti kodlanadi)",
+                  "Ссылка или текст QR-кода (если пусто — данные чека)",
+                )}
               </Label>
               <Input
                 id="rc-qrtext"
-                placeholder="Masalan: https://t.me/avtostock_bot yoki https://instagram.com/avtostock.uz"
+                placeholder={tr(
+                  "Masalan: https://t.me/avtostock_bot yoki https://instagram.com/avtostock.uz",
+                  "Например: https://t.me/avtostock_bot или https://instagram.com/avtostock.uz",
+                )}
                 value={draft.qrText}
                 onChange={(e) => patch({ qrText: e.target.value })}
               />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="rc-qrlabel" className="text-xs">
-                QR ostidagi yozuv (ixtiyoriy)
+                {tr("QR ostidagi yozuv (ixtiyoriy)", "Подпись под QR-кодом (необяз.)")}
               </Label>
               <Input
                 id="rc-qrlabel"
-                placeholder="Masalan: Telegram kanalimizga obuna bo'ling"
+                placeholder={tr(
+                  "Masalan: Telegram kanalimizga obuna bo'ling",
+                  "Например: Подпишитесь на наш Telegram-канал",
+                )}
                 value={draft.qrLabel}
                 onChange={(e) => patch({ qrLabel: e.target.value })}
               />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs">QR kod kattaligi</Label>
+              <Label className="text-xs">{tr("QR kod kattaligi", "Размер QR-кода")}</Label>
               <div className="grid grid-cols-3 gap-1.5">
                 {(
                   [
-                    { id: "sm", label: "Kichik" },
-                    { id: "md", label: "O'rta" },
-                    { id: "lg", label: "Katta" },
+                    { id: "sm", label: tr("Kichik", "Малый") },
+                    { id: "md", label: tr("O'rta", "Средний") },
+                    { id: "lg", label: tr("Katta", "Большой") },
                   ] as Array<{ id: ReceiptQrSize; label: string }>
                 ).map((q) => (
                   <Button
@@ -384,7 +450,12 @@ export function ReceiptDesignerControls({
 
       <Card className="p-5 rounded-2xl space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h4 className="font-semibold text-sm">3. Chek pastki qismi (Xayrlashuv va kafolat)</h4>
+          <h4 className="font-semibold text-sm">
+            {tr(
+              "3. Chek pastki qismi (Xayrlashuv va kafolat)",
+              "3. Нижняя часть чека (Прощание и гарантия)",
+            )}
+          </h4>
           <WordFormatBar
             bold={draft.footerBold}
             italic={draft.footerItalic}
@@ -398,34 +469,43 @@ export function ReceiptDesignerControls({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1.5">
             <Label htmlFor="rc-ftitle" className="text-xs">
-              Asosiy xayrlashuv matni
+              {tr("Asosiy xayrlashuv matni", "Основной текст благодарности")}
             </Label>
             <Input
               id="rc-ftitle"
-              placeholder="Xaridingiz uchun rahmat!"
+              placeholder={tr("Xaridingiz uchun rahmat!", "Спасибо за покупку!")}
               value={draft.footerTitle}
               onChange={(e) => patch({ footerTitle: e.target.value })}
             />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="rc-fnote" className="text-xs">
-              Kafolat / qaytarish sharti
+              {tr("Kafolat / qaytarish sharti", "Условие гарантии / возврата")}
             </Label>
             <Input
               id="rc-fnote"
-              placeholder="Kafolat — chek taqdim etilganda amal qiladi."
+              placeholder={tr(
+                "Kafolat — chek taqdim etilganda amal qiladi.",
+                "Гарантия действует при предъявлении чека.",
+              )}
               value={draft.footerNote}
               onChange={(e) => patch({ footerNote: e.target.value })}
             />
           </div>
           <div className="space-y-1.5 sm:col-span-2">
             <Label htmlFor="rc-extra" className="text-xs">
-              Qo&apos;shimcha izoh / reklama matni (ixtiyoriy)
+              {tr(
+                "Qo'shimcha izoh / reklama matni (ixtiyoriy)",
+                "Дополнительный текст / реклама (необяз.)",
+              )}
             </Label>
             <Textarea
               id="rc-extra"
               rows={3}
-              placeholder="Masalan: Keyingi xaridingizga 5% chegirma! Ish vaqti: 09:00 - 20:00"
+              placeholder={tr(
+                "Masalan: Keyingi xaridingizga 5% chegirma! Ish vaqti: 09:00 - 20:00",
+                "Например: Скидка 5% на следующую покупку! Режим работы: 09:00 - 20:00",
+              )}
               value={draft.extraNote}
               onChange={(e) => patch({ extraNote: e.target.value })}
             />

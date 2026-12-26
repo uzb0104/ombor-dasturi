@@ -9,7 +9,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatDate, formatSom, getProductUnit } from "@/lib/constants";
+import { formatDate, formatSom, formatUnit, getProductUnit } from "@/lib/constants";
+import { getDateLocale, useLocale } from "@/lib/i18n";
+import { getPaymentLabel } from "./thermal-receipt";
 import type { Product, Sale } from "@/lib/types";
 
 interface SalesHistoryRecordsProps {
@@ -36,12 +38,14 @@ export function SalesHistoryRecords({
   onReturn,
   onDelete,
 }: SalesHistoryRecordsProps) {
+  const { lang, isRu, tr } = useLocale();
+  const locale = getDateLocale();
   return (
     <>
       <div className="md:hidden space-y-2.5">
         {sales.length === 0 ? (
           <div className="rounded-xl border border-border/60 py-10 text-center text-sm text-muted-foreground">
-            Sotuvlar topilmadi.
+            {tr("Sotuvlar topilmadi.", "Продажи не найдены.")}
           </div>
         ) : (
           sales.map((sale, idx) => {
@@ -61,7 +65,7 @@ export function SalesHistoryRecords({
                     </span>
                     <span>
                       {formatDate(sale.date)} ·{" "}
-                      {new Date(sale.date).toLocaleTimeString("uz-UZ", {
+                      {new Date(sale.date).toLocaleTimeString(locale, {
                         hour: "2-digit",
                         minute: "2-digit",
                       })}
@@ -77,26 +81,26 @@ export function SalesHistoryRecords({
                     }
                     className="text-[10px]"
                   >
-                    {sale.paymentType}
+                    {getPaymentLabel(sale.paymentType, lang)}
                   </Badge>
                 </div>
 
                 <div className="space-y-1 text-xs">
                   {sale.items.slice(0, 3).map((item, itemIdx) => {
                     const p = products.find((prod) => prod.id === item.productId);
-                    const name = p?.name || item.productName || "Mahsulot";
+                    const name = p?.name || item.productName || tr("Mahsulot", "Товар");
                     return (
                       <div key={itemIdx} className="flex justify-between gap-2">
                         <span className="font-semibold text-foreground truncate">{name}</span>
                         <span className="text-muted-foreground shrink-0 tabular-nums">
-                          {item.qty} {getProductUnit(p)}
+                          {item.qty} {formatUnit(getProductUnit(p), isRu)}
                         </span>
                       </div>
                     );
                   })}
                   {sale.items.length > 3 && (
                     <div className="text-[11px] text-primary font-medium">
-                      + yana {sale.items.length - 3} ta tovar
+                      + {tr("yana", "ещё")} {sale.items.length - 3} {tr("ta tovar", "поз.")}
                     </div>
                   )}
                 </div>
@@ -108,7 +112,7 @@ export function SalesHistoryRecords({
                     </div>
                     {remaining > 0 && (
                       <div className="text-[11px] font-semibold text-destructive tabular-nums">
-                        Qarz: {formatSom(remaining)}
+                        {tr("Qarz:", "Долг:")} {formatSom(remaining)}
                       </div>
                     )}
                   </div>
@@ -118,7 +122,7 @@ export function SalesHistoryRecords({
                       size="icon"
                       className="h-8 w-8 rounded-lg"
                       onClick={() => onPreview(sale)}
-                      title="Chek"
+                      title={tr("Chek", "Чек")}
                     >
                       <Eye className="h-3.5 w-3.5 text-primary" />
                     </Button>
@@ -128,7 +132,7 @@ export function SalesHistoryRecords({
                         size="icon"
                         className="h-8 w-8 rounded-lg"
                         onClick={() => onReturn(sale.id)}
-                        title="Vozvrat"
+                        title={tr("Vozvrat", "Возврат")}
                       >
                         <RotateCcw className="h-3.5 w-3.5" />
                       </Button>
@@ -138,7 +142,7 @@ export function SalesHistoryRecords({
                       size="icon"
                       className="h-8 w-8 rounded-lg text-destructive"
                       onClick={() => onDelete(sale.id)}
-                      title="Bekor qilish"
+                      title={tr("Bekor qilish", "Отменить")}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
@@ -155,21 +159,31 @@ export function SalesHistoryRecords({
           <TableHeader className="bg-muted/40">
             <TableRow>
               <TableHead className="w-14 text-center font-bold">№</TableHead>
-              <TableHead className="w-32 font-bold">Sana</TableHead>
-              <TableHead className="min-w-64 font-bold">Xarid qilingan tovarlar</TableHead>
-              <TableHead className="text-right font-bold w-20">Soni</TableHead>
-              <TableHead className="text-right font-bold w-32">Jami summa</TableHead>
-              <TableHead className="text-right font-bold w-28">To&apos;langan</TableHead>
-              <TableHead className="text-right font-bold w-28">Qarz qoldig&apos;i</TableHead>
-              <TableHead className="text-center font-bold w-24">To&apos;lov</TableHead>
-              <TableHead className="text-right pr-4 font-bold w-24">Amallar</TableHead>
+              <TableHead className="w-32 font-bold">{tr("Sana", "Дата")}</TableHead>
+              <TableHead className="min-w-64 font-bold">
+                {tr("Xarid qilingan tovarlar", "Купленные товары")}
+              </TableHead>
+              <TableHead className="text-right font-bold w-20">{tr("Soni", "Кол-во")}</TableHead>
+              <TableHead className="text-right font-bold w-32">
+                {tr("Jami summa", "Итого")}
+              </TableHead>
+              <TableHead className="text-right font-bold w-28">
+                {tr("To'langan", "Оплачено")}
+              </TableHead>
+              <TableHead className="text-right font-bold w-28">
+                {tr("Qarz qoldig'i", "Остаток долга")}
+              </TableHead>
+              <TableHead className="text-center font-bold w-24">{tr("To'lov", "Оплата")}</TableHead>
+              <TableHead className="text-right pr-4 font-bold w-24">
+                {tr("Amallar", "Действия")}
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {sales.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={9} className="text-center py-12 text-muted-foreground">
-                  Sotuvlar topilmadi.
+                  {tr("Sotuvlar topilmadi.", "Продажи не найдены.")}
                 </TableCell>
               </TableRow>
             ) : (
@@ -191,7 +205,7 @@ export function SalesHistoryRecords({
                     <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
                       <div className="font-medium text-foreground">{formatDate(sale.date)}</div>
                       <div className="text-[10px] text-muted-foreground/70">
-                        {new Date(sale.date).toLocaleTimeString("uz-UZ", {
+                        {new Date(sale.date).toLocaleTimeString(locale, {
                           hour: "2-digit",
                           minute: "2-digit",
                         })}
@@ -202,7 +216,7 @@ export function SalesHistoryRecords({
                       <div className="space-y-2 py-1">
                         {sale.items.slice(0, 3).map((item, itemIdx) => {
                           const p = products.find((prod) => prod.id === item.productId);
-                          const name = p?.name || item.productName || "Mahsulot";
+                          const name = p?.name || item.productName || tr("Mahsulot", "Товар");
                           const vehicle = p?.vehicle || sale.vehicle;
 
                           return (
@@ -212,7 +226,7 @@ export function SalesHistoryRecords({
                                   {name}
                                 </span>
                                 <span className="text-[11px] text-muted-foreground tabular-nums shrink-0">
-                                  ({item.qty} {getProductUnit(p)})
+                                  ({item.qty} {formatUnit(getProductUnit(p), isRu)})
                                 </span>
                               </div>
 
@@ -228,14 +242,14 @@ export function SalesHistoryRecords({
                         })}
                         {sale.items.length > 3 && (
                           <div className="text-[11px] text-primary font-medium">
-                            + yana {sale.items.length - 3} ta tovar
+                            + {tr("yana", "ещё")} {sale.items.length - 3} {tr("ta tovar", "поз.")}
                           </div>
                         )}
                       </div>
                     </TableCell>
 
                     <TableCell className="text-right text-xs font-semibold tabular-nums">
-                      {totalQty} ta
+                      {totalQty} {tr("ta", "шт.")}
                     </TableCell>
 
                     <TableCell className="text-right text-xs sm:text-sm font-bold text-foreground tabular-nums">
@@ -265,7 +279,7 @@ export function SalesHistoryRecords({
                         }
                         className="text-[10px] font-semibold px-2 py-0.5"
                       >
-                        {sale.paymentType}
+                        {getPaymentLabel(sale.paymentType, lang)}
                       </Badge>
                       {sale.paymentType === "Aralash" && (
                         <div className="text-[9px] text-muted-foreground mt-0.5 tabular-nums">
@@ -283,7 +297,7 @@ export function SalesHistoryRecords({
                           variant="ghost"
                           size="icon"
                           onClick={() => onPreview(sale)}
-                          title="Chekni ko'rish / Chop etish"
+                          title={tr("Chekni ko'rish / Chop etish", "Просмотр / печать чека")}
                           className="h-8 w-8 text-muted-foreground hover:text-primary rounded-lg"
                         >
                           <Eye className="h-4 w-4" />
@@ -294,7 +308,7 @@ export function SalesHistoryRecords({
                             variant="ghost"
                             size="icon"
                             onClick={() => onReturn(sale.id)}
-                            title="Vozvrat / Tovar qaytarish"
+                            title={tr("Vozvrat / Tovar qaytarish", "Возврат товара")}
                             className="h-8 w-8 text-muted-foreground hover:text-amber-600 dark:hover:text-amber-400 rounded-lg"
                           >
                             <RotateCcw className="h-4 w-4" />
@@ -305,7 +319,7 @@ export function SalesHistoryRecords({
                           variant="ghost"
                           size="icon"
                           onClick={() => onDelete(sale.id)}
-                          title="Bekor qilish"
+                          title={tr("Bekor qilish", "Отменить")}
                           className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-lg"
                         >
                           <Trash2 className="h-4 w-4" />

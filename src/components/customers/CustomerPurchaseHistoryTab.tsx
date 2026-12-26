@@ -32,8 +32,9 @@ import {
 } from "@/components/ui/table";
 import { PaginationBar, StatCard } from "@/components/ui-kit";
 import { ReceiptModal } from "@/components/sales/ReceiptModal";
-import { formatDate, formatSom } from "@/lib/constants";
+import { formatDate, formatSom, formatUnit } from "@/lib/constants";
 import { exportToCSV, exportToExcel } from "@/lib/export";
+import { getDateLocale, useLocale } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import { usePagination } from "@/lib/ui-hooks";
 import type { Sale } from "@/lib/types";
@@ -51,6 +52,8 @@ export function CustomerPurchaseHistoryTab({
   selectedCustomerId,
   setSelectedCustomerId,
 }: CustomerPurchaseHistoryTabProps) {
+  const { isRu, tr } = useLocale();
+  const locale = getDateLocale();
   const { sales, customers, products, businessType } = useStore();
   const isAutoStore = businessType === "auto";
   const [search, setSearch] = useState("");
@@ -126,13 +129,13 @@ export function CustomerPurchaseHistoryTab({
     const stamp = new Date().toISOString().slice(0, 10);
     if (viewMode === "summary") {
       const headers = [
-        { label: "Mijoz", key: "customerName" },
-        { label: "Telefon", key: "customerPhone" },
-        { label: "Cheklar soni", key: "ordersCount" },
-        { label: "Jami tovarlar (dona)", key: "totalUnits" },
-        { label: "Olgan tovarlari", key: "topProductsSummary" },
-        { label: "Jami summa (so'm)", key: "totalSpent" },
-        { label: "Qarz qoldig'i (so'm)", key: "debt" },
+        { label: tr("Mijoz", "Клиент"), key: "customerName" },
+        { label: tr("Telefon", "Телефон"), key: "customerPhone" },
+        { label: tr("Cheklar soni", "Кол-во чеков"), key: "ordersCount" },
+        { label: tr("Jami tovarlar (dona)", "Всего товаров (шт.)"), key: "totalUnits" },
+        { label: tr("Olgan tovarlari", "Купленные товары"), key: "topProductsSummary" },
+        { label: tr("Jami summa (so'm)", "Общая сумма (сум)"), key: "totalSpent" },
+        { label: tr("Qarz qoldig'i (so'm)", "Остаток долга (сум)"), key: "debt" },
       ];
       if (kind === "csv") {
         exportToCSV(
@@ -144,7 +147,7 @@ export function CustomerPurchaseHistoryTab({
         exportToExcel(
           customerSummaries as unknown as Record<string, unknown>[],
           headers,
-          "Klientlar olgan tovarlar (Umumiy hisobot)",
+          tr("Klientlar olgan tovarlar (Umumiy hisobot)", "Покупки клиентов (Сводный отчёт)"),
           `klientlar_umumiy_xarid_${stamp}.xls`,
         );
       }
@@ -157,17 +160,17 @@ export function CustomerPurchaseHistoryTab({
       shortSaleId: `#${r.saleId.slice(-8).toUpperCase()}`,
     }));
     const headers = [
-      { label: "Sana", key: "dateFormatted" },
-      { label: "Chek ID", key: "shortSaleId" },
-      { label: "Mijoz", key: "customerName" },
-      { label: "Telefon", key: "customerPhone" },
-      { label: "Tovar nomi", key: "productName" },
-      { label: "Avto brendi", key: "vehicle" },
-      { label: "Soni", key: "qty" },
-      { label: "Narxi (so'm)", key: "price" },
-      { label: "Summa (so'm)", key: "lineTotal" },
-      { label: "To'lov turi", key: "paymentType" },
-      { label: "Filial", key: "branch" },
+      { label: tr("Sana", "Дата"), key: "dateFormatted" },
+      { label: tr("Chek ID", "ID чека"), key: "shortSaleId" },
+      { label: tr("Mijoz", "Клиент"), key: "customerName" },
+      { label: tr("Telefon", "Телефон"), key: "customerPhone" },
+      { label: tr("Tovar nomi", "Наименование товара"), key: "productName" },
+      { label: tr("Avto brendi", "Марка авто"), key: "vehicle" },
+      { label: tr("Soni", "Кол-во"), key: "qty" },
+      { label: tr("Narxi (so'm)", "Цена (сум)"), key: "price" },
+      { label: tr("Summa (so'm)", "Сумма (сум)"), key: "lineTotal" },
+      { label: tr("To'lov turi", "Способ оплаты"), key: "paymentType" },
+      { label: tr("Filial", "Филиал"), key: "branch" },
     ];
     if (kind === "csv") {
       exportToCSV(
@@ -179,7 +182,7 @@ export function CustomerPurchaseHistoryTab({
       exportToExcel(
         exportRows as unknown as Record<string, unknown>[],
         headers,
-        "Klientlar olgan tovarlar tarixi",
+        tr("Klientlar olgan tovarlar tarixi", "История покупок клиентов"),
         `klientlar_tovarlar_tarixi_${stamp}.xls`,
       );
     }
@@ -190,29 +193,33 @@ export function CustomerPurchaseHistoryTab({
       {/* KPI Summary */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         <StatCard
-          label="Jami xarid summasi"
+          label={tr("Jami xarid summasi", "Общая сумма покупок")}
           value={formatSom(stats.totalAmount)}
-          hint={`${stats.salesCount} ta sotuv cheki`}
+          hint={`${stats.salesCount} ${tr("ta sotuv cheki", "чеков продажи")}`}
           icon={ShoppingBag}
           accent="primary"
         />
         <StatCard
-          label="Olingan tovarlar"
-          value={`${stats.totalUnits} dona`}
-          hint={`${filteredItems.length} ta pozitsiya`}
+          label={tr("Olingan tovarlar", "Куплено товаров")}
+          value={`${stats.totalUnits} ${formatUnit("dona", isRu)}`}
+          hint={`${filteredItems.length} ${tr("ta pozitsiya", "позиций")}`}
           icon={Package}
           accent="success"
         />
         <StatCard
-          label="Xaridorlar"
-          value={`${stats.customersCount} ta`}
-          hint="Faol mijozlar"
+          label={tr("Xaridorlar", "Покупатели")}
+          value={`${stats.customersCount} ${tr("ta", "чел.")}`}
+          hint={tr("Faol mijozlar", "Активные клиенты")}
           icon={Users}
         />
         <StatCard
-          label="Cheklar"
-          value={`${stats.salesCount} ta`}
-          hint={selectedCustomerId === "all" ? "Barcha mijozlar" : "Tanlangan mijoz"}
+          label={tr("Cheklar", "Чеки")}
+          value={`${stats.salesCount} ${tr("ta", "шт.")}`}
+          hint={
+            selectedCustomerId === "all"
+              ? tr("Barcha mijozlar", "Все клиенты")
+              : tr("Tanlangan mijoz", "Выбранный клиент")
+          }
           icon={Receipt}
         />
       </div>
@@ -224,7 +231,10 @@ export function CustomerPurchaseHistoryTab({
             <div className="relative flex-1 min-w-[210px] max-w-sm">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Mijoz, telefon, tovar yoki chek..."
+                placeholder={tr(
+                  "Mijoz, telefon, tovar yoki chek...",
+                  "Клиент, телефон, товар или чек...",
+                )}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="pl-9 pr-8 h-9 text-xs sm:text-sm"
@@ -243,11 +253,13 @@ export function CustomerPurchaseHistoryTab({
             <Select value={selectedCustomerId} onValueChange={setSelectedCustomerId}>
               <SelectTrigger className="w-[180px] h-9 text-xs">
                 <Users className="h-3.5 w-3.5 mr-1.5 text-muted-foreground shrink-0" />
-                <SelectValue placeholder="Mijoz" />
+                <SelectValue placeholder={tr("Mijoz", "Клиент")} />
               </SelectTrigger>
               <SelectContent className="max-h-64">
-                <SelectItem value="all">Barcha mijozlar</SelectItem>
-                <SelectItem value="general">Umumiy mijoz (kassa)</SelectItem>
+                <SelectItem value="all">{tr("Barcha mijozlar", "Все клиенты")}</SelectItem>
+                <SelectItem value="general">
+                  {tr("Umumiy mijoz (kassa)", "Общий клиент (касса)")}
+                </SelectItem>
                 {customers.map((c) => (
                   <SelectItem key={c.id} value={c.id}>
                     {c.name}
@@ -262,10 +274,10 @@ export function CustomerPurchaseHistoryTab({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Hammasi</SelectItem>
-                <SelectItem value="today">Bugun</SelectItem>
-                <SelectItem value="week">Oxirgi 7 kun</SelectItem>
-                <SelectItem value="month">Oxirgi 30 kun</SelectItem>
+                <SelectItem value="all">{tr("Hammasi", "Все")}</SelectItem>
+                <SelectItem value="today">{tr("Bugun", "Сегодня")}</SelectItem>
+                <SelectItem value="week">{tr("Oxirgi 7 kun", "Последние 7 дней")}</SelectItem>
+                <SelectItem value="month">{tr("Oxirgi 30 kun", "Последние 30 дней")}</SelectItem>
               </SelectContent>
             </Select>
 
@@ -275,11 +287,11 @@ export function CustomerPurchaseHistoryTab({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Barcha to&apos;lovlar</SelectItem>
-                <SelectItem value="Naqd">Naqd</SelectItem>
-                <SelectItem value="Karta">Karta</SelectItem>
-                <SelectItem value="O'tkazma">O&apos;tkazma</SelectItem>
-                <SelectItem value="Qarz">Qarz</SelectItem>
+                <SelectItem value="all">{tr("Barcha to'lovlar", "Все оплаты")}</SelectItem>
+                <SelectItem value="Naqd">{tr("Naqd", "Наличные")}</SelectItem>
+                <SelectItem value="Karta">{tr("Karta", "Карта")}</SelectItem>
+                <SelectItem value="O'tkazma">{tr("O'tkazma", "Перевод")}</SelectItem>
+                <SelectItem value="Qarz">{tr("Qarz", "Долг")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -295,7 +307,7 @@ export function CustomerPurchaseHistoryTab({
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                Tovarlar tarixi
+                {tr("Tovarlar tarixi", "История товаров")}
               </button>
               <button
                 type="button"
@@ -306,7 +318,7 @@ export function CustomerPurchaseHistoryTab({
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                Mijozlar kesimida
+                {tr("Mijozlar kesimida", "По клиентам")}
               </button>
             </div>
 
@@ -341,21 +353,24 @@ export function CustomerPurchaseHistoryTab({
                 <TableHeader className="bg-muted/30">
                   <TableRow>
                     <TableHead className="w-12 text-center">№</TableHead>
-                    <TableHead>Sana</TableHead>
-                    <TableHead>Mijoz</TableHead>
-                    <TableHead>Tovar nomi</TableHead>
-                    <TableHead className="text-right">Soni</TableHead>
-                    <TableHead className="text-right">Narxi</TableHead>
-                    <TableHead className="text-right">Summa</TableHead>
-                    <TableHead className="text-center">To&apos;lov</TableHead>
-                    <TableHead className="text-right pr-4">Chek</TableHead>
+                    <TableHead>{tr("Sana", "Дата")}</TableHead>
+                    <TableHead>{tr("Mijoz", "Клиент")}</TableHead>
+                    <TableHead>{tr("Tovar nomi", "Товар")}</TableHead>
+                    <TableHead className="text-right">{tr("Soni", "Кол-во")}</TableHead>
+                    <TableHead className="text-right">{tr("Narxi", "Цена")}</TableHead>
+                    <TableHead className="text-right">{tr("Summa", "Сумма")}</TableHead>
+                    <TableHead className="text-center">{tr("To'lov", "Оплата")}</TableHead>
+                    <TableHead className="text-right pr-4">{tr("Chek", "Чек")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {itemsPg.paged.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={9} className="text-center py-10 text-muted-foreground">
-                        Tanlangan filtrlar bo&apos;yicha xaridlar topilmadi.
+                        {tr(
+                          "Tanlangan filtrlar bo'yicha xaridlar topilmadi.",
+                          "По выбранным фильтрам покупки не найдены.",
+                        )}
                       </TableCell>
                     </TableRow>
                   ) : (
@@ -367,7 +382,7 @@ export function CustomerPurchaseHistoryTab({
                         <TableCell className="text-xs whitespace-nowrap">
                           <div className="font-medium text-foreground">{formatDate(row.date)}</div>
                           <div className="text-[10px] text-muted-foreground">
-                            {new Date(row.date).toLocaleTimeString("uz-UZ", {
+                            {new Date(row.date).toLocaleTimeString(locale, {
                               hour: "2-digit",
                               minute: "2-digit",
                             })}
@@ -396,7 +411,7 @@ export function CustomerPurchaseHistoryTab({
                           </div>
                         </TableCell>
                         <TableCell className="text-right text-xs font-semibold tabular-nums">
-                          {row.qty} dona
+                          {row.qty} {formatUnit("dona", isRu)}
                         </TableCell>
                         <TableCell className="text-right text-xs text-muted-foreground tabular-nums">
                           {formatSom(row.price)}
@@ -425,7 +440,7 @@ export function CustomerPurchaseHistoryTab({
                             size="icon"
                             onClick={() => openReceipt(row.saleId)}
                             className="h-8 w-8 text-muted-foreground hover:text-primary"
-                            title="Chekni ko'rish"
+                            title={tr("Chekni ko'rish", "Посмотреть чек")}
                           >
                             <Eye className="h-4 w-4" />
                           </Button>
@@ -445,20 +460,22 @@ export function CustomerPurchaseHistoryTab({
                 <TableHeader className="bg-muted/30">
                   <TableRow>
                     <TableHead className="w-12 text-center">№</TableHead>
-                    <TableHead>Mijoz</TableHead>
-                    <TableHead className="text-right">Cheklar</TableHead>
-                    <TableHead className="text-right">Jami tovar</TableHead>
-                    <TableHead>Ko&apos;p olgan tovarlari</TableHead>
-                    <TableHead className="text-right">Jami summa</TableHead>
-                    <TableHead className="text-right">Qarz</TableHead>
-                    <TableHead className="text-right pr-4">Batafsil</TableHead>
+                    <TableHead>{tr("Mijoz", "Клиент")}</TableHead>
+                    <TableHead className="text-right">{tr("Cheklar", "Чеки")}</TableHead>
+                    <TableHead className="text-right">
+                      {tr("Jami tovar", "Всего товаров")}
+                    </TableHead>
+                    <TableHead>{tr("Ko'p olgan tovarlari", "Частые товары")}</TableHead>
+                    <TableHead className="text-right">{tr("Jami summa", "Итого")}</TableHead>
+                    <TableHead className="text-right">{tr("Qarz", "Долг")}</TableHead>
+                    <TableHead className="text-right pr-4">{tr("Batafsil", "Подробнее")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {summaryPg.paged.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={8} className="text-center py-10 text-muted-foreground">
-                        Ma&apos;lumot topilmadi.
+                        {tr("Ma'lumot topilmadi.", "Данные не найдены.")}
                       </TableCell>
                     </TableRow>
                   ) : (
@@ -476,10 +493,10 @@ export function CustomerPurchaseHistoryTab({
                           )}
                         </TableCell>
                         <TableCell className="text-right text-xs font-semibold tabular-nums">
-                          {s.ordersCount} ta
+                          {s.ordersCount} {tr("ta", "шт.")}
                         </TableCell>
                         <TableCell className="text-right text-xs font-semibold tabular-nums">
-                          {s.totalUnits} dona
+                          {s.totalUnits} {formatUnit("dona", isRu)}
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground max-w-xs truncate">
                           {s.topProductsSummary}
@@ -505,7 +522,7 @@ export function CustomerPurchaseHistoryTab({
                             }}
                             className="h-7 px-2 text-xs"
                           >
-                            Tovarlari
+                            {tr("Tovarlari", "Товары")}
                           </Button>
                         </TableCell>
                       </TableRow>

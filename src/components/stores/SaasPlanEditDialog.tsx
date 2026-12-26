@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ALL_PERMISSIONS } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 import type { SaasPlanConfig } from "@/lib/types";
 import type { PlanFormState } from "./stores-constants";
 import { StoreModulesSelector } from "./StoreModulesSelector";
@@ -33,6 +34,7 @@ export function SaasPlanEditDialog({
   onSubmit,
   t,
 }: SaasPlanEditDialogProps) {
+  const { tr } = useLocale();
   return (
     <Dialog
       open={Boolean(plan)}
@@ -44,14 +46,14 @@ export function SaasPlanEditDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <SlidersHorizontal className="h-5 w-5 text-violet-500" />
-            Tarifni tahrirlash: {plan?.id}
+            {tr("Tarifni tahrirlash:", "Редактировать тариф:")} {plan?.id}
           </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-3.5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <Label className="text-xs">Nomi *</Label>
+              <Label className="text-xs">{tr("Nomi *", "Название *")}</Label>
               <Input
                 value={form.label}
                 onChange={(e) => onChange({ ...form, label: e.target.value })}
@@ -59,7 +61,7 @@ export function SaasPlanEditDialog({
               />
             </div>
             <div>
-              <Label className="text-xs">Oylik narx (so&apos;m)</Label>
+              <Label className="text-xs">{tr("Oylik narx (so'm)", "Цена в месяц (сум)")}</Label>
               <Input
                 type="number"
                 min={0}
@@ -69,7 +71,9 @@ export function SaasPlanEditDialog({
               />
             </div>
             <div>
-              <Label className="text-xs">Xodim limiti (0 = cheksiz)</Label>
+              <Label className="text-xs">
+                {tr("Xodim limiti (0 = cheksiz)", "Лимит сотрудников (0 = безлимит)")}
+              </Label>
               <Input
                 type="number"
                 min={0}
@@ -79,7 +83,7 @@ export function SaasPlanEditDialog({
               />
             </div>
             <div>
-              <Label className="text-xs">Filial limiti</Label>
+              <Label className="text-xs">{tr("Filial limiti", "Лимит филиалов")}</Label>
               <Input
                 type="number"
                 min={1}
@@ -91,11 +95,11 @@ export function SaasPlanEditDialog({
           </div>
 
           <div>
-            <Label className="text-xs">Tarif tavsifi</Label>
+            <Label className="text-xs">{tr("Tarif tavsifi", "Описание тарифа")}</Label>
             <Input
               value={form.description}
               onChange={(e) => onChange({ ...form, description: e.target.value })}
-              placeholder="Qisqacha tarif haqida..."
+              placeholder={tr("Qisqacha tarif haqida...", "Кратко о тарифе...")}
               className="mt-1 h-9"
             />
           </div>
@@ -114,10 +118,10 @@ export function SaasPlanEditDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Bekor qilish
+            {tr("Bekor qilish", "Отмена")}
           </Button>
           <Button onClick={onSubmit} disabled={saving}>
-            {saving ? "Saqlanmoqda..." : "Saqlash"}
+            {saving ? tr("Saqlanmoqda...", "Сохранение...") : tr("Saqlash", "Сохранить")}
           </Button>
         </DialogFooter>
       </DialogContent>

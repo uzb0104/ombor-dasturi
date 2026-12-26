@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { getDefaultReceiptTemplate, type StoreBusinessType } from "@/lib/constants";
 import { useStore } from "@/lib/store";
-import { useLang } from "@/lib/i18n";
+import { tr, useLang } from "@/lib/i18n";
 import type { Product, ReceiptTemplate, Sale } from "@/lib/types";
 import { printThermalReceipt } from "@/components/sales/thermal-receipt";
 import { toast } from "sonner";
@@ -182,7 +182,10 @@ function buildSampleReceiptData(businessType: StoreBusinessType): {
 export function ReceiptDesignerCard() {
   const { lang } = useLang();
   const { receiptTemplate, setReceiptTemplate, user, businessType } = useStore();
-  const defaultTemplate = useMemo(() => getDefaultReceiptTemplate(businessType), [businessType]);
+  const defaultTemplate = useMemo(
+    () => getDefaultReceiptTemplate(businessType, lang === "ru"),
+    [businessType, lang],
+  );
   const sampleData = useMemo(() => buildSampleReceiptData(businessType), [businessType]);
   const [draft, setDraft] = useState<ReceiptTemplate>(() => ({
     ...defaultTemplate,
@@ -202,29 +205,44 @@ export function ReceiptDesignerCard() {
 
   const handleSave = () => {
     setReceiptTemplate(draft);
-    toast.success("Chek ko'rinishi saqlandi! Barcha chop etish va PDF cheklarga qo'llanadi.");
+    toast.success(
+      tr(
+        "Chek ko'rinishi saqlandi! Barcha chop etish va PDF cheklarga qo'llanadi.",
+        "Дизайн чека сохранён и будет применяться ко всем печатным и PDF-чекам.",
+      ),
+    );
   };
 
   const handleReset = () => {
     setDraft({ ...defaultTemplate });
-    toast.info("Standart shablon tiklandi (saqlash uchun Saqlash tugmasini bosing).");
+    toast.info(
+      tr(
+        "Standart shablon tiklandi (saqlash uchun Saqlash tugmasini bosing).",
+        "Стандартный шаблон восстановлен (нажмите «Сохранить» для применения).",
+      ),
+    );
   };
 
   const handleTestPrint = () => {
     const ok = printThermalReceipt(sampleData.sale, {
       widthMm: draft.paperWidth,
       storeName: user?.storeName || "AvtoStock",
-      branchName: user?.branch || "Asosiy filial",
-      customerName: "Alisher Karimov",
+      branchName: user?.branch || tr("Asosiy filial", "Основной филиал"),
+      customerName: tr("Alisher Karimov", "Алишер Каримов"),
       customerPhone: "+998 90 123 45 67",
-      sellerName: user?.name || "Kassir",
+      sellerName: user?.name || tr("Kassir", "Кассир"),
       lang,
       products: sampleData.products,
       receivedCash: 600000,
       template: draft,
     });
     if (!ok) {
-      toast.error("Brauzer chop etish oynasini blokladi. Pop-up ruxsatini yoqing.");
+      toast.error(
+        tr(
+          "Brauzer chop etish oynasini blokladi. Pop-up ruxsatini yoqing.",
+          "Браузер заблокировал окно печати. Разрешите всплывающие окна.",
+        ),
+      );
     }
   };
 
@@ -237,16 +255,20 @@ export function ReceiptDesignerCard() {
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="font-bold text-base">Chek ko&apos;rinishi (Word muharriri)</h3>
+              <h3 className="font-bold text-base">
+                {tr("Chek ko'rinishi (Word muharriri)", "Дизайн чека (Редактор)")}
+              </h3>
               {isDirty && (
                 <Badge variant="secondary" className="text-[11px]">
-                  Saqlanmagan o&apos;zgarishlar
+                  {tr("Saqlanmagan o'zgarishlar", "Несохранённые изменения")}
                 </Badge>
               )}
             </div>
             <p className="text-xs text-muted-foreground">
-              Chek yozuvlari, shrift, qalin/qiya uslubi va qog&apos;oz o&apos;lchamini xohlagancha
-              sozlang — PDF va termo-printerda darhol aks etadi.
+              {tr(
+                "Chek yozuvlari, shrift, qalin/qiya uslubi va qog'oz o'lchamini xohlagancha sozlang — PDF va termo-printerda darhol aks etadi.",
+                "Настройте текст чека, шрифт, стиль и ширину бумаги — изменения сразу отобразятся в PDF и термопринтере.",
+              )}
             </p>
           </div>
         </div>
@@ -254,15 +276,15 @@ export function ReceiptDesignerCard() {
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="outline" size="sm" onClick={handleReset}>
             <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
-            Standart
+            {tr("Standart", "Стандарт")}
           </Button>
           <Button type="button" variant="outline" size="sm" onClick={handleTestPrint}>
             <Printer className="h-3.5 w-3.5 mr-1.5" />
-            Sinov cheki
+            {tr("Sinov cheki", "Тестовый чек")}
           </Button>
           <Button type="button" size="sm" onClick={handleSave}>
             <Save className="h-3.5 w-3.5 mr-1.5" />
-            Saqlash
+            {tr("Saqlash", "Сохранить")}
           </Button>
         </div>
       </Card>

@@ -19,6 +19,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { formatDateTime, formatSom } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 import type { CashShift, ShiftLivePreview } from "@/lib/types";
 import { printZReport } from "./shift-print";
 
@@ -37,6 +38,7 @@ export function OpenShiftDialog({
   saving,
   onSubmit,
 }: OpenShiftDialogProps) {
+  const { tr } = useLocale();
   const [branch, setBranch] = useState(() => branches[0] || "Asosiy ombor");
   const [openingCash, setOpeningCash] = useState<string>("0");
   const [note, setNote] = useState("");
@@ -60,12 +62,12 @@ export function OpenShiftDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Play className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
-            Kassa smenasini ochish
+            {tr("Kassa smenasini ochish", "Открытие кассовой смены")}
           </DialogTitle>
         </DialogHeader>
         <div className="space-y-4 py-1">
           <div className="space-y-1.5">
-            <Label>Filial / Kassa *</Label>
+            <Label>{tr("Filial / Kassa *", "Филиал / Касса *")}</Label>
             <Select value={branch} onValueChange={setBranch}>
               <SelectTrigger className="rounded-xl">
                 <SelectValue />
@@ -80,7 +82,9 @@ export function OpenShiftDialog({
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label>Kassadagi boshlang&apos;ich naqd pul (so&apos;m)</Label>
+            <Label>
+              {tr("Kassadagi boshlang'ich naqd pul (so'm)", "Начальные наличные в кассе (сум)")}
+            </Label>
             <Input
               type="number"
               min={0}
@@ -91,22 +95,22 @@ export function OpenShiftDialog({
             />
           </div>
           <div className="space-y-1.5">
-            <Label>Izoh (ixtiyoriy)</Label>
+            <Label>{tr("Izoh (ixtiyoriy)", "Примечание (необяз.)")}</Label>
             <Input
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="Masalan: Ertalabki smena..."
+              placeholder={tr("Masalan: Ertalabki smena...", "Например: Утренняя смена...")}
               className="rounded-xl"
             />
           </div>
         </div>
         <DialogFooter>
           <Button variant="outline" className="rounded-xl" onClick={() => onOpenChange(false)}>
-            Bekor qilish
+            {tr("Bekor qilish", "Отмена")}
           </Button>
           <Button disabled={saving} className="rounded-xl gap-1.5" onClick={handleConfirm}>
             <Play className="h-4 w-4" />
-            {saving ? "Ochilmoqda..." : "Smenani ochish"}
+            {saving ? tr("Ochilmoqda...", "Открытие...") : tr("Smenani ochish", "Открыть смену")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -131,6 +135,7 @@ export function CloseShiftDialog({
   saving,
   onSubmit,
 }: CloseShiftDialogProps) {
+  const { tr } = useLocale();
   const expected = preview?.expectedCash ?? shift?.expectedCash ?? 0;
   const [actualCash, setActualCash] = useState<string>(String(expected));
   const [note, setNote] = useState("");
@@ -160,55 +165,70 @@ export function CloseShiftDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Lock className="h-5 w-5 text-primary" />
-            Smenani yopish va Z-otchet
+            {tr("Smenani yopish va Z-otchet", "Закрытие смены и Z-отчёт")}
           </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4 py-1 text-xs">
           <div className="rounded-xl border border-border/60 bg-muted/30 p-3 space-y-1.5">
             <div className="flex justify-between">
-              <span className="text-muted-foreground">Boshlang&apos;ich kassa:</span>
+              <span className="text-muted-foreground">
+                {tr("Boshlang'ich kassa:", "Начало смены (наличные):")}
+              </span>
               <span className="font-medium tabular-nums">{formatSom(shift.openingCash)}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-muted-foreground">Naqd savdo (+):</span>
+              <span className="text-muted-foreground">
+                {tr("Naqd savdo (+):", "Наличные продажи (+):")}
+              </span>
               <span className="font-medium text-emerald-600 dark:text-emerald-400 tabular-nums">
                 +{formatSom(preview?.cashSales || 0)}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-muted-foreground">Qarz to&apos;lovi (Naqd +):</span>
+              <span className="text-muted-foreground">
+                {tr("Qarz to'lovi (Naqd +):", "Оплата долга (Нал +):")}
+              </span>
               <span className="font-medium text-emerald-600 dark:text-emerald-400 tabular-nums">
                 +{formatSom(preview?.debtCash || 0)}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-muted-foreground">Vozvrat (Naqd -):</span>
+              <span className="text-muted-foreground">
+                {tr("Vozvrat (Naqd -):", "Возврат (Нал -):")}
+              </span>
               <span className="font-medium text-destructive tabular-nums">
                 -{formatSom(preview?.cashReturns || 0)}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-muted-foreground">Xarajatlar (Naqd -):</span>
+              <span className="text-muted-foreground">
+                {tr("Xarajatlar (Naqd -):", "Расходы (Нал -):")}
+              </span>
               <span className="font-medium text-destructive tabular-nums">
                 -{formatSom(preview?.cashExpenses || 0)}
               </span>
             </div>
             <div className="border-t border-border/60 pt-2 mt-2 flex justify-between text-sm font-semibold">
-              <span>Kassada bo&apos;lishi kerak (Kutilgan):</span>
+              <span>{tr("Kassada bo'lishi kerak (Kutilgan):", "Ожидается в кассе:")}</span>
               <span className="text-primary tabular-nums">{formatSom(expected)}</span>
             </div>
           </div>
 
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <Label>Kassadagi haqiqiy sanalgan naqd pul (so&apos;m) *</Label>
+              <Label>
+                {tr(
+                  "Kassadagi haqiqiy sanalgan naqd pul (so'm) *",
+                  "Фактические наличные в кассе (сум) *",
+                )}
+              </Label>
               <button
                 type="button"
                 className="text-[11px] text-primary hover:underline"
                 onClick={() => setActualCash(String(expected))}
               >
-                Kutilganga tenglash
+                {tr("Kutilganga tenglash", "Приравнять к ожидаемому")}
               </button>
             </div>
             <Input
@@ -221,7 +241,9 @@ export function CloseShiftDialog({
           </div>
 
           <div className="flex items-center justify-between rounded-xl border border-border/60 px-3.5 py-2.5">
-            <span className="text-muted-foreground font-medium">Tafovut (Kamomad / Ortiqcha):</span>
+            <span className="text-muted-foreground font-medium">
+              {tr("Tafovut (Kamomad / Ortiqcha):", "Расхождение (Недостача / Излишек):")}
+            </span>
             <Badge
               variant={diff === 0 ? "default" : diff > 0 ? "secondary" : "destructive"}
               className="rounded-lg text-xs tabular-nums"
@@ -236,13 +258,23 @@ export function CloseShiftDialog({
               className={needsReason ? "text-amber-600 dark:text-amber-400 font-semibold" : ""}
             >
               {needsReason
-                ? "Tafovut sababi / izoh (majburiy, kamida 3 ta belgi) *"
-                : "Yopish izohi (masalan: inkassatsiya yoki kamomad sababi)"}
+                ? tr(
+                    "Tafovut sababi / izoh (majburiy, kamida 3 ta belgi) *",
+                    "Причина расхождения / комментарий (обязательно, мин. 3 символа) *",
+                  )
+                : tr(
+                    "Yopish izohi (masalan: inkassatsiya yoki kamomad sababi)",
+                    "Комментарий при закрытии (напр.: инкассация)",
+                  )}
             </Label>
             <Input
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder={needsReason ? "Kamomad yoki ortiqcha sababini yozing..." : "Izoh..."}
+              placeholder={
+                needsReason
+                  ? tr("Kamomad yoki ortiqcha sababini yozing...", "Укажите причину расхождения...")
+                  : tr("Izoh...", "Комментарий...")
+              }
               className={`rounded-xl ${isReasonInvalid ? "border-amber-500/70 focus-visible:ring-amber-500/30" : ""}`}
             />
           </div>
@@ -250,7 +282,7 @@ export function CloseShiftDialog({
 
         <DialogFooter>
           <Button variant="outline" className="rounded-xl" onClick={() => onOpenChange(false)}>
-            Bekor qilish
+            {tr("Bekor qilish", "Отмена")}
           </Button>
           <Button
             disabled={saving || isReasonInvalid}
@@ -258,7 +290,7 @@ export function CloseShiftDialog({
             onClick={handleClose}
           >
             <Calculator className="h-4 w-4" />
-            {saving ? "Yopilmoqda..." : "Smenani yopish"}
+            {saving ? tr("Yopilmoqda...", "Закрытие...") : tr("Smenani yopish", "Закрыть смену")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -273,6 +305,7 @@ interface ShiftZReportDialogProps {
 }
 
 export function ShiftZReportDialog({ shift, storeName, onOpenChange }: ShiftZReportDialogProps) {
+  const { tr } = useLocale();
   if (!shift) return null;
   const diff = (shift.actualCash ?? shift.expectedCash) - shift.expectedCash;
 
@@ -281,9 +314,11 @@ export function ShiftZReportDialog({ shift, storeName, onOpenChange }: ShiftZRep
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center justify-between gap-2 pr-6">
-            <span>Z-otchet · {shift.branch}</span>
+            <span>
+              {tr("Z-otchet", "Z-отчёт")} · {shift.branch}
+            </span>
             <Badge variant={shift.status === "Yopiq" ? "default" : "secondary"}>
-              {shift.status}
+              {shift.status === "Yopiq" ? tr("Yopiq", "Закрыта") : tr("Ochiq", "Открыта")}
             </Badge>
           </DialogTitle>
         </DialogHeader>
@@ -291,12 +326,12 @@ export function ShiftZReportDialog({ shift, storeName, onOpenChange }: ShiftZRep
         <div className="space-y-3 text-xs">
           <div className="grid grid-cols-2 gap-2 rounded-xl bg-muted/30 p-3">
             <div>
-              <div className="text-muted-foreground">Ochilgan</div>
+              <div className="text-muted-foreground">{tr("Ochilgan", "Открыта")}</div>
               <div className="font-medium">{formatDateTime(shift.openedAt)}</div>
               <div className="text-[11px] text-muted-foreground">{shift.openedByName || "—"}</div>
             </div>
             <div>
-              <div className="text-muted-foreground">Yopilgan</div>
+              <div className="text-muted-foreground">{tr("Yopilgan", "Закрыта")}</div>
               <div className="font-medium">
                 {shift.closedAt ? formatDateTime(shift.closedAt) : "—"}
               </div>
@@ -306,30 +341,41 @@ export function ShiftZReportDialog({ shift, storeName, onOpenChange }: ShiftZRep
 
           <div className="rounded-xl border border-border/60 p-3 space-y-1.5">
             <div className="flex justify-between">
-              <span className="text-muted-foreground">Cheklar soni:</span>
-              <span className="font-medium">{shift.salesCount} ta</span>
+              <span className="text-muted-foreground">{tr("Cheklar soni:", "Кол-во чеков:")}</span>
+              <span className="font-medium">
+                {shift.salesCount} {tr("ta", "шт.")}
+              </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-muted-foreground">Boshlang&apos;ich kassa:</span>
+              <span className="text-muted-foreground">
+                {tr("Boshlang'ich kassa:", "Начало смены:")}
+              </span>
               <span className="tabular-nums">{formatSom(shift.openingCash)}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-muted-foreground">Naqd savdo (+):</span>
+              <span className="text-muted-foreground">
+                {tr("Naqd savdo (+):", "Наличные продажи (+):")}
+              </span>
               <span className="tabular-nums text-emerald-600 dark:text-emerald-400">
                 +{formatSom(shift.cashSales)}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-muted-foreground">Karta savdo:</span>
+              <span className="text-muted-foreground">
+                {tr("Karta savdo:", "Продажи по карте:")}
+              </span>
               <span className="tabular-nums">{formatSom(shift.cardSales)}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-muted-foreground">O&apos;tkazma savdo:</span>
+              <span className="text-muted-foreground">{tr("O'tkazma savdo:", "Переводы:")}</span>
               <span className="tabular-nums">{formatSom(shift.transferSales)}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">
-                Qarz to&apos;lovi (Naqd / Karta / O&apos;tkazma):
+                {tr(
+                  "Qarz to'lovi (Naqd / Karta / O'tkazma):",
+                  "Оплата долга (Нал / Карта / Перевод):",
+                )}
               </span>
               <span className="tabular-nums">
                 {formatSom(shift.debtCash)} / {formatSom(shift.debtCard)} /{" "}
@@ -337,28 +383,32 @@ export function ShiftZReportDialog({ shift, storeName, onOpenChange }: ShiftZRep
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-muted-foreground">Vozvrat (Naqd -):</span>
+              <span className="text-muted-foreground">
+                {tr("Vozvrat (Naqd -):", "Возврат (Нал -):")}
+              </span>
               <span className="tabular-nums text-destructive">-{formatSom(shift.cashReturns)}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-muted-foreground">Xarajatlar (Naqd -):</span>
+              <span className="text-muted-foreground">
+                {tr("Xarajatlar (Naqd -):", "Расходы (Нал -):")}
+              </span>
               <span className="tabular-nums text-destructive">
                 -{formatSom(shift.cashExpenses)}
               </span>
             </div>
             <div className="border-t border-border/60 pt-2 mt-2 space-y-1 font-semibold">
               <div className="flex justify-between">
-                <span>Kutilgan naqd:</span>
+                <span>{tr("Kutilgan naqd:", "Ожидаемые наличные:")}</span>
                 <span className="tabular-nums">{formatSom(shift.expectedCash)}</span>
               </div>
               <div className="flex justify-between">
-                <span>Haqiqiy naqd:</span>
+                <span>{tr("Haqiqiy naqd:", "Фактические наличные:")}</span>
                 <span className="tabular-nums">
                   {formatSom(shift.actualCash ?? shift.expectedCash)}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span>Tafovut:</span>
+                <span>{tr("Tafovut:", "Расхождение:")}</span>
                 <span
                   className={`tabular-nums ${diff < 0 ? "text-destructive" : diff > 0 ? "text-emerald-600 dark:text-emerald-400" : ""}`}
                 >
@@ -371,18 +421,18 @@ export function ShiftZReportDialog({ shift, storeName, onOpenChange }: ShiftZRep
 
           {shift.note && (
             <div className="rounded-xl border border-border/60 px-3 py-2 text-muted-foreground">
-              Izoh: {shift.note}
+              {tr("Izoh:", "Комментарий:")} {shift.note}
             </div>
           )}
         </div>
 
         <DialogFooter>
           <Button variant="outline" className="rounded-xl" onClick={() => onOpenChange(false)}>
-            Yopish
+            {tr("Yopish", "Закрыть")}
           </Button>
           <Button className="rounded-xl gap-1.5" onClick={() => printZReport(shift, storeName)}>
             <Printer className="h-4 w-4" />
-            Z-otchet chop etish
+            {tr("Z-otchet chop etish", "Печать Z-отчёта")}
           </Button>
         </DialogFooter>
       </DialogContent>

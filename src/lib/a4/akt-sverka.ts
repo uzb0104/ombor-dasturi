@@ -1,4 +1,5 @@
 import { formatSom } from "../constants";
+import { tr } from "../i18n";
 import type {
   Customer,
   DebtPayment,
@@ -122,15 +123,15 @@ export function buildCustomerAktSverka(opts: {
 
   for (const s of custSales) {
     const summary = (s.items || [])
-      .map((i) => `${i.productName || "Tovar"} (${i.qty})`)
+      .map((i) => `${i.productName || tr("Tovar", "Товар")} (${i.qty})`)
       .slice(0, 3)
       .join(", ");
     const paidAtOnce = s.paymentType === "Qarz" ? 0 : s.total;
     events.push({
       id: `sale_${s.id}`,
       date: s.date,
-      docTitle: `Yuk xati #${s.id.slice(-6).toUpperCase()}`,
-      details: `${summary || "Sotuv"} · ${s.paymentType}`,
+      docTitle: `${tr("Yuk xati", "Накладная")} #${s.id.slice(-6).toUpperCase()}`,
+      details: `${summary || tr("Sotuv", "Продажа")} · ${s.paymentType}`,
       debit: s.total,
       credit: paidAtOnce,
       balanceDelta: s.total - paidAtOnce,
@@ -141,8 +142,8 @@ export function buildCustomerAktSverka(opts: {
     events.push({
       id: `pay_${p.id}`,
       date: p.date,
-      docTitle: `To'lov (${p.paymentMethod})`,
-      details: p.note || "Qarz to'lovi",
+      docTitle: `${tr("To'lov", "Оплата")} (${p.paymentMethod})`,
+      details: p.note || tr("Qarz to'lovi", "Погашение долга"),
       debit: 0,
       credit: p.amount,
       balanceDelta: -p.amount,
@@ -153,8 +154,8 @@ export function buildCustomerAktSverka(opts: {
     events.push({
       id: `ret_${r.id}`,
       date: r.date,
-      docTitle: `Vozvrat #${r.saleId.slice(-6).toUpperCase()}`,
-      details: r.reason || "Tovar qaytarildi",
+      docTitle: `${tr("Vozvrat", "Возврат")} #${r.saleId.slice(-6).toUpperCase()}`,
+      details: r.reason || tr("Tovar qaytarildi", "Товар возвращён"),
       debit: 0,
       credit: r.totalRefund,
       balanceDelta: -r.totalRefund,
@@ -177,8 +178,8 @@ export function buildCustomerAktSverka(opts: {
       events.push({
         id: "cust_init_paid",
         date: firstDate,
-        docTitle: "Boshlang'ich to'lov",
-        details: "Savdo paytidagi dastlabki to'lov",
+        docTitle: tr("Boshlang'ich to'lov", "Начальный платёж"),
+        details: tr("Savdo paytidagi dastlabki to'lov", "Предоплата при покупке"),
         debit: 0,
         credit: diff,
         balanceDelta: -diff,
@@ -187,8 +188,8 @@ export function buildCustomerAktSverka(opts: {
       events.push({
         id: "cust_opening_debt",
         date: firstDate,
-        docTitle: "Boshlang'ich qoldiq",
-        details: "Avvalgi qarz qoldig'i",
+        docTitle: tr("Boshlang'ich qoldiq", "Начальный остаток"),
+        details: tr("Avvalgi qarz qoldig'i", "Предыдущий остаток долга"),
         debit: Math.abs(diff),
         credit: 0,
         balanceDelta: Math.abs(diff),
@@ -220,8 +221,10 @@ export function buildSupplierAktSverka(opts: {
     events.push({
       id: `inc_${inc.id}`,
       date: inc.date,
-      docTitle: inc.invoice ? `Kirim #${inc.invoice}` : "Kirim (Tovar qabuli)",
-      details: `${prod?.name || "Tovar"} (${inc.qty})`,
+      docTitle: inc.invoice
+        ? `${tr("Kirim", "Приход")} #${inc.invoice}`
+        : tr("Kirim (Tovar qabuli)", "Приход (Приёмка товара)"),
+      details: `${prod?.name || tr("Tovar", "Товар")} (${inc.qty})`,
       debit: 0,
       credit: amount,
       balanceDelta: amount,
@@ -232,8 +235,8 @@ export function buildSupplierAktSverka(opts: {
     events.push({
       id: `sup_pay_${p.id}`,
       date: p.date,
-      docTitle: `To'lov (${p.paymentMethod})`,
-      details: p.note || "Ta'minotchiga qarz to'lovi",
+      docTitle: `${tr("To'lov", "Оплата")} (${p.paymentMethod})`,
+      details: p.note || tr("Ta'minotchiga qarz to'lovi", "Выплата долга поставщику"),
       debit: p.amount,
       credit: 0,
       balanceDelta: -p.amount,
@@ -252,8 +255,8 @@ export function buildSupplierAktSverka(opts: {
       events.push({
         id: "sup_credit_opening",
         date: firstDate,
-        docTitle: "Qarzga tovar olish",
-        details: opts.supplier.deliveredProduct || "Ta'minotchi qarzi",
+        docTitle: tr("Qarzga tovar olish", "Покупка товара в долг"),
+        details: opts.supplier.deliveredProduct || tr("Ta'minotchi qarzi", "Долг поставщику"),
         debit: 0,
         credit: diff,
         balanceDelta: diff,
@@ -262,8 +265,8 @@ export function buildSupplierAktSverka(opts: {
       events.push({
         id: "sup_adj_paid",
         date: firstDate,
-        docTitle: "Hisob tuzatish",
-        details: "To'langan summa muvofiqlashtirildi",
+        docTitle: tr("Hisob tuzatish", "Корректировка счёта"),
+        details: tr("To'langan summa muvofiqlashtirildi", "Оплаченная сумма согласована"),
         debit: Math.abs(diff),
         credit: 0,
         balanceDelta: -Math.abs(diff),

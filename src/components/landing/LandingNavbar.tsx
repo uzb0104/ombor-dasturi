@@ -2,7 +2,9 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Menu, Moon, Sun, X } from "lucide-react";
 import { BrandLogo } from "@/components/common/BrandLogo";
+import { LangSwitcher } from "@/components/layout/LangSwitcher";
 import { Button } from "@/components/ui/button";
+import { useLocale } from "@/lib/i18n";
 
 interface LandingNavbarProps {
   theme: "light" | "dark";
@@ -12,6 +14,7 @@ interface LandingNavbarProps {
 
 export function LandingNavbar({ theme, onToggleTheme, onScrollTo }: LandingNavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { tr } = useLocale();
 
   const navigateSection = (id: string) => {
     setMobileOpen(false);
@@ -21,7 +24,7 @@ export function LandingNavbar({ theme, onToggleTheme, onScrollTo }: LandingNavba
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/85 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-        <BrandLogo subtitle="Savdo, Ombor & POS Tizimi" />
+        <BrandLogo subtitle={tr("Savdo, Ombor & POS Tizimi", "Система торговли, склада и POS")} />
 
         <nav className="hidden md:flex items-center gap-6 text-sm text-muted-foreground">
           <button
@@ -29,45 +32,46 @@ export function LandingNavbar({ theme, onToggleTheme, onScrollTo }: LandingNavba
             onClick={() => onScrollTo("features")}
             className="hover:text-foreground transition-colors cursor-pointer"
           >
-            Imkoniyatlar
+            {tr("Imkoniyatlar", "Возможности")}
           </button>
           <button
             type="button"
             onClick={() => onScrollTo("audience")}
             className="hover:text-foreground transition-colors cursor-pointer"
           >
-            Kimlar uchun
+            {tr("Kimlar uchun", "Для кого")}
           </button>
           <button
             type="button"
             onClick={() => onScrollTo("pricing")}
             className="hover:text-foreground transition-colors cursor-pointer"
           >
-            Tariflar
+            {tr("Tariflar", "Тарифы")}
           </button>
           <button
             type="button"
             onClick={() => onScrollTo("faq")}
             className="hover:text-foreground transition-colors cursor-pointer"
           >
-            Savollar
+            {tr("Savollar", "Вопросы")}
           </button>
           <button
             type="button"
             onClick={() => onScrollTo("demo-form")}
             className="hover:text-foreground transition-colors cursor-pointer"
           >
-            Aloqa
+            {tr("Aloqa", "Контакты")}
           </button>
         </nav>
 
         <div className="flex items-center gap-2">
+          <LangSwitcher />
           <Button
             type="button"
             variant="ghost"
             size="icon"
             onClick={onToggleTheme}
-            aria-label="Mavzuni almashtirish"
+            aria-label={tr("Mavzuni almashtirish", "Сменить тему")}
           >
             {theme === "light" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
           </Button>
@@ -78,10 +82,10 @@ export function LandingNavbar({ theme, onToggleTheme, onScrollTo }: LandingNavba
             className="hidden sm:inline-flex"
             onClick={() => onScrollTo("demo-form")}
           >
-            Demo olish
+            {tr("Demo olish", "Получить демо")}
           </Button>
           <Button asChild size="sm">
-            <Link to="/login">Tizimga kirish</Link>
+            <Link to="/login">{tr("Tizimga kirish", "Войти")}</Link>
           </Button>
           <Button
             type="button"
@@ -89,7 +93,7 @@ export function LandingNavbar({ theme, onToggleTheme, onScrollTo }: LandingNavba
             size="icon"
             className="md:hidden"
             onClick={() => setMobileOpen((v) => !v)}
-            aria-label="Menyu"
+            aria-label={tr("Menyu", "Меню")}
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </Button>
@@ -100,11 +104,11 @@ export function LandingNavbar({ theme, onToggleTheme, onScrollTo }: LandingNavba
         <div className="md:hidden border-t border-border/60 bg-background/95 px-4 py-3 space-y-2">
           <div className="grid grid-cols-2 gap-1.5 text-sm">
             {[
-              ["features", "Imkoniyatlar"],
-              ["audience", "Kimlar uchun"],
-              ["pricing", "Tariflar"],
-              ["faq", "Savollar"],
-              ["demo-form", "Aloqa"],
+              ["features", tr("Imkoniyatlar", "Возможности")],
+              ["audience", tr("Kimlar uchun", "Для кого")],
+              ["pricing", tr("Tariflar", "Тарифы")],
+              ["faq", tr("Savollar", "Вопросы")],
+              ["demo-form", tr("Aloqa", "Контакты")],
             ].map(([id, label]) => (
               <button
                 key={id}
@@ -124,7 +128,7 @@ export function LandingNavbar({ theme, onToggleTheme, onScrollTo }: LandingNavba
               className="flex-1"
               onClick={() => navigateSection("demo-form")}
             >
-              Demo olish
+              {tr("Demo olish", "Получить демо")}
             </Button>
           </div>
         </div>

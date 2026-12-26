@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { storesApi } from "@/lib/api";
 import { formatApiError } from "@/lib/api-sync";
+import { tr } from "@/lib/i18n";
 import type {
   DemoRequest,
   DemoRequestStatus,
@@ -123,17 +124,19 @@ export function useSaasComms({ confirm }: UseSaasCommsOptions) {
 
   const handleClearAuditLogs = async () => {
     const ok = await confirm({
-      title: "SaaS Audit jurnalini tozalash",
-      description:
+      title: tr("SaaS Audit jurnalini tozalash", "Очистить журнал аудита SaaS"),
+      description: tr(
         "Faqat Super Admin harakatlari tarixi tozalanadi (do'konlarning audit jurnallariga ta'sir qilmaydi). Davom etasizmi?",
+        "Будет очищена только история действий Супер-админа (на журналы магазинов не повлияет). Продолжить?",
+      ),
       destructive: true,
-      confirmText: "Tozalash",
+      confirmText: tr("Tozalash", "Очистить"),
     });
     if (!ok) return;
     try {
       await storesApi.clearAuditLogs();
       setAuditLogs([]);
-      toast.success("SaaS audit jurnali tozalandi");
+      toast.success(tr("SaaS audit jurnali tozalandi", "Журнал аудита SaaS очищен"));
     } catch (err) {
       toast.error(formatApiError(err));
     }
@@ -159,7 +162,9 @@ export function useSaasComms({ confirm }: UseSaasCommsOptions) {
 
   const handleSaveAnnouncement = async () => {
     if (!annForm.title.trim() || !annForm.message.trim()) {
-      toast.error("E'lon sarlavhasi va matnini kiriting");
+      toast.error(
+        tr("E'lon sarlavhasi va matnini kiriting", "Введите заголовок и текст объявления"),
+      );
       return;
     }
     setSavingAnn(true);
@@ -173,10 +178,10 @@ export function useSaasComms({ confirm }: UseSaasCommsOptions) {
     try {
       if (editingAnn) {
         await storesApi.updateAnnouncement(editingAnn.id, payload);
-        toast.success("E'lon muvaffaqiyatli yangilandi");
+        toast.success(tr("E'lon muvaffaqiyatli yangilandi", "Объявление успешно обновлено"));
       } else {
         await storesApi.createAnnouncement({ ...payload, active: true });
-        toast.success("E'lon muvaffaqiyatli yuborildi");
+        toast.success(tr("E'lon muvaffaqiyatli yuborildi", "Объявление успешно отправлено"));
       }
       setAnnOpen(false);
       setEditingAnn(null);
@@ -193,7 +198,11 @@ export function useSaasComms({ confirm }: UseSaasCommsOptions) {
     try {
       const updated = await storesApi.updateAnnouncement(a.id, { active: !a.active });
       setAnnouncements((prev) => prev.map((x) => (x.id === a.id ? updated : x)));
-      toast.success(updated.active ? "E'lon faollashtirildi" : "E'lon to'xtatildi");
+      toast.success(
+        updated.active
+          ? tr("E'lon faollashtirildi", "Объявление активировано")
+          : tr("E'lon to'xtatildi", "Объявление остановлено"),
+      );
       void loadAuditLogs();
     } catch (err) {
       toast.error(formatApiError(err));
@@ -202,15 +211,18 @@ export function useSaasComms({ confirm }: UseSaasCommsOptions) {
 
   const handleDeleteAnnouncement = async (a: SaasAnnouncement) => {
     const ok = await confirm({
-      title: "E'lonni o'chirish",
-      description: `"${a.title}" e'lonini o'chirmoqchimisiz?`,
+      title: tr("E'lonni o'chirish", "Удалить объявление"),
+      description: tr(
+        `"${a.title}" e'lonini o'chirmoqchimisiz?`,
+        `Удалить объявление «${a.title}»?`,
+      ),
       destructive: true,
-      confirmText: "O'chirish",
+      confirmText: tr("O'chirish", "Удалить"),
     });
     if (!ok) return;
     try {
       await storesApi.deleteAnnouncement(a.id);
-      toast.success("E'lon o'chirildi");
+      toast.success(tr("E'lon o'chirildi", "Объявление удалено"));
       await Promise.all([loadAnnouncements(), loadAuditLogs()]);
     } catch (err) {
       toast.error(formatApiError(err));
@@ -231,7 +243,7 @@ export function useSaasComms({ confirm }: UseSaasCommsOptions) {
         status: ticketStatusInput,
         adminReply: ticketReplyInput.trim(),
       });
-      toast.success("Murojaat yangilandi");
+      toast.success(tr("Murojaat yangilandi", "Обращение обновлено"));
       setEditingTicket(null);
       await loadTickets();
       void loadAuditLogs();
@@ -244,15 +256,18 @@ export function useSaasComms({ confirm }: UseSaasCommsOptions) {
 
   const handleDeleteTicket = async (tk: SaasTicket) => {
     const ok = await confirm({
-      title: "Murojaatni o'chirish",
-      description: `"${tk.subject}" murojaatini o'chirasizmi?`,
+      title: tr("Murojaatni o'chirish", "Удалить обращение"),
+      description: tr(
+        `"${tk.subject}" murojaatini o'chirasizmi?`,
+        `Удалить обращение «${tk.subject}»?`,
+      ),
       destructive: true,
-      confirmText: "O'chirish",
+      confirmText: tr("O'chirish", "Удалить"),
     });
     if (!ok) return;
     try {
       await storesApi.deleteTicket(tk.id);
-      toast.success("Murojaat o'chirildi");
+      toast.success(tr("Murojaat o'chirildi", "Обращение удалено"));
       await loadTickets();
       void loadAuditLogs();
     } catch (err) {
@@ -264,7 +279,7 @@ export function useSaasComms({ confirm }: UseSaasCommsOptions) {
     try {
       const updated = await storesApi.updateDemoRequestStatus(reqItem.id, status);
       setDemoRequests((prev) => prev.map((x) => (x.id === reqItem.id ? updated : x)));
-      toast.success("Ariza holati yangilandi");
+      toast.success(tr("Ariza holati yangilandi", "Статус заявки обновлён"));
     } catch (err) {
       toast.error(formatApiError(err));
     }
@@ -272,16 +287,19 @@ export function useSaasComms({ confirm }: UseSaasCommsOptions) {
 
   const handleDeleteDemoRequest = async (reqItem: DemoRequest) => {
     const ok = await confirm({
-      title: "Arizani o'chirish",
-      description: `${reqItem.name} (${reqItem.phone}) arizasini o'chirasizmi?`,
+      title: tr("Arizani o'chirish", "Удалить заявку"),
+      description: tr(
+        `${reqItem.name} (${reqItem.phone}) arizasini o'chirasizmi?`,
+        `Удалить заявку ${reqItem.name} (${reqItem.phone})?`,
+      ),
       destructive: true,
-      confirmText: "O'chirish",
+      confirmText: tr("O'chirish", "Удалить"),
     });
     if (!ok) return;
     try {
       await storesApi.deleteDemoRequest(reqItem.id);
       setDemoRequests((prev) => prev.filter((x) => x.id !== reqItem.id));
-      toast.success("Ariza o'chirildi");
+      toast.success(tr("Ariza o'chirildi", "Заявка удалена"));
     } catch (err) {
       toast.error(formatApiError(err));
     }

@@ -6,9 +6,11 @@ import { StatusBadge } from "@/components/ui-kit";
 import {
   formatNumber,
   formatPriceBoth,
+  formatUnit,
   getEffectiveWholesalePrice,
   getProductUnit,
 } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 import type { Product } from "@/lib/types";
 
 interface ScannedProductDialogProps {
@@ -37,9 +39,10 @@ export function ScannedProductDialog({
   branchMap,
   activeBranch = "all",
 }: ScannedProductDialogProps) {
+  const { isRu, tr } = useLocale();
   if (!product) return null;
 
-  const unit = getProductUnit(product);
+  const unit = formatUnit(getProductUnit(product), isRu);
   const wholesale = getEffectiveWholesalePrice(product, usdRate);
   const vehicles =
     product.vehicles && product.vehicles.length > 0
@@ -57,7 +60,7 @@ export function ScannedProductDialog({
         <DialogHeader>
           <div className="flex items-center gap-2 text-xs font-semibold text-primary">
             <ScanBarcode className="h-4 w-4" />
-            <span>Skaner orqali topilgan mahsulot</span>
+            <span>{tr("Skaner orqali topilgan mahsulot", "Товар найден по сканеру")}</span>
           </div>
           <DialogTitle className="text-lg font-bold leading-snug pr-6">{product.name}</DialogTitle>
         </DialogHeader>
@@ -123,7 +126,8 @@ export function ScannedProductDialog({
           <div className="grid grid-cols-2 gap-2.5">
             <div className="rounded-xl border border-border/70 bg-muted/30 p-3">
               <div className="text-[11px] font-medium text-muted-foreground">
-                Ombordagi qoldiq{activeBranch !== "all" ? ` (${activeBranch})` : ""}
+                {tr("Ombordagi qoldiq", "Остаток на складе")}
+                {activeBranch !== "all" ? ` (${activeBranch})` : ""}
               </div>
               <div className="mt-1 text-lg font-extrabold tabular-nums text-foreground">
                 {formatNumber(product.quantity)}{" "}
@@ -132,7 +136,9 @@ export function ScannedProductDialog({
             </div>
 
             <div className="rounded-xl border border-border/70 bg-primary/5 p-3">
-              <div className="text-[11px] font-medium text-muted-foreground">Sotuv narxi</div>
+              <div className="text-[11px] font-medium text-muted-foreground">
+                {tr("Sotuv narxi", "Цена продажи")}
+              </div>
               <div className="mt-1 text-sm font-extrabold tabular-nums text-primary">
                 {formatPriceBoth(
                   product.sellPrice,
@@ -143,7 +149,7 @@ export function ScannedProductDialog({
               </div>
               {wholesale > 0 && (
                 <div className="mt-0.5 text-[11px] font-medium text-muted-foreground">
-                  Optom:{" "}
+                  {tr("Optom:", "Опт:")}{" "}
                   {formatPriceBoth(
                     product.attributes?.wholesalePrice || 0,
                     product.attributes?.wholesalePriceUsd,
@@ -157,7 +163,9 @@ export function ScannedProductDialog({
 
           {canSeeCost && (
             <div className="flex items-center justify-between rounded-xl border border-border/60 bg-muted/20 px-3 py-2 text-xs">
-              <span className="text-muted-foreground">Tan narxi (sotib olish):</span>
+              <span className="text-muted-foreground">
+                {tr("Tan narxi (sotib olish):", "Себестоимость (закупка):")}
+              </span>
               <span className="font-bold tabular-nums text-foreground">
                 {formatPriceBoth(product.buyPrice, product.buyPriceUsd, usdRate, product.currency)}
               </span>
@@ -167,7 +175,7 @@ export function ScannedProductDialog({
           {branches.length > 1 && branchMap && (
             <div className="space-y-1.5">
               <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Filiallar kesimida qoldiq
+                {tr("Filiallar kesimida qoldiq", "Остаток по филиалам")}
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {branches.map((br) => {
@@ -188,7 +196,10 @@ export function ScannedProductDialog({
 
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3">
             <span className="text-[11px] text-muted-foreground">
-              Yana skanerlab keyingi tovarni ko&apos;rishingiz mumkin
+              {tr(
+                "Yana skanerlab keyingi tovarni ko'rishingiz mumkin",
+                "Можно сразу отсканировать следующий товар",
+              )}
             </span>
             <div className="flex items-center gap-2 ml-auto">
               {canEdit && onEdit && (
@@ -203,11 +214,11 @@ export function ScannedProductDialog({
                   }}
                 >
                   <Edit className="h-3.5 w-3.5 mr-1" />
-                  Tahrirlash
+                  {tr("Tahrirlash", "Редактировать")}
                 </Button>
               )}
               <Button type="button" size="sm" onClick={() => onOpenChange(false)}>
-                Yopish
+                {tr("Yopish", "Закрыть")}
               </Button>
             </div>
           </div>

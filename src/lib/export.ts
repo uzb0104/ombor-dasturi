@@ -1,3 +1,5 @@
+import { getDateLocale, tr } from "./i18n";
+
 // ─────────────── Universal Export Helpers ───────────────
 export function exportToCSV<T extends Record<string, unknown>>(
   data: T[],
@@ -51,7 +53,7 @@ export function exportToExcel<T extends Record<string, unknown>>(
     </head>
     <body>
       <h2>${title}</h2>
-      <p>Sana: ${new Date().toLocaleString("uz-UZ")}</p>
+      <p>${tr("Sana", "Дата")}: ${new Date().toLocaleString(getDateLocale())}</p>
       <table>
         <thead>
           <tr>

@@ -22,8 +22,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { formatSom, PERMISSION_MODULES } from "@/lib/constants";
-import { useT } from "@/lib/i18n";
+import {
+  formatSom,
+  getSaasPlanDescription,
+  getSaasPlanLabel,
+  PERMISSION_MODULES,
+} from "@/lib/constants";
+import { useLocale, useT } from "@/lib/i18n";
 import { apiSubmitDemoRequest } from "@/lib/api";
 import { formatApiError } from "@/lib/api-sync";
 import {
@@ -40,6 +45,7 @@ interface LandingPricingAndDemoProps {
 
 export function LandingPricingAndDemo({ plans, contact }: LandingPricingAndDemoProps) {
   const t = useT();
+  const { isRu, tr } = useLocale();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [storeName, setStoreName] = useState("");
@@ -57,7 +63,9 @@ export function LandingPricingAndDemo({ plans, contact }: LandingPricingAndDemoP
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !phone.trim()) {
-      toast.error("Ismingiz va telefon raqamingizni kiriting");
+      toast.error(
+        tr("Ismingiz va telefon raqamingizni kiriting", "Введите ваше имя и номер телефона"),
+      );
       return;
     }
     setSubmitting(true);
@@ -71,7 +79,12 @@ export function LandingPricingAndDemo({ plans, contact }: LandingPricingAndDemoP
         note: note.trim(),
       });
       setSubmitted(true);
-      toast.success("Arizangiz qabul qilindi! Tez orada siz bilan bog'lanamiz.");
+      toast.success(
+        tr(
+          "Arizangiz qabul qilindi! Tez orada siz bilan bog'lanamiz.",
+          "Заявка принята! Скоро свяжемся с вами.",
+        ),
+      );
       setName("");
       setPhone("");
       setStoreName("");
@@ -91,36 +104,42 @@ export function LandingPricingAndDemo({ plans, contact }: LandingPricingAndDemoP
       <section id="pricing" className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
         <div className="mx-auto max-w-2xl text-center space-y-2 mb-10">
           <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
-            Shaffof va qulay tariflar
+            {tr("Shaffof va qulay tariflar", "Прозрачные и удобные тарифы")}
           </h2>
           <p className="text-sm text-muted-foreground sm:text-base">
-            Do&apos;koningiz hajmiga mos tarifni tanlang — kerak bo&apos;lganda istalgan vaqtda
-            boshqasiga o&apos;tishingiz mumkin.
+            {tr(
+              "Do'koningiz hajmiga mos tarifni tanlang — kerak bo'lganda istalgan vaqtda boshqasiga o'tishingiz mumkin.",
+              "Выберите тариф под масштаб вашего магазина — при необходимости его можно сменить в любой момент.",
+            )}
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <div
+          className={`grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 ${
+            plans.length <= 4 ? "xl:grid-cols-4" : "xl:grid-cols-5"
+          }`}
+        >
           {plans.map((p) => {
             const isPopular = p.id === "Pro";
             const isFree = p.monthlyPrice === 0;
             const moduleLabels = PERMISSION_MODULES.filter((m) => p.modules.includes(m.path));
             const cardToneClass = isPopular
-              ? "border-primary ring-1 ring-primary shadow-md"
+              ? "border-primary ring-2 ring-primary/35 shadow-xl bg-gradient-to-b from-primary/[0.08] to-card"
               : isFree
-                ? "border-emerald-500/40 bg-emerald-500/[0.03]"
-                : "border-border/70";
+                ? "border-emerald-500/40 bg-emerald-500/[0.04] hover:border-emerald-500/60"
+                : "border-border/70 bg-card/90 hover:border-primary/40";
             return (
               <Card
                 key={p.id}
-                className={`p-5 rounded-2xl flex flex-col justify-between gap-5 ${cardToneClass}`}
+                className={`p-5 rounded-2xl flex flex-col justify-between gap-5 transition-all duration-200 hover:-translate-y-1 hover:shadow-lg ${cardToneClass}`}
               >
                 <div className="space-y-3.5">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-lg font-bold">{p.label}</h3>
+                    <h3 className="text-lg font-bold">{getSaasPlanLabel(p.id, p.label, isRu)}</h3>
                     {isPopular && (
                       <Badge className="bg-primary text-primary-foreground text-[10px] gap-1">
                         <Sparkles className="h-3 w-3" />
-                        Ommabop
+                        {tr("Ommabop", "Популярный")}
                       </Badge>
                     )}
                     {isFree && (
@@ -128,7 +147,7 @@ export function LandingPricingAndDemo({ plans, contact }: LandingPricingAndDemoP
                         variant="outline"
                         className="border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[10px]"
                       >
-                        Sinov
+                        {tr("Sinov", "Тест")}
                       </Badge>
                     )}
                   </div>
@@ -137,27 +156,35 @@ export function LandingPricingAndDemo({ plans, contact }: LandingPricingAndDemoP
                     {isFree ? (
                       <>
                         <span className="text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">
-                          Bepul
+                          {tr("Bepul", "Бесплатно")}
                         </span>
-                        <span className="text-xs text-muted-foreground"> / 7 kun</span>
+                        <span className="text-xs text-muted-foreground">
+                          {tr(" / 7 kun", " / 7 дней")}
+                        </span>
                       </>
                     ) : (
                       <>
                         <span className="text-2xl font-extrabold tabular-nums">
                           {formatSom(p.monthlyPrice)}
                         </span>
-                        <span className="text-xs text-muted-foreground"> / oy</span>
+                        <span className="text-xs text-muted-foreground">
+                          {tr(" / oy", " / мес")}
+                        </span>
                       </>
                     )}
                   </div>
 
                   {p.description && (
-                    <p className="text-xs text-muted-foreground leading-relaxed">{p.description}</p>
+                    <p className="text-xs text-muted-foreground leading-relaxed">
+                      {getSaasPlanDescription(p.id, p.description, isRu)}
+                    </p>
                   )}
 
                   <div className="flex flex-wrap gap-1.5 text-xs">
                     <Badge variant="secondary">
-                      {p.maxUsers > 0 ? `${p.maxUsers} ta xodim` : "Cheksiz xodim"}
+                      {p.maxUsers > 0
+                        ? tr(`${p.maxUsers} ta xodim`, `${p.maxUsers} сотр.`)
+                        : tr("Cheksiz xodim", "Безлимит сотр.")}
                     </Badge>
                   </div>
 
@@ -177,7 +204,9 @@ export function LandingPricingAndDemo({ plans, contact }: LandingPricingAndDemoP
                   onClick={() => choosePlan(p.id)}
                   className="w-full"
                 >
-                  {isFree ? "7 kun bepul sinash" : "Ushbu tarifni tanlash"}
+                  {isFree
+                    ? tr("7 kun bepul sinash", "Попробовать 7 дней")
+                    : tr("Ushbu tarifni tanlash", "Выбрать тариф")}
                 </Button>
               </Card>
             );
@@ -189,19 +218,27 @@ export function LandingPricingAndDemo({ plans, contact }: LandingPricingAndDemoP
         <div className="mx-auto grid max-w-6xl gap-6 sm:gap-8 px-4 py-10 sm:px-6 sm:py-14 lg:grid-cols-2 lg:items-center">
           <div className="space-y-4 min-w-0">
             <Badge variant="outline" className="border-primary/30 text-primary">
-              O&apos;rnatib berish bepul · 7 kun sinov
+              {tr("O'rnatib berish bepul · 7 kun sinov", "Бесплатная настройка · 7 дней теста")}
             </Badge>
             <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
-              Do&apos;koningiz uchun AvtoStock ni ishga tushiramiz
+              {tr(
+                "Do'koningiz uchun AvtoStock ni ishga tushiramiz",
+                "Запустим AvtoStock для вашего магазина",
+              )}
             </h2>
             <p className="text-sm text-muted-foreground leading-relaxed">
-              Telefon raqamingizni qoldiring — o&apos;zingizning telefon, kompyuter yoki POS
-              uskunangizda 5 daqiqada ochib beramiz va tovarlarni kiritishda yordamlashamiz.
+              {tr(
+                "Telefon raqamingizni qoldiring — o'zingizning telefon, kompyuter yoki POS uskunangizda 5 daqiqada ochib beramiz va tovarlarni kiritishda yordamlashamiz.",
+                "Оставьте номер телефона — откроем доступ за 5 минут на вашем телефоне, ПК или POS-терминале и поможем загрузить товары.",
+              )}
             </p>
 
             <Card className="p-4 rounded-xl space-y-2.5 border-border/70">
               <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                To&apos;g&apos;ridan-to&apos;g&apos;ri bog&apos;lanish va sahifalarimiz
+                {tr(
+                  "To'g'ridan-to'g'ri bog'lanish va sahifalarimiz",
+                  "Прямые контакты и наши страницы",
+                )}
               </div>
               <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
                 {telHref && (
@@ -258,65 +295,69 @@ export function LandingPricingAndDemo({ plans, contact }: LandingPricingAndDemoP
                 <div className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
                   <CheckCircle2 className="h-6 w-6" />
                 </div>
-                <h3 className="text-lg font-bold">Arizangiz yuborildi!</h3>
+                <h3 className="text-lg font-bold">
+                  {tr("Arizangiz yuborildi!", "Заявка отправлена!")}
+                </h3>
                 <p className="text-xs sm:text-sm text-muted-foreground max-w-sm mx-auto">
-                  Ma&apos;lumotlaringiz administratorga yetkazildi. Tez orada siz bilan
-                  bog&apos;lanamiz.
+                  {tr(
+                    "Ma'lumotlaringiz administratorga yetkazildi. Tez orada siz bilan bog'lanamiz.",
+                    "Данные переданы администратору. Мы скоро свяжемся с вами.",
+                  )}
                 </p>
                 <Button variant="outline" size="sm" onClick={() => setSubmitted(false)}>
-                  Yana ariza yuborish
+                  {tr("Yana ariza yuborish", "Отправить ещё заявку")}
                 </Button>
               </div>
             ) : (
               <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3.5">
-                <h3 className="font-bold text-base">Ariza qoldirish</h3>
+                <h3 className="font-bold text-base">{tr("Ariza qoldirish", "Оставить заявку")}</h3>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <Label className="text-xs">Ismingiz *</Label>
+                    <Label className="text-xs">{tr("Ismingiz *", "Ваше имя *")}</Label>
                     <Input
                       required
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      placeholder="Omonov Abbosbek"
-                      className="mt-1 h-9"
+                      placeholder={tr("Omonov Abbosbek", "Иван Иванов")}
+                      className="mt-1 h-10 text-base sm:h-9 sm:text-sm"
                     />
                   </div>
                   <div>
-                    <Label className="text-xs">Telefon raqam *</Label>
+                    <Label className="text-xs">{tr("Telefon raqam *", "Номер телефона *")}</Label>
                     <Input
                       required
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="+998 99 123 45 67"
-                      className="mt-1 h-9"
+                      className="mt-1 h-10 text-base sm:h-9 sm:text-sm"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <Label className="text-xs">Do&apos;kon nomi</Label>
+                  <Label className="text-xs">{tr("Do'kon nomi", "Название магазина")}</Label>
                   <Input
                     value={storeName}
                     onChange={(e) => setStoreName(e.target.value)}
-                    placeholder="Masalan: Sergeli Avto"
-                    className="mt-1 h-9"
+                    placeholder={tr("Masalan: Sergeli Avto", "Например: Сергели Авто")}
+                    className="mt-1 h-10 text-base sm:h-9 sm:text-sm"
                   />
                 </div>
 
                 <div>
-                  <Label className="text-xs">Qiziqtirgan tarif</Label>
+                  <Label className="text-xs">{tr("Qiziqtirgan tarif", "Интересующий тариф")}</Label>
                   <Select value={selectedPlan} onValueChange={setSelectedPlan}>
-                    <SelectTrigger className="mt-1 h-9 text-xs">
+                    <SelectTrigger className="mt-1 h-10 sm:h-9 text-sm sm:text-xs">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
                       {plans.map((p) => (
                         <SelectItem key={p.id} value={p.id}>
-                          {p.label} (
+                          {getSaasPlanLabel(p.id, p.label, isRu)} (
                           {p.monthlyPrice === 0
-                            ? "Bepul · 7 kun"
-                            : `${formatSom(p.monthlyPrice)}/oy`}
+                            ? tr("Bepul · 7 kun", "Бесплатно · 7 дней")
+                            : `${formatSom(p.monthlyPrice)}${tr("/oy", "/мес")}`}
                           )
                         </SelectItem>
                       ))}
@@ -325,12 +366,14 @@ export function LandingPricingAndDemo({ plans, contact }: LandingPricingAndDemoP
                 </div>
 
                 <div>
-                  <Label className="text-xs">Izoh (ixtiyoriy)</Label>
+                  <Label className="text-xs">
+                    {tr("Izoh (ixtiyoriy)", "Комментарий (необязательно)")}
+                  </Label>
                   <Input
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
-                    placeholder="Savollaringiz bo'lsa yozing..."
-                    className="mt-1 h-9"
+                    placeholder={tr("Savollaringiz bo'lsa yozing...", "Напишите ваши вопросы...")}
+                    className="mt-1 h-10 text-base sm:h-9 sm:text-sm"
                   />
                 </div>
 
@@ -340,7 +383,9 @@ export function LandingPricingAndDemo({ plans, contact }: LandingPricingAndDemoP
                   ) : (
                     <Send className="h-4 w-4" />
                   )}
-                  {submitting ? "Yuborilmoqda..." : "Demo so'rash"}
+                  {submitting
+                    ? tr("Yuborilmoqda...", "Отправка...")
+                    : tr("Demo so'rash", "Запросить демо")}
                 </Button>
               </form>
             )}

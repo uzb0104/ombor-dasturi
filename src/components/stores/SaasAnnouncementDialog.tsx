@@ -16,6 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useLocale } from "@/lib/i18n";
 import type { SaasAnnouncement, StoreTenant } from "@/lib/types";
 import type { AnnouncementFormState } from "./stores-constants";
 
@@ -40,33 +41,39 @@ export function SaasAnnouncementDialog({
   saving,
   onSubmit,
 }: SaasAnnouncementDialogProps) {
+  const { tr } = useLocale();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Megaphone className="h-5 w-5 text-primary" />
-            {editingAnn ? "E'lonni tahrirlash" : "Do'konlarga e'lon yuborish"}
+            {editingAnn
+              ? tr("E'lonni tahrirlash", "Редактировать объявление")
+              : tr("Do'konlarga e'lon yuborish", "Отправить объявление магазинам")}
           </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-3.5">
           <div>
-            <Label className="text-xs">Sarlavha *</Label>
+            <Label className="text-xs">{tr("Sarlavha *", "Заголовок *")}</Label>
             <Input
               value={form.title}
               onChange={(e) => onChange({ ...form, title: e.target.value })}
-              placeholder="Masalan: Tizim yangilanishi"
+              placeholder={tr("Masalan: Tizim yangilanishi", "Например: Обновление системы")}
               className="mt-1 h-9"
             />
           </div>
 
           <div>
-            <Label className="text-xs">Xabar matni *</Label>
+            <Label className="text-xs">{tr("Xabar matni *", "Текст сообщения *")}</Label>
             <textarea
               value={form.message}
               onChange={(e) => onChange({ ...form, message: e.target.value })}
-              placeholder="Masalan: Ertaga soat 02:00 da profilaktika ishlari olib boriladi..."
+              placeholder={tr(
+                "Masalan: Ertaga soat 02:00 da profilaktika ishlari olib boriladi...",
+                "Например: Завтра в 02:00 будут проводиться профилактические работы...",
+              )}
               rows={3}
               className="mt-1 w-full rounded-md border border-input bg-transparent dark:bg-background/50 px-3 py-2 text-xs text-foreground ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
@@ -74,7 +81,7 @@ export function SaasAnnouncementDialog({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label className="text-xs">Qabul qiluvchi</Label>
+              <Label className="text-xs">{tr("Qabul qiluvchi", "Получатель")}</Label>
               <Select
                 value={form.targetStoreId}
                 onValueChange={(v) => onChange({ ...form, targetStoreId: v })}
@@ -83,7 +90,7 @@ export function SaasAnnouncementDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Barcha do&apos;konlar</SelectItem>
+                  <SelectItem value="all">{tr("Barcha do'konlar", "Все магазины")}</SelectItem>
                   {stores.map((s) => (
                     <SelectItem key={s.id} value={s.id}>
                       {s.name}
@@ -93,7 +100,7 @@ export function SaasAnnouncementDialog({
               </Select>
             </div>
             <div>
-              <Label className="text-xs">Muhimlik darajasi</Label>
+              <Label className="text-xs">{tr("Muhimlik darajasi", "Важность")}</Label>
               <Select
                 value={form.severity}
                 onValueChange={(v) =>
@@ -104,16 +111,18 @@ export function SaasAnnouncementDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="info">Oddiy ma&apos;lumot</SelectItem>
-                  <SelectItem value="warning">Ogohlantirish</SelectItem>
-                  <SelectItem value="urgent">Shoshilinch</SelectItem>
+                  <SelectItem value="info">{tr("Oddiy ma'lumot", "Обычное сообщение")}</SelectItem>
+                  <SelectItem value="warning">{tr("Ogohlantirish", "Предупреждение")}</SelectItem>
+                  <SelectItem value="urgent">{tr("Shoshilinch", "Срочно")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
           </div>
 
           <div>
-            <Label className="text-xs">Amal qilish muddati (ixtiyoriy)</Label>
+            <Label className="text-xs">
+              {tr("Amal qilish muddati (ixtiyoriy)", "Срок действия (необязательно)")}
+            </Label>
             <Input
               type="date"
               value={form.expiresAt}
@@ -125,10 +134,14 @@ export function SaasAnnouncementDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Bekor qilish
+            {tr("Bekor qilish", "Отмена")}
           </Button>
           <Button onClick={onSubmit} disabled={saving}>
-            {saving ? "Saqlanmoqda..." : editingAnn ? "Saqlash" : "Yuborish"}
+            {saving
+              ? tr("Saqlanmoqda...", "Сохранение...")
+              : editingAnn
+                ? tr("Saqlash", "Сохранить")
+                : tr("Yuborish", "Отправить")}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -2,6 +2,7 @@ import { Maximize2, Minimize2, PauseCircle, Receipt, Volume2, VolumeX, X } from 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { formatSom } from "@/lib/constants";
+import { tr } from "@/lib/i18n";
 import { isMobileApp } from "@/lib/app-mode";
 import type { Sale } from "@/lib/types";
 import type { CartItem } from "../SalesPosView";
@@ -51,14 +52,19 @@ export function PosTopControlBar({
         {heldCarts.length === 0 ? (
           <span className="text-xs text-muted-foreground">
             <span className="hidden sm:inline">
-              <strong className="text-foreground">Tez tugmalar:</strong>{" "}
-              <kbd className="px-1.5 py-0.5 rounded bg-muted text-[10px] font-mono">F2</kbd> Qidiruv
+              <strong className="text-foreground">{tr("Tez tugmalar:", "Горячие клавиши:")}</strong>{" "}
+              <kbd className="px-1.5 py-0.5 rounded bg-muted text-[10px] font-mono">F2</kbd>{" "}
+              {tr("Qidiruv", "Поиск")}
               {" · "}
-              <kbd className="px-1.5 py-0.5 rounded bg-muted text-[10px] font-mono">F4</kbd> Qarz
+              <kbd className="px-1.5 py-0.5 rounded bg-muted text-[10px] font-mono">F4</kbd>{" "}
+              {tr("Qarz", "Долг")}
               {" · "}
-              <kbd className="px-1.5 py-0.5 rounded bg-muted text-[10px] font-mono">F9</kbd> Sotish
+              <kbd className="px-1.5 py-0.5 rounded bg-muted text-[10px] font-mono">F9</kbd>{" "}
+              {tr("Sotish", "Продать")}
             </span>
-            <span className="sm:hidden font-medium text-foreground">Tezkor kassa</span>
+            <span className="sm:hidden font-medium text-foreground">
+              {tr("Tezkor kassa", "Быстрая касса")}
+            </span>
           </span>
         ) : (
           heldCarts.map((hold, idx) => {
@@ -75,7 +81,7 @@ export function PosTopControlBar({
                 >
                   <PauseCircle className="h-3.5 w-3.5" />
                   <span>
-                    #{idx + 1} ({hold.items.length} ta · {formatSom(holdTotal)})
+                    #{idx + 1} ({hold.items.length} {tr("ta", "поз.")} · {formatSom(holdTotal)})
                   </span>
                   <Badge variant="outline" className="text-[9px] px-1 py-0 border-primary/30">
                     {hold.createdAt}
@@ -85,7 +91,7 @@ export function PosTopControlBar({
                   type="button"
                   onClick={() => onRemoveHeldCart(hold.id)}
                   className="ml-0.5 text-muted-foreground hover:text-destructive"
-                  title="O'chirish"
+                  title={tr("O'chirish", "Удалить")}
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -97,9 +103,9 @@ export function PosTopControlBar({
 
       <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
         <div className="hidden md:flex items-center gap-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 text-xs">
-          <span className="text-muted-foreground">Bugun:</span>
+          <span className="text-muted-foreground">{tr("Bugun:", "Сегодня:")}</span>
           <strong className="text-emerald-700 dark:text-emerald-300 tabular-nums">
-            {todayStats.count} ta · {formatSom(todayStats.total)}
+            {todayStats.count} {tr("ta", "чек.")} · {formatSom(todayStats.total)}
           </strong>
         </div>
 
@@ -110,10 +116,10 @@ export function PosTopControlBar({
             size="sm"
             onClick={() => onOpenLastReceipt(latestReceiptTarget)}
             className="h-8 px-2.5 text-xs gap-1.5"
-            title="Oxirgi chekni ko'rish / chop etish"
+            title={tr("Oxirgi chekni ko'rish / chop etish", "Просмотр / печать последнего чека")}
           >
             <Receipt className="h-3.5 w-3.5 text-primary" />
-            <span className="hidden sm:inline">Oxirgi chek</span>
+            <span className="hidden sm:inline">{tr("Oxirgi chek", "Последний чек")}</span>
           </Button>
         )}
 
@@ -123,14 +129,16 @@ export function PosTopControlBar({
           size="sm"
           onClick={onToggleSound}
           className="h-8 px-2.5 text-xs gap-1.5"
-          title="Shtrix-kod skaner ovozi"
+          title={tr("Shtrix-kod skaner ovozi", "Звук сканера штрих-кода")}
         >
           {soundEnabled ? (
             <Volume2 className="h-3.5 w-3.5 text-emerald-500" />
           ) : (
             <VolumeX className="h-3.5 w-3.5 text-muted-foreground" />
           )}
-          <span className="hidden sm:inline">{soundEnabled ? "Ovoz yoniq" : "Ovoz o'chiq"}</span>
+          <span className="hidden sm:inline">
+            {soundEnabled ? tr("Ovoz yoniq", "Звук вкл.") : tr("Ovoz o'chiq", "Звук выкл.")}
+          </span>
         </Button>
 
         {!isMobileApp() && (
@@ -144,12 +152,12 @@ export function PosTopControlBar({
             {isFullscreen ? (
               <>
                 <Minimize2 className="h-3.5 w-3.5" />
-                <span>Chiqish</span>
+                <span>{tr("Chiqish", "Выход")}</span>
               </>
             ) : (
               <>
                 <Maximize2 className="h-3.5 w-3.5" />
-                <span>To&apos;liq ekran</span>
+                <span>{tr("To'liq ekran", "Полный экран")}</span>
               </>
             )}
           </Button>

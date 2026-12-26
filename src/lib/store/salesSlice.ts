@@ -2,6 +2,7 @@ import { toast } from "sonner";
 import { customersApi, debtPaymentsApi, returnsApi, salesApi, suppliersApi } from "../api";
 import { normalizeBranchStock } from "../branch-stock";
 import { formatApiError, syncApi } from "../api-sync";
+import { tr } from "../i18n";
 import type { SalesSlice, SliceCreator } from "./types";
 
 export const createSalesSlice: SliceCreator<SalesSlice> = (set, get) => {
@@ -25,7 +26,7 @@ export const createSalesSlice: SliceCreator<SalesSlice> = (set, get) => {
         action: "create",
         entity: "customer",
         entityId: c.id,
-        summary: `Mijoz qo'shildi: ${c.name}`,
+        summary: `${tr("Mijoz qo'shildi", "Клиент добавлен")}: ${c.name}`,
       });
     },
 
@@ -36,7 +37,7 @@ export const createSalesSlice: SliceCreator<SalesSlice> = (set, get) => {
         action: "update",
         entity: "customer",
         entityId: id,
-        summary: `Mijoz yangilandi`,
+        summary: tr("Mijoz yangilandi", "Клиент обновлён"),
       });
     },
 
@@ -48,7 +49,7 @@ export const createSalesSlice: SliceCreator<SalesSlice> = (set, get) => {
         action: "delete",
         entity: "customer",
         entityId: id,
-        summary: `Mijoz o'chirildi: ${prev?.name}${reason ? ` (Sabab: ${reason})` : ""}`,
+        summary: `${tr("Mijoz o'chirildi", "Клиент удалён")}: ${prev?.name}${reason ? ` (${tr("Sabab", "Причина")}: ${reason})` : ""}`,
       });
     },
 
@@ -62,8 +63,8 @@ export const createSalesSlice: SliceCreator<SalesSlice> = (set, get) => {
         entityId: s.id,
         summary:
           s.debt > 0
-            ? `Ta'minotchidan qarzga tovar: ${s.name} — ${s.debt.toLocaleString()} so'm`
-            : `Yetkazib beruvchi: ${s.name}`,
+            ? `${tr("Ta'minotchidan qarzga tovar", "Закуп в долг у поставщика")}: ${s.name} — ${s.debt.toLocaleString()} ${tr("so'm", "сум")}`
+            : `${tr("Yetkazib beruvchi", "Поставщик")}: ${s.name}`,
       });
     },
 
@@ -88,7 +89,7 @@ export const createSalesSlice: SliceCreator<SalesSlice> = (set, get) => {
         action: "update",
         entity: "supplier",
         entityId: id,
-        summary: `Ta'minotchidan qarzga tovar: ${target?.name || id} +${payload.amount.toLocaleString()} so'm${desc ? ` (${desc})` : ""}`,
+        summary: `${tr("Ta'minotchidan qarzga tovar", "Закуп в долг у поставщика")}: ${target?.name || id} +${payload.amount.toLocaleString()} ${tr("so'm", "сум")}${desc ? ` (${desc})` : ""}`,
       });
     },
 
@@ -99,7 +100,7 @@ export const createSalesSlice: SliceCreator<SalesSlice> = (set, get) => {
         action: "update",
         entity: "supplier",
         entityId: id,
-        summary: `Yetkazib beruvchi yangilandi`,
+        summary: tr("Yetkazib beruvchi yangilandi", "Поставщик обновлён"),
       });
     },
 
@@ -111,7 +112,7 @@ export const createSalesSlice: SliceCreator<SalesSlice> = (set, get) => {
         action: "delete",
         entity: "supplier",
         entityId: id,
-        summary: `Yetkazib beruvchi o'chirildi: ${prev?.name}${reason ? ` (Sabab: ${reason})` : ""}`,
+        summary: `${tr("Yetkazib beruvchi o'chirildi", "Поставщик удалён")}: ${prev?.name}${reason ? ` (${tr("Sabab", "Причина")}: ${reason})` : ""}`,
       });
     },
 
@@ -154,7 +155,7 @@ export const createSalesSlice: SliceCreator<SalesSlice> = (set, get) => {
         action: "create",
         entity: "sale",
         entityId: saleWithBranch.id,
-        summary: `Sotuv (${saleBranch}): ${saleWithBranch.total.toLocaleString()} so'm (${saleWithBranch.paymentType})`,
+        summary: `${tr("Sotuv", "Продажа")} (${saleBranch}): ${saleWithBranch.total.toLocaleString()} ${tr("so'm", "сум")} (${saleWithBranch.paymentType})`,
       });
     },
 
@@ -212,7 +213,7 @@ export const createSalesSlice: SliceCreator<SalesSlice> = (set, get) => {
         action: "update",
         entity: "sale",
         entityId: id,
-        summary: `Sotuv yangilandi: ${newSale.total.toLocaleString()} so'm`,
+        summary: `${tr("Sotuv yangilandi", "Продажа обновлена")}: ${newSale.total.toLocaleString()} ${tr("so'm", "сум")}`,
       });
     },
 
@@ -243,7 +244,7 @@ export const createSalesSlice: SliceCreator<SalesSlice> = (set, get) => {
         action: "delete",
         entity: "sale",
         entityId: id,
-        summary: `Sotuv bekor qilindi: ${s.total.toLocaleString()} so'm${reason ? ` (Sabab: ${reason})` : ""}`,
+        summary: `${tr("Sotuv bekor qilindi", "Продажа отменена")}: ${s.total.toLocaleString()} ${tr("so'm", "сум")}${reason ? ` (${tr("Sabab", "Причина")}: ${reason})` : ""}`,
       });
     },
 
@@ -281,7 +282,7 @@ export const createSalesSlice: SliceCreator<SalesSlice> = (set, get) => {
         action: "create",
         entity: "debt_payment",
         entityId: p.id,
-        summary: `Qarz to'lovi: ${p.targetName} — ${p.amount.toLocaleString()} so'm (${p.paymentMethod})`,
+        summary: `${tr("Qarz to'lovi", "Оплата долга")}: ${p.targetName} — ${p.amount.toLocaleString()} ${tr("so'm", "сум")} (${p.paymentMethod})`,
       });
     },
 
@@ -316,7 +317,7 @@ export const createSalesSlice: SliceCreator<SalesSlice> = (set, get) => {
         action: "create",
         entity: "return",
         entityId: res.ret.id,
-        summary: `Vozvrat (${res.ret.saleId}): ${res.ret.items.length} xil tovar, ${res.ret.totalRefund.toLocaleString("uz-UZ")} so'm (${res.ret.branch})`,
+        summary: `${tr("Vozvrat", "Возврат")} (${res.ret.saleId}): ${res.ret.items.length} ${tr("xil tovar", "поз. товара")}, ${res.ret.totalRefund.toLocaleString("uz-UZ")} ${tr("so'm", "сум")} (${res.ret.branch})`,
       });
       return res.ret;
     },
@@ -345,7 +346,7 @@ export const createSalesSlice: SliceCreator<SalesSlice> = (set, get) => {
           action: "delete",
           entity: "return",
           entityId: id,
-          summary: `Vozvrat bekor qilindi/o'chirildi: ${prev.id} (${prev.saleId})${reason ? ` (Sabab: ${reason})` : ""}`,
+          summary: `${tr("Vozvrat bekor qilindi/o'chirildi", "Возврат отменён/удалён")}: ${prev.id} (${prev.saleId})${reason ? ` (${tr("Sabab", "Причина")}: ${reason})` : ""}`,
         });
       }
     },

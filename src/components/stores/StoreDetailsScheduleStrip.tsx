@@ -1,10 +1,13 @@
 import { CalendarDays } from "lucide-react";
 import { SAAS_PLANS } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 import type { SaasPayment, SaasPaymentStatus, SaasPlanConfig, StoreTenant } from "@/lib/types";
 import {
   SCHEDULE_CELL_TONE,
   buildMonthRange,
   computeStoreMonthCell,
+  formatMonthShortUz,
+  getScheduleCellLabel,
   getTashkentMonthStr,
   isStoreGraceActive,
 } from "./payment-schedule";
@@ -26,6 +29,7 @@ export function StoreDetailsScheduleStrip({
   plansMap,
   onSelectMonth,
 }: StoreDetailsScheduleStripProps) {
+  const { isRu, tr } = useLocale();
   const inGrace = isStoreGraceActive(store);
   const currentYm = getTashkentMonthStr();
   const miniMonths = buildMonthRange(currentYm, 3, 2);
@@ -38,11 +42,12 @@ export function StoreDetailsScheduleStrip({
     <div className="rounded-xl border border-border/70 bg-muted/20 p-3 space-y-2">
       <div className="flex items-center justify-between text-xs">
         <span className="font-semibold flex items-center gap-1.5">
-          <CalendarDays className="h-3.5 w-3.5 text-primary" />6 oylik to&apos;lov grafigi
+          <CalendarDays className="h-3.5 w-3.5 text-primary" />
+          {tr("6 oylik to'lov grafigi", "График оплат за 6 месяцев")}
         </span>
         {inGrace && store.graceNote && (
           <span className="text-[11px] text-indigo-600 dark:text-indigo-300">
-            Imtiyoz izohi: {store.graceNote}
+            {tr("Imtiyoz izohi:", "Примечание льготы:")} {store.graceNote}
           </span>
         )}
       </div>
@@ -66,8 +71,8 @@ export function StoreDetailsScheduleStrip({
               }
               className={`rounded-lg border px-2 py-1.5 text-center text-[11px] transition hover:opacity-80 cursor-pointer ${tone.cls}`}
             >
-              <div className="font-semibold">{cell.label}</div>
-              <div className="text-[10px]">{tone.label}</div>
+              <div className="font-semibold">{formatMonthShortUz(cell.ym, isRu)}</div>
+              <div className="text-[10px]">{getScheduleCellLabel(cell.status, isRu)}</div>
             </button>
           );
         })}

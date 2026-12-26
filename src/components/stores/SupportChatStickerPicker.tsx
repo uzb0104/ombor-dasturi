@@ -2,24 +2,25 @@ import { useState } from "react";
 import { Smile, Sparkles, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useLocale } from "@/lib/i18n";
 
 const STICKERS = [
-  { emoji: "👍", label: "Zo'r" },
-  { emoji: "✅", label: "Tayyor" },
-  { emoji: "🙏", label: "Rahmat" },
-  { emoji: "🤝", label: "Kelishdik" },
-  { emoji: "👋", label: "Salom" },
-  { emoji: "🔥", label: "Ajoyib" },
-  { emoji: "🎉", label: "Tabrik" },
-  { emoji: "⚡", label: "Tezda" },
-  { emoji: "👌", label: "Xo'p" },
-  { emoji: "❤️", label: "Mamnun" },
-  { emoji: "🚀", label: "Start" },
-  { emoji: "😊", label: "Yaxshi" },
-  { emoji: "💯", label: "100%" },
-  { emoji: "👏", label: "Barakalla" },
-  { emoji: "🙌", label: "Qoyil" },
-  { emoji: "😎", label: "Zo'r!" },
+  { emoji: "👍", label: "Zo'r", labelRu: "Супер" },
+  { emoji: "✅", label: "Tayyor", labelRu: "Готово" },
+  { emoji: "🙏", label: "Rahmat", labelRu: "Спасибо" },
+  { emoji: "🤝", label: "Kelishdik", labelRu: "Договорились" },
+  { emoji: "👋", label: "Salom", labelRu: "Привет" },
+  { emoji: "🔥", label: "Ajoyib", labelRu: "Огонь" },
+  { emoji: "🎉", label: "Tabrik", labelRu: "Ура" },
+  { emoji: "⚡", label: "Tezda", labelRu: "Скоро" },
+  { emoji: "👌", label: "Xo'p", labelRu: "Ок" },
+  { emoji: "❤️", label: "Mamnun", labelRu: "Рад" },
+  { emoji: "🚀", label: "Start", labelRu: "Старт" },
+  { emoji: "😊", label: "Yaxshi", labelRu: "Хорошо" },
+  { emoji: "💯", label: "100%", labelRu: "100%" },
+  { emoji: "👏", label: "Barakalla", labelRu: "Молодец" },
+  { emoji: "🙌", label: "Qoyil", labelRu: "Класс" },
+  { emoji: "😎", label: "Zo'r!", labelRu: "Круто!" },
 ] as const;
 
 const EMOJIS = [
@@ -49,12 +50,20 @@ const EMOJIS = [
   "🙌",
 ];
 
-const QUICK_REPLIES = [
+const QUICK_REPLIES_UZ = [
   "Assalomu alaykum! Qanday yordam bera olaman? 👋",
   "Tekshirib ko'ryapmiz, birozdan so'ng javob beramiz ⏳",
   "Muammo bartaraf etildi, dasturni yangilab qayta urinib ko'ring ✅",
   "Iltimos, xatolik ko'rinib turgan skrinshotni yuboring 📸",
   "Rahmat! Yana savolingiz bo'lsa bemalol yozing 🙏",
+];
+
+const QUICK_REPLIES_RU = [
+  "Здравствуйте! Чем я могу помочь? 👋",
+  "Проверяем, скоро ответим вам ⏳",
+  "Проблема устранена, обновите программу и попробуйте снова ✅",
+  "Пожалуйста, отправьте скриншот, где видна ошибка 📸",
+  "Спасибо! Если появятся вопросы — смело пишите 🙏",
 ];
 
 interface SupportChatStickerPickerProps {
@@ -68,8 +77,10 @@ export function SupportChatStickerPicker({
   onSendSticker,
   onInsertText,
 }: SupportChatStickerPickerProps) {
+  const { isRu, tr } = useLocale();
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<"stickers" | "emoji" | "quick">("stickers");
+  const quickReplies = isRu ? QUICK_REPLIES_RU : QUICK_REPLIES_UZ;
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -80,7 +91,7 @@ export function SupportChatStickerPicker({
           size="icon"
           disabled={disabled}
           className="h-10 w-10 rounded-xl shrink-0"
-          title="Stiker va emoji"
+          title={tr("Stiker va emoji", "Стикеры и эмодзи")}
         >
           <Smile className="h-4 w-4 text-muted-foreground" />
         </Button>
@@ -97,7 +108,7 @@ export function SupportChatStickerPicker({
             }`}
           >
             <Sparkles className="h-3 w-3" />
-            Stikerlar
+            {tr("Stikerlar", "Стикеры")}
           </button>
           <button
             type="button"
@@ -109,7 +120,7 @@ export function SupportChatStickerPicker({
             }`}
           >
             <Smile className="h-3 w-3" />
-            Emoji
+            {tr("Emoji", "Эмодзи")}
           </button>
           <button
             type="button"
@@ -121,7 +132,7 @@ export function SupportChatStickerPicker({
             }`}
           >
             <Zap className="h-3 w-3" />
-            Tez javob
+            {tr("Tez javob", "Быстрые")}
           </button>
         </div>
 
@@ -137,15 +148,20 @@ export function SupportChatStickerPicker({
                     setOpen(false);
                   }}
                   className="flex flex-col items-center justify-center gap-0.5 rounded-xl py-2 hover:bg-muted transition cursor-pointer"
-                  title={`${st.label} stikerini yuborish`}
+                  title={tr(`${st.label} stikerini yuborish`, `Отправить стикер «${st.labelRu}»`)}
                 >
                   <span className="text-3xl leading-none">{st.emoji}</span>
-                  <span className="text-[10px] text-muted-foreground">{st.label}</span>
+                  <span className="text-[10px] text-muted-foreground">
+                    {isRu ? st.labelRu : st.label}
+                  </span>
                 </button>
               ))}
             </div>
             <p className="text-[10px] text-muted-foreground text-center pt-1">
-              Bosilgan stiker darrov Telegram&apos;ga katta stiker bo&apos;lib ketadi
+              {tr(
+                "Bosilgan stiker darrov Telegram'ga katta stiker bo'lib ketadi",
+                "Нажатый стикер сразу отправляется в Telegram крупным стикером",
+              )}
             </p>
           </div>
         )}
@@ -167,7 +183,7 @@ export function SupportChatStickerPicker({
 
         {tab === "quick" && (
           <div className="space-y-1 max-h-56 overflow-y-auto">
-            {QUICK_REPLIES.map((phrase) => (
+            {quickReplies.map((phrase) => (
               <button
                 key={phrase}
                 type="button"

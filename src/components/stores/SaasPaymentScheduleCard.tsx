@@ -11,13 +11,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { SAAS_PLANS, formatDate, formatSom } from "@/lib/constants";
+import { SAAS_PLANS, formatDate, formatSom, getSaasPlanLabel } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 import type { SaasPayment, SaasPaymentStatus, SaasPlanConfig, StoreTenant } from "@/lib/types";
 import {
   SCHEDULE_CELL_TONE,
   buildMonthRange,
   computeStoreMonthCell,
   formatMonthShortUz,
+  getScheduleCellLabel,
   getTashkentMonthStr,
   isStoreGraceActive,
   shiftMonthStr,
@@ -44,6 +46,7 @@ export function SaasPaymentScheduleCard({
   onOpenPaymentModal,
   onOpenGrace,
 }: SaasPaymentScheduleCardProps) {
+  const { isRu, tr } = useLocale();
   const currentYm = getTashkentMonthStr();
   const [centerYm, setCenterYm] = useState(currentYm);
   const months = useMemo(() => buildMonthRange(centerYm, 3, 2), [centerYm]);
@@ -70,11 +73,16 @@ export function SaasPaymentScheduleCard({
         <div>
           <h3 className="text-sm font-semibold flex items-center gap-2">
             <CalendarDays className="h-4 w-4 text-primary" />
-            Obunachilar to&apos;lov grafigi (Oylar kesimida)
+            {tr(
+              "Obunachilar to'lov grafigi (Oylar kesimida)",
+              "График оплат подписчиков (по месяцам)",
+            )}
           </h3>
           <p className="text-xs text-muted-foreground">
-            Har bir do&apos;kon qaysi oy uchun to&apos;laganini ko&apos;ring; katakchani bosib
-            darhol to&apos;lov kiriting
+            {tr(
+              "Har bir do'kon qaysi oy uchun to'laganini ko'ring; katakchani bosib darhol to'lov kiriting",
+              "Просматривайте оплаты каждого магазина по месяцам; нажмите на ячейку, чтобы сразу внести оплату",
+            )}
           </p>
         </div>
         <div className="flex items-center gap-1.5">
@@ -84,7 +92,7 @@ export function SaasPaymentScheduleCard({
             size="icon"
             className="h-8 w-8"
             onClick={() => setCenterYm((prev) => shiftMonthStr(prev, -1))}
-            title="Oldingi oyga surish"
+            title={tr("Oldingi oyga surish", "Сдвинуть на прошлый месяц")}
           >
             <ChevronLeft className="h-4 w-4" />
           </Button>
@@ -95,7 +103,7 @@ export function SaasPaymentScheduleCard({
             className="h-8 text-xs"
             onClick={() => setCenterYm(currentYm)}
           >
-            Joriy oy
+            {tr("Joriy oy", "Текущий месяц")}
           </Button>
           <Button
             type="button"
@@ -103,7 +111,7 @@ export function SaasPaymentScheduleCard({
             size="icon"
             className="h-8 w-8"
             onClick={() => setCenterYm((prev) => shiftMonthStr(prev, 1))}
-            title="Keyingi oyga surish"
+            title={tr("Keyingi oyga surish", "Сдвинуть на следующий месяц")}
           >
             <ChevronRight className="h-4 w-4" />
           </Button>
@@ -116,7 +124,7 @@ export function SaasPaymentScheduleCard({
             key={k}
             className={`inline-flex items-center rounded-md border px-2 py-0.5 font-medium ${SCHEDULE_CELL_TONE[k].cls}`}
           >
-            {SCHEDULE_CELL_TONE[k].label}
+            {getScheduleCellLabel(k, isRu)}
           </span>
         ))}
       </div>
@@ -125,7 +133,9 @@ export function SaasPaymentScheduleCard({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="min-w-[170px]">Do&apos;kon & Tarif</TableHead>
+              <TableHead className="min-w-[170px]">
+                {tr("Do'kon & Tarif", "Магазин и тариф")}
+              </TableHead>
               {months.map((ym) => (
                 <TableHead
                   key={ym}
@@ -133,10 +143,12 @@ export function SaasPaymentScheduleCard({
                     ym === currentYm ? "bg-primary/10 text-primary font-bold" : ""
                   }`}
                 >
-                  {formatMonthShortUz(ym)}
+                  {formatMonthShortUz(ym, isRu)}
                 </TableHead>
               ))}
-              <TableHead className="text-right min-w-[115px]">Ruxsat / Holat</TableHead>
+              <TableHead className="text-right min-w-[115px]">
+                {tr("Ruxsat / Holat", "Доступ / Статус")}
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -146,7 +158,7 @@ export function SaasPaymentScheduleCard({
                   colSpan={months.length + 2}
                   className="text-center py-8 text-xs text-muted-foreground"
                 >
-                  Do&apos;konlar topilmadi
+                  {tr("Do'konlar topilmadi", "Магазины не найдены")}
                 </TableCell>
               </TableRow>
             ) : (
@@ -158,16 +170,19 @@ export function SaasPaymentScheduleCard({
                     <TableCell className="text-xs">
                       <div className="font-semibold">{store.name}</div>
                       <div className="text-[11px] text-muted-foreground">
-                        {store.plan || "Start"} · {expected > 0 ? formatSom(expected) : "Bepul"}
+                        {getSaasPlanLabel(store.plan || "Start", store.plan || "Start", isRu)} ·{" "}
+                        {expected > 0 ? formatSom(expected) : tr("Bepul", "Бесплатно")}
                       </div>
                     </TableCell>
                     {cells.map((cell) => {
                       const tone = SCHEDULE_CELL_TONE[cell.status];
+                      const cellLabel = getScheduleCellLabel(cell.status, isRu);
+                      const monthLabel = formatMonthShortUz(cell.ym, isRu);
                       const shortAmt =
                         cell.paidAmount > 0
-                          ? `${Math.round(cell.paidAmount / 1000)}k`
+                          ? `${Math.round(cell.paidAmount / 1000)}${tr("k", "к")}`
                           : cell.pendingAmount > 0
-                            ? `${Math.round(cell.pendingAmount / 1000)}k?`
+                            ? `${Math.round(cell.pendingAmount / 1000)}${tr("k?", "к?")}`
                             : null;
                       const remaining = Math.max(
                         cell.expectedAmount - cell.paidAmount,
@@ -193,9 +208,12 @@ export function SaasPaymentScheduleCard({
                               })
                             }
                             className={`w-full rounded-lg border px-2 py-1.5 text-[11px] font-medium transition hover:opacity-85 cursor-pointer ${tone.cls}`}
-                            title={`${store.name} — ${cell.label}: ${tone.label} (To'lov kiritish uchun bosing)`}
+                            title={tr(
+                              `${store.name} — ${monthLabel}: ${cellLabel} (To'lov kiritish uchun bosing)`,
+                              `${store.name} — ${monthLabel}: ${cellLabel} (нажмите для ввода оплаты)`,
+                            )}
                           >
-                            <div>{tone.label}</div>
+                            <div>{cellLabel}</div>
                             {shortAmt && <div className="text-[10px] opacity-85">{shortAmt}</div>}
                           </button>
                         </TableCell>
@@ -204,7 +222,7 @@ export function SaasPaymentScheduleCard({
                     <TableCell className="text-right text-xs whitespace-nowrap">
                       {!store.active ? (
                         <Badge variant="destructive" className="text-[10px]">
-                          Bloklangan
+                          {tr("Bloklangan", "Заблокирован")}
                         </Badge>
                       ) : inGrace ? (
                         <Button
@@ -225,11 +243,13 @@ export function SaasPaymentScheduleCard({
                           className="h-7 text-[10px] border-amber-500/50 text-amber-700 dark:text-amber-300"
                           onClick={() => onOpenGrace(store)}
                         >
-                          Vaqtincha ochish
+                          {tr("Vaqtincha ochish", "Открыть временно")}
                         </Button>
                       ) : (
                         <span className="text-[11px] text-muted-foreground">
-                          {store.expiresAt ? formatDate(store.expiresAt) : "Cheksiz"}
+                          {store.expiresAt
+                            ? formatDate(store.expiresAt)
+                            : tr("Cheksiz", "Бессрочно")}
                         </span>
                       )}
                     </TableCell>

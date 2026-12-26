@@ -99,6 +99,7 @@ export function PageHeader({
   showBack?: boolean;
   onBack?: () => void;
 }) {
+  const t = useT();
   const handleBack = () => {
     if (onBack) {
       onBack();
@@ -116,7 +117,7 @@ export function PageHeader({
             size="icon"
             onClick={handleBack}
             className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl shrink-0 hover:bg-accent hover:text-primary transition shadow-sm"
-            title="Orqaga"
+            title={t("common.back")}
           >
             <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
           </Button>

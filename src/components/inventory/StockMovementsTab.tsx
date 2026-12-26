@@ -22,6 +22,7 @@ import { StatCard, PaginationBar } from "@/components/ui-kit";
 import { usePagination } from "@/lib/ui-hooks";
 import { exportToExcel } from "@/lib/export";
 import { formatDateTime, formatNumber, formatSom } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 import type { StockMovementEntry } from "@/lib/inventory-movements";
 import { useStore } from "@/lib/store";
 import {
@@ -45,6 +46,7 @@ export function StockMovementsTab({
   totalOstatkaQty,
   canSeeCostAndExport,
 }: StockMovementsTabProps) {
+  const { tr } = useLocale();
   const isAutoMovements = useStore((s) => s.businessType) === "auto";
   const [search, setSearch] = useState("");
   const [period, setPeriod] = useState<"today" | "week" | "month" | "all">("month");
@@ -86,18 +88,22 @@ export function StockMovementsTab({
 
   const handleExport = () => {
     const headers = [
-      { label: "Sana va vaqt", key: "date" },
-      { label: "Turi", key: "directionLabel" },
-      { label: "Manba", key: "label" },
-      { label: "Tovar", key: "productName" },
-      { label: "Filial", key: "branch" },
-      { label: "Miqdor", key: "signedQty" },
-      { label: "Summa", key: "totalPrice" },
+      { label: tr("Sana va vaqt", "Дата и время"), key: "date" },
+      { label: tr("Turi", "Тип"), key: "directionLabel" },
+      { label: tr("Manba", "Источник"), key: "label" },
+      { label: tr("Tovar", "Товар"), key: "productName" },
+      { label: tr("Filial", "Филиал"), key: "branch" },
+      { label: tr("Miqdor", "Количество"), key: "signedQty" },
+      { label: tr("Summa", "Сумма"), key: "totalPrice" },
     ];
     const rows = filtered.map((e) => ({
       date: formatDateTime(e.date),
       directionLabel:
-        e.direction === "in" ? "Kirim (+)" : e.direction === "out" ? "Chiqim (-)" : "Ko'chirish",
+        e.direction === "in"
+          ? tr("Kirim (+)", "Приход (+)")
+          : e.direction === "out"
+            ? tr("Chiqim (-)", "Расход (-)")
+            : tr("Ko'chirish", "Перемещение"),
       label: e.label,
       productName: e.productName,
       branch: e.branch,
@@ -107,8 +113,8 @@ export function StockMovementsTab({
     exportToExcel(
       rows,
       headers,
-      "Kirim-Chiqim Jurnali",
-      `kirim_chiqim_${new Date().toISOString().slice(0, 10)}.xls`,
+      tr("Kirim-Chiqim Jurnali", "Журнал прихода и расхода"),
+      `${tr("kirim_chiqim", "prihod_rashod")}_${new Date().toISOString().slice(0, 10)}.xls`,
     );
   };
 
@@ -116,26 +122,26 @@ export function StockMovementsTab({
     <div className="space-y-4">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatCard
-          label="Jami Kirim (+)"
-          value={`+${formatNumber(stats.totalIn)} dona`}
+          label={tr("Jami Kirim (+)", "Всего приход (+)")}
+          value={`+${formatNumber(stats.totalIn)} ${tr("dona", "шт.")}`}
           icon={ArrowDownCircle}
           accent="success"
         />
         <StatCard
-          label="Jami Chiqim (-)"
-          value={`-${formatNumber(stats.totalOut)} dona`}
+          label={tr("Jami Chiqim (-)", "Всего расход (-)")}
+          value={`-${formatNumber(stats.totalOut)} ${tr("dona", "шт.")}`}
           icon={ArrowUpCircle}
           accent="destructive"
         />
         <StatCard
-          label="Davr farqi (Kirim - Chiqim)"
-          value={`${stats.net >= 0 ? "+" : ""}${formatNumber(stats.net)} dona`}
+          label={tr("Davr farqi (Kirim - Chiqim)", "Разница за период")}
+          value={`${stats.net >= 0 ? "+" : ""}${formatNumber(stats.net)} ${tr("dona", "шт.")}`}
           icon={Scale}
           accent="info"
         />
         <StatCard
-          label="Hozirgi Ostatka"
-          value={`${formatNumber(totalOstatkaQty)} dona`}
+          label={tr("Hozirgi Ostatka", "Текущий остаток")}
+          value={`${formatNumber(totalOstatkaQty)} ${tr("dona", "шт.")}`}
           icon={Package}
           accent="primary"
         />
@@ -147,7 +153,7 @@ export function StockMovementsTab({
             <div className="relative min-w-[200px] flex-1 max-w-xs">
               <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <Input
-                placeholder="Tovar, filial yoki izoh..."
+                placeholder={tr("Tovar, filial yoki izoh...", "Товар, филиал или комментарий...")}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="pl-9 h-9 text-sm"
@@ -159,10 +165,10 @@ export function StockMovementsTab({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="today">Bugun</SelectItem>
-                <SelectItem value="week">Oxirgi 7 kun</SelectItem>
-                <SelectItem value="month">Oxirgi 30 kun</SelectItem>
-                <SelectItem value="all">Barchasi</SelectItem>
+                <SelectItem value="today">{tr("Bugun", "Сегодня")}</SelectItem>
+                <SelectItem value="week">{tr("Oxirgi 7 kun", "Последние 7 дней")}</SelectItem>
+                <SelectItem value="month">{tr("Oxirgi 30 kun", "Последние 30 дней")}</SelectItem>
+                <SelectItem value="all">{tr("Barchasi", "Все")}</SelectItem>
               </SelectContent>
             </Select>
 
@@ -171,10 +177,14 @@ export function StockMovementsTab({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Barcha amaliyotlar</SelectItem>
-                <SelectItem value="in">🟢 Faqat Kirim (+)</SelectItem>
-                <SelectItem value="out">🔴 Faqat Chiqim (-)</SelectItem>
-                <SelectItem value="transfer">🔵 Ko&apos;chirishlar</SelectItem>
+                <SelectItem value="all">{tr("Barcha amaliyotlar", "Все операции")}</SelectItem>
+                <SelectItem value="in">
+                  {tr("🟢 Faqat Kirim (+)", "🟢 Только приход (+)")}
+                </SelectItem>
+                <SelectItem value="out">
+                  {tr("🔴 Faqat Chiqim (-)", "🔴 Только расход (-)")}
+                </SelectItem>
+                <SelectItem value="transfer">{tr("🔵 Ko'chirishlar", "🔵 Перемещения")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -196,13 +206,15 @@ export function StockMovementsTab({
           <Table>
             <TableHeader className="bg-muted/40">
               <TableRow>
-                <TableHead>Sana</TableHead>
-                <TableHead>Turi</TableHead>
-                <TableHead>Tovar</TableHead>
-                <TableHead>Filial / Yo&apos;nalish</TableHead>
-                <TableHead className="hidden md:table-cell">Manba</TableHead>
-                <TableHead className="text-right">Miqdor</TableHead>
-                <TableHead className="hidden sm:table-cell text-right">Summa</TableHead>
+                <TableHead>{tr("Sana", "Дата")}</TableHead>
+                <TableHead>{tr("Turi", "Тип")}</TableHead>
+                <TableHead>{tr("Tovar", "Товар")}</TableHead>
+                <TableHead>{tr("Filial / Yo'nalish", "Филиал / Направление")}</TableHead>
+                <TableHead className="hidden md:table-cell">{tr("Manba", "Источник")}</TableHead>
+                <TableHead className="text-right">{tr("Miqdor", "Количество")}</TableHead>
+                <TableHead className="hidden sm:table-cell text-right">
+                  {tr("Summa", "Сумма")}
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -212,7 +224,10 @@ export function StockMovementsTab({
                     colSpan={7}
                     className="text-center py-10 text-muted-foreground text-sm"
                   >
-                    Tanlangan davr bo&apos;yicha kirim-chiqim topilmadi.
+                    {tr(
+                      "Tanlangan davr bo'yicha kirim-chiqim topilmadi.",
+                      "За выбранный период операций не найдено.",
+                    )}
                   </TableCell>
                 </TableRow>
               ) : (
@@ -227,17 +242,17 @@ export function StockMovementsTab({
                         {e.direction === "in" ? (
                           <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-0 text-[11px]">
                             <ArrowDownCircle className="h-3 w-3 mr-1" />
-                            Kirim
+                            {tr("Kirim", "Приход")}
                           </Badge>
                         ) : e.direction === "out" ? (
                           <Badge className="bg-rose-500/15 text-rose-700 dark:text-rose-300 border-0 text-[11px]">
                             <ArrowUpCircle className="h-3 w-3 mr-1" />
-                            Chiqim
+                            {tr("Chiqim", "Расход")}
                           </Badge>
                         ) : (
                           <Badge className="bg-sky-500/15 text-sky-700 dark:text-sky-300 border-0 text-[11px]">
                             <ArrowLeftRight className="h-3 w-3 mr-1" />
-                            Transfer
+                            {tr("Transfer", "Перемещение")}
                           </Badge>
                         )}
                       </TableCell>

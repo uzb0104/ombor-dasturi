@@ -5,13 +5,14 @@ import { formatSom } from "@/lib/constants";
 import { ArrowDownCircle, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { useT } from "@/lib/i18n";
+import { useLocale, useT } from "@/lib/i18n";
 import { CustomerDebtsTab } from "./CustomerDebtsTab";
 import { CustomerDebtPayDialog } from "./CustomerDebtPayDialog";
 import { AktSverkaDialog } from "./AktSverkaDialog";
 
 export function DebtsPage() {
   const t = useT();
+  const { tr } = useLocale();
   const { sales, customers, products, addDebtPayment, updateSale } = useStore();
 
   // === Mijozlardan qarzlar (sotuvdan) ===
@@ -96,7 +97,7 @@ export function DebtsPage() {
             }}
           >
             <FileText className="h-4 w-4 mr-1.5 text-primary" />
-            Akt Sverka
+            {tr("Akt Sverka", "Акт сверки")}
           </Button>
         }
       />

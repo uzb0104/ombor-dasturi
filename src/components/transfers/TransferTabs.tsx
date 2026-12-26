@@ -29,8 +29,9 @@ import {
 import { PaginationBar } from "@/components/ui-kit";
 import { usePagination } from "@/lib/ui-hooks";
 import { formatDate, formatNumber } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 import type { Product, StockTransfer, StockTransferStatus } from "@/lib/types";
-import { statusBadgeCls } from "./transfer-print";
+import { statusBadgeCls, transferStatusLabel } from "./transfer-print";
 
 interface TransferHistoryTabProps {
   transfers: StockTransfer[];
@@ -63,6 +64,7 @@ export function TransferHistoryTab({
   onCancel,
   onDelete,
 }: TransferHistoryTabProps) {
+  const { isRu, tr } = useLocale();
   const historyPg = usePagination(transfers, 30);
 
   return (
@@ -73,7 +75,10 @@ export function TransferHistoryTab({
           <Input
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Hujjat ID, tovar nomi, filial yoki izoh..."
+            placeholder={tr(
+              "Hujjat ID, tovar nomi, filial yoki izoh...",
+              "ID документа, товар, филиал или примечание...",
+            )}
             className="pl-9 h-9"
           />
         </div>
@@ -85,10 +90,10 @@ export function TransferHistoryTab({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Barcha holatlar</SelectItem>
-            <SelectItem value="Tasdiqlangan">Tasdiqlangan</SelectItem>
-            <SelectItem value="Kutilmoqda">Kutilmoqda</SelectItem>
-            <SelectItem value="Bekor qilingan">Bekor qilingan</SelectItem>
+            <SelectItem value="all">{tr("Barcha holatlar", "Все статусы")}</SelectItem>
+            <SelectItem value="Tasdiqlangan">{tr("Tasdiqlangan", "Подтверждён")}</SelectItem>
+            <SelectItem value="Kutilmoqda">{tr("Kutilmoqda", "В ожидании")}</SelectItem>
+            <SelectItem value="Bekor qilingan">{tr("Bekor qilingan", "Отменён")}</SelectItem>
           </SelectContent>
         </Select>
         <Select value={branchFilter} onValueChange={onBranchFilterChange}>
@@ -96,7 +101,7 @@ export function TransferHistoryTab({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Barcha filiallar</SelectItem>
+            <SelectItem value="all">{tr("Barcha filiallar", "Все филиалы")}</SelectItem>
             {branches.map((b) => (
               <SelectItem key={b} value={b}>
                 {b}
@@ -110,65 +115,68 @@ export function TransferHistoryTab({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Sana / Hujjat</TableHead>
-              <TableHead>Yo&apos;nalish</TableHead>
-              <TableHead>Tovarlar</TableHead>
-              <TableHead className="hidden md:table-cell">Xodim</TableHead>
-              <TableHead>Holat</TableHead>
-              <TableHead className="text-right">Amallar</TableHead>
+              <TableHead>{tr("Sana / Hujjat", "Дата / Документ")}</TableHead>
+              <TableHead>{tr("Yo'nalish", "Направление")}</TableHead>
+              <TableHead>{tr("Tovarlar", "Товары")}</TableHead>
+              <TableHead className="hidden md:table-cell">{tr("Xodim", "Сотрудник")}</TableHead>
+              <TableHead>{tr("Holat", "Статус")}</TableHead>
+              <TableHead className="text-right">{tr("Amallar", "Действия")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {historyPg.paged.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={6} className="text-center py-10 text-muted-foreground text-sm">
-                  Hozircha ko&apos;chirish hujjatlari yo&apos;q
+                  {tr("Hozircha ko'chirish hujjatlari yo'q", "Документов перемещения пока нет")}
                 </TableCell>
               </TableRow>
             ) : (
-              historyPg.paged.map((tr) => {
-                const totalQty = tr.items.reduce((s, it) => s + (Number(it.qty) || 0), 0);
-                const firstItem = tr.items[0];
-                const isBusy = busyId === tr.id;
+              historyPg.paged.map((tRow) => {
+                const totalQty = tRow.items.reduce((s, it) => s + (Number(it.qty) || 0), 0);
+                const firstItem = tRow.items[0];
+                const isBusy = busyId === tRow.id;
                 return (
-                  <TableRow key={tr.id} className="hover:bg-muted/30">
+                  <TableRow key={tRow.id} className="hover:bg-muted/30">
                     <TableCell className="text-xs whitespace-nowrap">
-                      <p className="font-medium text-foreground">{formatDate(tr.date)}</p>
-                      <p className="text-[11px] font-mono text-muted-foreground">{tr.id}</p>
+                      <p className="font-medium text-foreground">{formatDate(tRow.date)}</p>
+                      <p className="text-[11px] font-mono text-muted-foreground">{tRow.id}</p>
                     </TableCell>
                     <TableCell className="text-xs">
                       <div className="inline-flex items-center gap-1.5 font-medium">
                         <Badge variant="outline" className="text-[11px]">
-                          {tr.fromBranch}
+                          {tRow.fromBranch}
                         </Badge>
                         <ArrowRight className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                         <Badge variant="secondary" className="text-[11px]">
-                          {tr.toBranch}
+                          {tRow.toBranch}
                         </Badge>
                       </div>
-                      {tr.note && (
+                      {tRow.note && (
                         <p className="text-[11px] text-muted-foreground mt-1 truncate max-w-xs">
-                          {tr.note}
+                          {tRow.note}
                         </p>
                       )}
                     </TableCell>
                     <TableCell className="text-xs">
                       <p className="font-semibold text-foreground tabular-nums">
-                        {tr.items.length} xil · {formatNumber(totalQty)} dona
+                        {tRow.items.length} {tr("xil", "поз.")} · {formatNumber(totalQty)}{" "}
+                        {tr("dona", "шт.")}
                       </p>
                       {firstItem && (
                         <p className="text-[11px] text-muted-foreground truncate max-w-xs">
-                          {firstItem.productName} ({firstItem.qty} dona)
-                          {tr.items.length > 1 ? ` + yana ${tr.items.length - 1} ta` : ""}
+                          {firstItem.productName} ({firstItem.qty} {tr("dona", "шт.")})
+                          {tRow.items.length > 1
+                            ? ` + ${tr("yana", "ещё")} ${tRow.items.length - 1} ${tr("ta", "поз.")}`
+                            : ""}
                         </p>
                       )}
                     </TableCell>
                     <TableCell className="hidden md:table-cell text-xs text-muted-foreground">
-                      {tr.createdByName || "—"}
+                      {tRow.createdByName || "—"}
                     </TableCell>
                     <TableCell className="text-xs whitespace-nowrap">
-                      <Badge className={`text-[10px] border-none ${statusBadgeCls(tr.status)}`}>
-                        {tr.status}
+                      <Badge className={`text-[10px] border-none ${statusBadgeCls(tRow.status)}`}>
+                        {transferStatusLabel(tRow.status, isRu)}
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right whitespace-nowrap">
@@ -177,31 +185,31 @@ export function TransferHistoryTab({
                           size="icon"
                           variant="ghost"
                           className="h-8 w-8"
-                          onClick={() => onView(tr)}
-                          title="Batafsil / Chop etish"
+                          onClick={() => onView(tRow)}
+                          title={tr("Batafsil / Chop etish", "Подробнее / Печать")}
                         >
                           <Eye className="h-4 w-4" />
                         </Button>
-                        {tr.status === "Kutilmoqda" && (
+                        {tRow.status === "Kutilmoqda" && (
                           <Button
                             size="sm"
                             variant="outline"
                             disabled={isBusy}
                             className="h-7 px-2 text-xs gap-1 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
-                            onClick={() => onConfirm(tr)}
+                            onClick={() => onConfirm(tRow)}
                           >
                             <CheckCircle2 className="h-3.5 w-3.5" />
-                            Tasdiqlash
+                            {tr("Tasdiqlash", "Подтвердить")}
                           </Button>
                         )}
-                        {tr.status !== "Bekor qilingan" && (
+                        {tRow.status !== "Bekor qilingan" && (
                           <Button
                             size="icon"
                             variant="ghost"
                             disabled={isBusy}
                             className="h-8 w-8 text-amber-600 dark:text-amber-400"
-                            onClick={() => onCancel(tr)}
-                            title="Bekor qilish"
+                            onClick={() => onCancel(tRow)}
+                            title={tr("Bekor qilish", "Отменить")}
                           >
                             <XCircle className="h-4 w-4" />
                           </Button>
@@ -211,8 +219,8 @@ export function TransferHistoryTab({
                           variant="ghost"
                           disabled={isBusy}
                           className="h-8 w-8 text-destructive"
-                          onClick={() => onDelete(tr)}
-                          title="O'chirish"
+                          onClick={() => onDelete(tRow)}
+                          title={tr("O'chirish", "Удалить")}
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
@@ -257,6 +265,7 @@ export function BranchBalancesTab({
   onBranchFilterChange,
   onTransferProduct,
 }: BranchBalancesTabProps) {
+  const { tr } = useLocale();
   const balancePg = usePagination(products, 40);
 
   return (
@@ -267,7 +276,7 @@ export function BranchBalancesTab({
           <Input
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Tovar nomi, SKU yoki avtomobil..."
+            placeholder={tr("Tovar nomi, SKU yoki avtomobil...", "Название, SKU или авто...")}
             className="pl-9 h-9"
           />
         </div>
@@ -276,10 +285,10 @@ export function BranchBalancesTab({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Barcha filiallar</SelectItem>
+            <SelectItem value="all">{tr("Barcha filiallar", "Все филиалы")}</SelectItem>
             {branches.map((b) => (
               <SelectItem key={b} value={b}>
-                Faqat: {b}
+                {tr("Faqat:", "Только:")} {b}
               </SelectItem>
             ))}
           </SelectContent>
@@ -290,14 +299,14 @@ export function BranchBalancesTab({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Tovar</TableHead>
-              <TableHead className="text-right">Jami qoldiq</TableHead>
+              <TableHead>{tr("Tovar", "Товар")}</TableHead>
+              <TableHead className="text-right">{tr("Jami qoldiq", "Общий остаток")}</TableHead>
               {branches.map((b) => (
                 <TableHead key={b} className="text-right whitespace-nowrap">
                   {b}
                 </TableHead>
               ))}
-              <TableHead className="text-right">Amal</TableHead>
+              <TableHead className="text-right">{tr("Amal", "Действие")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -307,7 +316,7 @@ export function BranchBalancesTab({
                   colSpan={branches.length + 3}
                   className="text-center py-10 text-muted-foreground text-sm"
                 >
-                  Tovarlar topilmadi
+                  {tr("Tovarlar topilmadi", "Товары не найдены")}
                 </TableCell>
               </TableRow>
             ) : (
@@ -318,7 +327,7 @@ export function BranchBalancesTab({
                     <TableCell className="text-xs">
                       <p className="font-medium text-foreground">{p.name}</p>
                       <p className="text-[11px] text-muted-foreground">
-                        {p.sku || "SKU yo'q"}
+                        {p.sku || tr("SKU yo'q", "Без SKU")}
                         {p.vehicle ? ` · ${p.vehicle}` : ""}
                       </p>
                     </TableCell>
@@ -347,7 +356,7 @@ export function BranchBalancesTab({
                         onClick={() => onTransferProduct(p)}
                       >
                         <ArrowLeftRight className="h-3 w-3" />
-                        Ko&apos;chirish
+                        {tr("Ko'chirish", "Переместить")}
                       </Button>
                     </TableCell>
                   </TableRow>

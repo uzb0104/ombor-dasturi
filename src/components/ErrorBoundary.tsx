@@ -1,6 +1,7 @@
 import React, { Component, type ErrorInfo, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, RefreshCcw } from "lucide-react";
+import { tr } from "@/lib/i18n";
 
 interface Props {
   children?: ReactNode;
@@ -51,10 +52,14 @@ export class ErrorBoundary extends Component<Props, State> {
             </div>
 
             <div className="space-y-1">
-              <h2 className="text-lg font-bold">Kutilmagan xatolik yuz berdi</h2>
+              <h2 className="text-lg font-bold">
+                {tr("Kutilmagan xatolik yuz berdi", "Произошла непредвиденная ошибка")}
+              </h2>
               <p className="text-xs text-muted-foreground">
-                Dastur ishlashida xatolik aniqlandi. Iltimos, sahifani yangilab ko'ring yoki bosh
-                sahifaga qayting.
+                {tr(
+                  "Dastur ishlashida xatolik aniqlandi. Iltimos, sahifani yangilab ko'ring yoki bosh sahifaga qayting.",
+                  "Обнаружен сбой в работе приложения. Пожалуйста, обновите страницу или вернитесь на главную.",
+                )}
               </p>
             </div>
 
@@ -71,11 +76,11 @@ export class ErrorBoundary extends Component<Props, State> {
                 onClick={this.handleReset}
                 className="text-xs h-9"
               >
-                Bosh sahifa
+                {tr("Bosh sahifa", "Главная")}
               </Button>
               <Button size="sm" onClick={this.handleReload} className="text-xs h-9">
                 <RefreshCcw className="h-3.5 w-3.5 mr-1.5" />
-                Sahifani yangilash
+                {tr("Sahifani yangilash", "Обновить страницу")}
               </Button>
             </div>
           </div>

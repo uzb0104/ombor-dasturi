@@ -9,6 +9,7 @@ import {
   formatDate,
   formatNumber,
   formatSom,
+  formatUnit,
   formatUsd,
 } from "@/lib/constants";
 import type { IncomingStock, Product } from "@/lib/types";
@@ -181,33 +182,40 @@ export function IncomingPage({ initialRegion, initialTab }: IncomingPageProps) {
 
   const handleExportIncoming = () => {
     const headers = [
-      { label: "Sana", key: "date" },
-      { label: "Tovar", key: "productName" },
-      { label: "Viloyat", key: "region" },
-      { label: "Filial", key: "branch" },
-      { label: "Soni", key: "qty" },
-      { label: "Narxi", key: "buyPrice" },
-      { label: "Jami", key: "total" },
-      { label: "Holati", key: "status" },
+      { label: isRu ? "Дата" : "Sana", key: "date" },
+      { label: isRu ? "Товар" : "Tovar", key: "productName" },
+      { label: isRu ? "Регион" : "Viloyat", key: "region" },
+      { label: isRu ? "Филиал" : "Filial", key: "branch" },
+      { label: isRu ? "Кол-во" : "Soni", key: "qty" },
+      { label: isRu ? "Цена" : "Narxi", key: "buyPrice" },
+      { label: isRu ? "Итого" : "Jami", key: "total" },
+      { label: isRu ? "Статус" : "Holati", key: "status" },
     ];
     const rows = filteredIncoming.map((i) => {
       const p = products.find((x) => x.id === i.productId);
       return {
         date: formatDate(i.date),
-        productName: p?.name || "Noma'lum tovar",
+        productName: p?.name || (isRu ? "Неизвестный товар" : "Noma'lum tovar"),
         region: i.region || "",
         branch: i.branch || primaryBranch,
         qty: i.qty,
         buyPrice: i.buyPrice,
         total: (Number(i.qty) || 0) * (Number(i.buyPrice) || 0),
-        status: i.status === "pending" ? "Kutilmoqda" : "Qo'shilgan",
+        status:
+          i.status === "pending"
+            ? isRu
+              ? "В ожидании"
+              : "Kutilmoqda"
+            : isRu
+              ? "Добавлен"
+              : "Qo'shilgan",
       };
     });
     exportToExcel(
       rows,
       headers,
-      "Kirimlar",
-      `kirimlar_${new Date().toISOString().slice(0, 10)}.xls`,
+      isRu ? "Поступления" : "Kirimlar",
+      `${isRu ? "postupleniya" : "kirimlar"}_${new Date().toISOString().slice(0, 10)}.xls`,
     );
   };
 
@@ -315,7 +323,7 @@ export function IncomingPage({ initialRegion, initialTab }: IncomingPageProps) {
                 ? "Анализ цен на одинаковые товары по регионам"
                 : "Bir xil tovarlar narxlarini viloyatlar kesimida tahlil qilish"
               : isRu
-                ? "Omborga kirgan tovarlar va kirim narxlari boshqaruvi"
+                ? "Управление поступлениями товаров и закупочными ценами"
                 : "Omborga kirgan tovarlar va narxlar tahlili"
           }
           actions={
@@ -436,15 +444,15 @@ export function IncomingPage({ initialRegion, initialTab }: IncomingPageProps) {
             className={`grid grid-cols-2 ${canSeeCostAndExport ? "lg:grid-cols-4" : "lg:grid-cols-3"} gap-3`}
           >
             <StatCard
-              label="Jami kirim soni"
-              value={`${formatNumber(summary.totalUnits)} dona`}
-              subValue={`${filteredIncoming.length} ta kirim hujjati`}
+              label={isRu ? "Общее кол-во поступлений" : "Jami kirim soni"}
+              value={`${formatNumber(summary.totalUnits)} ${formatUnit("dona", isRu)}`}
+              subValue={`${filteredIncoming.length} ${isRu ? "документов" : "ta kirim hujjati"}`}
               icon={PackagePlus}
               accent="primary"
             />
             {canSeeCostAndExport && (
               <StatCard
-                label="Jami kirim summasi"
+                label={isRu ? "Общая сумма поступлений" : "Jami kirim summasi"}
                 value={formatSom(summary.totalSom)}
                 subValue={usdRate > 0 ? formatUsd(summary.totalSom / usdRate) : undefined}
                 icon={Wallet}
@@ -452,14 +460,14 @@ export function IncomingPage({ initialRegion, initialTab }: IncomingPageProps) {
               />
             )}
             <StatCard
-              label="Holat (Tasdiq / Kutilmoqda)"
+              label={isRu ? "Статус (Подтв. / Ожидание)" : "Holat (Tasdiq / Kutilmoqda)"}
               value={`${summary.appliedCount} / ${summary.pendingCount}`}
               icon={Clock}
               accent="info"
             />
             <StatCard
-              label="Bugungi kirim"
-              value={`${formatNumber(summary.todayUnits)} dona`}
+              label={isRu ? "Сегодняшний приход" : "Bugungi kirim"}
+              value={`${formatNumber(summary.todayUnits)} ${formatUnit("dona", isRu)}`}
               icon={Calendar}
               accent="warning"
             />

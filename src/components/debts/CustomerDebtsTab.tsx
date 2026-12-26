@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { PaginationBar } from "@/components/ui-kit";
 import { usePagination } from "@/lib/ui-hooks";
 import { formatSom, formatDate } from "@/lib/constants";
-import { useT } from "@/lib/i18n";
+import { tr, useT } from "@/lib/i18n";
 import { FileText } from "lucide-react";
 import type { Sale, Customer, Product } from "@/lib/types";
 
@@ -103,10 +103,10 @@ export function CustomerDebtsTab({
                             size="sm"
                             variant="outline"
                             onClick={() => onOpenAktSverka(sale.customerId!)}
-                            title="Akt Sverka"
+                            title={tr("Akt Sverka", "Акт сверки")}
                           >
                             <FileText className="h-3.5 w-3.5 mr-1 text-primary" />
-                            Akt
+                            {tr("Akt", "Акт")}
                           </Button>
                         )}
                         <Button size="sm" onClick={() => onOpenSalePay(sale.id, sale.total, paid)}>

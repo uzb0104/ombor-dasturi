@@ -17,6 +17,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatDate, formatDateTime, formatNumber, formatSom } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n";
 import type { StockCheck } from "@/lib/types";
 
 interface StockCheckDetailsDialogProps {
@@ -32,18 +33,26 @@ export function StockCheckDetailsDialog({
   busy,
   onConfirm,
 }: StockCheckDetailsDialogProps) {
+  const { isRu, tr } = useLocale();
   if (!check) return null;
+  const statusLabel = !isRu
+    ? check.status
+    : check.status === "Tasdiqlangan"
+      ? "Подтверждена"
+      : "Черновик";
   return (
     <Dialog open={!!check} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center justify-between gap-2 pr-6">
-            <span>Reviziya hujjati · {check.branch}</span>
+            <span>
+              {tr("Reviziya hujjati", "Документ ревизии")} · {check.branch}
+            </span>
             <Badge
               variant={check.status === "Tasdiqlangan" ? "default" : "secondary"}
               className="rounded-lg"
             >
-              {check.status}
+              {statusLabel}
             </Badge>
           </DialogTitle>
         </DialogHeader>
@@ -51,24 +60,24 @@ export function StockCheckDetailsDialog({
         <div className="space-y-4">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs rounded-xl bg-muted/30 p-3">
             <div>
-              <div className="text-muted-foreground">Sana</div>
+              <div className="text-muted-foreground">{tr("Sana", "Дата")}</div>
               <div className="font-medium mt-0.5">{formatDate(check.date)}</div>
             </div>
             <div>
-              <div className="text-muted-foreground">Yaratuvchi</div>
+              <div className="text-muted-foreground">{tr("Yaratuvchi", "Создал")}</div>
               <div className="font-medium mt-0.5">{check.createdByName || "—"}</div>
             </div>
             <div>
-              <div className="text-muted-foreground">Miqdor farqi</div>
+              <div className="text-muted-foreground">{tr("Miqdor farqi", "Разница кол-ва")}</div>
               <div
                 className={`font-semibold mt-0.5 ${check.totalDiffQty < 0 ? "text-destructive" : check.totalDiffQty > 0 ? "text-emerald-600 dark:text-emerald-400" : ""}`}
               >
                 {check.totalDiffQty > 0 ? "+" : ""}
-                {formatNumber(check.totalDiffQty)} dona
+                {formatNumber(check.totalDiffQty)} {tr("dona", "шт.")}
               </div>
             </div>
             <div>
-              <div className="text-muted-foreground">Summa farqi</div>
+              <div className="text-muted-foreground">{tr("Summa farqi", "Разница суммы")}</div>
               <div
                 className={`font-semibold mt-0.5 ${check.totalDiffAmount < 0 ? "text-destructive" : check.totalDiffAmount > 0 ? "text-emerald-600 dark:text-emerald-400" : ""}`}
               >
@@ -80,13 +89,14 @@ export function StockCheckDetailsDialog({
 
           {check.note && (
             <div className="text-xs text-muted-foreground rounded-xl border border-border/60 px-3 py-2">
-              Izoh: {check.note}
+              {tr("Izoh:", "Примечание:")} {check.note}
             </div>
           )}
 
           {check.confirmedAt && (
             <div className="text-[11px] text-muted-foreground">
-              Tasdiqlangan: {formatDateTime(check.confirmedAt)} ({check.confirmedByName || "Admin"})
+              {tr("Tasdiqlangan:", "Подтверждена:")} {formatDateTime(check.confirmedAt)} (
+              {check.confirmedByName || "Admin"})
             </div>
           )}
 
@@ -94,11 +104,11 @@ export function StockCheckDetailsDialog({
             <Table>
               <TableHeader className="bg-muted/40">
                 <TableRow>
-                  <TableHead>Tovar</TableHead>
-                  <TableHead className="text-right">Hisobda</TableHead>
-                  <TableHead className="text-right">Sanalgan</TableHead>
-                  <TableHead className="text-right">Farq</TableHead>
-                  <TableHead className="text-right">Summa farqi</TableHead>
+                  <TableHead>{tr("Tovar", "Товар")}</TableHead>
+                  <TableHead className="text-right">{tr("Hisobda", "По учёту")}</TableHead>
+                  <TableHead className="text-right">{tr("Sanalgan", "Подсчитано")}</TableHead>
+                  <TableHead className="text-right">{tr("Farq", "Разница")}</TableHead>
+                  <TableHead className="text-right">{tr("Summa farqi", "Разница суммы")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -137,7 +147,7 @@ export function StockCheckDetailsDialog({
 
         <DialogFooter>
           <Button variant="outline" className="rounded-xl" onClick={() => onOpenChange(false)}>
-            Yopish
+            {tr("Yopish", "Закрыть")}
           </Button>
           {check.status === "Qoralama" && (
             <Button
@@ -146,7 +156,9 @@ export function StockCheckDetailsDialog({
               onClick={() => onConfirm(check.id)}
             >
               <CheckCircle2 className="h-4 w-4" />
-              {busy ? "Tasdiqlanmoqda..." : "Tasdiqlash va omborni yangilash"}
+              {busy
+                ? tr("Tasdiqlanmoqda...", "Подтверждение...")
+                : tr("Tasdiqlash va omborni yangilash", "Подтвердить и обновить склад")}
             </Button>
           )}
         </DialogFooter>

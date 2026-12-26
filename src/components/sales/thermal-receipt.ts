@@ -98,9 +98,10 @@ export function printThermalReceipt(sale: Sale, opts: ThermalReceiptOptions): bo
 
   const paymentLabel = getPaymentLabel(sale.paymentType, lang);
   const dateText = new Date(sale.date).toLocaleString(lang === "ru" ? "ru-RU" : "uz-UZ");
+  const checkWord = lang === "ru" ? "Чек" : "Chek";
   const qrPayload =
     tpl.qrText.trim() ||
-    `${titleText} | Chek #${sale.id.slice(-8).toUpperCase()} | ${formatSom(sale.total)} | ${dateText}`;
+    `${titleText} | ${checkWord} #${sale.id.slice(-8).toUpperCase()} | ${formatSom(sale.total)} | ${dateText}`;
   const qrSizePx = tpl.qrSize === "sm" ? 84 : tpl.qrSize === "lg" ? 140 : 112;
   const qrSvg = tpl.showQrCode ? buildQrSvg(qrPayload, qrSizePx) : "";
 
@@ -120,7 +121,7 @@ export function printThermalReceipt(sale: Sale, opts: ThermalReceiptOptions): bo
 <html>
 <head>
 <meta charset="utf-8" />
-<title>Chek #${escapeHtml(sale.id.slice(-8).toUpperCase())}</title>
+<title>${checkWord} #${escapeHtml(sale.id.slice(-8).toUpperCase())}</title>
 <style>
   @page { size: ${widthMm}mm auto; margin: 2mm; }
   * { box-sizing: border-box; }

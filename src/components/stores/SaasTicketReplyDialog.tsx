@@ -16,6 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useLocale } from "@/lib/i18n";
 import type { SaasTicket, SaasTicketStatus } from "@/lib/types";
 
 interface SaasTicketReplyDialogProps {
@@ -39,6 +40,7 @@ export function SaasTicketReplyDialog({
   saving,
   onSubmit,
 }: SaasTicketReplyDialogProps) {
+  const { tr } = useLocale();
   return (
     <Dialog
       open={Boolean(ticket)}
@@ -50,7 +52,7 @@ export function SaasTicketReplyDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <LifeBuoy className="h-5 w-5 text-sky-500" />
-            Murojaatga javob berish
+            {tr("Murojaatga javob berish", "Ответить на обращение")}
           </DialogTitle>
         </DialogHeader>
 
@@ -70,7 +72,7 @@ export function SaasTicketReplyDialog({
             </div>
 
             <div>
-              <Label className="text-xs">Holat</Label>
+              <Label className="text-xs">{tr("Holat", "Статус")}</Label>
               <Select
                 value={statusInput}
                 onValueChange={(v) => onStatusChange(v as SaasTicketStatus)}
@@ -79,20 +81,23 @@ export function SaasTicketReplyDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="Kutilmoqda">Kutilmoqda</SelectItem>
-                  <SelectItem value="Jarayonda">Jarayonda</SelectItem>
-                  <SelectItem value="Hal qilindi">Hal qilindi</SelectItem>
+                  <SelectItem value="Kutilmoqda">{tr("Kutilmoqda", "Ожидается")}</SelectItem>
+                  <SelectItem value="Jarayonda">{tr("Jarayonda", "В работе")}</SelectItem>
+                  <SelectItem value="Hal qilindi">{tr("Hal qilindi", "Решено")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div>
-              <Label className="text-xs">Super Admin javobi</Label>
+              <Label className="text-xs">{tr("Super Admin javobi", "Ответ Супер-админа")}</Label>
               <textarea
                 rows={4}
                 value={replyInput}
                 onChange={(e) => onReplyChange(e.target.value)}
-                placeholder="Do'kon admini ko'radigan javob matnini yozing..."
+                placeholder={tr(
+                  "Do'kon admini ko'radigan javob matnini yozing...",
+                  "Напишите ответ, который увидит администратор магазина...",
+                )}
                 className="mt-1 w-full rounded-md border border-input bg-transparent dark:bg-background/50 px-3 py-2 text-xs text-foreground ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               />
             </div>
@@ -101,10 +106,10 @@ export function SaasTicketReplyDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Bekor qilish
+            {tr("Bekor qilish", "Отмена")}
           </Button>
           <Button onClick={onSubmit} disabled={saving}>
-            {saving ? "Saqlanmoqda..." : "Saqlash"}
+            {saving ? tr("Saqlanmoqda...", "Сохранение...") : tr("Saqlash", "Сохранить")}
           </Button>
         </DialogFooter>
       </DialogContent>

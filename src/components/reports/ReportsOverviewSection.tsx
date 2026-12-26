@@ -21,7 +21,7 @@ import type {
   computeFinancialSummary,
 } from "@/lib/report-analytics";
 import { paymentLabel } from "@/lib/i18n/helpers";
-import type { useT } from "@/lib/i18n";
+import { useLocale, type useT } from "@/lib/i18n";
 import { ReportsChart } from "@/components/ReportsChart";
 
 interface ReportsOverviewSectionProps {
@@ -45,11 +45,12 @@ export function ReportsOverviewSection({
   activeRate,
   t,
 }: ReportsOverviewSectionProps) {
+  const { tr } = useLocale();
   return (
     <>
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         <StatCard
-          label="Jami sotuv"
+          label={tr("Jami sotuv", "Общие продажи")}
           value={formatSom(summary.totalSales)}
           subValue={formatUsd(summary.totalSales / activeRate)}
           icon={Wallet}
@@ -57,16 +58,16 @@ export function ReportsOverviewSection({
         />
         {canShowProfit && (
           <StatCard
-            label="Yalpi foyda"
+            label={tr("Yalpi foyda", "Валовая прибыль")}
             value={formatSom(summary.totalProfit)}
-            subValue={`Marja: ${summary.marginPct.toFixed(1)}%`}
+            subValue={`${tr("Marja:", "Маржа:")} ${summary.marginPct.toFixed(1)}%`}
             icon={TrendingUp}
             accent="success"
           />
         )}
         {canShowProfit && (
           <StatCard
-            label="Sof qoldiq (P&L)"
+            label={tr("Sof qoldiq (P&L)", "Чистый остаток (P&L)")}
             value={formatSom(summary.netOperatingProfit)}
             subValue={formatUsd(summary.netOperatingProfit / activeRate)}
             icon={Wallet}
@@ -74,18 +75,18 @@ export function ReportsOverviewSection({
           />
         )}
         <StatCard
-          label="Xarajatlar"
+          label={tr("Xarajatlar", "Расходы")}
           value={formatSom(summary.totalExpense)}
           subValue={
             summary.totalReturnsRefund > 0
-              ? `Qaytarish: ${formatSom(summary.totalReturnsRefund)}`
+              ? `${tr("Qaytarish:", "Возвраты:")} ${formatSom(summary.totalReturnsRefund)}`
               : undefined
           }
           icon={summary.totalReturnsRefund > 0 ? RotateCcw : Receipt}
           accent="destructive"
         />
         <StatCard
-          label="Chegirmalar"
+          label={tr("Chegirmalar", "Скидки")}
           value={formatSom(summary.totalDiscount)}
           subValue={
             summary.totalDiscount > 0 ? formatUsd(summary.totalDiscount / activeRate) : undefined
@@ -94,9 +95,9 @@ export function ReportsOverviewSection({
           accent="warning"
         />
         <StatCard
-          label="Cheklar / Tovarlar"
-          value={`${summary.txCount} ta`}
-          subValue={`${summary.itemsSold} dona · O'rt: ${formatSom(summary.avgCheck)}`}
+          label={tr("Cheklar / Tovarlar", "Чеки / Товары")}
+          value={`${summary.txCount} ${tr("ta", "шт.")}`}
+          subValue={`${summary.itemsSold} ${tr("dona", "шт.")} · ${tr("O'rt:", "Ср.:")} ${formatSom(summary.avgCheck)}`}
           icon={ShoppingCart}
           accent="info"
         />
@@ -107,10 +108,10 @@ export function ReportsOverviewSection({
           <CardTitle className="text-base flex items-center justify-between">
             <span className="flex items-center gap-2">
               <LineChartIcon className="h-4 w-4 text-primary" />
-              Sotuv dinamikasi (kunlar kesimida)
+              {tr("Sotuv dinamikasi (kunlar kesimida)", "Динамика продаж (по дням)")}
             </span>
             <span className="text-xs font-normal text-muted-foreground">
-              {chartPoints.length} kun ma&apos;lumoti
+              {chartPoints.length} {tr("kun ma'lumoti", "дн. данных")}
             </span>
           </CardTitle>
         </CardHeader>
@@ -137,7 +138,7 @@ export function ReportsOverviewSection({
                     </div>
                   </div>
                   <Badge variant="secondary" className="text-xs font-semibold">
-                    {count} ta · {sharePct.toFixed(0)}%
+                    {count} {tr("ta", "шт.")} · {sharePct.toFixed(0)}%
                   </Badge>
                 </div>
                 <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
@@ -158,13 +159,13 @@ export function ReportsOverviewSection({
             <CardHeader className="pb-3 border-b border-border/60">
               <CardTitle className="text-sm font-semibold flex items-center gap-2">
                 <Building2 className="h-4 w-4 text-primary" />
-                Filiallar kesimida savdo
+                {tr("Filiallar kesimida savdo", "Продажи по филиалам")}
               </CardTitle>
             </CardHeader>
             <CardContent className="p-4 space-y-3">
               {branchBreakdown.length === 0 ? (
                 <div className="text-xs text-muted-foreground py-4 text-center">
-                  Ma&apos;lumotlar yo&apos;q
+                  {tr("Ma'lumotlar yo'q", "Нет данных")}
                 </div>
               ) : (
                 branchBreakdown.map((b) => (
@@ -174,7 +175,7 @@ export function ReportsOverviewSection({
                       <span className="tabular-nums font-medium">
                         {formatSom(b.total)}{" "}
                         <span className="text-muted-foreground">
-                          ({b.count} chek · {b.sharePct.toFixed(0)}%)
+                          ({b.count} {tr("chek", "чек.")} · {b.sharePct.toFixed(0)}%)
                         </span>
                       </span>
                     </div>
@@ -186,7 +187,7 @@ export function ReportsOverviewSection({
                     </div>
                     {canShowProfit && (
                       <div className="text-[11px] text-emerald-600 dark:text-emerald-400 text-right tabular-nums">
-                        Foyda: +{formatSom(b.profit)}
+                        {tr("Foyda:", "Прибыль:")} +{formatSom(b.profit)}
                       </div>
                     )}
                   </div>
@@ -199,13 +200,13 @@ export function ReportsOverviewSection({
             <CardHeader className="pb-3 border-b border-border/60">
               <CardTitle className="text-sm font-semibold flex items-center gap-2">
                 <UserCheck className="h-4 w-4 text-primary" />
-                Sotuvchilar (kassirlar) reytingi
+                {tr("Sotuvchilar (kassirlar) reytingi", "Рейтинг продавцов (кассиров)")}
               </CardTitle>
             </CardHeader>
             <CardContent className="p-4 space-y-3">
               {sellerBreakdown.length === 0 ? (
                 <div className="text-xs text-muted-foreground py-4 text-center">
-                  Ma&apos;lumotlar yo&apos;q
+                  {tr("Ma'lumotlar yo'q", "Нет данных")}
                 </div>
               ) : (
                 sellerBreakdown.map((s, idx) => (
@@ -217,7 +218,7 @@ export function ReportsOverviewSection({
                       <span className="tabular-nums font-medium">
                         {formatSom(s.total)}{" "}
                         <span className="text-muted-foreground">
-                          ({s.count} ta · {s.sharePct.toFixed(0)}%)
+                          ({s.count} {tr("ta", "шт.")} · {s.sharePct.toFixed(0)}%)
                         </span>
                       </span>
                     </div>
@@ -228,10 +229,12 @@ export function ReportsOverviewSection({
                       />
                     </div>
                     <div className="text-[11px] text-muted-foreground text-right tabular-nums flex items-center justify-end gap-2">
-                      <span>O&apos;rtacha chek: {formatSom(s.avgCheck)}</span>
+                      <span>
+                        {tr("O'rtacha chek:", "Средний чек:")} {formatSom(s.avgCheck)}
+                      </span>
                       {s.commissionPct > 0 && (
                         <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-                          · Bonus ({s.commissionPct}%): +{formatSom(s.bonusAmount)}
+                          · {tr("Bonus", "Бонус")} ({s.commissionPct}%): +{formatSom(s.bonusAmount)}
                         </span>
                       )}
                     </div>

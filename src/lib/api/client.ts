@@ -10,6 +10,7 @@ import type {
   SaasTicketCategory,
   SessionUser,
 } from "../types";
+import { tr } from "../i18n";
 
 const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:5001";
 
@@ -89,7 +90,12 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
     return res.json() as Promise<T>;
   } catch (err: unknown) {
     if (err instanceof Error && err.name === "AbortError") {
-      const error = new Error("Server javob bermayapti. Iltimos qayta urinib ko'ring.") as ApiError;
+      const error = new Error(
+        tr(
+          "Server javob bermayapti. Iltimos qayta urinib ko'ring.",
+          "Сервер не отвечает. Пожалуйста, попробуйте ещё раз.",
+        ),
+      ) as ApiError;
       error.status = 0;
       throw error;
     }

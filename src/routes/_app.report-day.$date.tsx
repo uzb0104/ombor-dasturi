@@ -25,7 +25,7 @@ import {
   formatDateTime,
 } from "@/lib/constants";
 import { paymentLabel } from "@/lib/i18n/helpers";
-import { useT } from "@/lib/i18n";
+import { useLocale, useT } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import { toast } from "sonner";
 
@@ -44,10 +44,26 @@ const UZ_MONTHS = [
   "Dekabr",
 ];
 
+const RU_MONTHS = [
+  "Январь",
+  "Февраль",
+  "Март",
+  "Апрель",
+  "Май",
+  "Июнь",
+  "Июль",
+  "Август",
+  "Сентябрь",
+  "Октябрь",
+  "Ноябрь",
+  "Декабрь",
+];
+
 export const Route = createFileRoute("/_app/report-day/$date")({ component: ReportDayPage });
 
 function ReportDayPage() {
   const t = useT();
+  const { isRu, tr } = useLocale();
   const navigate = useNavigate();
   const { date } = Route.useParams();
   const { sales, products, customers, usdRate, user } = useStore();
@@ -135,8 +151,8 @@ function ReportDayPage() {
     });
   }, [filteredSales, customers, products]);
 
-  const monthName = UZ_MONTHS[month - 1] || monthStr;
-  const dayLabel = `${day}-${monthName} ${year}-yil`;
+  const monthName = (isRu ? RU_MONTHS : UZ_MONTHS)[month - 1] || monthStr;
+  const dayLabel = isRu ? `${day} ${monthName} ${year} г.` : `${day}-${monthName} ${year}-yil`;
 
   const exportDay = () => {
     let exportNum = 1;
@@ -180,14 +196,14 @@ function ReportDayPage() {
         { label: t("common.phone"), key: "phone" },
         { label: t("common.product"), key: "product" },
         { label: t("products.qty"), key: "quantity" },
-        { label: `${t("sales.unitPrice")} (so'm)`, key: "priceSom" },
+        { label: `${t("sales.unitPrice")} (${tr("so'm", "сум")})`, key: "priceSom" },
         { label: `${t("sales.unitPrice")} ($)`, key: "priceUsd" },
-        { label: `${t("sales.discount")} (so'm)`, key: "discountSom" },
-        { label: `${t("common.total")} (so'm)`, key: "totalSom" },
+        { label: `${t("sales.discount")} (${tr("so'm", "сум")})`, key: "discountSom" },
+        { label: `${t("common.total")} (${tr("so'm", "сум")})`, key: "totalSom" },
         { label: `${t("common.total")} ($)`, key: "totalUsd" },
         { label: t("sales.payment"), key: "payment" },
       ],
-      `Kunlik Hisobot - ${dayLabel}`,
+      `${tr("Kunlik Hisobot", "Дневной отчёт")} - ${dayLabel}`,
       `kunlik_${date}.xls`,
     );
     toast.success(t("reports.excelDownloaded"));
@@ -209,7 +225,7 @@ function ReportDayPage() {
             </Badge>
             {canShowProfit && (
               <Button onClick={exportDay} disabled={!daySales.length} size="sm">
-                <Download className="mr-1.5 h-4 w-4" /> Excel hisobot
+                <Download className="mr-1.5 h-4 w-4" /> {tr("Excel hisobot", "Отчёт Excel")}
               </Button>
             )}
           </div>
@@ -219,7 +235,7 @@ function ReportDayPage() {
       {/* KPI Cards with Dual Currency */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <StatCard
-          label="Kunlik sotuv"
+          label={tr("Kunlik sotuv", "Продажи за день")}
           value={formatSom(total)}
           subValue={formatUsd(totalUsd)}
           icon={Wallet}
@@ -227,7 +243,7 @@ function ReportDayPage() {
         />
         {canShowProfit && (
           <StatCard
-            label="Sof foyda"
+            label={tr("Sof foyda", "Чистая прибыль")}
             value={formatSom(totalProfit)}
             subValue={formatUsd(profitUsd)}
             icon={TrendingUp}
@@ -235,17 +251,19 @@ function ReportDayPage() {
           />
         )}
         <StatCard
-          label="Chegirmalar"
+          label={tr("Chegirmalar", "Скидки")}
           value={formatSom(totalDiscount)}
           subValue={totalDiscount > 0 ? formatUsd(totalDiscount / activeRate) : undefined}
           icon={Percent}
           accent="warning"
         />
         <StatCard
-          label="Tranzaksiyalar"
-          value={`${txCount} ta`}
+          label={tr("Tranzaksiyalar", "Транзакции")}
+          value={`${txCount} ${tr("ta", "шт.")}`}
           subValue={
-            daySales.length > 0 ? `O'rtacha: ${formatSom(total / daySales.length)}` : undefined
+            daySales.length > 0
+              ? `${tr("O'rtacha:", "Средний:")} ${formatSom(total / daySales.length)}`
+              : undefined
           }
           icon={ShoppingCart}
           accent="info"
@@ -269,7 +287,7 @@ function ReportDayPage() {
                     </div>
                   </div>
                   <Badge variant="secondary" className="text-xs font-semibold">
-                    {count} ta
+                    {count} {tr("ta", "шт.")}
                   </Badge>
                 </div>
               </CardContent>
@@ -283,7 +301,10 @@ function ReportDayPage() {
         <div className="relative flex-1 max-w-sm">
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Mijoz yoki tovar bo'yicha qidirish..."
+            placeholder={tr(
+              "Mijoz yoki tovar bo'yicha qidirish...",
+              "Поиск по клиенту или товару...",
+            )}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-9 h-9 text-xs"
@@ -298,7 +319,7 @@ function ReportDayPage() {
               className="h-8 text-xs font-medium"
               onClick={() => setPaymentFilter(type)}
             >
-              {type === "all" ? "Barchasi" : paymentLabel(t, type)}
+              {type === "all" ? tr("Barchasi", "Все") : paymentLabel(t, type)}
             </Button>
           ))}
         </div>
@@ -328,7 +349,7 @@ function ReportDayPage() {
                     <td colSpan={9} className="p-8 text-center text-muted-foreground">
                       {daySales.length === 0
                         ? t("reports.noSalesDay")
-                        : "Mos keluvchi sotuvlar topilmadi"}
+                        : tr("Mos keluvchi sotuvlar topilmadi", "Подходящие продажи не найдены")}
                     </td>
                   </tr>
                 ) : (

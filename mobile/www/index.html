@@ -18,6 +18,11 @@
     </style>
   </head>
   <body>
-    <div>AvtoStock yuklanmoqda...</div>
+    <div id="loading-text">AvtoStock yuklanmoqda...</div>
+    <script>
+      if ((navigator.language || "").toLowerCase().indexOf("ru") === 0) {
+        document.getElementById("loading-text").textContent = "Загрузка AvtoStock...";
+      }
+    </script>
   </body>
 </html>

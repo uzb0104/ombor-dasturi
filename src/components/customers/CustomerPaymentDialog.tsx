@@ -16,7 +16,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { formatSom } from "@/lib/constants";
-import { useT } from "@/lib/i18n";
+import { useLocale, useT } from "@/lib/i18n";
 import { paymentLabel } from "@/lib/i18n/helpers";
 import { DollarSign } from "lucide-react";
 
@@ -48,6 +48,7 @@ export function CustomerPaymentDialog({
   onSubmit,
 }: CustomerPaymentDialogProps) {
   const t = useT();
+  const { tr } = useLocale();
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -55,12 +56,14 @@ export function CustomerPaymentDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <DollarSign className="h-5 w-5 text-success" />
-            Qarz to'lash
+            {tr("Qarz to'lash", "Погашение долга")}
           </DialogTitle>
         </DialogHeader>
         <div className="space-y-4 py-4">
           <div>
-            <Label className="text-xs font-semibold text-muted-foreground uppercase">Mijoz</Label>
+            <Label className="text-xs font-semibold text-muted-foreground uppercase">
+              {tr("Mijoz", "Клиент")}
+            </Label>
             <div className="mt-2 p-2 bg-muted/40 rounded-lg text-sm font-medium">
               {customerName}
             </div>
@@ -68,7 +71,7 @@ export function CustomerPaymentDialog({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <Label className="text-xs font-semibold text-muted-foreground uppercase">
-                Qolgan qarz
+                {tr("Qolgan qarz", "Остаток долга")}
               </Label>
               <div className="mt-1 text-lg font-bold text-destructive">
                 {formatSom(customerDebt)}
@@ -76,7 +79,7 @@ export function CustomerPaymentDialog({
             </div>
             <div>
               <Label className="text-xs font-semibold text-muted-foreground uppercase">
-                To'lov miqdori *
+                {tr("To'lov miqdori *", "Сумма оплаты *")}
               </Label>
               <Input
                 type="number"
@@ -90,7 +93,7 @@ export function CustomerPaymentDialog({
           </div>
           <div>
             <Label className="text-xs font-semibold text-muted-foreground uppercase">
-              To'lov usuli
+              {tr("To'lov usuli", "Способ оплаты")}
             </Label>
             <Select
               value={paymentMethod}
@@ -109,9 +112,11 @@ export function CustomerPaymentDialog({
             </Select>
           </div>
           <div>
-            <Label className="text-xs font-semibold text-muted-foreground uppercase">Eslatma</Label>
+            <Label className="text-xs font-semibold text-muted-foreground uppercase">
+              {tr("Eslatma", "Примечание")}
+            </Label>
             <Input
-              placeholder="Ixtiyoriy"
+              placeholder={tr("Ixtiyoriy", "Необязательно")}
               value={paymentNote}
               onChange={(e) => setPaymentNote(e.target.value)}
               className="mt-1"
@@ -120,11 +125,11 @@ export function CustomerPaymentDialog({
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Bekor qilish
+            {tr("Bekor qilish", "Отмена")}
           </Button>
           <Button onClick={onSubmit} className="bg-success hover:bg-success/80">
             <DollarSign className="h-4 w-4 mr-1" />
-            To'lash
+            {tr("To'lash", "Оплатить")}
           </Button>
         </DialogFooter>
       </DialogContent>

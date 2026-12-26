@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { PageHeader, StatCard } from "@/components/ui-kit";
 import { usePagination, useConfirm } from "@/lib/ui-hooks";
 import { exportToExcel } from "@/lib/export";
+import { useLocale } from "@/lib/i18n";
 import { BatteryCharging, ArrowDownLeft, ArrowUpRight, Download, Truck, Scale } from "lucide-react";
 import { toast } from "sonner";
 import type { UsedBatteryEntry } from "@/lib/types";
@@ -12,6 +13,7 @@ import { UsedBatteryDialogs, KirimFormState, ChiqimFormState } from "./UsedBatte
 import { UsedBatteriesTable } from "./UsedBatteriesTable";
 
 export function UsedBatteriesPage() {
+  const { tr } = useLocale();
   const { usedBatteries, addUsedBattery, updateUsedBattery, deleteUsedBattery, customers } =
     useStore();
   const { confirmWithReason, confirmNode } = useConfirm();
@@ -79,11 +81,11 @@ export function UsedBatteriesPage() {
   );
 
   const getDateFilterLabel = () => {
-    if (dateMode === "ALL") return "Sana bo'yicha";
-    if (dateMode === "DAY") return `Kun: ${selectedDay}`;
-    if (dateMode === "MONTH") return `Oy: ${selectedMonth}`;
-    if (dateMode === "YEAR") return `Yil: ${selectedYear}`;
-    return "Sana";
+    if (dateMode === "ALL") return tr("Sana bo'yicha", "По дате");
+    if (dateMode === "DAY") return `${tr("Kun:", "День:")} ${selectedDay}`;
+    if (dateMode === "MONTH") return `${tr("Oy:", "Месяц:")} ${selectedMonth}`;
+    if (dateMode === "YEAR") return `${tr("Yil:", "Год:")} ${selectedYear}`;
+    return tr("Sana", "Дата");
   };
 
   const filteredList = useMemo(() => {
@@ -108,32 +110,37 @@ export function UsedBatteriesPage() {
 
   const handleKirimSubmit = () => {
     if (kirimForm.weightKg <= 0) {
-      toast.error("Og'irlik (kg) 0 dan katta bo'lishi kerak");
+      toast.error(tr("Og'irlik (kg) 0 dan katta bo'lishi kerak", "Вес (кг) должен быть больше 0"));
       return;
     }
 
     if (editingId) {
       updateUsedBattery(editingId, {
-        customerName: kirimForm.customerName.trim() || "Noma'lum mijoz",
+        customerName: kirimForm.customerName.trim() || tr("Noma'lum mijoz", "Неизвестный клиент"),
         batteryType: kirimForm.batteryType,
         weightKg: kirimForm.weightKg,
         totalAmount: kirimForm.totalAmount,
         note: kirimForm.note.trim() || undefined,
       });
-      toast.success("Kirim yangilandi");
+      toast.success(tr("Kirim yangilandi", "Приход обновлён"));
     } else {
       const entry: UsedBatteryEntry = {
         id: `ub_${Math.random().toString(36).slice(2, 9)}`,
         date: new Date().toISOString(),
         type: "kirim",
-        customerName: kirimForm.customerName.trim() || "Mijoz",
+        customerName: kirimForm.customerName.trim() || tr("Mijoz", "Клиент"),
         batteryType: kirimForm.batteryType,
         weightKg: kirimForm.weightKg,
         totalAmount: kirimForm.totalAmount,
         note: kirimForm.note.trim() || undefined,
       };
       addUsedBattery(entry);
-      toast.success(`Eski akkumulyator qabul qilindi: ${kirimForm.weightKg} kg`);
+      toast.success(
+        tr(
+          `Eski akkumulyator qabul qilindi: ${kirimForm.weightKg} kg`,
+          `Старый аккумулятор принят: ${kirimForm.weightKg} кг`,
+        ),
+      );
     }
 
     setKirimOpen(false);
@@ -149,7 +156,7 @@ export function UsedBatteriesPage() {
 
   const handleChiqimSubmit = () => {
     if (chiqimForm.weightKg <= 0) {
-      toast.error("Og'irlik (kg) 0 dan katta bo'lishi kerak");
+      toast.error(tr("Og'irlik (kg) 0 dan katta bo'lishi kerak", "Вес (кг) должен быть больше 0"));
       return;
     }
 
@@ -157,7 +164,8 @@ export function UsedBatteriesPage() {
 
     if (editingId) {
       updateUsedBattery(editingId, {
-        factoryName: chiqimForm.factoryName.trim() || "Akkumulyator Zavodi",
+        factoryName:
+          chiqimForm.factoryName.trim() || tr("Akkumulyator Zavodi", "Аккумуляторный завод"),
         weightKg: chiqimForm.weightKg,
         pricePerKg: chiqimForm.pricePerKg,
         totalAmount: calculatedTotal,
@@ -165,13 +173,14 @@ export function UsedBatteriesPage() {
         status: chiqimForm.status,
         note: chiqimForm.note.trim() || undefined,
       });
-      toast.success("Chiqim yangilandi");
+      toast.success(tr("Chiqim yangilandi", "Расход обновлён"));
     } else {
       const entry: UsedBatteryEntry = {
         id: `ub_${Math.random().toString(36).slice(2, 9)}`,
         date: new Date().toISOString(),
         type: "chiqim",
-        factoryName: chiqimForm.factoryName.trim() || "Akkumulyator Zavodi",
+        factoryName:
+          chiqimForm.factoryName.trim() || tr("Akkumulyator Zavodi", "Аккумуляторный завод"),
         weightKg: chiqimForm.weightKg,
         pricePerKg: chiqimForm.pricePerKg,
         totalAmount: calculatedTotal,
@@ -181,7 +190,10 @@ export function UsedBatteriesPage() {
       };
       addUsedBattery(entry);
       toast.success(
-        `Zavodga topshirildi: ${chiqimForm.weightKg} kg (${formatSom(calculatedTotal)})`,
+        tr(
+          `Zavodga topshirildi: ${chiqimForm.weightKg} kg (${formatSom(calculatedTotal)})`,
+          `Сдано на завод: ${chiqimForm.weightKg} кг (${formatSom(calculatedTotal)})`,
+        ),
       );
     }
 
@@ -199,39 +211,45 @@ export function UsedBatteriesPage() {
 
   const handleRemove = async (id: string) => {
     const reason = await confirmWithReason({
-      title: "Yozuvni o'chirish",
-      description: "Ushbu yozuvni o'chirish sababini kiriting. Qoldiqlar qayta hisoblanadi.",
-      confirmText: "O'chirish",
+      title: tr("Yozuvni o'chirish", "Удалить запись"),
+      description: tr(
+        "Ushbu yozuvni o'chirish sababini kiriting. Qoldiqlar qayta hisoblanadi.",
+        "Укажите причину удаления записи. Остатки будут пересчитаны.",
+      ),
+      confirmText: tr("O'chirish", "Удалить"),
     });
     if (reason) {
       deleteUsedBattery(id, reason);
-      toast.success("Muvaffaqiyatli o'chirildi");
+      toast.success(tr("Muvaffaqiyatli o'chirildi", "Успешно удалено"));
     }
   };
 
   const handleExport = () => {
     const headers = [
-      { label: "Sana", key: "date" },
-      { label: "Turi", key: "type" },
-      { label: "Mijoz / Zavod", key: "party" },
-      { label: "Akkumulyator turi", key: "batteryType" },
-      { label: "Og'irlik (kg)", key: "weightKg" },
-      { label: "1 kg narxi", key: "pricePerKg" },
-      { label: "Jami summa", key: "totalAmount" },
-      { label: "Izoh", key: "note" },
+      { label: tr("Sana", "Дата"), key: "date" },
+      { label: tr("Turi", "Тип"), key: "type" },
+      { label: tr("Mijoz / Zavod", "Клиент / Завод"), key: "party" },
+      { label: tr("Akkumulyator turi", "Тип аккумулятора"), key: "batteryType" },
+      { label: tr("Og'irlik (kg)", "Вес (кг)"), key: "weightKg" },
+      { label: tr("1 kg narxi", "Цена за 1 кг"), key: "pricePerKg" },
+      { label: tr("Jami summa", "Итого сумма"), key: "totalAmount" },
+      { label: tr("Izoh", "Примечание"), key: "note" },
     ];
     const data = filteredList.map((x) => ({
       ...x,
       date: formatDate(x.date),
-      type: x.type === "kirim" ? "Mijozdan qabul" : "Zavodga topshirish",
+      type:
+        x.type === "kirim"
+          ? tr("Mijozdan qabul", "Приём от клиента")
+          : tr("Zavodga topshirish", "Сдача на завод"),
       party: x.customerName || x.factoryName || "—",
       pricePerKg: x.pricePerKg ? x.pricePerKg : "—",
     }));
     exportToExcel(
       data,
       headers,
-      "Eski Akkumulyatorlar Ro'yxati",
-      `eski_akkumulyatorlar_${new Date().toISOString().slice(0, 10)}.xls`,
+      tr("Eski Akkumulyatorlar Ro'yxati", "Список старых аккумуляторов"),
+      `${tr("eski_akkumulyatorlar", "starye_akb")}_${new Date().toISOString().slice(0, 10)}.xls`,
     );
   };
 
@@ -240,8 +258,11 @@ export function UsedBatteriesPage() {
       {confirmNode}
 
       <PageHeader
-        title="Eski akkumulyatorlar (Lom)"
-        subtitle="Mijozlardan qabul qilingan eski batareyalar va zavodga topshirish hisobi"
+        title={tr("Eski akkumulyatorlar (Lom)", "Старые аккумуляторы (Лом)")}
+        subtitle={tr(
+          "Mijozlardan qabul qilingan eski batareyalar va zavodga topshirish hisobi",
+          "Учёт старых АКБ от клиентов и сдачи лома на завод",
+        )}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" size="sm" onClick={handleExport}>
@@ -257,7 +278,7 @@ export function UsedBatteriesPage() {
               }}
             >
               <ArrowDownLeft className="h-4 w-4 mr-1" />
-              Qabul qilish (Kirim)
+              {tr("Qabul qilish (Kirim)", "Принять (Приход)")}
             </Button>
             <Button
               size="sm"
@@ -267,7 +288,7 @@ export function UsedBatteriesPage() {
               }}
             >
               <Truck className="h-4 w-4 mr-1" />
-              Zavodga topshirish (Chiqim)
+              {tr("Zavodga topshirish (Chiqim)", "Сдать на завод (Расход)")}
             </Button>
           </div>
         }
@@ -276,30 +297,30 @@ export function UsedBatteriesPage() {
       {/* KPI Stat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
-          label="Ombordagi lom qoldig'i"
-          value={`${formatNumber(stockKg)} kg`}
-          hint="Topshirishga tayyor zaxira"
+          label={tr("Ombordagi lom qoldig'i", "Остаток лома на складе")}
+          value={`${formatNumber(stockKg)} ${tr("kg", "кг")}`}
+          hint={tr("Topshirishga tayyor zaxira", "Готовый к сдаче запас")}
           icon={BatteryCharging}
           accent="primary"
         />
         <StatCard
-          label="Jami qabul qilingan"
-          value={`${formatNumber(totalKirimKg)} kg`}
-          hint="Mijozlardan olingan eski batareyalar"
+          label={tr("Jami qabul qilingan", "Всего принято")}
+          value={`${formatNumber(totalKirimKg)} ${tr("kg", "кг")}`}
+          hint={tr("Mijozlardan olingan eski batareyalar", "Принято АКБ от клиентов")}
           icon={Scale}
           accent="success"
         />
         <StatCard
-          label="Zavodga topshirilgan"
-          value={`${formatNumber(totalChiqimKg)} kg`}
-          hint="Lom sifatida yuborilgan"
+          label={tr("Zavodga topshirilgan", "Сдано на завод")}
+          value={`${formatNumber(totalChiqimKg)} ${tr("kg", "кг")}`}
+          hint={tr("Lom sifatida yuborilgan", "Отправлено как лом")}
           icon={Truck}
           accent="info"
         />
         <StatCard
-          label="Lomdan tushgan mablag'"
+          label={tr("Lomdan tushgan mablag'", "Доход от сдачи лома")}
           value={formatSom(totalChiqimSumma)}
-          hint="Zavoddan olingan daromad"
+          hint={tr("Zavoddan olingan daromad", "Поступления от завода")}
           icon={ArrowUpRight}
           accent="warning"
         />
