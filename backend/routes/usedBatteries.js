@@ -144,7 +144,7 @@ router.post("/", authenticateToken, validate(usedBatterySchema), async (req, res
         title: "Eski akkumulyator qabul qilindi",
         lines: [
           `⚡ Turi: <b>${escapeTgHtml(feBat.batteryType || "")}</b> (${Number(feBat.weightKg || 0)} kg)`,
-          `💰 Narx: <b>${formatSomPlain(feBat.price || 0)}</b>`,
+          `💰 Narx: <b>${formatSomPlain(feBat.totalAmount || 0)}</b>`,
         ],
       });
       res.json(feBat);
@@ -159,7 +159,7 @@ router.post("/", authenticateToken, validate(usedBatterySchema), async (req, res
         title: "Eski akkumulyator qabul qilindi",
         lines: [
           `⚡ Turi: <b>${escapeTgHtml(body.batteryType || "")}</b> (${Number(body.weightKg || 0)} kg)`,
-          `💰 Narx: <b>${formatSomPlain(body.price || 0)}</b>`,
+          `💰 Narx: <b>${formatSomPlain(body.totalAmount || 0)}</b>`,
         ],
       });
       res.json(body);
@@ -211,7 +211,7 @@ router.delete("/:id", authenticateToken, requireDeleteReason, async (req, res) =
     if (isSupabaseConfigured) {
       const { data: existing } = await supabaseClient
         .from("used_batteries")
-        .select("id, battery_type, customer_name, price")
+        .select("id, battery_type, customer_name, total_amount")
         .eq("id", id)
         .eq("store_id", storeId)
         .maybeSingle();
@@ -229,7 +229,7 @@ router.delete("/:id", authenticateToken, requireDeleteReason, async (req, res) =
         label: existing?.battery_type
           ? `Eski akkumulyator: ${existing.battery_type}`
           : `Eski akkumulyator (${id})`,
-        amount: existing?.price,
+        amount: existing?.total_amount,
       });
       res.json({ success: true });
     } else {
@@ -248,7 +248,7 @@ router.delete("/:id", authenticateToken, requireDeleteReason, async (req, res) =
         label: target?.batteryType
           ? `Eski akkumulyator: ${target.batteryType}`
           : `Eski akkumulyator (${id})`,
-        amount: target?.price,
+        amount: target?.totalAmount,
       });
       res.json({ success: true });
     }

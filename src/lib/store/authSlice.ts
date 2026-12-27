@@ -212,7 +212,20 @@ export const createAuthSlice: SliceCreator<AuthSlice> = (set, get) => {
     // Sahifa yangilanganda sessiyani tiklash
     restoreSession: async () => {
       const token = getToken();
-      if (!token) return;
+      if (!token) {
+        if (get().user) {
+          setActiveStoreId(null);
+          setActiveBranch(null);
+          set({
+            ...EMPTY_TENANT_STATE,
+            user: null,
+            activeStoreId: null,
+            activeBranch: "all",
+            stores: [],
+          });
+        }
+        return;
+      }
       if (!sessionRestorePromise) {
         sessionRestorePromise = (async () => {
           try {

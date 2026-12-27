@@ -40,11 +40,10 @@ export const useStore = create<StoreState>()(
       migrate: (persisted: any) => {
         if (!persisted) return persisted;
         if (persisted.user) {
-          if (!persisted.user.permissions || persisted.user.permissions.length === 0) {
-            persisted.user.permissions = ALL_PERMISSIONS;
-          }
           if (persisted.user.role === "Admin" || persisted.user.role === "SuperAdmin") {
             persisted.user.permissions = ALL_PERMISSIONS;
+          } else if (!Array.isArray(persisted.user.permissions)) {
+            persisted.user.permissions = [];
           }
         }
         return persisted;

@@ -9,7 +9,7 @@ import {
   toFeReturn,
 } from "./helpers.js";
 
-export async function deleteReturnDoc(storeId, id) {
+export async function deleteReturnDoc(storeId, id, callerBranch = null) {
   let existing = null;
   if (isSupabaseConfigured) {
     const { data, error } = await supabaseClient
@@ -27,6 +27,9 @@ export async function deleteReturnDoc(storeId, id) {
   }
 
   if (!existing) return { status: 404, error: "Qaytarish hujjati topilmadi" };
+  if (callerBranch && existing.branch !== callerBranch) {
+    return { status: 403, error: "Boshqa filial qaytarish hujjatini o'chirish mumkin emas" };
+  }
 
   const branches = await getStoreBranches(storeId);
   const updatedProducts = [];
@@ -76,11 +79,17 @@ export async function deleteReturnDoc(storeId, id) {
       .eq("store_id", storeId)
       .maybeSingle();
     if (saleRow) {
+      const nextSaleTotal = Number(saleRow.total || 0) + existing.totalRefund;
+      const nextPaid =
+        saleRow.payment_type === "Qarz"
+          ? Number(saleRow.paid || 0)
+          : Math.min(nextSaleTotal, Number(saleRow.paid || 0) + existing.totalRefund);
       const { data: savedSale } = await supabaseClient
         .from("sales")
         .update({
-          total: Number(saleRow.total || 0) + existing.totalRefund,
+          total: nextSaleTotal,
           profit: Number(saleRow.profit || 0) + existing.profitReduction,
+          paid: nextPaid,
         })
         .eq("id", existing.saleId)
         .eq("store_id", storeId)
@@ -153,10 +162,17 @@ export async function deleteReturnDoc(storeId, id) {
       (s) => s.id === existing.saleId && belongsToStore(s, storeId),
     );
     if (saleIdx !== -1) {
+      const curSale = db.sales[saleIdx];
+      const nextSaleTotal = Number(curSale.total || 0) + existing.totalRefund;
+      const nextPaid =
+        curSale.paymentType === "Qarz"
+          ? Number(curSale.paid || 0)
+          : Math.min(nextSaleTotal, Number(curSale.paid || 0) + existing.totalRefund);
       db.sales[saleIdx] = {
-        ...db.sales[saleIdx],
-        total: Number(db.sales[saleIdx].total || 0) + existing.totalRefund,
-        profit: Number(db.sales[saleIdx].profit || 0) + existing.profitReduction,
+        ...curSale,
+        total: nextSaleTotal,
+        profit: Number(curSale.profit || 0) + existing.profitReduction,
+        paid: nextPaid,
       };
       updatedSale = db.sales[saleIdx];
     }

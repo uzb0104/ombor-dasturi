@@ -43,6 +43,13 @@ export function OpenShiftDialog({
   const [openingCash, setOpeningCash] = useState<string>("0");
   const [note, setNote] = useState("");
 
+  useEffect(() => {
+    if (!open) return;
+    if (branches.length > 0 && !branches.includes(branch)) {
+      setBranch(branches[0]);
+    }
+  }, [open, branches, branch]);
+
   const handleConfirm = async () => {
     const ok = await onSubmit({
       branch,

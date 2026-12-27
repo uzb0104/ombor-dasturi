@@ -4,6 +4,7 @@ export function paymentLabel(t: (key: string) => string, type: string): string {
     Naqd: t("payment.cash"),
     Karta: t("payment.card"),
     Qarz: t("payment.credit"),
+    "O'tkazma": t("payment.transfer"),
     Aralash: t("payment.mixed"),
   };
   return map[type] ?? type;

@@ -1,5 +1,11 @@
 import express from "express";
-import { getStoreId, getWriteBranch } from "../lib/tenant.js";
+import {
+  belongsToBranch,
+  getRequestBranch,
+  getStoreId,
+  getUserBranch,
+  getWriteBranch,
+} from "../lib/tenant.js";
 import { validate, customerOrderSchema } from "../lib/validators.js";
 import { authenticateToken, requirePermission } from "../middleware/auth.js";
 import { listCustomerOrders, persistCustomerOrders } from "../services/ordersService.js";
@@ -12,8 +18,9 @@ router.get(
   requirePermission(["/sales:pos", "/sales:orders"]),
   async (req, res) => {
     try {
+      const activeBranch = getRequestBranch(req);
       const orders = await listCustomerOrders(getStoreId(req));
-      return res.json(orders);
+      return res.json(orders.filter((o) => belongsToBranch(o, activeBranch)));
     } catch (error) {
       return res.status(500).json({ error: error.message });
     }
@@ -52,11 +59,17 @@ router.put(
   validate(customerOrderSchema.partial()),
   async (req, res) => {
     const storeId = getStoreId(req);
+    const callerBranch = getUserBranch(req);
     const { orderId } = req.params;
     try {
       const current = await listCustomerOrders(storeId);
       const found = current.find((o) => o.id === orderId);
       if (!found) return res.status(404).json({ error: "Buyurtma topilmadi" });
+      if (callerBranch && !belongsToBranch(found, callerBranch)) {
+        return res
+          .status(403)
+          .json({ error: "Boshqa filial buyurtmasini o'zgartirish mumkin emas" });
+      }
       const updatedOrder = { ...found, ...req.body, id: orderId };
       const nextList = current.map((o) => (o.id === orderId ? updatedOrder : o));
       await persistCustomerOrders(storeId, nextList);
@@ -73,9 +86,14 @@ router.delete(
   requirePermission(["/sales:pos", "/sales:orders"]),
   async (req, res) => {
     const storeId = getStoreId(req);
+    const callerBranch = getUserBranch(req);
     const { orderId } = req.params;
     try {
       const current = await listCustomerOrders(storeId);
+      const found = current.find((o) => o.id === orderId);
+      if (callerBranch && found && !belongsToBranch(found, callerBranch)) {
+        return res.status(403).json({ error: "Boshqa filial buyurtmasini o'chirish mumkin emas" });
+      }
       const nextList = current.filter((o) => o.id !== orderId);
       await persistCustomerOrders(storeId, nextList);
       return res.json({ success: true });

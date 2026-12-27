@@ -1,30 +1,45 @@
 import express from "express";
-import { getStoreId, getUserBranch } from "../lib/tenant.js";
+import { getStoreId, getUserBranch, isHeadStorePrivileged } from "../lib/tenant.js";
 import { authenticateToken, requirePermission } from "../middleware/auth.js";
 import { fetchPriceHistory } from "../services/priceHistoryService.js";
 import { bulkImportProducts } from "../services/productService.js";
 
 const router = express.Router();
 
-router.get("/price-history", authenticateToken, async (req, res) => {
-  const storeId = getStoreId(req);
-  try {
-    const list = await fetchPriceHistory(req.query.productId, req.query.limit, storeId);
-    res.json(list);
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
+function filterPriceHistoryForUser(list, reqUser) {
+  if (isHeadStorePrivileged(reqUser)) return list;
+  return (list || []).filter((entry) => entry?.field !== "buy_price");
+}
 
-router.get("/:id/price-history", authenticateToken, async (req, res) => {
-  const storeId = getStoreId(req);
-  try {
-    const list = await fetchPriceHistory(req.params.id, req.query.limit, storeId);
-    res.json(list);
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
+router.get(
+  "/price-history",
+  authenticateToken,
+  requirePermission("/products"),
+  async (req, res) => {
+    const storeId = getStoreId(req);
+    try {
+      const list = await fetchPriceHistory(req.query.productId, req.query.limit, storeId);
+      res.json(filterPriceHistoryForUser(list, req.user));
+    } catch (error) {
+      res.status(500).json({ error: error.message });
+    }
+  },
+);
+
+router.get(
+  "/:id/price-history",
+  authenticateToken,
+  requirePermission("/products"),
+  async (req, res) => {
+    const storeId = getStoreId(req);
+    try {
+      const list = await fetchPriceHistory(req.params.id, req.query.limit, storeId);
+      res.json(filterPriceHistoryForUser(list, req.user));
+    } catch (error) {
+      res.status(500).json({ error: error.message });
+    }
+  },
+);
 
 router.post("/import", authenticateToken, requirePermission("/products"), async (req, res) => {
   if (getUserBranch(req)) {

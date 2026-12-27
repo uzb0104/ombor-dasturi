@@ -75,6 +75,22 @@ router.post(
     );
     try {
       if (isSupabaseConfigured) {
+        if (p.type === "customer" || p.type === "supplier") {
+          const table = p.type === "customer" ? "customers" : "suppliers";
+          const { data: targetRow, error: targetErr } = await supabaseClient
+            .from(table)
+            .select("id")
+            .eq("id", p.targetId)
+            .eq("store_id", storeId)
+            .maybeSingle();
+          if (targetErr) throw targetErr;
+          if (!targetRow) {
+            return res.status(404).json({
+              error: p.type === "customer" ? "Mijoz topilmadi" : "Ta'minotchi topilmadi",
+            });
+          }
+        }
+
         const dbObj = { ...toDbDebtPayment(p), store_id: storeId };
         const data = await safeSupabaseInsertWithBranch("debt_payments", dbObj);
 

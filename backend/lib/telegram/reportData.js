@@ -131,7 +131,10 @@ export function summarizePeriod(
     const t = Number(s.total) || 0;
     const prof = Number(s.profit) || 0;
     const disc = Number(s.discount) || 0;
-    const pt = s.payment_type ?? s.paymentType;
+    const rawPt = s.payment_type ?? s.paymentType;
+    const isMixed =
+      rawPt === "Aralash" || (typeof s.id === "string" && s.id.startsWith("sale_mix_"));
+    const pt = isMixed ? "Aralash" : rawPt;
     const br = s.branch || "Asosiy ombor";
 
     salesTotal += t;
@@ -141,7 +144,15 @@ export function summarizePeriod(
     if (pt === "Naqd") cashSales += t;
     else if (pt === "Karta") cardSales += t;
     else if (pt === "O'tkazma") transferSales += t;
-    else if (pt === "Qarz") {
+    else if (pt === "Aralash") {
+      const cashPart = Math.min(t, Math.max(0, Number(s.cash_paid ?? s.cashPaid ?? s.paid ?? 0)));
+      const cardPart =
+        s.card_paid != null || s.cardPaid != null
+          ? Math.max(0, Number(s.card_paid ?? s.cardPaid ?? 0))
+          : Math.max(0, t - cashPart);
+      cashSales += cashPart;
+      cardSales += cardPart;
+    } else if (pt === "Qarz") {
       const paid = Number(s.paid) || 0;
       cashSales += paid;
       creditNewDebt += Math.max(0, t - paid);

@@ -164,16 +164,28 @@ export const createSalesSlice: SliceCreator<SalesSlice> = (set, get) => {
       if (!oldSale) return;
 
       const newSale = { ...oldSale, ...updates };
+      const branches = get().branches;
+      const oldBranch = oldSale.branch || branches[0] || "Asosiy ombor";
+      const newBranch = newSale.branch || oldBranch;
 
       let products = get().products;
       products = products.map((p) => {
         const oldItem = oldSale.items.find((oi) => oi.productId === p.id);
-        return oldItem ? { ...p, quantity: p.quantity + oldItem.qty } : p;
+        if (!oldItem) return p;
+        const nextStock = normalizeBranchStock(p, branches);
+        nextStock[oldBranch] = (nextStock[oldBranch] || 0) + oldItem.qty;
+        return { ...p, quantity: p.quantity + oldItem.qty, branchStock: nextStock };
       });
       const activeItems = newSale.items;
       products = products.map((p) => {
         const newItem = activeItems.find((ni) => ni.productId === p.id);
-        return newItem ? { ...p, quantity: Math.max(0, p.quantity - newItem.qty) } : p;
+        if (!newItem) return p;
+        const nextStock = normalizeBranchStock(p, branches);
+        const curBr = nextStock[newBranch] || 0;
+        const nextBr = Math.max(0, curBr - newItem.qty);
+        if (nextBr > 0) nextStock[newBranch] = nextBr;
+        else delete nextStock[newBranch];
+        return { ...p, quantity: Math.max(0, p.quantity - newItem.qty), branchStock: nextStock };
       });
 
       let customers = get().customers;

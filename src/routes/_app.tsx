@@ -2,14 +2,13 @@ import {
   createFileRoute,
   Outlet,
   redirect,
-  isRedirect,
   useNavigate,
   useRouterState,
 } from "@tanstack/react-router";
 import { AppShell } from "@/components/layout/AppShell";
 import { useStore } from "@/lib/store";
 import { getToken } from "@/lib/api";
-import { hasRoutePermission } from "@/lib/constants";
+import { hasRoutePermission, resolveDefaultUserRoute } from "@/lib/constants";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
@@ -22,17 +21,7 @@ export const Route = createFileRoute("/_app")({
     // JWT token mavjudligini tekshiramiz
     const token = getToken();
     if (!token) {
-      // Zustand keshida ham tekshiramiz (tezkor redirect)
-      const raw = window.localStorage.getItem("autoerp-pro-v2");
-      if (!raw) throw redirect({ to: "/login" });
-      let parsed: { state?: { user?: unknown } } | null = null;
-      try {
-        parsed = JSON.parse(raw) as { state?: { user?: unknown } };
-      } catch (e) {
-        if (isRedirect(e)) throw e;
-        throw redirect({ to: "/login" });
-      }
-      if (!parsed?.state?.user) throw redirect({ to: "/login" });
+      throw redirect({ to: "/login" });
     }
   },
   component: AppLayout,
@@ -91,8 +80,7 @@ function AppLayout() {
 
   const allowed = hasRoutePermission(user, pathname, activeStoreId);
   const isPureSuperBlocked = user.role === "SuperAdmin" && !activeStoreId;
-  const fallbackRoute =
-    user.role === "SuperAdmin" ? "/stores" : user.permissions?.[0] || "/settings";
+  const fallbackRoute = resolveDefaultUserRoute(user, activeStoreId);
 
   return (
     <AppShell>

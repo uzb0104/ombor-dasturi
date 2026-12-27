@@ -264,11 +264,13 @@ export function usePosCartState({
       paymentType,
       cashPaid: paymentType === "Aralash" ? mixedCash : undefined,
       priceTier,
+      activeOrderId,
     };
     setHeldCarts((prev) => [...prev, nextHold]);
     resetCartState();
     toast.info(lang === "ru" ? "Чек отложен" : "Chek kutishga olib qo'yildi");
   }, [
+    activeOrderId,
     cart,
     discountInput,
     discountMode,
@@ -299,6 +301,7 @@ export function usePosCartState({
             paymentType,
             cashPaid: paymentType === "Aralash" ? mixedCash : undefined,
             priceTier,
+            activeOrderId,
           });
         }
         return remaining;
@@ -310,10 +313,12 @@ export function usePosCartState({
       setPaymentType(hold.paymentType);
       setMixedCash(hold.cashPaid ?? 0);
       setPriceTier(hold.priceTier || "retail");
+      setActiveOrderId(hold.activeOrderId ?? null);
       setReceivedCash(0);
       searchInputRef.current?.focus();
     },
     [
+      activeOrderId,
       cart,
       discountInput,
       discountMode,

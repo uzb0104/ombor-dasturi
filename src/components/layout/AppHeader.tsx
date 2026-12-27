@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import {
   Bell,
   Building2,
@@ -49,15 +50,31 @@ const MOBILE_ROUTE_TITLES: Array<{ prefix: string; uz: string; ru: string }> = [
   { prefix: "/reports", uz: "Hisobotlar", ru: "Отчёты" },
   { prefix: "/transfers", uz: "Filiallar", ru: "Филиалы" },
   { prefix: "/returns", uz: "Vozvrat", ru: "Возвраты" },
-  { prefix: "/stock-checks", uz: "Reviziya", ru: "Ревизия" },
+  { prefix: "/inventory-check", uz: "Reviziya", ru: "Ревизия" },
   { prefix: "/shifts", uz: "Smenalar", ru: "Смены" },
-  { prefix: "/barcode-print", uz: "Barkod", ru: "Штрих-код" },
+  { prefix: "/barcode", uz: "Barkod", ru: "Штрих-код" },
   { prefix: "/telegram", uz: "Telegram Bot", ru: "Telegram-бот" },
   { prefix: "/audit", uz: "Audit", ru: "Аудит" },
   { prefix: "/employees", uz: "Xodimlar", ru: "Сотрудники" },
   { prefix: "/settings", uz: "Sozlamalar", ru: "Настройки" },
   { prefix: "/stores", uz: "Do'konlar", ru: "Магазины" },
 ];
+
+function HeaderClock({ isRu }: { isRu: boolean }) {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 60000);
+    return () => clearInterval(timer);
+  }, []);
+  return (
+    <div className="hidden lg:block text-xs text-muted-foreground tabular-nums px-2">
+      {now.toLocaleString(isRu ? "ru-RU" : "uz-UZ", {
+        dateStyle: "medium",
+        timeStyle: "short",
+      })}
+    </div>
+  );
+}
 
 interface AppHeaderProps {
   pathname: string;
@@ -73,7 +90,6 @@ interface AppHeaderProps {
   branches: string[];
   activeBranch: string;
   totalNotifications: number;
-  now: Date;
   onOpenMobileMenu: () => void;
   sidebarCollapsed?: boolean;
   onToggleSidebar?: () => void;
@@ -101,7 +117,6 @@ export function AppHeader({
   branches,
   activeBranch,
   totalNotifications,
-  now,
   onOpenMobileMenu,
   sidebarCollapsed = false,
   onToggleSidebar,
@@ -190,12 +205,7 @@ export function AppHeader({
         </Button>
 
         <div className="ml-auto flex items-center gap-2">
-          <div className="hidden lg:block text-xs text-muted-foreground tabular-nums px-2">
-            {now.toLocaleString(isRu ? "ru-RU" : "uz-UZ", {
-              dateStyle: "medium",
-              timeStyle: "short",
-            })}
-          </div>
+          <HeaderClock isRu={isRu} />
 
           {isSuperAdmin && !isInspectingStore && (
             <Badge

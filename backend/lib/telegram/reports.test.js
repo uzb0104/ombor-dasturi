@@ -153,6 +153,7 @@ import {
   buildPeriodReportMessage,
   buildProductSearchMessages,
 } from "./reports.js";
+import { summarizePeriod } from "./reportData.js";
 import { authenticateBotStoreUser } from "./chatBinding.js";
 
 describe("telegram reports (Tashkent timezone, breakdown & top products)", () => {
@@ -234,5 +235,31 @@ describe("telegram reports (Tashkent timezone, breakdown & top products)", () =>
     const allowHead = await authenticateBotStoreUser("boss@avtostock.uz", "pass123");
     expect(allowHead.ok).toBe(true);
     expect(allowHead.store.id).toBe("store_test");
+  });
+
+  it("splits mixed (Aralash / sale_mix_) payments accurately into cashSales and cardSales", () => {
+    const summary = summarizePeriod(
+      {
+        products: [],
+        sales: [
+          {
+            id: "sale_mix_1",
+            date: "2026-12-18T10:00:00.000Z",
+            paymentType: "Naqd",
+            total: 500000,
+            paid: 200000,
+            profit: 120000,
+            items: [],
+          },
+        ],
+        expenses: [],
+        returns: [],
+        debtPayments: [],
+      },
+      (d) => d === "2026-12-18",
+    );
+    expect(summary.cashSales).toBe(200000);
+    expect(summary.cardSales).toBe(300000);
+    expect(summary.salesTotal).toBe(500000);
   });
 });

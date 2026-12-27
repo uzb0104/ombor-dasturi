@@ -69,7 +69,7 @@ export function MobileBottomNav({ user, activeStoreId, onOpenMenu }: MobileBotto
                 <Link
                   key={item.tab}
                   to="/stores"
-                  search={item.tab === "stores" ? {} : { tab: item.tab }}
+                  search={{ tab: item.tab }}
                   className={`flex flex-1 flex-col items-center justify-center gap-1 rounded-xl py-1 text-[10.5px] transition active:scale-95 ${
                     active
                       ? "text-primary font-bold"

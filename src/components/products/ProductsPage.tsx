@@ -467,10 +467,10 @@ export function ProductsPage() {
           if (!v) setEditingId(null);
         }}
         editingId={editingId}
-        editingProduct={products.find((p) => p.id === editingId) || null}
+        editingProduct={rawProducts.find((p) => p.id === editingId) || null}
         categories={categories}
         vehicleBrands={vehicleBrands}
-        products={products}
+        products={rawProducts}
         usdRate={usdRate}
         onSaved={() => {
           setDialogOpen(false);

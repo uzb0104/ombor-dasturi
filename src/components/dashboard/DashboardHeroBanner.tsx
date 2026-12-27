@@ -27,6 +27,7 @@ interface DashboardHeroBannerProps {
   debtCustomersCount: number;
   usdRate: number;
   usdRateMode: "manual" | "cbu";
+  canSeeProfitAndCost?: boolean;
   lang: string;
 }
 
@@ -43,6 +44,7 @@ export function DashboardHeroBanner({
   debtCustomersCount,
   usdRate,
   usdRateMode,
+  canSeeProfitAndCost = true,
   lang,
 }: DashboardHeroBannerProps) {
   const isUz = lang !== "ru";
@@ -92,10 +94,14 @@ export function DashboardHeroBanner({
               <span>
                 {todaySalesCount} {isUz ? "ta chek / tranzaksiya" : "чеков / сделок"}
               </span>
-              <span>•</span>
-              <span className="text-emerald-600 dark:text-emerald-400 font-medium">
-                {isUz ? "Sof foyda:" : "Чистая прибыль:"} +{formatSom(todayProfit)}
-              </span>
+              {canSeeProfitAndCost && (
+                <>
+                  <span>•</span>
+                  <span className="text-emerald-600 dark:text-emerald-400 font-medium">
+                    {isUz ? "Sof foyda:" : "Чистая прибыль:"} +{formatSom(todayProfit)}
+                  </span>
+                </>
+              )}
             </div>
           </div>
 
@@ -128,15 +134,25 @@ export function DashboardHeroBanner({
         </div>
 
         {/* Right Side: Key Metrics Box */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-muted/40 p-4 rounded-xl border border-border/60">
+        <div
+          className={`grid grid-cols-1 ${canSeeProfitAndCost ? "sm:grid-cols-3" : "sm:grid-cols-2"} gap-3 bg-muted/40 p-4 rounded-xl border border-border/60`}
+        >
           {/* Ombor */}
           <div className="space-y-1">
             <div className="text-[11px] text-muted-foreground font-medium flex items-center gap-1.5">
               <Layers className="h-3.5 w-3.5 text-primary" />
-              {isUz ? "Ombor zaxirasi qiymati" : "Стоимость склада"}
+              {canSeeProfitAndCost
+                ? isUz
+                  ? "Ombor zaxirasi qiymati"
+                  : "Стоимость склада"
+                : isUz
+                  ? "Ombor qoldig'i"
+                  : "Остаток на складе"}
             </div>
             <div className="text-base font-bold tabular-nums text-foreground">
-              {formatSom(warehouseValue)}
+              {canSeeProfitAndCost
+                ? formatSom(warehouseValue)
+                : `${totalItemsQty} ${isUz ? "dona" : "шт."}`}
             </div>
             <div className="text-[11px] text-muted-foreground">
               {totalProductsCount} {isUz ? "xil" : "видов"} • {totalItemsQty}{" "}
@@ -153,9 +169,11 @@ export function DashboardHeroBanner({
             <div className="text-base font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
               {formatSom(monthSales)}
             </div>
-            <div className="text-[11px] text-muted-foreground">
-              {isUz ? "Foyda:" : "Прибыль:"} +{formatSom(netProfit)}
-            </div>
+            {canSeeProfitAndCost && (
+              <div className="text-[11px] text-muted-foreground">
+                {isUz ? "Foyda:" : "Прибыль:"} +{formatSom(netProfit)}
+              </div>
+            )}
           </div>
 
           {/* Nasiya */}

@@ -4,12 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import {
-  formatSom,
-  getSaasPlanDescription,
-  getSaasPlanLabel,
-  PERMISSION_MODULES,
-} from "@/lib/constants";
+import { formatSom, getSaasPlanDescription, getSaasPlanLabel, PLAN_MODULES } from "@/lib/constants";
 import { useLocale } from "@/lib/i18n";
 import type { SaasPlanConfig, StoreTenant } from "@/lib/types";
 
@@ -129,7 +124,7 @@ export function SaasPlansTab({
                     )}
                   </p>
                   <div className="flex flex-wrap gap-1">
-                    {PERMISSION_MODULES.filter((m) => p.modules.includes(m.path)).map((m) => (
+                    {PLAN_MODULES.filter((m) => p.modules.includes(m.path)).map((m) => (
                       <Badge key={m.path} variant="secondary" className="text-[10px] font-normal">
                         {t(m.labelKey)}
                       </Badge>

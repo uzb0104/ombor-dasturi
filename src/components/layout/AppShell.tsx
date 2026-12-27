@@ -48,7 +48,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [supportModalOpen, setSupportModalOpen] = useState(false);
   const [supportInitialTab, setSupportInitialTab] = useState<"new" | "contact" | "history">("new");
   const [platformContact, setPlatformContact] = useState<PlatformContactSettings | null>(null);
-  const [now, setNow] = useState(new Date());
   const [dismissedExpiryWarning, setDismissedExpiryWarning] = useState(false);
   const [announcements, setAnnouncements] = useState<SaasAnnouncement[]>([]);
   const [dismissedAnnIds, setDismissedAnnIds] = useState<string[]>(() => {
@@ -85,11 +84,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     };
     document.addEventListener("keydown", down);
     return () => document.removeEventListener("keydown", down);
-  }, []);
-
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 60000);
-    return () => clearInterval(timer);
   }, []);
 
   useEffect(() => {
@@ -180,7 +174,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           branches={branches}
           activeBranch={activeBranch}
           totalNotifications={totalNotifications}
-          now={now}
           onOpenMobileMenu={() => setMobileOpen(true)}
           sidebarCollapsed={sidebarCollapsed}
           onToggleSidebar={() => setSidebarCollapsed((v) => !v)}

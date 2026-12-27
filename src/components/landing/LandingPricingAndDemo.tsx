@@ -22,12 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  formatSom,
-  getSaasPlanDescription,
-  getSaasPlanLabel,
-  PERMISSION_MODULES,
-} from "@/lib/constants";
+import { formatSom, getSaasPlanDescription, getSaasPlanLabel, PLAN_MODULES } from "@/lib/constants";
 import { useLocale, useT } from "@/lib/i18n";
 import { apiSubmitDemoRequest } from "@/lib/api";
 import { formatApiError } from "@/lib/api-sync";
@@ -122,7 +117,7 @@ export function LandingPricingAndDemo({ plans, contact }: LandingPricingAndDemoP
           {plans.map((p) => {
             const isPopular = p.id === "Pro";
             const isFree = p.monthlyPrice === 0;
-            const moduleLabels = PERMISSION_MODULES.filter((m) => p.modules.includes(m.path));
+            const moduleLabels = PLAN_MODULES.filter((m) => p.modules.includes(m.path));
             const cardToneClass = isPopular
               ? "border-primary ring-2 ring-primary/35 shadow-xl bg-gradient-to-b from-primary/[0.08] to-card"
               : isFree

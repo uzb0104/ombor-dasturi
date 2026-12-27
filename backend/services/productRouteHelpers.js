@@ -57,9 +57,14 @@ export async function queryStoreProducts({ storeId, canSeeCost, query }) {
         .order("created_at", { ascending: false })
         .range((page - 1) * limit, (page - 1) * limit + limit - 1);
       if (search) {
-        sbQuery = sbQuery.or(
-          `name.ilike.%${search}%,barcode.ilike.%${search}%,sku.ilike.%${search}%,category.ilike.%${search}%,vehicle.ilike.%${search}%,description.ilike.%${search}%`,
-        );
+        const safeSearch = String(search)
+          .replace(/[,()\\]/g, " ")
+          .trim();
+        if (safeSearch) {
+          sbQuery = sbQuery.or(
+            `name.ilike.%${safeSearch}%,barcode.ilike.%${safeSearch}%,sku.ilike.%${safeSearch}%,category.ilike.%${safeSearch}%,vehicle.ilike.%${safeSearch}%,description.ilike.%${safeSearch}%`,
+          );
+        }
       }
       if (category) sbQuery = sbQuery.eq("category", category);
       if (vehicle) sbQuery = sbQuery.ilike("vehicle", `%${vehicle}%`);

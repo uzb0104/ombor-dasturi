@@ -96,7 +96,7 @@ export function ProductCategoryAttributes({
           />
         </div>
         <div>
-          <Label className="text-sm font-semibold">{t("products.form.tireSeason")}</Label>
+          <Label className="text-sm font-semibold">{t("products.form.season")}</Label>
           <Select value={tireSeason} onValueChange={setTireSeason}>
             <SelectTrigger className="mt-1">
               <SelectValue />

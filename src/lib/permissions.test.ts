@@ -12,6 +12,9 @@ import {
   hasSalesTabPermission,
   expandLegacySalesPermissions,
   PERMISSION_MODULES,
+  PLAN_MODULES,
+  resolveDefaultUserRoute,
+  SAAS_PLANS,
 } from "./constants";
 
 describe("route permissions & USD pricing", () => {
@@ -185,5 +188,12 @@ describe("route permissions & USD pricing", () => {
     expect(PERMISSION_MODULES.map((m) => m.path)).toEqual(
       expect.arrayContaining(["/sales:pos", "/sales:orders", "/sales:history"]),
     );
+
+    expect(PLAN_MODULES.map((m) => m.path)).toContain("/sales");
+    expect(SAAS_PLANS.Pro.modules).toContain("/sales");
+    expect(resolveDefaultUserRoute({ role: "Sotuvchi", permissions: ["/sales:pos"] })).toBe(
+      "/sales",
+    );
+    expect(resolveDefaultUserRoute({ role: "Sotuvchi", permissions: [] })).toBe("/settings");
   });
 });

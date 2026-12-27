@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/select";
 import { Edit, Plus, MapPin, ScanBarcode, Hand } from "lucide-react";
 import { toast } from "sonner";
+import { productsApi } from "@/lib/api";
 import { useStore } from "@/lib/store";
 import type { IncomingStock, Product } from "@/lib/types";
 import { IncomingVehiclePicker } from "./IncomingVehiclePicker";
@@ -252,7 +253,7 @@ export function IncomingFormDialog({
     return { byRegion, min, max };
   }, [productId, incoming]);
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     const trimmedCustomName = productCustomName.trim();
 
     if (!productId && !trimmedCustomName) {
@@ -279,7 +280,7 @@ export function IncomingFormDialog({
         finalProductId = matchExisting.id;
       } else {
         const newId = `prd_${Math.random().toString(36).slice(2, 9)}`;
-        addProduct({
+        const draftProduct: Product = {
           id: newId,
           name: trimmedCustomName,
           barcode: entryMode === "scanner" ? barcodeInput.trim() : "",
@@ -293,8 +294,22 @@ export function IncomingFormDialog({
           quantity: 0,
           minQty: 0,
           currency: buyCurrency,
-        });
-        finalProductId = newId;
+        };
+        try {
+          const savedProduct = await productsApi.create(draftProduct);
+          finalProductId = savedProduct?.id || newId;
+          useStore.setState((s) => {
+            const exists = s.products.some((pr) => pr.id === finalProductId);
+            return {
+              products: exists
+                ? s.products.map((pr) => (pr.id === finalProductId ? savedProduct : pr))
+                : [savedProduct, ...s.products],
+            };
+          });
+        } catch {
+          addProduct(draftProduct);
+          finalProductId = newId;
+        }
         toast.info(
           isRu
             ? `Создан новый товар "${trimmedCustomName}"`

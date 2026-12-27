@@ -14,6 +14,7 @@ export interface HeldCart {
   paymentType: "Naqd" | "Karta" | "O'tkazma" | "Aralash";
   cashPaid?: number;
   priceTier?: "retail" | "wholesale";
+  activeOrderId?: string | null;
 }
 
 interface PosTopControlBarProps {

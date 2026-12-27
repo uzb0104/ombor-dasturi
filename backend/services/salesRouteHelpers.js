@@ -22,14 +22,31 @@ export async function createSaleRecord({ storeId, branch, sale, items, reqUser }
   if (isSupabaseConfigured) {
     const dbSaleMeta = { ...toDbSale(saleMeta), store_id: storeId };
     let transactionSuccess = false;
+    let atomicError = null;
     try {
       const { error: transactionError } = await supabaseClient.rpc("create_sale_atomic", {
         p_sale: dbSaleMeta,
         p_items: items,
       });
-      transactionSuccess = !transactionError;
-    } catch {
+      if (transactionError) atomicError = transactionError;
+      else transactionSuccess = true;
+    } catch (err) {
+      atomicError = err;
       transactionSuccess = false;
+    }
+
+    if (atomicError) {
+      const msg = String(atomicError.message || "").toLowerCase();
+      if (
+        atomicError.code === "P0001" ||
+        msg.includes("yetarli") ||
+        msg.includes("topilmadi") ||
+        msg.includes("insufficient")
+      ) {
+        const domainErr = new Error(atomicError.message || "Omborda tovar yetarli emas");
+        domainErr.status = 400;
+        throw domainErr;
+      }
     }
 
     if (transactionSuccess) {

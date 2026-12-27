@@ -24,6 +24,7 @@ export function ReturnsPage({ initialSaleId }: ReturnsPageProps) {
     products,
     customers,
     branches,
+    activeBranch,
     returns,
     returnsTableMissing,
     createReturn,
@@ -57,10 +58,13 @@ export function ReturnsPage({ initialSaleId }: ReturnsPageProps) {
     return map;
   }, [returns]);
 
+  const resolveReturnBranch = (sale?: Sale | null) =>
+    sale?.branch || (activeBranch !== "all" ? activeBranch : branches[0] || "Asosiy ombor");
+
   const initReturnForSale = (saleId: string) => {
     const sale = sales.find((s) => s.id === saleId);
     setSelectedSaleId(saleId);
-    setTargetBranch(branches[0] || "Asosiy ombor");
+    setTargetBranch(resolveReturnBranch(sale));
     setReturnDate(new Date().toISOString().split("T")[0]);
     setPaymentMethod(sale?.paymentType === "Qarz" ? "Qarzdan chegirish" : "Naqd");
     setReason("");
@@ -365,6 +369,7 @@ export function ReturnsPage({ initialSaleId }: ReturnsPageProps) {
         onSelectSale={(v) => {
           const s = sales.find((x) => x.id === v);
           setSelectedSaleId(v);
+          setTargetBranch(resolveReturnBranch(s));
           setQtyMap({});
           setPaymentMethod(s?.paymentType === "Qarz" ? "Qarzdan chegirish" : "Naqd");
         }}

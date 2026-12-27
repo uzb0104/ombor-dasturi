@@ -311,7 +311,7 @@ function ReportDayPage() {
           />
         </div>
         <div className="flex items-center gap-1.5 overflow-x-auto">
-          {["all", "Naqd", "Karta", "Qarz", "O'tkazma"].map((type) => (
+          {["all", "Naqd", "Karta", "Qarz", "O'tkazma", "Aralash"].map((type) => (
             <Button
               key={type}
               variant={paymentFilter === type ? "default" : "outline"}

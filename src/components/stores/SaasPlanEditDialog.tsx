@@ -9,7 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { ALL_PERMISSIONS } from "@/lib/constants";
+import { ALL_PLAN_MODULES } from "@/lib/constants";
 import { useLocale } from "@/lib/i18n";
 import type { SaasPlanConfig } from "@/lib/types";
 import type { PlanFormState } from "./stores-constants";
@@ -109,7 +109,7 @@ export function SaasPlanEditDialog({
             onChange={(next) =>
               onChange({
                 ...form,
-                modules: next ?? [...ALL_PERMISSIONS],
+                modules: next ?? [...ALL_PLAN_MODULES],
               })
             }
             t={t}

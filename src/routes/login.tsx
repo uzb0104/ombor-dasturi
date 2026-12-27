@@ -28,6 +28,7 @@ import { toast } from "sonner";
 import { useLocale, useT } from "@/lib/i18n";
 import { LangSwitcher } from "@/components/layout/LangSwitcher";
 import { getAuthenticatedRedirectPath, isDesktopOrAppMode } from "@/lib/app-mode";
+import { resolveDefaultUserRoute } from "@/lib/constants";
 import { apiGetPlatformContact } from "@/lib/api";
 import {
   formatTelegramDisplay,
@@ -90,16 +91,7 @@ function LoginPage() {
       if (ok) {
         toast.success(t("login.success"));
         const loggedUser = useStore.getState().user;
-        if (loggedUser?.role === "SuperAdmin") {
-          navigate({ to: "/stores" });
-        } else if (
-          loggedUser?.role === "Admin" ||
-          loggedUser?.permissions?.includes("/dashboard")
-        ) {
-          navigate({ to: "/dashboard" });
-        } else {
-          navigate({ to: loggedUser?.permissions?.[0] || "/settings" });
-        }
+        navigate({ to: resolveDefaultUserRoute(loggedUser, useStore.getState().activeStoreId) });
       } else toast.error(t("login.fail"));
     } catch (err: unknown) {
       const status =

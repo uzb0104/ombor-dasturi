@@ -63,7 +63,7 @@ router.delete(
   async (req, res) => {
     try {
       const storeId = getStoreId(req);
-      const result = await deleteReturnDoc(storeId, req.params.id);
+      const result = await deleteReturnDoc(storeId, req.params.id, getUserBranch(req));
       if (result.error) return res.status(result.status).json({ error: result.error });
       recordDeleteAuditAndAlert(req, {
         storeId,

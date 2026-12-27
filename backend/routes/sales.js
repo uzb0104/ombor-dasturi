@@ -108,7 +108,7 @@ router.post(
         applySalesCostVisibility([createdRecord], isHeadStorePrivileged(req.user))[0],
       );
     } catch (error) {
-      res.status(500).json({ error: error.message });
+      res.status(error.status || 500).json({ error: error.message });
     }
   },
 );
@@ -143,7 +143,7 @@ router.put(
       if (result.error) return res.status(result.status).json({ error: result.error });
       return res.json(result.data);
     } catch (error) {
-      res.status(500).json({ error: error.message });
+      res.status(error.status || 500).json({ error: error.message });
     }
   },
 );
@@ -174,7 +174,7 @@ router.delete(
       });
       return res.json({ success: true });
     } catch (error) {
-      res.status(500).json({ error: error.message });
+      res.status(error.status || 500).json({ error: error.message });
     }
   },
 );

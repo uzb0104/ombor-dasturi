@@ -336,6 +336,14 @@ const flatNavItems: { to: string; labelKey: string }[] = [];
   }
 });
 
+export const PLAN_MODULES = flatNavItems
+  .filter((n) => n.to !== "/settings" && n.to !== "/stores" && n.to !== "/barcode")
+  .map((n) => ({
+    path: n.to,
+    labelKey: n.labelKey,
+  }));
+export const ALL_PLAN_MODULES = PLAN_MODULES.map((m) => m.path);
+
 export const SALES_SUB_PERMISSIONS = ["/sales:pos", "/sales:orders", "/sales:history"] as const;
 
 const SALES_MODULE_ENTRIES: { path: string; planPath?: string; labelKey: string }[] = [
@@ -345,12 +353,35 @@ const SALES_MODULE_ENTRIES: { path: string; planPath?: string; labelKey: string 
 ];
 
 export const PERMISSION_MODULES: { path: string; planPath?: string; labelKey: string }[] =
-  flatNavItems
-    .filter((n) => n.to !== "/settings" && n.to !== "/stores" && n.to !== "/barcode")
-    .flatMap((n) =>
-      n.to === "/sales" ? SALES_MODULE_ENTRIES : [{ path: n.to, labelKey: n.labelKey }],
-    );
+  PLAN_MODULES.flatMap((n) =>
+    n.path === "/sales" ? SALES_MODULE_ENTRIES : [{ path: n.path, labelKey: n.labelKey }],
+  );
 export const ALL_PERMISSIONS = PERMISSION_MODULES.map((m) => m.path);
+
+export function resolveDefaultUserRoute(
+  user:
+    | { role?: string; permissions?: string[]; storeAllowedModules?: string[] | null }
+    | null
+    | undefined,
+  activeStoreId?: string | null,
+): string {
+  if (!user) return "/login";
+  if (user.role === "SuperAdmin" && !activeStoreId) return "/stores";
+  if (
+    (user.role === "Admin" || user.permissions?.includes("/dashboard")) &&
+    hasRoutePermission(user, "/dashboard", activeStoreId)
+  ) {
+    return "/dashboard";
+  }
+  const firstPerm = (user.permissions || []).find((p) => {
+    const target = p.startsWith("/sales:") ? "/sales" : p;
+    return hasRoutePermission(user, target, activeStoreId);
+  });
+  if (firstPerm) {
+    return firstPerm.startsWith("/sales:") ? "/sales" : firstPerm;
+  }
+  return "/settings";
+}
 
 export function expandLegacySalesPermissions(perms: string[] | undefined | null): string[] {
   const list = Array.isArray(perms) ? perms : [];

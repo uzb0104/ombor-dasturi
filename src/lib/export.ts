@@ -1,5 +1,23 @@
 import { getDateLocale, tr } from "./i18n";
 
+function escapeHtml(val: unknown): string {
+  return String(val ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function triggerDownload(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 // ─────────────── Universal Export Helpers ───────────────
 export function exportToCSV<T extends Record<string, unknown>>(
   data: T[],
@@ -27,11 +45,7 @@ export function exportToCSV<T extends Record<string, unknown>>(
 
   const csv = rows.map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(",")).join("\n");
   const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.click();
+  triggerDownload(blob, filename);
 }
 
 export function exportToExcel<T extends Record<string, unknown>>(
@@ -52,12 +66,12 @@ export function exportToExcel<T extends Record<string, unknown>>(
       </style>
     </head>
     <body>
-      <h2>${title}</h2>
-      <p>${tr("Sana", "Дата")}: ${new Date().toLocaleString(getDateLocale())}</p>
+      <h2>${escapeHtml(title)}</h2>
+      <p>${escapeHtml(tr("Sana", "Дата"))}: ${escapeHtml(new Date().toLocaleString(getDateLocale()))}</p>
       <table>
         <thead>
           <tr>
-            ${headers.map((h) => `<th>${h.label}</th>`).join("")}
+            ${headers.map((h) => `<th>${escapeHtml(h.label)}</th>`).join("")}
           </tr>
         </thead>
         <tbody>
@@ -75,7 +89,7 @@ export function exportToExcel<T extends Record<string, unknown>>(
                       item as unknown,
                     );
                   }
-                  return `<td>${val ?? ""}</td>`;
+                  return `<td>${escapeHtml(val)}</td>`;
                 })
                 .join("")}
             </tr>
@@ -89,9 +103,5 @@ export function exportToExcel<T extends Record<string, unknown>>(
   `;
 
   const blob = new Blob(["\uFEFF" + html], { type: "application/vnd.ms-excel;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.click();
+  triggerDownload(blob, filename);
 }

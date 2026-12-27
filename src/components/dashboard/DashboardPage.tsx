@@ -9,7 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { formatSom, hasRoutePermission } from "@/lib/constants";
+import { canAccessCostAndExport, formatSom, hasRoutePermission } from "@/lib/constants";
 import { getProductBranchQty } from "@/lib/branch-stock";
 import {
   Wallet,
@@ -49,6 +49,7 @@ export function DashboardPage() {
     usdRateMode,
   } = useStore();
 
+  const canSeeCostAndProfit = canAccessCostAndExport(user);
   const products = useMemo(
     () =>
       activeBranch === "all"
@@ -191,6 +192,7 @@ export function DashboardPage() {
         debtCustomersCount={debtCustomersCount}
         usdRate={usdRate}
         usdRateMode={usdRateMode}
+        canSeeProfitAndCost={canSeeCostAndProfit}
         lang={lang}
       />
 
@@ -217,15 +219,19 @@ export function DashboardPage() {
       )}
 
       {/* Asosiy ko'rsatkichlar kartochkalari */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
-        <StatCard
-          label={t("dashboard.warehouseValue")}
-          value={formatSom(warehouseValue)}
-          hint={`${totalProductsCount} ${tr("xil", "поз.")} · ${totalItemsQty} ${tr("dona", "шт.")}`}
-          icon={Package}
-          accent="primary"
-          onClick={() => setDetail("warehouse")}
-        />
+      <div
+        className={`grid grid-cols-2 sm:grid-cols-3 ${canSeeCostAndProfit ? "lg:grid-cols-6" : "lg:grid-cols-4"} gap-2.5 sm:gap-3`}
+      >
+        {canSeeCostAndProfit && (
+          <StatCard
+            label={t("dashboard.warehouseValue")}
+            value={formatSom(warehouseValue)}
+            hint={`${totalProductsCount} ${tr("xil", "поз.")} · ${totalItemsQty} ${tr("dona", "шт.")}`}
+            icon={Package}
+            accent="primary"
+            onClick={() => setDetail("warehouse")}
+          />
+        )}
         <StatCard
           label={t("dashboard.todaySales")}
           value={formatSom(todaySales)}
@@ -250,14 +256,16 @@ export function DashboardPage() {
           accent="info"
           onClick={() => setDetail("month")}
         />
-        <StatCard
-          label={t("dashboard.grossProfit")}
-          value={formatSom(totalProfit)}
-          hint={`${tr("Sof foyda:", "Чистая прибыль:")} ${formatSom(netProfit)}`}
-          icon={PiggyBank}
-          accent="success"
-          onClick={() => setDetail("profit")}
-        />
+        {canSeeCostAndProfit && (
+          <StatCard
+            label={t("dashboard.grossProfit")}
+            value={formatSom(totalProfit)}
+            hint={`${tr("Sof foyda:", "Чистая прибыль:")} ${formatSom(netProfit)}`}
+            icon={PiggyBank}
+            accent="success"
+            onClick={() => setDetail("profit")}
+          />
+        )}
         <StatCard
           label={t("dashboard.debt")}
           value={formatSom(customerDebt)}

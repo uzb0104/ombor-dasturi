@@ -263,10 +263,13 @@ export async function cancelTransferDoc(storeId, id, callerBranch = null) {
   };
 }
 
-export async function deleteTransferDoc(storeId, id) {
+export async function deleteTransferDoc(storeId, id, callerBranch = null) {
   const existing = await findTransferById(storeId, id);
   if (!existing) {
     return { status: 404, error: "Ko'chirish hujjati topilmadi" };
+  }
+  if (callerBranch && existing.fromBranch !== callerBranch && existing.toBranch !== callerBranch) {
+    return { status: 403, error: "Boshqa filial ko'chirishini o'chirish mumkin emas" };
   }
 
   let updatedProducts = [];

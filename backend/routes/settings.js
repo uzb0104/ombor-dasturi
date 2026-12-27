@@ -234,9 +234,26 @@ router.put(
     try {
       const defaultSimple = req.store?.plan === "Mini";
       const db = readLocalDb();
-      const rawCurrent =
+      const localRaw =
         db.store_settings?.[storeId] || (storeId === DEFAULT_STORE_ID ? db.settings : null);
-      const current = normalizeSettings(rawCurrent, null, defaultSimple);
+      let supabaseRaw = null;
+      if (isSupabaseConfigured) {
+        try {
+          const { data: existingSb } = await supabaseClient
+            .from("app_settings")
+            .select("*")
+            .eq("id", storeId)
+            .maybeSingle();
+          if (existingSb) supabaseRaw = existingSb;
+        } catch {
+          // ignore fallback to local
+        }
+      }
+      const current = normalizeSettings(
+        supabaseRaw || localRaw,
+        supabaseRaw ? localRaw?.receiptTemplate : null,
+        defaultSimple,
+      );
       const nextBusinessType = req.body?.businessType
         ? normalizeBusinessType(req.body.businessType)
         : current.businessType;

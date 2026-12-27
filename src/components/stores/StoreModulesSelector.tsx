@@ -1,5 +1,5 @@
 import { Checkbox } from "@/components/ui/checkbox";
-import { ALL_PERMISSIONS, PERMISSION_MODULES } from "@/lib/constants";
+import { ALL_PLAN_MODULES, PLAN_MODULES } from "@/lib/constants";
 import { useLocale } from "@/lib/i18n";
 
 export function StoreModulesSelector({
@@ -13,7 +13,7 @@ export function StoreModulesSelector({
 }) {
   const { tr } = useLocale();
   const isUnrestricted = value === null;
-  const activeSet = new Set(value || ALL_PERMISSIONS);
+  const activeSet = new Set(value || ALL_PLAN_MODULES);
 
   return (
     <div className="space-y-2.5 rounded-xl border border-border bg-muted/30 dark:bg-background/40 p-3">
@@ -35,7 +35,7 @@ export function StoreModulesSelector({
           <Checkbox
             checked={isUnrestricted}
             onCheckedChange={(checked) => {
-              onChange(checked ? null : [...ALL_PERMISSIONS]);
+              onChange(checked ? null : [...ALL_PLAN_MODULES]);
             }}
           />
           <span>{tr("Barchasini ochish", "Открыть все")}</span>
@@ -47,7 +47,7 @@ export function StoreModulesSelector({
           isUnrestricted ? "opacity-55 pointer-events-none" : ""
         }`}
       >
-        {PERMISSION_MODULES.map((m) => {
+        {PLAN_MODULES.map((m) => {
           const checked = isUnrestricted || activeSet.has(m.path);
           return (
             <label
@@ -57,7 +57,7 @@ export function StoreModulesSelector({
               <Checkbox
                 checked={checked}
                 onCheckedChange={(c) => {
-                  const next = new Set(value || ALL_PERMISSIONS);
+                  const next = new Set(value || ALL_PLAN_MODULES);
                   if (c) next.add(m.path);
                   else next.delete(m.path);
                   onChange(Array.from(next));

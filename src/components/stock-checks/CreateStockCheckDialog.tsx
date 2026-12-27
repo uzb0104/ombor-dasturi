@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, ClipboardCheck, PackagePlus, Plus, Search, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -63,6 +63,13 @@ export function CreateStockCheckDialog({
   const [note, setNote] = useState("");
   const [search, setSearch] = useState("");
   const [rows, setRows] = useState<DraftRow[]>([]);
+
+  useEffect(() => {
+    if (!open) return;
+    if (branches.length > 0 && !branches.includes(branch)) {
+      setBranch(branches[0]);
+    }
+  }, [open, branches, branch]);
 
   const stockMap = useMemo(() => {
     const map = new Map<string, number>();

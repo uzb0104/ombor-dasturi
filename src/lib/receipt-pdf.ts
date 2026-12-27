@@ -163,7 +163,13 @@ export async function downloadSaleReceiptPdf(
   const seller = sale.sellerId ? ctx.employees.find((e) => e.id === sale.sellerId) : null;
   const dateText = new Date(sale.date).toLocaleString(getDateLocale());
   const payLabelMap: Record<string, string> = isRu
-    ? { Naqd: "Наличные", Karta: "Карта", Qarz: "В долг", Aralash: "Смешанная (Нал+Карта)" }
+    ? {
+        Naqd: "Наличные",
+        Karta: "Карта",
+        Qarz: "В долг",
+        "O'tkazma": "Перевод",
+        Aralash: "Смешанная (Нал+Карта)",
+      }
     : {};
 
   line(`${L.date}: ${dateText}`, { size: bodyPt });

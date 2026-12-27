@@ -349,9 +349,9 @@ export function ReportsCalendarPage({ tab = "overview" }: { tab?: ReportsTab }) 
             />
             {canShowProfit && (
               <StatCard
-                label={tr("Oylik sof foyda", "Чистая прибыль за месяц")}
+                label={tr("Oylik yalpi foyda", "Валовая прибыль за месяц")}
                 value={formatSom(monthProfit)}
-                subValue={formatUsd(monthProfit / activeRate)}
+                subValue={`${tr("Sof:", "Чист.:")} ${formatSom(monthProfit - monthExpenseTotal)}`}
                 icon={TrendingUp}
                 accent="success"
               />
