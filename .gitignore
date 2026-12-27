@@ -53,3 +53,38 @@ backend/.env.*
 *.njsproj
 *.sln
 *.sw?
+
+# Signing keys & certificates (Android / SSL)
+*.jks
+*.keystore
+key.properties
+*.pem
+*.key
+*.p12
+*.pfx
+google-services.json
+GoogleService-Info.plist
+
+# Local DBs, dumps & backups
+*.db
+*.sqlite
+*.sqlite3
+dump.rdb
+*.bak
+*.sql.gz
+
+# Binary builds & installers
+*.apk
+*.aab
+*.exe
+*.msi
+*.dmg
+*.AppImage
+
+# User uploads, cache & temp files
+uploads/
+tmp/
+temp/
+.cache/
+*.tsbuildinfo
+coverage/
