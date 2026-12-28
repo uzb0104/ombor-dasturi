@@ -24,7 +24,7 @@ export function PromoNavbar({ theme, onToggleTheme, onScrollTo }: PromoNavbarPro
   return (
     <header className="sticky top-0 z-30 border-b border-border/60 bg-background/90 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-4 sm:px-6 sm:py-3">
-        <Link to="/" className="min-w-0 shrink">
+        <Link to="/" className="inline-flex items-center min-w-0 shrink overflow-hidden">
           <BrandLogo
             subtitle={tr("Avto · Qurilish · Savdo POS", "Авто · Строй · Торговля POS")}
             subtitleClassName="hidden sm:block"
@@ -44,7 +44,7 @@ export function PromoNavbar({ theme, onToggleTheme, onScrollTo }: PromoNavbarPro
           ))}
         </nav>
 
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           <LangSwitcher />
           <Button
             type="button"

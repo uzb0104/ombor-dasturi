@@ -59,7 +59,7 @@ interface BrandLogoProps {
 }
 
 const SIZE_STYLES = {
-  sm: { mark: "h-9 w-9", title: "text-base", sub: "text-[10px]" },
+  sm: { mark: "h-8 w-8 sm:h-9 sm:w-9", title: "text-[15px] sm:text-base", sub: "text-[10px]" },
   md: { mark: "h-10 w-10", title: "text-lg", sub: "text-[11px]" },
   lg: { mark: "h-11 w-11", title: "text-xl", sub: "text-xs" },
 } as const;
@@ -67,10 +67,10 @@ const SIZE_STYLES = {
 export function BrandLogo({ subtitle, size = "sm", className, subtitleClassName }: BrandLogoProps) {
   const s = SIZE_STYLES[size];
   return (
-    <div className={cn("flex items-center gap-2.5", className)}>
+    <div className={cn("flex items-center gap-2 sm:gap-2.5 min-w-0 max-w-full", className)}>
       <BrandMark className={s.mark} />
       <div className="min-w-0">
-        <div className={cn("font-bold tracking-tight leading-tight", s.title)}>
+        <div className={cn("font-bold tracking-tight leading-tight truncate", s.title)}>
           Avto<span className="text-primary">Stock</span>
         </div>
         {subtitle && (

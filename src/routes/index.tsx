@@ -105,6 +105,14 @@ function LandingPage() {
             >
               Telegram: @avtostock_uz
             </a>
+            <a
+              href="https://t.me/avtostock_app_bot"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-foreground/80 hover:text-primary transition-colors"
+            >
+              Bot: @avtostock_app_bot
+            </a>
           </div>
         </div>
       </footer>
