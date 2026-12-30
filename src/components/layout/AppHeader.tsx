@@ -10,7 +10,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Search,
-  Snowflake,
   Store,
   Sun,
 } from "lucide-react";
@@ -35,7 +34,6 @@ import {
 } from "@/components/ui/select";
 import { useLocale, useT } from "@/lib/i18n";
 import { roleLabel } from "@/lib/i18n/helpers";
-import { useStore } from "@/lib/store";
 import type { SessionUser, StoreTenant } from "@/lib/types";
 import { LangSwitcher } from "./LangSwitcher";
 
@@ -132,8 +130,6 @@ export function AppHeader({
 }: AppHeaderProps) {
   const t = useT();
   const { isRu, tr } = useLocale();
-  const snowEnabled = useStore((s) => s.snowEnabled);
-  const toggleSnow = useStore((s) => s.toggleSnow);
   const matchedTitle = MOBILE_ROUTE_TITLES.find(
     (r) => pathname === r.prefix || pathname.startsWith(`${r.prefix}/`),
   );
@@ -286,19 +282,6 @@ export function AppHeader({
           <div className="hidden sm:flex items-center gap-1.5">
             <LangSwitcher />
 
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={toggleSnow}
-              title={tr(
-                snowEnabled ? "Bayram effektini o‘chirish" : "Bayram effektini yoqish",
-                snowEnabled ? "Выключить эффект" : "Включить эффект",
-              )}
-              aria-label={tr("Bayram effekti", "Праздничный эффект")}
-            >
-              <Snowflake className={`h-4 w-4 ${snowEnabled ? "text-sky-500" : "opacity-50"}`} />
-            </Button>
-
             <Button variant="ghost" size="icon" onClick={toggleTheme}>
               {theme === "light" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
             </Button>
@@ -341,31 +324,18 @@ export function AppHeader({
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>{user?.email}</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <div className="sm:hidden px-2 py-1.5 flex items-center justify-between gap-1.5">
+              <div className="sm:hidden px-2 py-1.5 flex items-center justify-between gap-2">
                 <LangSwitcher />
-                <div className="flex items-center gap-1.5">
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    className="h-8 w-8"
-                    onClick={toggleSnow}
-                    aria-label={tr("Bayram effekti", "Праздничный эффект")}
-                  >
-                    <Snowflake
-                      className={`h-3.5 w-3.5 ${snowEnabled ? "text-sky-500" : "opacity-50"}`}
-                    />
-                  </Button>
-                  <Button variant="outline" size="sm" className="h-8 gap-1.5" onClick={toggleTheme}>
-                    {theme === "light" ? (
-                      <Moon className="h-3.5 w-3.5" />
-                    ) : (
-                      <Sun className="h-3.5 w-3.5" />
-                    )}
-                    <span className="text-xs">
-                      {theme === "light" ? tr("Tungi", "Тёмная") : tr("Kunduzgi", "Светлая")}
-                    </span>
-                  </Button>
-                </div>
+                <Button variant="outline" size="sm" className="h-8 gap-1.5" onClick={toggleTheme}>
+                  {theme === "light" ? (
+                    <Moon className="h-3.5 w-3.5" />
+                  ) : (
+                    <Sun className="h-3.5 w-3.5" />
+                  )}
+                  <span className="text-xs">
+                    {theme === "light" ? tr("Tungi", "Тёмная") : tr("Kunduzgi", "Светлая")}
+                  </span>
+                </Button>
               </div>
               <DropdownMenuSeparator className="sm:hidden" />
               <DropdownMenuItem onClick={onNavigateSettings}>{t("nav.settings")}</DropdownMenuItem>

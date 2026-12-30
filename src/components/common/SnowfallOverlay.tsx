@@ -31,7 +31,6 @@ const PETAL_COLORS_LIGHT = ["rgba(244, 114, 182, ", "rgba(236, 72, 153, ", "rgba
  * driven dynamically by SuperAdmin holiday settings and user toggle.
  */
 export function SnowfallOverlay() {
-  const snowEnabled = useStore((s) => s.snowEnabled);
   const theme = useStore((s) => s.theme);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -51,7 +50,7 @@ export function SnowfallOverlay() {
   const isPublic = isPublicShowcasePath(pathname);
   const allowedOnRoute = holiday.scope === "all" || isPublic;
   const effect: FestiveEffectType = holiday.effect || "snow";
-  const shouldRender = effect !== "none" && allowedOnRoute && (isPublic || snowEnabled);
+  const shouldRender = effect !== "none" && allowedOnRoute;
 
   useEffect(() => {
     if (!shouldRender || typeof window === "undefined") return;
