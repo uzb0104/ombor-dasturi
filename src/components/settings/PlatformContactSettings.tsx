@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
   Check,
@@ -17,17 +18,23 @@ import { Label } from "@/components/ui/label";
 import { storesApi } from "@/lib/api";
 import { formatApiError } from "@/lib/api-sync";
 import {
+  DEFAULT_HOLIDAY_CONFIG,
   EMPTY_PLATFORM_CONTACT,
   formatTelegramDisplay,
   hasPlatformSupportContact,
   normalizeTelegramHref,
 } from "@/lib/platform-contact";
-import type { PlatformContactSettings as PlatformContactType } from "@/lib/types";
+import type {
+  PlatformContactSettings as PlatformContactType,
+  PlatformHolidayConfig,
+} from "@/lib/types";
 import { formatDateTime } from "@/lib/constants";
 import { useLocale } from "@/lib/i18n";
+import { HolidayBannerSettingsCard } from "./HolidayBannerSettingsCard";
 
 export function PlatformContactSettings() {
   const { tr } = useLocale();
+  const queryClient = useQueryClient();
   const [form, setForm] = useState<PlatformContactType>(EMPTY_PLATFORM_CONTACT);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -65,13 +72,15 @@ export function PlatformContactSettings() {
         paymentCardHolder: form.paymentCardHolder.trim(),
         paymentBankName: form.paymentBankName.trim(),
         paymentNote: form.paymentNote.trim(),
+        holidayConfig: form.holidayConfig || DEFAULT_HOLIDAY_CONFIG,
       });
       setForm({ ...EMPTY_PLATFORM_CONTACT, ...(res.contact || {}) });
       setTableMissing(Boolean(res.tableMissing));
+      await queryClient.invalidateQueries({ queryKey: ["platform-contact-public"] });
       toast.success(
         tr(
-          "Platforma aloqa va to'lov rekvizitlari saqlandi",
-          "Контакты платформы и платёжные реквизиты сохранены",
+          "Platforma aloqa, bayram va to'lov rekvizitlari saqlandi",
+          "Контакты, праздничные настройки и реквизиты сохранены",
         ),
       );
     } catch (err) {
@@ -243,6 +252,13 @@ export function PlatformContactSettings() {
           </div>
         </Card>
       </div>
+
+      <HolidayBannerSettingsCard
+        value={form.holidayConfig || DEFAULT_HOLIDAY_CONFIG}
+        onChange={(nextHoliday: PlatformHolidayConfig) =>
+          setForm((prev) => ({ ...prev, holidayConfig: nextHoliday }))
+        }
+      />
 
       <Card className="p-4 sm:p-5 rounded-xl border-border/60 shadow-xs space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">

@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Outlet, createRootRouteWithContext, useRouter } from "@tanstack/react-router";
 import { Toaster } from "@/components/ui/sonner";
+import { FestiveTickerBanner } from "@/components/common/FestiveTickerBanner";
 import { SnowfallOverlay } from "@/components/common/SnowfallOverlay";
 import { useLang } from "@/lib/i18n";
 import { translate } from "@/lib/i18n/translations";
@@ -66,6 +67,7 @@ function RootComponent() {
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
+        <FestiveTickerBanner />
         <Outlet />
         <SnowfallOverlay />
         <Toaster position="top-right" richColors />

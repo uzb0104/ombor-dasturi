@@ -319,6 +319,26 @@ export type SaasTicketsResponse = {
   tableMissing?: boolean;
 };
 
+export type FestiveEffectType = "none" | "snow" | "petals" | "confetti" | "stars" | "hearts";
+export type FestiveTone = "gold" | "emerald" | "blue" | "rose" | "amber";
+export type FestiveScope = "public" | "all";
+export type FestiveSpeed = "slow" | "normal" | "fast";
+export type FestiveDensity = "light" | "medium";
+
+export type PlatformHolidayConfig = {
+  tickerEnabled: boolean;
+  tickerBadge: string;
+  tickerSticker: string;
+  tickerTextUz: string;
+  tickerTextRu: string;
+  tickerLink: string;
+  tickerTone: FestiveTone;
+  tickerSpeed: FestiveSpeed;
+  effect: FestiveEffectType;
+  effectDensity: FestiveDensity;
+  scope: FestiveScope;
+};
+
 export type PlatformContactSettings = {
   supportPhone: string;
   supportTelegram: string;
@@ -327,6 +347,7 @@ export type PlatformContactSettings = {
   paymentCardHolder: string;
   paymentBankName: string;
   paymentNote: string;
+  holidayConfig?: PlatformHolidayConfig;
   updatedBy?: string;
   updatedAt?: string | null;
 };

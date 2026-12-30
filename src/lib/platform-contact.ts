@@ -1,4 +1,18 @@
-import type { PlatformContactSettings } from "./types";
+import type { PlatformContactSettings, PlatformHolidayConfig } from "./types";
+
+export const DEFAULT_HOLIDAY_CONFIG: PlatformHolidayConfig = {
+  tickerEnabled: false,
+  tickerBadge: "",
+  tickerSticker: "❄️",
+  tickerTextUz: "",
+  tickerTextRu: "",
+  tickerLink: "",
+  tickerTone: "emerald",
+  tickerSpeed: "normal",
+  effect: "snow",
+  effectDensity: "light",
+  scope: "all",
+};
 
 export const EMPTY_PLATFORM_CONTACT: PlatformContactSettings = {
   supportPhone: "",
@@ -8,6 +22,7 @@ export const EMPTY_PLATFORM_CONTACT: PlatformContactSettings = {
   paymentCardHolder: "",
   paymentBankName: "",
   paymentNote: "",
+  holidayConfig: { ...DEFAULT_HOLIDAY_CONFIG },
   updatedBy: "",
   updatedAt: null,
 };

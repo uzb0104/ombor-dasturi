@@ -289,3 +289,29 @@
 .animate-cloud-float {
   animation: cloud-float 3.6s ease-in-out infinite;
 }
+
+@keyframes avto-marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.avto-marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: avto-marquee var(--avto-marquee-duration, 22s) linear infinite;
+}
+
+.avto-marquee-root:hover .avto-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avto-marquee-track {
+    animation: none;
+  }
+}

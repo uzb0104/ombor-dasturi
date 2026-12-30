@@ -291,10 +291,10 @@ export function AppHeader({
               size="icon"
               onClick={toggleSnow}
               title={tr(
-                snowEnabled ? "Qor yog‘ishini o‘chirish" : "Qor yog‘ishini yoqish",
-                snowEnabled ? "Выключить снег" : "Включить снег",
+                snowEnabled ? "Bayram effektini o‘chirish" : "Bayram effektini yoqish",
+                snowEnabled ? "Выключить эффект" : "Включить эффект",
               )}
-              aria-label={tr("Qor effekti", "Эффект снега")}
+              aria-label={tr("Bayram effekti", "Праздничный эффект")}
             >
               <Snowflake className={`h-4 w-4 ${snowEnabled ? "text-sky-500" : "opacity-50"}`} />
             </Button>
@@ -349,7 +349,7 @@ export function AppHeader({
                     size="icon"
                     className="h-8 w-8"
                     onClick={toggleSnow}
-                    aria-label={tr("Qor effekti", "Эффект снега")}
+                    aria-label={tr("Bayram effekti", "Праздничный эффект")}
                   >
                     <Snowflake
                       className={`h-3.5 w-3.5 ${snowEnabled ? "text-sky-500" : "opacity-50"}`}

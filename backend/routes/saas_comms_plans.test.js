@@ -275,6 +275,34 @@ describe("SaaS comms, plans, tickets, public landing & team permissions", () => 
       .expect(200);
     const pubPlat = await request(app).get("/api/auth/platform-contact").expect(200);
     expect(pubPlat.body.supportTelegram).toBe("@zapzap_support");
+    expect(pubPlat.body.holidayConfig?.effect).toBe("snow");
+    expect(pubPlat.body.holidayConfig?.tickerEnabled).toBe(false);
+
+    // 4b. Holiday ticker & sticker effects configured by SuperAdmin + XSS link sanitization
+    await request(app)
+      .put("/api/stores/platform-contact")
+      .set("Authorization", `Bearer ${superToken}`)
+      .send({
+        holidayConfig: {
+          tickerEnabled: true,
+          tickerBadge: "NAVRO'Z",
+          tickerSticker: "🌸",
+          tickerTextUz: "Navro'z bayramingiz muborak!",
+          tickerTextRu: "С праздником Навруз!",
+          tickerLink: "javascript:alert(1)",
+          tickerTone: "emerald",
+          tickerSpeed: "slow",
+          effect: "petals",
+          effectDensity: "medium",
+          scope: "public",
+        },
+      })
+      .expect(200);
+    const pubHoliday = await request(app).get("/api/auth/platform-contact").expect(200);
+    expect(pubHoliday.body.holidayConfig?.tickerEnabled).toBe(true);
+    expect(pubHoliday.body.holidayConfig?.effect).toBe("petals");
+    expect(pubHoliday.body.holidayConfig?.tickerLink).toBe("");
+    expect(pubHoliday.body.supportTelegram).toBe("@zapzap_support");
 
     const demoRes = await request(app)
       .post("/api/auth/demo-request")

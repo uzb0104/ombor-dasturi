@@ -114,14 +114,32 @@ export const updateTicketSchema = z.object({
   adminReply: z.string().optional(),
 });
 
+const holidayConfigSchema = z.object({
+  tickerEnabled: z.boolean().optional().default(false),
+  tickerBadge: z.string().trim().max(32).optional().default(""),
+  tickerSticker: z.string().trim().max(16).optional().default("❄️"),
+  tickerTextUz: z.string().trim().max(320).optional().default(""),
+  tickerTextRu: z.string().trim().max(320).optional().default(""),
+  tickerLink: z.string().trim().max(260).optional().default(""),
+  tickerTone: z.enum(["gold", "emerald", "blue", "rose", "amber"]).optional().default("emerald"),
+  tickerSpeed: z.enum(["slow", "normal", "fast"]).optional().default("normal"),
+  effect: z
+    .enum(["none", "snow", "petals", "confetti", "stars", "hearts"])
+    .optional()
+    .default("snow"),
+  effectDensity: z.enum(["light", "medium"]).optional().default("light"),
+  scope: z.enum(["public", "all"]).optional().default("all"),
+});
+
 export const platformContactSchema = z.object({
-  supportPhone: z.string().trim().max(60).optional().default(""),
-  supportTelegram: z.string().trim().max(120).optional().default(""),
-  workingHours: z.string().trim().max(120).optional().default(""),
-  paymentCardNumber: z.string().trim().max(60).optional().default(""),
-  paymentCardHolder: z.string().trim().max(120).optional().default(""),
-  paymentBankName: z.string().trim().max(120).optional().default(""),
-  paymentNote: z.string().trim().max(1000).optional().default(""),
+  supportPhone: z.string().trim().max(60).optional(),
+  supportTelegram: z.string().trim().max(120).optional(),
+  workingHours: z.string().trim().max(120).optional(),
+  paymentCardNumber: z.string().trim().max(60).optional(),
+  paymentCardHolder: z.string().trim().max(120).optional(),
+  paymentBankName: z.string().trim().max(120).optional(),
+  paymentNote: z.string().trim().max(1000).optional(),
+  holidayConfig: holidayConfigSchema.optional(),
 });
 
 export const demoRequestSchema = z.object({
