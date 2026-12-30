@@ -50,6 +50,8 @@ export interface AuthSlice {
 
   theme: "light" | "dark";
   toggleTheme: () => void;
+  snowEnabled: boolean;
+  toggleSnow: () => void;
   simpleMode: boolean;
   setSimpleMode: (enabled: boolean) => void;
   businessType: StoreBusinessType;

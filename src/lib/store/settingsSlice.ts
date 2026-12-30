@@ -15,6 +15,8 @@ type StoreGet = Parameters<SliceCreator<unknown>>[1];
 type SettingsSliceKeys =
   | "theme"
   | "toggleTheme"
+  | "snowEnabled"
+  | "toggleSnow"
   | "simpleMode"
   | "setSimpleMode"
   | "businessType"
@@ -53,6 +55,10 @@ export function createSettingsSlice(
       if (typeof document !== "undefined") {
         document.documentElement.classList.toggle("dark", next === "dark");
       }
+    },
+    snowEnabled: true,
+    toggleSnow: () => {
+      set({ snowEnabled: !get().snowEnabled });
     },
     simpleMode: false,
     setSimpleMode: (enabled: boolean) => {

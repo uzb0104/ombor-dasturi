@@ -27,6 +27,7 @@ export const useStore = create<StoreState>()(
         user: s.user,
         activeStoreId: s.activeStoreId,
         theme: s.theme,
+        snowEnabled: s.snowEnabled,
         simpleMode: s.simpleMode,
         businessType: s.businessType,
         warehouse: s.warehouse,
